@@ -1,0 +1,12 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+__pycache__/
+SourceAssets/Character/
+ReleaseAssets/
+Packaged/
+SourceAssets/Props/
+Content/Characters/EBM/
