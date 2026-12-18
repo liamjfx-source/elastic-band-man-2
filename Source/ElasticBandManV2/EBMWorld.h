@@ -45,15 +45,16 @@ public:
  UPROPERTY() int32 Bands=100;
  UPROPERTY() int32 Money=0;
  UPROPERTY() int32 AdventureLoot=0;
+ UPROPERTY() int32 AdventureBundles=0;
  UPROPERTY() float Special=100;
  UPROPERTY() FString Notice=TEXT("Welcome to the woodland. Tap a tree, rock or enemy.");
  UPROPERTY() FString Mode=TEXT("Move");
  UPROPERTY() TObjectPtr<AEBMNode> Target;
  UPROPERTY() TArray<TObjectPtr<AEBMNode>> Aggro;
- FVector Anchor=FVector::ZeroVector; bool bGrappling=false,bRunning=false,bCharging=false; float Charge=0,NextAction=0,NoticeUntil=0;
+ FVector Anchor=FVector::ZeroVector; bool bGrappling=false,bRunning=false,bCharging=false; float Charge=0,NextAction=0,NoticeUntil=0; double NextCombatAt=0; TWeakObjectPtr<AEBMNode> PendingSpecial;
  int32 Level(EEBMSkill Skill) const;
  int32 MaxBands() const;
- void Award(EEBMSkill Skill,int32 Amount); void AddItem(const FString& Item,int32 Amount); bool TakeItem(const FString& Item,int32 Amount);
+ void Award(EEBMSkill Skill,int32 Amount); bool AddItem(const FString& Item,int32 Amount); bool TakeItem(const FString& Item,int32 Amount);
  void Notify(const FString& Text); void Select(AEBMNode* Node); void Act(); void Ping(bool bSpecial); void Heal(); void BeginGrapple(const FVector& Point); void EndGrapple(); void ReleaseJump(); void Recover();
 };
 UCLASS()
