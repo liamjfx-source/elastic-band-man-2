@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "layout_id": "woodland_starter",
+  "coordinate_system": {"units": "cm", "axes": "UE local +X forward/east, +Y right/south, +Z up", "origin": "tent trailhead ground contact", "initial_yaw_deg": 0},
+  "bounds_xy_cm": [-2000, -6600, 18000, 6600],
+  "limits": {"minimum_trail_width_cm": 280, "maximum_grade": 0.1, "maximum_resource_offset_cm": 650, "minimum_station_offset_cm": 200, "maximum_station_offset_cm": 900, "maximum_tutorial_walk_cm": 26000},
+  "river": {"bounds_xy_cm": [7000, -6600, 8200, 6600], "bed_z_cm": -240, "water_z_cm": -110, "bridge_edge": ["bridge_west", "bridge_east"], "end_bearing_cm": 100, "minimum_clearance_cm": 150},
+  "nodes": {
+    "tent_start": [0, 0, 0],
+    "wood_glade": [1650, 0, 0],
+    "stone_turn": [3500, -550, 0],
+    "west_bank": [6000, 0, 0],
+    "bridge_west": [6900, 0, 80],
+    "bridge_east": [8300, 0, 80],
+    "east_bank": [9200, 0, 0],
+    "mill_yard": [10200, 0, 0],
+    "craft_yard": [11400, 1400, 0],
+    "civic_junction": [13000, 0, 0],
+    "clinic_front": [13500, -3400, 0],
+    "town_exit": [16600, 0, 0],
+    "encounter_gate": [12200, 3620, 0],
+    "encounter_clearing": [14000, 4450, 0]
+  },
+  "edges": [
+    {"from":"tent_start","to":"wood_glade","width_cm":360,"kind":"trail","risk":"safe"},
+    {"from":"wood_glade","to":"stone_turn","width_cm":340,"kind":"trail","risk":"safe"},
+    {"from":"stone_turn","to":"west_bank","width_cm":320,"kind":"trail","risk":"safe"},
+    {"from":"west_bank","to":"bridge_west","width_cm":320,"kind":"ramp","risk":"safe"},
+    {"from":"bridge_west","to":"bridge_east","width_cm":360,"kind":"deck","risk":"safe"},
+    {"from":"bridge_east","to":"east_bank","width_cm":320,"kind":"ramp","risk":"safe"},
+    {"from":"east_bank","to":"mill_yard","width_cm":420,"kind":"trail","risk":"safe"},
+    {"from":"mill_yard","to":"craft_yard","width_cm":360,"kind":"trail","risk":"safe"},
+    {"from":"mill_yard","to":"civic_junction","width_cm":420,"kind":"trail","risk":"safe"},
+    {"from":"craft_yard","to":"civic_junction","width_cm":330,"kind":"trail","risk":"safe"},
+    {"from":"civic_junction","to":"clinic_front","width_cm":360,"kind":"trail","risk":"safe"},
+    {"from":"civic_junction","to":"town_exit","width_cm":420,"kind":"trail","risk":"safe"},
+    {"from":"craft_yard","to":"encounter_gate","width_cm":300,"kind":"trail","risk":"optional_combat"},
+    {"from":"encounter_gate","to":"encounter_clearing","width_cm":300,"kind":"trail","risk":"optional_combat"}
+  ],
+  "stations": {
+    "tent": {"node":"tent_start","use_cm":[-70,-440,0],"footprint_xy_cm":[-660,-1170,540,-460],"front_yaw_deg":90},
+    "sawmill": {"node":"mill_yard","use_cm":[10200,-460,0],"footprint_xy_cm":[9600,-1840,11500,-480],"front_yaw_deg":90},
+    "workbench": {"node":"craft_yard","use_cm":[10950,1530,0],"footprint_xy_cm":[10450,1500,10910,1840],"front_yaw_deg":0},
+    "clinic": {"node":"clinic_front","use_cm":[13950,-3400,0],"footprint_xy_cm":[14200,-5200,16600,-2460],"front_yaw_deg":180}
+  },
+  "resources": [
+    {"id":"log_a","kind":"logs","node":"wood_glade","ground_cm":[1500,525,0]},
+    {"id":"log_b","kind":"logs","node":"wood_glade","ground_cm":[1880,-465,0]},
+    {"id":"stone_a","kind":"stone","node":"stone_turn","ground_cm":[3280,-1055,0]}
+  ],
+  "encounter": {
+    "kind": "beginner_enemy",
+    "node": "encounter_clearing",
+    "warning_node": "encounter_gate",
+    "fallback_retreat_node": "craft_yard",
+    "spawn_cm": [14000, 4450, 0],
+    "separation_radius_cm": 1000,
+    "recovery_node": "clinic_front"
+  },
+  "tutorial_route": [
+    {"step":"wake", "node":"tent_start"},
+    {"step":"gather_logs", "node":"wood_glade"},
+    {"step":"cross_bridge", "node":"bridge_east"},
+    {"step":"process_timber", "node":"mill_yard"},
+    {"step":"craft_first_tool", "node":"craft_yard"}
+  ]
+}
