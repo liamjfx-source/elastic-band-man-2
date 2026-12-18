@@ -1,5 +1,8 @@
 #include "EBMWorld.h"
 #include "EBMProgression.h"
+#include "EBMCombat.h"
+#include "EBMRecovery.h"
+#include "EBMInventory.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -50,19 +53,226 @@ void AEBMCharacter::Award(EEBMSkill S, int32 Amount)
     static const TCHAR* SkillNames[] = { TEXT("Elasticity"), TEXT("Band Capacity"), TEXT("Gathering"), TEXT("Salvaging"), TEXT("Crafting"), TEXT("Construction") };
     Notify(FString::Printf(TEXT("%s level up! %d -> %d"), SkillNames[Index], Old, NewLevel));
 }
-void AEBMCharacter::AddItem(const FString& Item,int32 Amount){Inventory.FindOrAdd(Item)+=Amount;}
-bool AEBMCharacter::TakeItem(const FString& Item,int32 Amount){int32& N=Inventory.FindOrAdd(Item);if(N<Amount)return false;N-=Amount;return true;}
+bool AEBMCharacter::AddItem(const FString& Item, int32 Amount)
+{
+    if (Item.IsEmpty()) return false;
+    int32 Next = 0;
+    if (!EBMInventory::TryAdd(Inventory.FindRef(Item), Amount, Next)) return false;
+    Inventory.Add(Item, Next);
+    return true;
+}
+bool AEBMCharacter::TakeItem(const FString& Item, int32 Amount)
+{
+    if (Item.IsEmpty()) return false;
+    int32 Next = 0;
+    if (!EBMInventory::TryTake(Inventory.FindRef(Item), Amount, Next)) return false;
+    if (Next == 0) Inventory.Remove(Item);
+    else Inventory.Add(Item, Next);
+    return true;
+}
 void AEBMCharacter::Notify(const FString& Text){Notice=Text;NoticeUntil=GetWorld()->GetTimeSeconds()+5;}
-void AEBMCharacter::Select(AEBMNode* N){Target=N;if(!N)return;if(N->bDepleted){Target=nullptr;return;}if(N->Kind==EEBMKind::Enemy){if(!Aggro.Contains(N))Aggro.Add(N);Mode=TEXT("Combat");}else if(N->Kind==EEBMKind::Tree||N->Kind==EEBMKind::Rock||N->Kind==EEBMKind::Scrap)Mode=TEXT("Gather");else if(N->Kind==EEBMKind::Sawmill||N->Kind==EEBMKind::Workbench)Mode=TEXT("Craft");NextAction=0;Notify(N->Label);}
-void AEBMCharacter::Act(){if(!IsValid(Target)||Target->bDepleted)return;const float Distance=FVector::Dist2D(GetActorLocation(),Target->GetActorLocation());if(Target->Kind==EEBMKind::Enemy){Ping(false);return;}if(Distance>280){Notify(TEXT("Move closer to interact"));Target=nullptr;return;}switch(Target->Kind){case EEBMKind::Tree:case EEBMKind::Rock:case EEBMKind::Scrap:{const bool Tree=Target->Kind==EEBMKind::Tree, Scrap=Target->Kind==EEBMKind::Scrap;AddItem(Tree?TEXT("Logs"):Scrap?TEXT("Scrap metal"):TEXT("Stone"),1);Award(Scrap?EEBMSkill::Salvaging:EEBMSkill::Gathering,12);Notify(Tree?TEXT("+1 log"):Scrap?TEXT("+1 scrap metal"):TEXT("+1 stone"));if(--Target->HP<=0){Target->bDepleted=true;Target->RespawnAt=GetWorld()->GetTimeSeconds()+12;Target->SetActorHiddenInGame(true);Target->SetActorEnableCollision(false);Target=nullptr;}break;}case EEBMKind::Sawmill:{int32 N=Inventory.FindRef(TEXT("Logs"));if(N>0){TakeItem(TEXT("Logs"),N);AddItem(TEXT("Timber"),N*2);Award(EEBMSkill::Crafting,N*10);Notify(TEXT("Logs processed into timber"));}else Notify(TEXT("Bring logs to the sawmill"));Target=nullptr;break;}case EEBMKind::Workbench:{if(Inventory.FindRef(TEXT("Timber"))>=2&&Inventory.FindRef(TEXT("Scrap metal"))>=3){TakeItem(TEXT("Timber"),2);TakeItem(TEXT("Scrap metal"),3);AddItem(TEXT("Basic axe"),1);Award(EEBMSkill::Crafting,50);Notify(TEXT("Crafted a basic axe"));}else Notify(TEXT("Axe: requires 2 timber and 3 scrap metal (prototype recipe)"));Target=nullptr;break;}case EEBMKind::Shop:{Money+=AdventureLoot;AdventureLoot=0;Notify(TEXT("Sold and secured adventure loot"));Target=nullptr;break;}case EEBMKind::Hospital:{Bands=MaxBands();Notify(TEXT("Health restored"));Target=nullptr;break;}default:Target=nullptr;break;}}
-void AEBMCharacter::Ping(bool bSpecial){if(!IsValid(Target)||Target->Kind!=EEBMKind::Enemy||Target->bDepleted)return;float Range=EBMProgression::AttackRangeCm(Level(EEBMSkill::Elasticity)); if(FVector::Dist(GetActorLocation(),Target->GetActorLocation())>Range)return;FHitResult Hit;FCollisionQueryParams Params;Params.AddIgnoredActor(this);if(GetWorld()->LineTraceSingleByChannel(Hit,GetActorLocation(),Target->GetActorLocation(),ECC_Visibility,Params)&&Hit.GetActor()!=Target)return;if(bSpecial){if(Special<50)return;Special-=50;}int32 MaxHit=EBMProgression::MaxHit(Level(EEBMSkill::Elasticity));int32 Damage=FMath::Min(Target->HP,FMath::RandRange(1,MaxHit)*(bSpecial?3:1));DrawDebugLine(GetWorld(),GetActorLocation()+FVector(0,0,30),Target->GetActorLocation(),FColor::Yellow,false,.17f,0,3);Target->HP-=Damage;Award(EEBMSkill::Elasticity,Damage*4);Award(EEBMSkill::Capacity,Damage);Notify(FString::Printf(TEXT("Hit %d | enemy %d/%d"),Damage,Target->HP,Target->MaxHP));if(Target->HP<=0){AdventureLoot+=20+Target->Level*5;AddItem(TEXT("Healing bundle"),1);Target->bDepleted=true;Target->RespawnAt=GetWorld()->GetTimeSeconds()+15;Target->SetActorEnableCollision(false);Target->SetActorHiddenInGame(true);Aggro.Remove(Target);Target=nullptr;Notify(TEXT("Enemy defeated: valuable loot and healing bundle"));}}
-void AEBMCharacter::Heal(){if(Bands<MaxBands()&&TakeItem(TEXT("Healing bundle"),1))Bands=FMath::Min(MaxBands(),Bands+25);}
+void AEBMCharacter::Select(AEBMNode* N)
+{
+    if (Target.Get() != N) PendingSpecial.Reset();
+    Target = IsValid(N) && !N->bDepleted ? N : nullptr;
+    if (!Target) return;
+    if (N->Kind == EEBMKind::Enemy) Mode = TEXT("Combat");
+    else if (N->Kind == EEBMKind::Tree || N->Kind == EEBMKind::Rock || N->Kind == EEBMKind::Scrap) Mode = TEXT("Gather");
+    else if (N->Kind == EEBMKind::Sawmill || N->Kind == EEBMKind::Workbench) Mode = TEXT("Craft");
+    // Retargeting must never reset the shared combat cooldown.
+    NextAction = 0;
+    Notify(N->Label);
+}
+void AEBMCharacter::Act()
+{
+    if (!IsValid(Target) || Target->bDepleted) return;
+    if (Target->Kind == EEBMKind::Enemy) { Ping(false); return; }
+    const float Distance = FVector::Dist2D(GetActorLocation(), Target->GetActorLocation());
+    if (Distance > 280) { Notify(TEXT("Move closer to interact")); Target = nullptr; return; }
+    switch (Target->Kind)
+    {
+    case EEBMKind::Tree:
+    case EEBMKind::Rock:
+    case EEBMKind::Scrap:
+    {
+        const bool Tree = Target->Kind == EEBMKind::Tree;
+        const bool Scrap = Target->Kind == EEBMKind::Scrap;
+        const FString Item = Tree ? TEXT("Logs") : Scrap ? TEXT("Scrap metal") : TEXT("Stone");
+        if (!AddItem(Item, 1)) { Notify(TEXT("Item count cannot be increased safely")); Target = nullptr; break; }
+        Award(Scrap ? EEBMSkill::Salvaging : EEBMSkill::Gathering, 12);
+        Notify(Tree ? TEXT("+1 log") : Scrap ? TEXT("+1 scrap metal") : TEXT("+1 stone"));
+        if (--Target->HP <= 0)
+        {
+            Target->bDepleted = true;
+            Target->RespawnAt = GetWorld()->GetTimeSeconds() + 12;
+            Target->SetActorHiddenInGame(true);
+            Target->SetActorEnableCollision(false);
+            Target = nullptr;
+        }
+        break;
+    }
+    case EEBMKind::Sawmill:
+    {
+        const auto Result = EBMInventory::ProcessLogs(Inventory.FindRef(TEXT("Logs")), Inventory.FindRef(TEXT("Timber")));
+        if (Result.Status == EBMInventory::Outcome::Success)
+        {
+            Inventory.Remove(TEXT("Logs"));
+            Inventory.Add(TEXT("Timber"), Result.Timber);
+            Award(EEBMSkill::Crafting, Result.Xp);
+            Notify(FString::Printf(TEXT("Processed %d logs into %d timber"), Result.Processed, Result.Processed * 2));
+        }
+        else if (Result.Status == EBMInventory::Outcome::MissingMaterials) Notify(TEXT("Bring logs to the sawmill"));
+        else Notify(TEXT("Cannot process logs safely; nothing was spent"));
+        Target = nullptr;
+        break;
+    }
+    case EEBMKind::Workbench:
+    {
+        const auto Result = EBMInventory::CraftAxe(Inventory.FindRef(TEXT("Timber")), Inventory.FindRef(TEXT("Scrap metal")), Inventory.FindRef(TEXT("Basic axe")));
+        if (Result.Status == EBMInventory::Outcome::Success)
+        {
+            if (Result.Timber == 0) Inventory.Remove(TEXT("Timber")); else Inventory.Add(TEXT("Timber"), Result.Timber);
+            if (Result.Scrap == 0) Inventory.Remove(TEXT("Scrap metal")); else Inventory.Add(TEXT("Scrap metal"), Result.Scrap);
+            Inventory.Add(TEXT("Basic axe"), Result.Axes);
+            Award(EEBMSkill::Crafting, Result.Xp);
+            Notify(TEXT("Crafted a basic axe"));
+        }
+        else if (Result.Status == EBMInventory::Outcome::MissingMaterials) Notify(TEXT("Axe: requires 2 timber and 3 scrap metal (prototype recipe)"));
+        else Notify(TEXT("Cannot craft axe safely; nothing was spent"));
+        Target = nullptr;
+        break;
+    }
+    case EEBMKind::Shop:
+    {
+        if (!Aggro.IsEmpty()) { Notify(TEXT("Escape combat before securing loot")); Target = nullptr; break; }
+        const auto Secured = EBMRecovery::Secure(Money, AdventureLoot, Inventory.FindRef(TEXT("Healing bundle")), AdventureBundles);
+        if (Secured.Success)
+        {
+            Money = Secured.Money;
+            if (Secured.Bundles > 0) Inventory.Add(TEXT("Healing bundle"), Secured.Bundles);
+            AdventureLoot = 0; AdventureBundles = 0;
+            Notify(TEXT("Adventure valuables sold and bundles secured"));
+        }
+        else Notify(TEXT("Cannot secure loot safely; nothing was lost"));
+        Target = nullptr; break;
+    }
+    case EEBMKind::Hospital:
+        if (Aggro.IsEmpty()) { Bands = MaxBands(); Notify(TEXT("Health restored")); }
+        else Notify(TEXT("Escape combat before hospital treatment"));
+        Target = nullptr; break;
+    default: Target = nullptr; break;
+    }
+}
+void AEBMCharacter::Ping(bool bSpecial)
+{
+    if (!HasAuthority() || !IsValid(Target) || Target->Kind != EEBMKind::Enemy || Target->bDepleted || Target->HP <= 0) return;
+    const double Now = GetWorld()->GetTimeSeconds();
+    if (!bSpecial && Now < NextCombatAt) return;
+    const int32 Elasticity = Level(EEBMSkill::Elasticity);
+    const FVector Origin = GetActorLocation();
+    const FVector Destination = Target->GetActorLocation();
+    if (FVector::Dist(Origin, Destination) > EBMProgression::AttackRangeCm(Elasticity)) return;
+    FHitResult Hit;
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+    if (GetWorld()->LineTraceSingleByChannel(Hit, Origin, Destination, ECC_Visibility, Params) && Hit.GetActor() != Target) return;
+    if (bSpecial)
+    {
+        if (Special < EBMCombat::SpecialCost) { PendingSpecial.Reset(); return; }
+        if (Now < NextCombatAt) { PendingSpecial = Target.Get(); return; }
+        PendingSpecial.Reset();
+        if (!EBMCombat::SpendSpecial(Special)) return;
+    }
+    NextCombatAt = Now + EBMCombat::AttackInterval(Elasticity);
+    Aggro.AddUnique(Target);
+    const auto Strike = EBMCombat::Resolve(Elasticity, Target->Level, Target->HP,
+        FMath::RandRange(1, 100), FMath::RandRange(1, 100),
+        FMath::RandRange(1, EBMProgression::MaxHit(Elasticity)), bSpecial);
+    DrawDebugLine(GetWorld(), Origin + FVector(0, 0, 30), Destination,
+        bSpecial ? FColor::Cyan : FColor::Yellow, false, .17f, 0, 3);
+    if (Strike.damage == 0) { Notify(TEXT("Miss")); return; }
+    Target->HP -= Strike.damage;
+    Notify(FString::Printf(TEXT("%s%d | enemy %d/%d"), Strike.critical ? TEXT("Critical ") : TEXT("Hit "), Strike.damage, Target->HP, Target->MaxHP));
+    Award(EEBMSkill::Elasticity, Strike.ElasticXp());
+    Award(EEBMSkill::Capacity, Strike.CapacityXp());
+    if (Target->HP == 0)
+    {
+        AdventureLoot = EBMCombat::AddLoot(AdventureLoot, Target->Level);
+        int32 NextBundleCount = 0;
+        const bool bBundleAdded = EBMInventory::TryAdd(AdventureBundles, 1, NextBundleCount);
+        if (bBundleAdded) AdventureBundles = NextBundleCount;
+        Target->bDepleted = true;
+        Target->RespawnAt = Now + 15.0;
+        Target->SetActorEnableCollision(false);
+        Target->SetActorHiddenInGame(true);
+        Aggro.Remove(Target);
+        Target = nullptr;
+        Notify(bBundleAdded ? TEXT("Enemy defeated: loot and healing bundle") : TEXT("Enemy defeated: loot collected"));
+    }
+}
+void AEBMCharacter::Heal()
+{
+    if (!HasAuthority()) return;
+    const auto Result = EBMRecovery::Heal(Bands, MaxBands(), Inventory.FindRef(TEXT("Healing bundle")), AdventureBundles);
+    if (!Result.Success) return;
+    Bands = Result.Bands; AdventureBundles = Result.Unsecured;
+    if (Result.Secured == 0) Inventory.Remove(TEXT("Healing bundle"));
+    else Inventory.Add(TEXT("Healing bundle"), Result.Secured);
+    Notify(TEXT("Healing bundle used"));
+}
 void AEBMCharacter::BeginGrapple(const FVector& P){if(FVector::Dist(P,GetActorLocation())>EBMProgression::GrappleRangeCm(Level(EEBMSkill::Elasticity)))return;Anchor=P;bGrappling=true;}
 void AEBMCharacter::EndGrapple(){if(!bGrappling)return;bGrappling=false;FVector Dir=(Anchor-GetActorLocation()).GetSafeNormal();LaunchCharacter(Dir*(650+FMath::Min(1800,Level(EEBMSkill::Elasticity)*3))+FVector(0,0,180),true,true);Award(EEBMSkill::Elasticity,5);}
 void AEBMCharacter::ReleaseJump(){if(bCharging){bCharging=false;if(GetCharacterMovement()->IsMovingOnGround()){LaunchCharacter(FVector(0,0,480+Charge*380+FMath::Min(1000,Level(EEBMSkill::Elasticity)*2)),false,true);if(Charge>.4)Award(EEBMSkill::Elasticity,2);}Charge=0;}}
-void AEBMCharacter::Recover(){Bands=MaxBands();Money=FMath::Max(0,Money-(25+Level(EEBMSkill::Capacity)*2));AdventureLoot=0;Target=nullptr;Aggro.Empty();bGrappling=false;SetActorLocation(FVector(1700,1000,110),false,nullptr,ETeleportType::TeleportPhysics);GetCharacterMovement()->StopMovementImmediately();Notify(TEXT("Hospital recovery: trip valuables lost; XP retained"));}
-void AEBMCharacter::Tick(float D){Super::Tick(D);if(WalkClip){float Speed=GetVelocity().Size2D();UAnimSequence* Clip=Speed>500&&RunClip?RunClip.Get():WalkClip.Get();auto* Instance=GetMesh()->GetSingleNodeInstance();if(!Instance||Instance->GetCurrentAsset()!=Clip){GetMesh()->PlayAnimation(Clip,true);Instance=GetMesh()->GetSingleNodeInstance();}if(Instance)Instance->SetPlayRate(Speed<10?0.f:FMath::Clamp(Speed/(Clip==RunClip.Get()?720.f:420.f),.2f,2.f));}float Now=GetWorld()->GetTimeSeconds();Special=FMath::Min(100.f,Special+D*2);if(bCharging)Charge=FMath::Min(1.f,Charge+D);if(bGrappling){FVector Delta=Anchor-GetActorLocation();DrawDebugLine(GetWorld(),GetActorLocation()+FVector(0,0,35),Anchor,FColor::Yellow,false,0,0,6);if(Delta.Size()>140)GetCharacterMovement()->AddForce(Delta.GetSafeNormal()*GetCharacterMovement()->Mass*1400);}
-if(Target&&Now>=NextAction){NextAction=Now+1.f;Act();}for(int32 I=Aggro.Num()-1;I>=0;--I){auto* N=Aggro[I].Get();if(!IsValid(N)||N->bDepleted||FVector::Dist2D(N->GetActorLocation(),GetActorLocation())>1900){Aggro.RemoveAt(I);continue;}FVector Delta=GetActorLocation()-N->GetActorLocation();Delta.Z=0;if(Delta.Size()>250)N->AddActorWorldOffset(Delta.GetSafeNormal()*D*180,true);else if(Now>N->NextAttack){N->NextAttack=Now+1.4f;Bands-=FMath::Max(1,N->Level/2+2);if(Bands<=0){Recover();break;}}}}
+void AEBMCharacter::Recover()
+{
+    if (!HasAuthority() || Bands > 0) return;
+    const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
+    Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
+    Target = nullptr; Aggro.Empty(); PendingSpecial.Reset(); bGrappling = false; bCharging = false; Charge = 0; Anchor = FVector::ZeroVector;
+    Mode = TEXT("Move"); NextAction = 0; NextCombatAt = GetWorld()->GetTimeSeconds() + 1.0;
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->ClearAccumulatedForces();
+    // Use the current prototype hospital frontage, not the building interior.
+    const bool bMoved = TeleportTo(FVector(1700,1000,110), GetActorRotation(), false, false);
+    Notify(FString::Printf(TEXT("%s | fee GBP %d | lost GBP %d and %d unsecured bundles | XP retained"),
+        bMoved ? TEXT("Hospital recovery") : TEXT("Recovered; hospital spawn blocked"), Result.Paid, Result.LostMoney, Result.LostBundles));
+}
+void AEBMCharacter::Tick(float D){Super::Tick(D);if(WalkClip){float Speed=GetVelocity().Size2D();UAnimSequence* Clip=Speed>500&&RunClip?RunClip.Get():WalkClip.Get();auto* Instance=GetMesh()->GetSingleNodeInstance();if(!Instance||Instance->GetCurrentAsset()!=Clip){GetMesh()->PlayAnimation(Clip,true);Instance=GetMesh()->GetSingleNodeInstance();}if(Instance)Instance->SetPlayRate(Speed<10?0.f:FMath::Clamp(Speed/(Clip==RunClip.Get()?720.f:420.f),.2f,2.f));}float Now=GetWorld()->GetTimeSeconds();Special=EBMCombat::Recharge(Special,D);if(bCharging)Charge=FMath::Min(1.f,Charge+D);if(bGrappling){FVector Delta=Anchor-GetActorLocation();DrawDebugLine(GetWorld(),GetActorLocation()+FVector(0,0,35),Anchor,FColor::Yellow,false,0,0,6);if(Delta.Size()>140)GetCharacterMovement()->AddForce(Delta.GetSafeNormal()*GetCharacterMovement()->Mass*1400);}
+if (!HasAuthority()) return;
+if (PendingSpecial.IsValid() && PendingSpecial.Get() != Target.Get()) PendingSpecial.Reset();
+if (IsValid(Target) && Target->Kind == EEBMKind::Enemy)
+{
+    if (Now >= NextCombatAt && PendingSpecial.Get() == Target.Get())
+    {
+        PendingSpecial.Reset();
+        Ping(true);
+    }
+    else Ping(false);
+}
+else if (IsValid(Target) && Now >= NextAction) { NextAction = Now + 1.f; Act(); }
+for (int32 I = Aggro.Num() - 1; I >= 0; --I)
+{
+    auto* N = Aggro[I].Get();
+    if (!IsValid(N) || N->bDepleted || FVector::Dist(N->GetActorLocation(), GetActorLocation()) > 1900)
+    { Aggro.RemoveAt(I); continue; }
+    FVector Delta = GetActorLocation() - N->GetActorLocation();
+    if (Delta.Size() > 250)
+    {
+        Delta.Z = 0;
+        N->AddActorWorldOffset(Delta.GetSafeNormal() * D * 180, true);
+        continue;
+    }
+    FHitResult EnemyHit;
+    FCollisionQueryParams EnemyParams;
+    EnemyParams.AddIgnoredActor(N);
+    if (GetWorld()->LineTraceSingleByChannel(EnemyHit, N->GetActorLocation(), GetActorLocation(), ECC_Visibility, EnemyParams) && EnemyHit.GetActor() != this) continue;
+    if (Now >= N->NextAttack)
+    {
+        N->NextAttack = Now + 1.4f;
+        Bands = FMath::Max(0, Bands - EBMCombat::EnemyDamage(N->Level));
+        if (Bands == 0) { Recover(); break; }
+    }
+}}
 void AEBMController::BeginPlay(){Super::BeginPlay();bShowMouseCursor=true;SetControlRotation(FRotator(-22,0,0));}
 void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
 void AEBMController::ApplyLook(float X,float Y){FRotator R=GetControlRotation();R.Yaw+=X*.18f;R.Pitch=FMath::Clamp(R.Pitch-Y*.18f,-80.f,-5.f);SetControlRotation(R);}
@@ -73,6 +283,6 @@ float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R
 if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
 if(LookTouches.Num()==2){float Dist=FVector2D::Distance(LookTouches[0],LookTouches[1]);if(PinchDistance>0)P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength+(PinchDistance-Dist)*2,220.f,1800.f);PinchDistance=Dist;}else PinchDistance=0;
 P->GetCharacterMovement()->MaxWalkSpeed=(Run||P->bRunning)?720:420;if(FMath::Abs(F)+FMath::Abs(R)>.12f){P->Target=nullptr;const FRotator Yaw(0,GetControlRotation().Yaw,0);P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X),FMath::Clamp(F,-1.f,1.f));P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y),FMath::Clamp(R,-1.f,1.f));}}
-void AEBMHUD::DrawHUD(){Super::DrawHUD();auto* P=Cast<AEBMCharacter>(GetOwningPawn());if(!P||!Canvas)return;float W=Canvas->ClipX,H=Canvas->ClipY;auto* Font=GEngine->GetSmallFont();DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}for(TActorIterator<AEBMNode> It(GetWorld());It;++It){auto* N=*It;if(N->bDepleted)continue;if(N->Kind==EEBMKind::Scenery||FVector::Dist(N->GetActorLocation(),P->GetActorLocation())>2200)continue;FVector2D Screen;if(GetOwningPlayerController()->ProjectWorldLocationToScreen(N->GetActorLocation()+FVector(0,0,130),Screen)){DrawText(N->Label,FLinearColor::White,Screen.X,Screen.Y,Font);}}}
+void AEBMHUD::DrawHUD(){Super::DrawHUD();auto* P=Cast<AEBMCharacter>(GetOwningPawn());if(!P||!Canvas)return;float W=Canvas->ClipX,H=Canvas->ClipY;auto* Font=GEngine->GetSmallFont();DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d (+%d at risk) | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->AdventureBundles,P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}for(TActorIterator<AEBMNode> It(GetWorld());It;++It){auto* N=*It;if(N->bDepleted)continue;if(N->Kind==EEBMKind::Scenery||FVector::Dist(N->GetActorLocation(),P->GetActorLocation())>2200)continue;FVector2D Screen;if(GetOwningPlayerController()->ProjectWorldLocationToScreen(N->GetActorLocation()+FVector(0,0,130),Screen)){DrawText(N->Label,FLinearColor::White,Screen.X,Screen.Y,Font);}}}
 AEBMGameMode::AEBMGameMode(){DefaultPawnClass=AEBMCharacter::StaticClass();PlayerControllerClass=AEBMController::StaticClass();HUDClass=AEBMHUD::StaticClass();}
 void AEBMGameMode::StartPlay(){Super::StartPlay();UWorld* W=GetWorld();if(!W)return;auto Green=FLinearColor(.19,.42,.16),Brown=FLinearColor(.32,.18,.07),Grey=FLinearColor(.35,.35,.37),Blue=FLinearColor(.12,.36,.65);SpawnNode(W,EEBMKind::Scenery,TEXT("Ground"),FVector(1200,0,-50),FVector(6400,5200,100),Green);SpawnNode(W,EEBMKind::Scenery,TEXT("Road"),FVector(1500,0,3),FVector(4800,390,6),Grey);SpawnNode(W,EEBMKind::Tent,TEXT("Woodland tent"),FVector(-700,-500,65),FVector(220,180,130),FLinearColor(.72,.44,.09));for(int I=0;I<9;++I)SpawnNode(W,EEBMKind::Tree,TEXT("Tree - gather logs"),FVector(-900+I%3*300,-1000-I/3*340,150),FVector(90,90,300),Brown);for(int I=0;I<4;++I){SpawnNode(W,EEBMKind::Rock,TEXT("Rock"),FVector(-600+I*200,650,60),FVector(110,100,120),Grey);SpawnNode(W,EEBMKind::Scrap,TEXT("Scrap"),FVector(700+I*220,-420,45),FVector(85,85,90),Blue);}SpawnNode(W,EEBMKind::Sawmill,TEXT("Sawmill - process logs"),FVector(1000,-780,120),FVector(360,280,240),Brown);SpawnNode(W,EEBMKind::Workbench,TEXT("Workbench - craft axe"),FVector(1450,-780,70),FVector(160,120,140),Brown);SpawnNode(W,EEBMKind::Shop,TEXT("Shop - sell loot"),FVector(1400,550,120),FVector(320,240,240),Blue);SpawnNode(W,EEBMKind::Hospital,TEXT("Hospital"),FVector(1700,1350,160),FVector(380,300,320),FLinearColor(.9,.9,.9));for(int I=0;I<3;++I)SpawnNode(W,EEBMKind::Scenery,TEXT("Terraced house"),FVector(2000+I*240,-800,230),FVector(220,270,460),FLinearColor(.53,.25,.15));SpawnNode(W,EEBMKind::Scenery,TEXT("Training tower"),FVector(2500,700,500),FVector(350,350,1000),Grey);SpawnNode(W,EEBMKind::Enemy,TEXT("Failed Experiment - Lv 1"),FVector(3100,-600,90),FVector(100,100,180),FLinearColor(.8,.06,.04),1);SpawnNode(W,EEBMKind::Enemy,TEXT("Lab Guardian - Lv 50"),FVector(3500,700,110),FVector(140,140,220),FLinearColor(.5,.05,.6),50);if(auto* PC=W->GetFirstPlayerController())if(auto* Pawn=PC->GetPawn())Pawn->SetActorLocation(FVector(-550,-180,110));}
