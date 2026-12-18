@@ -1,0 +1,22 @@
+{
+  "FileVersion": 3,
+  "Category": "Games",
+  "Description": "Independent Elastic Band Man V2 prototype",
+  "Modules": [
+    {
+      "Name": "ElasticBandManV2",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "PythonScriptPlugin",
+      "Enabled": true
+    },
+    {
+      "Name": "EditorScriptingUtilities",
+      "Enabled": true
+    }
+  ]
+}

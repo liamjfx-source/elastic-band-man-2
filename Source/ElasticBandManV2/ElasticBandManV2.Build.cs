@@ -1,0 +1,2 @@
+using UnrealBuildTool;
+public class ElasticBandManV2 : ModuleRules { public ElasticBandManV2(ReadOnlyTargetRules Target) : base(Target) { PCHUsage=PCHUsageMode.UseExplicitOrSharedPCHs; PublicDependencyModuleNames.AddRange(new string[]{"Core","CoreUObject","Engine","InputCore"}); } }
