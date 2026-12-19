@@ -2,7 +2,7 @@
 #include "../EBMProgression.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include <limits>
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEBMProgressionBoundaries, "EBM.Progression.Boundaries", EAutomationTestFlags::ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEBMProgressionBoundaries, "EBM.Progression.Boundaries", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 bool FEBMProgressionBoundaries::RunTest(const FString& Parameters)
 {
     using namespace EBMProgression;

@@ -65,19 +65,19 @@ void AEBMWoodlandGameMode::StartPlay() {
         AActor* Actor=*It;
         if (Actor->IsA<APlayerStart>()) ++Starts;
         if (!Actor->ActorHasTag(TEXT("EBM_WOODLAND_013C"))) continue;
-        FString Id,Hash,Role;
+        FString Id,Hash,MarkerRole;
         if (!ReadTag(Actor,TEXT("EBM_ID="),Id)||!ReadTag(Actor,TEXT("EBM_LAYOUT="),Hash)||
-            !ReadTag(Actor,TEXT("EBM_ROLE="),Role)||Hash.Len()!=64||Actor->GetActorLocation().ContainsNaN()||
+            !ReadTag(Actor,TEXT("EBM_ROLE="),MarkerRole)||Hash.Len()!=64||Actor->GetActorLocation().ContainsNaN()||
             ById.Contains(FName(*Id))||(!Fingerprint.IsEmpty()&&Hash!=Fingerprint)) {
             Fail(TEXT("Invalid, duplicate or mixed-fingerprint marker"));return;
         }
         Fingerprint=Hash;
         ById.Add(FName(*Id),Actor);
     }
-    auto Find=[&ById](const char* Id,const char* Role)->AActor* {
+    auto Find=[&ById](const char* Id,const char* MarkerRole)->AActor* {
         AActor* A=ById.FindRef(FName(ANSI_TO_TCHAR(Id)));
         FString ActualRole;
-        return IsValid(A)&&ReadTag(A,TEXT("EBM_ROLE="),ActualRole)&&ActualRole==ANSI_TO_TCHAR(Role)?A:nullptr;
+        return IsValid(A)&&ReadTag(A,TEXT("EBM_ROLE="),ActualRole)&&ActualRole==ANSI_TO_TCHAR(MarkerRole)?A:nullptr;
     };
     // Validate everything before spawning anything. Keep all marker IDs stable.
     if (Starts!=1||!Cast<APlayerStart>(Find(EBMWoodland::StartId,"player_start"))) {
