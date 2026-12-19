@@ -94,7 +94,7 @@ def lighting(actors):
     c.recapture_sky()
 
 
-def generate(anchor=Anchor()):
+def generate(anchor=Anchor(), gameplay=False):
     v=runpy.run_path(str(LAYOUT_DIR/"validate_layout.py"))
     p=plan(v["read"](LAYOUT_DIR/"starter_layout.json"),v["validate"],anchor)
     get=unreal.get_editor_subsystem
@@ -104,8 +104,16 @@ def generate(anchor=Anchor()):
         raise RuntimeError("Run outside PIE with Unreal Editor subsystems available")
     if unreal.EditorLoadingAndSavingUtils.get_dirty_map_packages():
         raise RuntimeError("Save or close dirty maps before creating the Woodland visuals")
-    if assets.does_asset_exist(p.path):
-        raise RuntimeError(f"Versioned preview already exists; open it directly: {p.path}")
+    # Gameplay is explicit opt-in; the original preview path and behavior are unchanged.
+    target = ("/Game/Generated/WoodlandPlayable/Play_" + p.digest[:20]
+              if gameplay else p.path)
+    if assets.does_asset_exist(target):
+        raise RuntimeError(f"Versioned preview already exists; open it directly: {target}")
+    mode = unreal.GameModeBase.static_class()
+    if gameplay:
+        mode = unreal.load_class(None, "/Script/ElasticBandManV2.EBMWoodlandGameMode")
+        if not mode:
+            raise RuntimeError("Compile EBMWoodlandGameMode before generating the playable candidate")
     meshes={k:assets.load_asset(path) for k,path in MESHES.items()}
     if not all(isinstance(m,unreal.StaticMesh) for m in meshes.values()):
         raise RuntimeError("One or more Engine BasicShapes meshes are unavailable")
@@ -118,11 +126,11 @@ def generate(anchor=Anchor()):
             abs(v-50)>0.01 for v in extents['cube']):
         raise RuntimeError("Engine cube no longer matches the accepted physical layout")
 
-    materials=make_palette(assets,p.path+"_Materials")
-    if not levels.new_level(p.path,is_partitioned_world=False):
-        raise RuntimeError(f"Cannot create separate visual map {p.path}")
+    materials=make_palette(assets,target+"_Materials")
+    if not levels.new_level(target,is_partitioned_world=False):
+        raise RuntimeError(f"Cannot create separate visual map {target}")
     world=env.get_editor_world()
-    if not same_level(world,p.path) or actor_records(actors):
+    if not same_level(world,target) or actor_records(actors):
         raise RuntimeError("Refusing to add scenery over a non-blank or unexpected level")
     settings=world.get_world_settings()
     settings.set_editor_property("default_game_mode",unreal.GameModeBase.static_class())
@@ -171,11 +179,13 @@ def generate(anchor=Anchor()):
     lighting(actors)
     if len(actor_records(actors))!=len(base)+len(p.props)+len(p.signs)+3:
         raise RuntimeError("Visual actor count is inconsistent; don't use the incomplete preview")
+    settings.set_editor_property("default_game_mode", mode)
     if not levels.save_current_level():
-        raise RuntimeError(f"Cannot save visual map {p.path}")
-    unreal.log(json.dumps({"level":p.path,"base":len(base),"meshes":len(p.props),
-                           "signs":len(p.signs),"digest":p.digest,"scope":"visual preview"}))
-    return p.path
+        raise RuntimeError(f"Cannot save visual map {target}")
+    unreal.log(json.dumps({"level":target,"base":len(base),"meshes":len(p.props),
+                           "signs":len(p.signs),"digest":p.digest,
+                           "scope":"gameplay candidate" if gameplay else "visual preview"}))
+    return target
 
 
 if __name__=="__main__":

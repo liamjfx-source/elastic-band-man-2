@@ -26,6 +26,8 @@ public:
  UPROPERTY() float NextAttack=0;
  UPROPERTY() float RespawnAt=0;
  UPROPERTY() bool bDepleted=false;
+ bool bHasHome=false; FVector Home=FVector::ZeroVector; double HomeRadius=0;
+ void SetHome(const FVector& Point,double Radius); bool WithinHome(const FVector& Point) const; void ReturnHome();
  void Configure(EEBMKind K,const FString& Name,const FVector& Size,const FLinearColor& Color,int32 Difficulty=1);
 };
 UCLASS()

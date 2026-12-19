@@ -1,4 +1,6 @@
 #include "EBMWorld.h"
+#include "EBMWoodlandGameMode.h"
+#include "EBMWoodlandRules.h"
 #include "EBMProgression.h"
 #include "EBMCombat.h"
 #include "EBMRecovery.h"
@@ -30,7 +32,10 @@ void Tint(UStaticMeshComponent* Mesh,const FLinearColor& Color){
 AEBMNode* SpawnNode(UWorld* World,EEBMKind Kind,const TCHAR* Name,FVector Pos,FVector Size,FLinearColor Color,int32 L=1){auto* N=World->SpawnActor<AEBMNode>(Pos,FRotator::ZeroRotator); if(N)N->Configure(Kind,Name,Size,Color,L); return N;}
 }
 AEBMNode::AEBMNode(){PrimaryActorTick.bCanEverTick=true;Shape=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Shape"));SetRootComponent(Shape);static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));if(Cube.Succeeded())Shape->SetStaticMesh(Cube.Object);Shape->SetCollisionProfileName(TEXT("BlockAll"));}
-void AEBMNode::Tick(float D){Super::Tick(D);if(bDepleted&&GetWorld()->GetTimeSeconds()>RespawnAt){bDepleted=false;HP=MaxHP;SetActorHiddenInGame(false);SetActorEnableCollision(true);}}
+void AEBMNode::Tick(float D){Super::Tick(D);if(bDepleted&&GetWorld()->GetTimeSeconds()>RespawnAt){if(bHasHome)ReturnHome();bDepleted=false;HP=MaxHP;SetActorHiddenInGame(false);SetActorEnableCollision(true);}}
+void AEBMNode::SetHome(const FVector& Point,double Radius){Home=Point;HomeRadius=Radius;bHasHome=Radius>0;}
+bool AEBMNode::WithinHome(const FVector& Point) const {return !bHasHome||EBMWoodland::WithinLeash(Point.X-Home.X,Point.Y-Home.Y,HomeRadius);}
+void AEBMNode::ReturnHome(){if(bHasHome){SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);NextAttack=0;}}
 void AEBMNode::Configure(EEBMKind K,const FString& Name,const FVector& Size,const FLinearColor& Color,int32 Difficulty){Kind=K;Label=Name;Level=Difficulty;MaxHP=HP=K==EEBMKind::Enemy?50+Difficulty*12:3;SetActorScale3D(Size/100.f);Tint(Shape,Color);}
 AEBMCharacter::AEBMCharacter(){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
 void AEBMCharacter::BeginPlay(){Super::BeginPlay();Tint(Proxy,FLinearColor(1,.7,.05));if(auto* Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/EBM/EBM_Character.EBM_Character"))){GetMesh()->SetSkeletalMesh(Skin);Proxy->SetVisibility(false);WalkClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Walk.EBM_Walk"));RunClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Run.EBM_Run"));}}
@@ -171,6 +176,7 @@ void AEBMCharacter::Ping(bool bSpecial)
     const int32 Elasticity = Level(EEBMSkill::Elasticity);
     const FVector Origin = GetActorLocation();
     const FVector Destination = Target->GetActorLocation();
+    if (!Target->WithinHome(Origin)) { Target=nullptr; PendingSpecial.Reset(); return; }
     if (FVector::Dist(Origin, Destination) > EBMProgression::AttackRangeCm(Elasticity)) return;
     FHitResult Hit;
     FCollisionQueryParams Params;
@@ -228,12 +234,14 @@ void AEBMCharacter::Recover()
     if (!HasAuthority() || Bands > 0) return;
     const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
     Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
+    for (const auto& Enemy:Aggro) if (IsValid(Enemy.Get())) Enemy->ReturnHome();
     Target = nullptr; Aggro.Empty(); PendingSpecial.Reset(); bGrappling = false; bCharging = false; Charge = 0; Anchor = FVector::ZeroVector;
     Mode = TEXT("Move"); NextAction = 0; NextCombatAt = GetWorld()->GetTimeSeconds() + 1.0;
     GetCharacterMovement()->StopMovementImmediately();
     GetCharacterMovement()->ClearAccumulatedForces();
     // Use the current prototype hospital frontage, not the building interior.
-    const bool bMoved = TeleportTo(FVector(1700,1000,110), GetActorRotation(), false, false);
+    const auto* Woodland = GetWorld()->GetAuthGameMode<AEBMWoodlandGameMode>();
+    const bool bMoved = Woodland ? Woodland->TryRecover(this) : TeleportTo(FVector(1700,1000,110), GetActorRotation(), false, false);
     Notify(FString::Printf(TEXT("%s | fee GBP %d | lost GBP %d and %d unsecured bundles | XP retained"),
         bMoved ? TEXT("Hospital recovery") : TEXT("Recovered; hospital spawn blocked"), Result.Paid, Result.LostMoney, Result.LostBundles));
 }
@@ -253,13 +261,17 @@ else if (IsValid(Target) && Now >= NextAction) { NextAction = Now + 1.f; Act(); 
 for (int32 I = Aggro.Num() - 1; I >= 0; --I)
 {
     auto* N = Aggro[I].Get();
+    if (IsValid(N) && N->bHasHome && !N->WithinHome(GetActorLocation()))
+    { N->ReturnHome(); if (Target.Get()==N) { Target=nullptr; PendingSpecial.Reset(); } Aggro.RemoveAt(I); continue; }
     if (!IsValid(N) || N->bDepleted || FVector::Dist(N->GetActorLocation(), GetActorLocation()) > 1900)
     { Aggro.RemoveAt(I); continue; }
     FVector Delta = GetActorLocation() - N->GetActorLocation();
     if (Delta.Size() > 250)
     {
         Delta.Z = 0;
-        N->AddActorWorldOffset(Delta.GetSafeNormal() * D * 180, true);
+        const double Step=FMath::Min(Delta.Size(), FMath::Max(0.0, static_cast<double>(D)*180.0));
+        const FVector Move=Delta.GetSafeNormal()*Step;
+        if (N->WithinHome(N->GetActorLocation()+Move)) N->AddActorWorldOffset(Move,true);
         continue;
     }
     FHitResult EnemyHit;
