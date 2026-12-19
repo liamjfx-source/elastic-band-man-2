@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "character_slots": [
+    {"id": "character", "suffixes": ["_character_ue5_mannequin.fbx"], "target": "/Game/Characters/EBM/EBM_Character", "build_required": true},
+    {"id": "walk", "suffixes": ["_walking.fbx"], "target": "/Game/Characters/EBM/EBM_Walk", "build_required": true},
+    {"id": "run", "suffixes": ["_running.fbx"], "target": "/Game/Characters/EBM/EBM_Run", "build_required": true},
+    {"id": "idle", "suffixes": ["_idle.fbx", "_idle_loop.fbx"], "target": "/Game/ArtApproved/Character/AS_EBM_Idle", "build_required": false},
+    {"id": "jump", "suffixes": ["_jump.fbx", "_jump_start.fbx"], "target": "/Game/ArtApproved/Character/AS_EBM_Jump", "build_required": false},
+    {"id": "hang", "suffixes": ["_hang.fbx", "_ledge_hang.fbx"], "target": "/Game/ArtApproved/Character/AS_EBM_Hang", "build_required": false},
+    {"id": "attack", "suffixes": ["_attack.fbx", "_band_ping.fbx"], "target": "/Game/ArtApproved/Character/AS_EBM_BandPing", "build_required": false}
+  ],
+  "scenery_slots": {
+    "oak": "/Game/ArtApproved/Woodland/SM_Oak",
+    "pine": "/Game/ArtApproved/Woodland/SM_Pine",
+    "tent": "/Game/ArtApproved/Woodland/SM_CanvasTent",
+    "brick_texture": "/Game/ArtApproved/Woodland/T_WeatheredBrick_BaseColor",
+    "wood_texture": "/Game/ArtApproved/Woodland/T_SawnTimber_BaseColor"
+  },
+  "pbr": {"base_color": true, "normal": false, "orm": false},
+  "limits": {
+    "character": {"triangles": [35000, 18000, 8500], "slots": 4, "texture_px": 2048},
+    "tree": {"triangles": [4000, 1500, 400], "slots": 2, "texture_px": 1024},
+    "tent": {"triangles": [8000, 3500, 1000], "slots": 2, "texture_px": 1024}
+  }
+}
