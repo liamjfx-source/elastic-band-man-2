@@ -44,6 +44,8 @@ if main:
         for fragment,name in [('_Walking.fbx','EBM_Walk'),('_Running.fbx','EBM_Run')]:
             src=find(fragment)
             if src: import_fbx(src,name,True,skel)
+        if not lib.save_directory('/Game/Characters/EBM', only_if_is_dirty=False, recursive=True):
+            raise RuntimeError('Could not persist character dependencies')
 else:
     unreal.log_warning('Character FBX not present: placeholder will be shown. See README.')
 unreal.log('EBM V2 setup complete. Save, then press Play to test. Check imported materials and animation assets.')
