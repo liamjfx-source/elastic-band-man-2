@@ -1,10 +1,11 @@
 """Deterministic dressing for the original Woodland gameplay layout, in cm."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 import random
 
 VERSION = 1
 REQUIRED_MESHES = ("Pine", "Fir", "Stump", "BankRock", "CoppiceMound")
+FAB_STATIC = ("EuropeanAsh", "RiverBoulder")
 SURFACES = {
     "grass": "ForestFloor", "gravel": "DirtPath", "wood": "WeatheredTimber",
     "brick": "RedBrick", "buff_brick": "BuffBrick", "slate": "RoofSlates",
@@ -117,3 +118,16 @@ def make_dressing(layout):
     if len(result) > MAX_DRESSING:
         raise ValueError("Dressing exceeded budget")
     return tuple(result)
+
+def sample_dressing(layout):
+    """Small first playtest pass using two staged, already-owned static meshes."""
+    output = []
+    for prop in make_dressing(layout):
+        slot = int(prop.key.split(".")[-1])
+        if prop.mesh in ("Pine", "Fir") and slot % 2 == 0:
+            output.append(replace(prop, mesh="EuropeanAsh"))
+        elif prop.mesh == "BankRock" and prop.group.endswith("riverbank") and slot % 2 == 0:
+            output.append(replace(prop, mesh="RiverBoulder"))
+        elif prop.mesh == "BankRock" and prop.group.endswith("understory") and slot % 5 == 1:
+            output.append(replace(prop, mesh="RiverBoulder"))
+    return tuple(output)
