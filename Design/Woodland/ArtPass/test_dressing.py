@@ -11,8 +11,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT/"Content"/"Python"))
 
-from woodland_013f.dressing import (LIGHT, MAX_DRESSING, REQUIRED_MESHES, SURFACES,
-                                  clear_of_gameplay, make_dressing, segment_distance)
+from woodland_013f.dressing import (FAB_STATIC, LIGHT, MAX_DRESSING, REQUIRED_MESHES, SURFACES,
+                                  clear_of_gameplay, make_dressing, sample_dressing, segment_distance)
 
 
 class TestDressing(unittest.TestCase):
@@ -27,6 +27,21 @@ class TestDressing(unittest.TestCase):
         self.assertLessEqual(len(self.dressing), MAX_DRESSING)
         self.assertEqual(len({q.key for q in self.dressing}), len(self.dressing))
         self.assertEqual({q.mesh for q in self.dressing}, set(REQUIRED_MESHES))
+
+    def test_fab_sample_supports_two_assets_without_moving_gameplay(self):
+        sample = sample_dressing(self.layout)
+        self.assertEqual(sample, sample_dressing(self.layout))
+        self.assertEqual({p.mesh for p in sample}, set(FAB_STATIC))
+        self.assertLessEqual(len(sample), 48)
+        self.assertEqual(sum(p.mesh == "EuropeanAsh" for p in sample), 28)
+        self.assertEqual(sum(p.mesh == "RiverBoulder" and p.group.endswith("riverbank")
+                             for p in sample), 12)
+        by_key = {p.key: p for p in self.dressing}
+        for prop in sample:
+            src = by_key[prop.key]
+            self.assertEqual((prop.position, prop.size, prop.clearance),
+                             (src.position, src.size, src.clearance))
+            self.assertTrue(clear_of_gameplay(self.layout, prop.position, prop.clearance))
 
     def test_no_incursion(self):
         for q in self.dressing:
