@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "content_root": "/Game/ArtApproved/Woodland013F",
+  "raw_files_in_git": false,
+  "publishers": {
+    "polyhaven": "https://polyhaven.com/license",
+    "ambientcg": "https://docs.ambientcg.com/license/"
+  },
+  "assets": [
+    {
+      "target": "SM_Pine",
+      "source": "https://polyhaven.com/a/pine_tree_01",
+      "license": "CC0",
+      "action": "Optimise one static tree with baked foliage and trunk materials; retain opacity mask."
+    },
+    {
+      "target": "SM_Fir",
+      "source": "https://polyhaven.com/a/fir_tree_01",
+      "license": "CC0",
+      "action": "Use one of the fir variants, not the full group. Bake and reduce foliage; preserve silhouette."
+    },
+    {
+      "target": "SM_Stump",
+      "source": "https://polyhaven.com/a/tree_stump_02",
+      "license": "CC0",
+      "action": "Reduce and centre one mesh; remove baked ground card if it overhangs."
+    },
+    {
+      "target": "SM_BankRock",
+      "source": "https://polyhaven.com/a/rock_moss_set_01",
+      "license": "CC0",
+      "action": "Split and use one medium rock. Do not import the entire group as one mesh."
+    },
+    {
+      "target": "SM_CoppiceMound",
+      "source": null,
+      "license": "project-original",
+      "action": "Export with export_coppice_mound.py. Import the generated triangulated OBJ upright, z up in Unreal. Enable Use Complex Collision As Simple on this art mesh only; no blanket project setting."
+    },
+    {
+      "target": "M_ForestFloor",
+      "source": "https://polyhaven.com/a/forest_floor",
+      "license": "CC0",
+      "action": "World-aligned diffuse, normal and roughness; 170 cm scale; no collision displacement."
+    },
+    {
+      "target": "M_DirtPath",
+      "source": "https://polyhaven.com/a/stony_dirt_path",
+      "license": "CC0",
+      "action": "World-aligned PBR; 160 cm scale, warm gravel; do not change ramp collision."
+    },
+    {
+      "target": "M_WeatheredTimber",
+      "source": "https://ambientcg.com/view?id=Planks001",
+      "license": "CC0",
+      "action": "World-aligned PBR; 170 cm repeat; inspect plank orientation on bridge and sawmill."
+    },
+    {
+      "target": "M_RedBrick",
+      "source": "https://ambientcg.com/view?id=Bricks077",
+      "license": "CC0",
+      "action": "World-aligned PBR; tune scale to 22.5 cm brick-plus-mortar course length."
+    },
+    {
+      "target": "M_BuffBrick",
+      "source": "https://ambientcg.com/view?id=Bricks077",
+      "license": "CC0",
+      "action": "Muted buff tint of the tiled red brick, reuse normal and roughness."
+    },
+    {
+      "target": "M_RoofSlates",
+      "source": "https://ambientcg.com/view?id=RoofingTiles003",
+      "license": "CC0",
+      "action": "Tile slate over pitched roofs; keep material opaque."
+    },
+    {
+      "target": "M_River",
+      "source": null,
+      "license": "project-original",
+      "action": "Local authored low-cost water material, dark slate-green tint, two small panning normals and low specular; preserve river depth and no-collision water plane."
+    },
+    {
+      "target": "M_Road",
+      "source": null,
+      "license": "project-original",
+      "action": "Local authored matte asphalt with grain; no parallax."
+    },
+    {
+      "target": "M_Concrete",
+      "source": null,
+      "license": "project-original",
+      "action": "Local authored light-grey concrete with subtle aggregate; keep the recovery frontage visible."
+    }
+  ]
+}
