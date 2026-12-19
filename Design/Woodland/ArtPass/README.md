@@ -13,3 +13,11 @@ The asset contract in [sources.json](sources.json) replaces the 44 cylinder/cone
 5. Record the exact map digest, receipt, main commit and build result. Verify in fresh Lit PIE with no camera override: original hero at tent, forest shadows not crushed, bridge/river readable, yard interactions possible, axe recipe works, encounter clearance intact, F111 hospital on the town street, and no new collision/camera clipping. Check the visual outcome from player height and compare it to the rough original. Profile the trees and fog; this branch claims no FPS. Capture native screenshots privately. Don't hand a fallback-hero or unfinished blockout candidate to Liam.
 
 Offline checks: `python -m unittest discover -s Design/Woodland/ArtPass -p 'test_*.py'`. These checks do not validate UE imports, lit rendering, terrain collisions or native gameplay.
+
+### Quick Fab sample (owner-selected trees and rocks)
+
+This mode preserves the original gameplay layout, creates a fresh `FabSample_*` level, and requires only two privately staged static meshes. It uses the native palette for other scenery and is not the full art overhaul.
+
+- `/Game/ArtApproved/Woodland013F/FabSample/SM_EuropeanAsh`: bake an approved European ash variant to an ordinary static mesh in an isolated staging project. Keep its materials and test their dependencies. Do not turn on experimental foliage features in the V2 gameplay project. Add conventional levels of detail for later device testing.
+- `/Game/ArtApproved/Woodland013F/FabSample/SM_RiverBoulder`: stage one approved Helindu.Art boulder or approved suitable large rock, simplified if needed. The separate 11 cm Megascans rock is not intended as the metre-scale boulder.
+- With exclusive Windows Editor access, use `import generate_woodland_013f as woodland_art; woodland_art.generate_fab_sample("FABOWNED01")` (substitute a fresh private batch ID). Check Lit PIE at the tent and bridge, run across the bridge and verify pickups, crafting and original hero visibility. Check no new collisions and record the native map identity; do not substitute the placeholder in the owner-facing test. Keep licensed asset files and generated maps off the public repository.
