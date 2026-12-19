@@ -16,10 +16,13 @@ from generate_woodland_013c import actor_records, inspect_map, same_level, vecto
 from generate_woodland_013d import make_palette, mesh_component, spawn
 from woodland_013c.geometry import LAYOUT_DIR
 from woodland_013d.visuals import BASE_FINISH, MESHES, plan
-from woodland_013f.dressing import LIGHT, REQUIRED_MESHES, SURFACES, VERSION, make_dressing
+from woodland_013f.dressing import (
+    FAB_STATIC, LIGHT, REQUIRED_MESHES, SURFACES, VERSION, make_dressing, sample_dressing,
+)
 
 ROOT = "/Game/ArtApproved/Woodland013F"
 MAP_ROOT = "/Game/Generated/WoodlandArt"
+FAB_ROOT = "/Game/ArtApproved/Woodland013F/FabSample"
 
 
 def require(assets, path, kind):
@@ -99,7 +102,7 @@ def native_dressing(actors, assets_by_key, materials, dressing, digest):
         c.set_collision_profile_name(unreal.Name("BlockAll" if landform else "NoCollision"))
         if landform:
             c.set_material(0,materials["grass"])
-        canopy=q.mesh in ("Pine","Fir")
+        canopy=q.mesh in ("Pine","Fir","EuropeanAsh")
         c.set_editor_property("cast_shadow",canopy or landform)
         if not landform:  # collision-backed hills must not vanish in the distance
             c.set_editor_property("ld_max_draw_distance",14000.0 if canopy else 6500.0)
@@ -153,13 +156,22 @@ def architecture(actors, meshes, palette, props, digest):
 
 
 def generate(intake_id):
+    return _generate(intake_id, False)
+
+
+def generate_fab_sample(intake_id):
+    """Create a separate playable candidate from only a baked ash and one boulder."""
+    return _generate(intake_id, True)
+
+
+def _generate(intake_id, fab_sample):
     # intake_id is the local, signed-off art batch identifier, not a filesystem path.
     if not isinstance(intake_id,str) or not intake_id.isascii() or not intake_id.isalnum() or not 8<=len(intake_id)<=64:
         raise ValueError("Supply an 8–64 character ASCII alphanumeric private art intake ID")
     reader=runpy.run_path(str(LAYOUT_DIR/"validate_layout.py"))
     layout=reader["read"](LAYOUT_DIR/"starter_layout.json")
     p=plan(layout,reader["validate"])
-    dressing=make_dressing(layout)
+    dressing=sample_dressing(layout) if fab_sample else make_dressing(layout)
     get=unreal.get_editor_subsystem
     levels,env,actors,assets=map(get,(unreal.LevelEditorSubsystem,unreal.UnrealEditorSubsystem,
                                     unreal.EditorActorSubsystem,unreal.EditorAssetSubsystem))
@@ -170,7 +182,12 @@ def generate(intake_id):
     mode=unreal.load_class(None,"/Script/ElasticBandManV2.EBMWoodlandGameMode")
     if not mode:
         raise RuntimeError("Build the native Woodland game mode first")
-    approved,materials,names=verify_intake(assets)
+    if fab_sample:
+        approved={k:require(assets, f"{FAB_ROOT}/SM_{k}", unreal.StaticMesh) for k in FAB_STATIC}
+        materials={}
+        names=sorted(a.get_path_name() for a in approved.values())
+    else:
+        approved,materials,names=verify_intake(assets)
     meshes={k:require(assets,v,unreal.StaticMesh) for k,v in MESHES.items()}
     b=meshes["cube"].get_bounds()
     if any(abs(v-50)>.01 for v in (b.box_extent.x,b.box_extent.y,b.box_extent.z)) or any(
@@ -178,9 +195,10 @@ def generate(intake_id):
         raise RuntimeError("Physical layout relies on a centred 100 cm engine cube")
     # Include source bytes as well as input generation IDs, so reruns do not overwrite.
     sources = [Path(__file__), SCRIPTS/"woodland_013f"/"dressing.py"]
-    metadata=json.dumps([VERSION,p.digest,intake_id,names],sort_keys=True).encode()
+    metadata=json.dumps([VERSION,p.digest,intake_id,names,"fab-sample" if fab_sample else "full"],sort_keys=True).encode()
     digest=hashlib.sha256(metadata+b"".join(path.read_bytes() for path in sources)).hexdigest()
-    target=f"{MAP_ROOT}/Art_{digest[:20]}"
+    prefix="FabSample" if fab_sample else "Art"
+    target=f"{MAP_ROOT}/{prefix}_{digest[:20]}"
     if assets.does_asset_exist(target):
         raise RuntimeError(f"Candidate already exists: {target}; no overwrite")
     palette=make_palette(assets,target+"_Materials")
