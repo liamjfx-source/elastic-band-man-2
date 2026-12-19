@@ -1,4 +1,6 @@
 #include "EBMWorld.h"
+#include "EBMElasticRules.h"
+#include "Components/PrimitiveComponent.h"
 #include "EBMWoodlandGameMode.h"
 #include "EBMWoodlandRules.h"
 #include "EBMProgression.h"
@@ -37,8 +39,63 @@ void AEBMNode::SetHome(const FVector& Point,double Radius){Home=Point;HomeRadius
 bool AEBMNode::WithinHome(const FVector& Point) const {return !bHasHome||EBMWoodland::WithinLeash(Point.X-Home.X,Point.Y-Home.Y,HomeRadius);}
 void AEBMNode::ReturnHome(){if(bHasHome){SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);NextAttack=0;}}
 void AEBMNode::Configure(EEBMKind K,const FString& Name,const FVector& Size,const FLinearColor& Color,int32 Difficulty){Kind=K;Label=Name;Level=Difficulty;MaxHP=HP=K==EEBMKind::Enemy?50+Difficulty*12:3;SetActorScale3D(Size/100.f);Tint(Shape,Color);}
-AEBMCharacter::AEBMCharacter(){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
-void AEBMCharacter::BeginPlay(){Super::BeginPlay();Tint(Proxy,FLinearColor(1,.7,.05));if(auto* Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/EBM/EBM_Character.EBM_Character"))){GetMesh()->SetSkeletalMesh(Skin);Proxy->SetVisibility(false);WalkClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Walk.EBM_Walk"));RunClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Run.EBM_Run"));}}
+AEBMCharacter::AEBMCharacter(){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);
+ Arm->ProbeSize=16; Arm->ProbeChannel=ECC_Camera;
+ static ConstructorHelpers::FObjectFinder<UStaticMesh> BandMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+ for(int32 I=0;I<3;++I){
+    auto* Band=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("ElasticTether%d"),I));
+    Band->SetupAttachment(RootComponent);
+    Band->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Band->SetCastShadow(false); Band->SetVisibility(false);
+    if(BandMesh.Succeeded()) Band->SetStaticMesh(BandMesh.Object);
+    ElasticBands.Add(Band);
+ }
+}
+void AEBMCharacter::BeginPlay(){
+    Super::BeginPlay();
+    Tint(Proxy,FLinearColor(1,.7,.05));
+    const FLinearColor Colours[]={FLinearColor(1,.85,.02),FLinearColor(1,.03,.02),FLinearColor(.02,.28,1)};
+    for(int32 I=0;I<ElasticBands.Num();++I) Tint(ElasticBands[I],Colours[I]);
+    // Never swap to another character during an action. Optional clips must use the hero skeleton.
+    if(auto* Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/EBM/EBM_Character.EBM_Character"))){
+        GetMesh()->SetSkeletalMesh(Skin); Proxy->SetVisibility(false);
+        auto LoadClip=[Skin](const TCHAR* Path)->UAnimSequence*{
+            auto* Clip=LoadObject<UAnimSequence>(nullptr,Path);
+            return Clip&&Clip->GetSkeleton()==Skin->GetSkeleton()?Clip:nullptr;
+        };
+        WalkClip=LoadClip(TEXT("/Game/Characters/EBM/EBM_Walk.EBM_Walk"));
+        RunClip=LoadClip(TEXT("/Game/Characters/EBM/EBM_Run.EBM_Run"));
+        IdleClip=LoadClip(TEXT("/Game/ArtApproved/Character/AS_EBM_Idle.AS_EBM_Idle"));
+        JumpClip=LoadClip(TEXT("/Game/ArtApproved/Character/AS_EBM_Jump.AS_EBM_Jump"));
+        HangClip=LoadClip(TEXT("/Game/ArtApproved/Character/AS_EBM_Hang.AS_EBM_Hang"));
+        AttackClip=LoadClip(TEXT("/Game/ArtApproved/Character/AS_EBM_BandPing.AS_EBM_BandPing"));
+    }
+}
+void AEBMCharacter::UpdateCharacterPresentation(){
+    const float Speed=GetVelocity().Size2D();
+    auto* Movement=GetCharacterMovement();
+    UAnimSequence* Clip=nullptr;
+    bool Loop=true; float Rate=1.f;
+    if(bGrappling && HangClip && Movement->IsFalling() && GetVelocity().Size()<180 && Anchor.Z>GetActorLocation().Z){
+        Clip=HangClip.Get();
+    }else if(Movement->IsFalling()){
+        Clip=JumpClip.Get(); Loop=false;
+    }else if(AttackClip && GetWorld()->GetTimeSeconds()<AttackAnimUntil && Speed<80){
+        Clip=AttackClip.Get(); Loop=false;
+    }else if(Speed<10){
+        Clip=IdleClip.Get();
+    }else{
+        Clip=Speed>500&&RunClip?RunClip.Get():WalkClip.Get();
+        Rate=FMath::Clamp(Speed/(Clip==RunClip.Get()?720.f:420.f),.2f,2.f);
+    }
+    auto* Instance=GetMesh()->GetSingleNodeInstance();
+    // Missing optional clips: hold the current pose; do not play a running cycle in the air.
+    if(!Clip){if(Instance)Instance->SetPlayRate(0.f);return;}
+    if(!Instance||Instance->GetCurrentAsset()!=Clip){
+        GetMesh()->PlayAnimation(Clip,Loop);Instance=GetMesh()->GetSingleNodeInstance();
+    }
+    if(Instance)Instance->SetPlayRate(Rate);
+}
 int32 AEBMCharacter::Level(EEBMSkill S) const
 {
     const int32 Index = static_cast<int32>(S);
@@ -190,6 +247,7 @@ void AEBMCharacter::Ping(bool bSpecial)
         if (!EBMCombat::SpendSpecial(Special)) return;
     }
     NextCombatAt = Now + EBMCombat::AttackInterval(Elasticity);
+    AttackAnimUntil=Now+0.35;
     Aggro.AddUnique(Target);
     const auto Strike = EBMCombat::Resolve(Elasticity, Target->Level, Target->HP,
         FMath::RandRange(1, 100), FMath::RandRange(1, 100),
@@ -226,16 +284,96 @@ void AEBMCharacter::Heal()
     else Inventory.Add(TEXT("Healing bundle"), Result.Secured);
     Notify(TEXT("Healing bundle used"));
 }
-void AEBMCharacter::BeginGrapple(const FVector& P){if(FVector::Dist(P,GetActorLocation())>EBMProgression::GrappleRangeCm(Level(EEBMSkill::Elasticity)))return;Anchor=P;bGrappling=true;}
-void AEBMCharacter::EndGrapple(){if(!bGrappling)return;bGrappling=false;FVector Dir=(Anchor-GetActorLocation()).GetSafeNormal();LaunchCharacter(Dir*(650+FMath::Min(1800,Level(EEBMSkill::Elasticity)*3))+FVector(0,0,180),true,true);Award(EEBMSkill::Elasticity,5);}
-void AEBMCharacter::ReleaseJump(){if(bCharging){bCharging=false;if(GetCharacterMovement()->IsMovingOnGround()){LaunchCharacter(FVector(0,0,480+Charge*380+FMath::Min(1000,Level(EEBMSkill::Elasticity)*2)),false,true);if(Charge>.4)Award(EEBMSkill::Elasticity,2);}Charge=0;}}
+void AEBMCharacter::CancelGrapple(){
+    bGrappling=false; AnchorComponent.Reset(); Anchor=FVector::ZeroVector;
+    AnchorLocal=FVector::ZeroVector; RopeRestLength=0;
+    for(const auto& Band:ElasticBands) if(IsValid(Band.Get())) Band->SetVisibility(false);
+}
+void AEBMCharacter::BeginGrapple(const FVector& P,UPrimitiveComponent* Surface){
+    if(!HasAuthority()||Bands<=0||bGrappling||!IsValid(Surface)||P.ContainsNaN()) return;
+    if(Surface->Mobility!=EComponentMobility::Static||Surface->IsSimulatingPhysics()||
+       Surface->GetCollisionResponseToChannel(ECC_Visibility)!=ECR_Block) return;
+    if(const auto* Node=Cast<AEBMNode>(Surface->GetOwner())) if(Node->Kind!=EEBMKind::Scenery)return;
+    const FVector Origin=GetActorLocation();
+    const double Distance=FVector::Dist(P,Origin);
+    if(Distance>EBMProgression::GrappleRangeCm(Level(EEBMSkill::Elasticity))||Distance<EBMElastic::MinRope) return;
+    FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
+    if(!GetWorld()->LineTraceSingleByChannel(Hit,Origin,P+(P-Origin).GetSafeNormal()*5,ECC_Visibility,Params)||
+       Hit.GetComponent()!=Surface||FVector::Dist(Hit.ImpactPoint,P)>30) return;
+    Anchor=P; AnchorComponent=Surface; AnchorLocal=Surface->GetComponentTransform().InverseTransformPosition(P);
+    GrappleStart=Origin; RopeRestLength=EBMElastic::RestLength(Distance);
+    bGrappling=true; bCharging=false; Charge=0; Target=nullptr; PendingSpecial.Reset();
+}
+void AEBMCharacter::UpdateElasticMotion(float D){
+    if(!HasAuthority())return;
+    auto* Movement=GetCharacterMovement();
+    if(bCharging){
+        if(bGrappling||!Movement->IsMovingOnGround()||Bands<=0){bCharging=false;Charge=0;}
+        else if(FMath::IsFinite(D)&&D>0) Charge=FMath::Min(1.f,Charge+FMath::Min(D,.1f));
+    }
+    if(!bGrappling)return;
+    auto* Surface=AnchorComponent.Get();
+    if(Bands<=0||!IsValid(Surface)||Surface->Mobility!=EComponentMobility::Static||
+       Surface->GetCollisionResponseToChannel(ECC_Visibility)!=ECR_Block){CancelGrapple();return;}
+    Anchor=Surface->GetComponentTransform().TransformPosition(AnchorLocal);
+    const FVector Origin=GetActorLocation(), Delta=Anchor-Origin;
+    const double Distance=Delta.Size();
+    const int32 Skill=Level(EEBMSkill::Elasticity);
+    if(Anchor.ContainsNaN()||Distance<25||Distance>EBMProgression::GrappleRangeCm(Skill)*1.2){CancelGrapple();return;}
+    FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
+    if(!GetWorld()->LineTraceSingleByChannel(Hit,Origin,Anchor+Delta.GetSafeNormal()*5,ECC_Visibility,Params)||
+       Hit.GetComponent()!=Surface||FVector::Dist(Hit.ImpactPoint,Anchor)>30){CancelGrapple();return;}
+    const FVector Dir=Delta.GetSafeNormal();
+    const double Inward=FVector::DotProduct(GetVelocity(),Dir);
+    const double Accel=EBMElastic::Pull(Distance,RopeRestLength,Inward,Skill);
+    Movement->AddForce(Dir*Accel*Movement->Mass);
+    // Three coloured, collisionless tether strands; the approved skeletal mesh never changes.
+    const FVector Hand=GetMesh()->DoesSocketExist(TEXT("hand_r"))?
+        GetMesh()->GetSocketLocation(TEXT("hand_r")):Origin+FVector(0,0,35);
+    const FVector Line=Anchor-Hand;
+    if(Line.SizeSquared()<1){for(const auto& Band:ElasticBands) if(IsValid(Band.Get())) Band->SetVisibility(false);return;}
+    FVector Side=FVector::CrossProduct(Line.GetSafeNormal(),FVector::UpVector).GetSafeNormal();
+    if(Side.IsNearlyZero()) Side=FVector::CrossProduct(Line.GetSafeNormal(),FVector::RightVector).GetSafeNormal();
+    for(int32 I=0;I<ElasticBands.Num();++I){
+        auto* Band=ElasticBands[I].Get();
+        if(!IsValid(Band)||!Band->GetStaticMesh()) continue;
+        const FVector Offset=Side*(I-1)*3;
+        Band->SetWorldLocationAndRotation((Anchor+Hand)*.5+Offset,FRotationMatrix::MakeFromZ(Line).Rotator());
+        Band->SetWorldScale3D(FVector(.025,.025,FMath::Max(.01,Line.Size()/100.0)));
+        Band->SetVisibility(true);
+    }
+}
+void AEBMCharacter::EndGrapple(){
+    if(!bGrappling)return;
+    if(!HasAuthority()||!AnchorComponent.IsValid()){CancelGrapple();return;}
+    const FVector Delta=Anchor-GetActorLocation();
+    const double Boost=EBMElastic::ReleaseBoost(Delta.Size(),RopeRestLength,Level(EEBMSkill::Elasticity));
+    const bool Earned=Boost>80 && FVector::Dist(GrappleStart,GetActorLocation())>300 &&
+        GetWorld()->GetTimeSeconds()>=NextTraversalXp;
+    const FVector Desired=(GetVelocity()+Delta.GetSafeNormal()*Boost).GetClampedToMaxSize(EBMElastic::MaxReleaseSpeed);
+    CancelGrapple();
+    if(Boost>0)LaunchCharacter(Desired,true,true);
+    if(Earned){Award(EEBMSkill::Elasticity,5);NextTraversalXp=GetWorld()->GetTimeSeconds()+2;}
+}
+void AEBMCharacter::ReleaseJump(){
+    if(!bCharging)return;
+    bCharging=false; const float Held=Charge;Charge=0;
+    if(!HasAuthority()||bGrappling||Bands<=0||!GetCharacterMovement()->IsMovingOnGround())return;
+    const double Speed=EBMElastic::BounceSpeed(Held,Level(EEBMSkill::Elasticity));
+    if(Speed>0){
+        Target=nullptr;PendingSpecial.Reset();LaunchCharacter(FVector(0,0,Speed),false,true);
+        if(Held>.4f&&GetWorld()->GetTimeSeconds()>=NextTraversalXp){
+            Award(EEBMSkill::Elasticity,2);NextTraversalXp=GetWorld()->GetTimeSeconds()+2;
+        }
+    }
+}
 void AEBMCharacter::Recover()
 {
     if (!HasAuthority() || Bands > 0) return;
     const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
     Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
     for (const auto& Enemy:Aggro) if (IsValid(Enemy.Get())) Enemy->ReturnHome();
-    Target = nullptr; Aggro.Empty(); PendingSpecial.Reset(); bGrappling = false; bCharging = false; Charge = 0; Anchor = FVector::ZeroVector;
+    Target = nullptr; Aggro.Empty(); PendingSpecial.Reset(); CancelGrapple(); bCharging = false; Charge = 0; AttackAnimUntil=0;
     Mode = TEXT("Move"); NextAction = 0; NextCombatAt = GetWorld()->GetTimeSeconds() + 1.0;
     GetCharacterMovement()->StopMovementImmediately();
     GetCharacterMovement()->ClearAccumulatedForces();
@@ -245,7 +383,9 @@ void AEBMCharacter::Recover()
     Notify(FString::Printf(TEXT("%s | fee GBP %d | lost GBP %d and %d unsecured bundles | XP retained"),
         bMoved ? TEXT("Hospital recovery") : TEXT("Recovered; hospital spawn blocked"), Result.Paid, Result.LostMoney, Result.LostBundles));
 }
-void AEBMCharacter::Tick(float D){Super::Tick(D);if(WalkClip){float Speed=GetVelocity().Size2D();UAnimSequence* Clip=Speed>500&&RunClip?RunClip.Get():WalkClip.Get();auto* Instance=GetMesh()->GetSingleNodeInstance();if(!Instance||Instance->GetCurrentAsset()!=Clip){GetMesh()->PlayAnimation(Clip,true);Instance=GetMesh()->GetSingleNodeInstance();}if(Instance)Instance->SetPlayRate(Speed<10?0.f:FMath::Clamp(Speed/(Clip==RunClip.Get()?720.f:420.f),.2f,2.f));}float Now=GetWorld()->GetTimeSeconds();Special=EBMCombat::Recharge(Special,D);if(bCharging)Charge=FMath::Min(1.f,Charge+D);if(bGrappling){FVector Delta=Anchor-GetActorLocation();DrawDebugLine(GetWorld(),GetActorLocation()+FVector(0,0,35),Anchor,FColor::Yellow,false,0,0,6);if(Delta.Size()>140)GetCharacterMovement()->AddForce(Delta.GetSafeNormal()*GetCharacterMovement()->Mass*1400);}
+void AEBMCharacter::Tick(float D){Super::Tick(D);
+UpdateElasticMotion(D);UpdateCharacterPresentation();
+float Now=GetWorld()->GetTimeSeconds();Special=EBMCombat::Recharge(Special,D);
 if (!HasAuthority()) return;
 if (PendingSpecial.IsValid() && PendingSpecial.Get() != Target.Get()) PendingSpecial.Reset();
 if (IsValid(Target) && Target->Kind == EEBMKind::Enemy)
@@ -289,7 +429,7 @@ void AEBMController::BeginPlay(){Super::BeginPlay();bShowMouseCursor=true;SetCon
 void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
 void AEBMController::ApplyLook(float X,float Y){FRotator R=GetControlRotation();R.Yaw+=X*.18f;R.Pitch=FMath::Clamp(R.Pitch-Y*.18f,-80.f,-5.f);SetControlRotation(R);}
 void AEBMController::ClickAt(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);P->Select(Cast<AEBMNode>(Hit.GetActor()));}
-void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);if(GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*22000,ECC_Visibility,Q))P->BeginGrapple(Hit.ImpactPoint);}
+void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);if(GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*22000,ECC_Visibility,Q))P->BeginGrapple(Hit.ImpactPoint,Hit.GetComponent());}
 void AEBMController::PlayerTick(float Dt){Super::PlayerTick(Dt);auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;float MX=0,MY=0;GetMousePosition(MX,MY);const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton),Space=IsInputKeyDown(EKeys::SpaceBar),Run=IsInputKeyDown(EKeys::LeftShift);if(Mouse&&!WasMouse)ClickAt(MX,MY);if(Right&&!WasRight)StartGrab(MX,MY);if(!Right&&WasRight)P->EndGrapple();if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();if(IsInputKeyDown(EKeys::MiddleMouseButton)){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::MouseScrollUp))P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength-50,220.f,1800.f);if(IsInputKeyDown(EKeys::MouseScrollDown))P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength+50,220.f,1800.f);if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial)P->Ping(true);WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
 float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);int32 W,H;GetViewportSize(W,H);TArray<FVector2D> LookTouches;for(int32 I=0;I<10;++I){float X,Y;bool Down;GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);FVector2D V(X,Y);if(Down&&!TouchDown[I]){TouchStart[I]=TouchPrev[I]=V;TouchRole[I]=Y>H-62?4:(X>W-100&&Y>H-265&&Y<H-213)?5:(X<100&&Y>H-263&&Y<H-215)?4:(X<W*.43f&&Y>H*.62f)?1:(X>W-100&&Y>H-105)?3:(X>W-100&&Y>H-210)?4:2;if(TouchRole[I]==3)P->bCharging=true;if(TouchRole[I]==5)StartGrab(W*.5f,H*.5f);if(TouchRole[I]==4)ClickAt(X,Y);}
 if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
