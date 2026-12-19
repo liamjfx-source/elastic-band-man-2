@@ -1,10 +1,35 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "layout_id": "woodland_starter",
-  "coordinate_system": {"units": "cm", "axes": "UE local +X forward/east, +Y right/south, +Z up", "origin": "tent trailhead ground contact", "initial_yaw_deg": 0},
-  "bounds_xy_cm": [-2000, -6600, 18000, 6600],
-  "limits": {"minimum_trail_width_cm": 280, "maximum_grade": 0.1, "maximum_resource_offset_cm": 650, "minimum_station_offset_cm": 200, "maximum_station_offset_cm": 900, "maximum_tutorial_walk_cm": 26000},
-  "river": {"bounds_xy_cm": [7000, -6600, 8200, 6600], "bed_z_cm": -240, "water_z_cm": -110, "bridge_edge": ["bridge_west", "bridge_east"], "end_bearing_cm": 100, "minimum_clearance_cm": 150},
+  "coordinate_system": {
+    "units": "cm",
+    "axes": "UE local +X forward/east, +Y right/south, +Z up",
+    "origin": "tent trailhead ground contact",
+    "initial_yaw_deg": 0
+  },
+  "bounds_xy_cm": [-2000, -6600, 23500, 6600],
+  "limits": {
+    "minimum_trail_width_cm": 280,
+    "maximum_grade": 0.1,
+    "maximum_resource_offset_cm": 650,
+    "minimum_station_offset_cm": 200,
+    "maximum_station_offset_cm": 900,
+    "maximum_tutorial_walk_cm": 18500,
+    "minimum_marker_clearance_cm": 60,
+    "minimum_resource_spacing_cm": 150,
+    "minimum_encounter_separation_radius_cm": 1000
+  },
+  "river": {
+    "bounds_xy_cm": [7000, -6600, 8200, 6600],
+    "bed_z_cm": -240,
+    "water_z_cm": -110,
+    "bridge_edge": [
+      "bridge_west",
+      "bridge_east"
+    ],
+    "end_bearing_cm": 100,
+    "minimum_clearance_cm": 150
+  },
   "nodes": {
     "tent_start": [0, 0, 0],
     "wood_glade": [1650, 0, 0],
@@ -15,38 +40,77 @@
     "east_bank": [9200, 0, 0],
     "mill_yard": [10200, 0, 0],
     "craft_yard": [11400, 1400, 0],
-    "civic_junction": [13000, 0, 0],
-    "clinic_front": [13500, -3400, 0],
+    "civic_junction": [13300, 0, 0],
+    "clinic_front": [19200, 0, 0],
     "town_exit": [16600, 0, 0],
     "encounter_gate": [12200, 3620, 0],
-    "encounter_clearing": [14000, 4450, 0]
+    "encounter_clearing": [14000, 4450, 0],
+    "scrap_pullout": [9700, 0, 0],
+    "shop_front": [17650, 0, 0],
+    "town_end": [22400, 0, 0]
   },
   "edges": [
-    {"from":"tent_start","to":"wood_glade","width_cm":360,"kind":"trail","risk":"safe"},
-    {"from":"wood_glade","to":"stone_turn","width_cm":340,"kind":"trail","risk":"safe"},
-    {"from":"stone_turn","to":"west_bank","width_cm":320,"kind":"trail","risk":"safe"},
-    {"from":"west_bank","to":"bridge_west","width_cm":320,"kind":"ramp","risk":"safe"},
-    {"from":"bridge_west","to":"bridge_east","width_cm":360,"kind":"deck","risk":"safe"},
-    {"from":"bridge_east","to":"east_bank","width_cm":320,"kind":"ramp","risk":"safe"},
-    {"from":"east_bank","to":"mill_yard","width_cm":420,"kind":"trail","risk":"safe"},
-    {"from":"mill_yard","to":"craft_yard","width_cm":360,"kind":"trail","risk":"safe"},
-    {"from":"mill_yard","to":"civic_junction","width_cm":420,"kind":"trail","risk":"safe"},
-    {"from":"craft_yard","to":"civic_junction","width_cm":330,"kind":"trail","risk":"safe"},
-    {"from":"civic_junction","to":"clinic_front","width_cm":360,"kind":"trail","risk":"safe"},
-    {"from":"civic_junction","to":"town_exit","width_cm":420,"kind":"trail","risk":"safe"},
-    {"from":"craft_yard","to":"encounter_gate","width_cm":300,"kind":"trail","risk":"optional_combat"},
-    {"from":"encounter_gate","to":"encounter_clearing","width_cm":300,"kind":"trail","risk":"optional_combat"}
+    {"from": "tent_start", "to": "wood_glade", "width_cm": 360, "kind": "trail", "risk": "safe"},
+    {"from": "wood_glade", "to": "stone_turn", "width_cm": 340, "kind": "trail", "risk": "safe"},
+    {"from": "stone_turn", "to": "west_bank", "width_cm": 320, "kind": "trail", "risk": "safe"},
+    {"from": "west_bank", "to": "bridge_west", "width_cm": 320, "kind": "ramp", "risk": "safe"},
+    {"from": "bridge_west", "to": "bridge_east", "width_cm": 360, "kind": "deck", "risk": "safe"},
+    {"from": "bridge_east", "to": "east_bank", "width_cm": 320, "kind": "ramp", "risk": "safe"},
+    {"from": "mill_yard", "to": "craft_yard", "width_cm": 360, "kind": "trail", "risk": "safe"},
+    {"from": "mill_yard", "to": "civic_junction", "width_cm": 420, "kind": "trail", "risk": "safe"},
+    {"from": "craft_yard", "to": "civic_junction", "width_cm": 330, "kind": "trail", "risk": "safe"},
+    {"from": "civic_junction", "to": "town_exit", "width_cm": 420, "kind": "trail", "risk": "safe"},
+    {"from": "craft_yard", "to": "encounter_gate", "width_cm": 300, "kind": "trail", "risk": "optional_combat"},
+    {"from": "encounter_gate", "to": "encounter_clearing", "width_cm": 300, "kind": "trail", "risk": "optional_combat"},
+    {"from": "east_bank", "to": "scrap_pullout", "width_cm": 360, "kind": "trail", "risk": "safe"},
+    {"from": "scrap_pullout", "to": "mill_yard", "width_cm": 420, "kind": "trail", "risk": "safe"},
+    {"from": "town_exit", "to": "shop_front", "width_cm": 460, "kind": "pavement", "risk": "safe"},
+    {"from": "shop_front", "to": "clinic_front", "width_cm": 460, "kind": "pavement", "risk": "safe"},
+    {"from": "clinic_front", "to": "town_end", "width_cm": 460, "kind": "pavement", "risk": "safe"}
   ],
   "stations": {
-    "tent": {"node":"tent_start","use_cm":[-70,-440,0],"footprint_xy_cm":[-660,-1170,540,-460],"front_yaw_deg":90},
-    "sawmill": {"node":"mill_yard","use_cm":[10200,-460,0],"footprint_xy_cm":[9600,-1840,11500,-480],"front_yaw_deg":90},
-    "workbench": {"node":"craft_yard","use_cm":[10950,1530,0],"footprint_xy_cm":[10450,1500,10910,1840],"front_yaw_deg":0},
-    "clinic": {"node":"clinic_front","use_cm":[13950,-3400,0],"footprint_xy_cm":[14200,-5200,16600,-2460],"front_yaw_deg":180}
+    "tent": {
+      "node": "tent_start",
+      "use_cm": [-70, -370, 0],
+      "footprint_xy_cm": [-660, -1170, 540, -460],
+      "front_yaw_deg": 90
+    },
+    "sawmill": {
+      "node": "mill_yard",
+      "use_cm": [10200, -400, 0],
+      "footprint_xy_cm": [9600, -1840, 11500, -480],
+      "front_yaw_deg": 90
+    },
+    "workbench": {
+      "node": "craft_yard",
+      "use_cm": [11000, 1530, 0],
+      "footprint_xy_cm": [10450, 1500, 10910, 1840],
+      "front_yaw_deg": 0
+    },
+    "clinic": {
+      "node": "clinic_front",
+      "use_cm": [19200, -505, 0],
+      "footprint_xy_cm": [18150, -3920, 22850, -620],
+      "front_yaw_deg": 90,
+      "purpose": "hospital_recovery",
+      "atlas_building_id": "F111",
+      "recovery_spawn_cm": [19200, -385, 0]
+    },
+    "shop": {
+      "node": "shop_front",
+      "use_cm": [17650, 450, 0],
+      "footprint_xy_cm": [16960, 550, 18600, 2030],
+      "front_yaw_deg": -90,
+      "purpose": "safe_shop_and_loot_securing"
+    }
   },
   "resources": [
-    {"id":"log_a","kind":"logs","node":"wood_glade","ground_cm":[1500,525,0]},
-    {"id":"log_b","kind":"logs","node":"wood_glade","ground_cm":[1880,-465,0]},
-    {"id":"stone_a","kind":"stone","node":"stone_turn","ground_cm":[3280,-1055,0]}
+    {"id": "log_a", "kind": "logs", "node": "wood_glade", "ground_cm": [1500, 525, 0], "quantity": 1},
+    {"id": "log_b", "kind": "logs", "node": "wood_glade", "ground_cm": [1880, -465, 0], "quantity": 1},
+    {"id": "stone_a", "kind": "stone", "node": "stone_turn", "ground_cm": [3280, -1055, 0], "quantity": 1},
+    {"id": "scrap_a", "kind": "scrap", "node": "scrap_pullout", "ground_cm": [9360, 435, 0], "quantity": 1},
+    {"id": "scrap_b", "kind": "scrap", "node": "scrap_pullout", "ground_cm": [9690, 510, 0], "quantity": 1},
+    {"id": "scrap_c", "kind": "scrap", "node": "scrap_pullout", "ground_cm": [10070, 450, 0], "quantity": 1}
   ],
   "encounter": {
     "kind": "beginner_enemy",
@@ -58,10 +122,37 @@
     "recovery_node": "clinic_front"
   },
   "tutorial_route": [
-    {"step":"wake", "node":"tent_start"},
-    {"step":"gather_logs", "node":"wood_glade"},
-    {"step":"cross_bridge", "node":"bridge_east"},
-    {"step":"process_timber", "node":"mill_yard"},
-    {"step":"craft_first_tool", "node":"craft_yard"}
-  ]
+    {"step": "wake", "node": "tent_start"},
+    {"step": "gather_logs", "node": "wood_glade"},
+    {"step": "cross_bridge", "node": "bridge_east"},
+    {"step": "collect_first_axe_scrap", "node": "scrap_pullout"},
+    {"step": "process_timber", "node": "mill_yard"},
+    {"step": "craft_first_tool", "node": "craft_yard"}
+  ],
+  "town_street": {
+    "name": "Old Terrace Road",
+    "gateway_node": "town_exit",
+    "first_street_nodes": [
+      "town_exit",
+      "shop_front",
+      "clinic_front",
+      "town_end"
+    ],
+    "bounds_xy_cm": [16600, -4900, 23100, 4900]
+  },
+  "first_craft": {
+    "requires": {
+      "logs": 1,
+      "scrap": 3
+    },
+    "mill_output_per_log": 2,
+    "axe_requires": {
+      "timber": 2,
+      "scrap": 3
+    },
+    "wood_node": "wood_glade",
+    "scrap_node": "scrap_pullout",
+    "mill_station": "sawmill",
+    "bench_station": "workbench"
+  }
 }
