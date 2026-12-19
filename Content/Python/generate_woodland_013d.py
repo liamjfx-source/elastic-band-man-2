@@ -107,13 +107,13 @@ def generate(anchor=Anchor(), gameplay=False):
     # Gameplay is explicit opt-in; the original preview path and behavior are unchanged.
     target = ("/Game/Generated/WoodlandPlayable/Play_" + p.digest[:20]
               if gameplay else p.path)
+    if assets.does_asset_exist(target):
+        raise RuntimeError(f"Versioned preview already exists; open it directly: {target}")
     mode = unreal.GameModeBase.static_class()
     if gameplay:
         mode = unreal.load_class(None, "/Script/ElasticBandManV2.EBMWoodlandGameMode")
         if not mode:
             raise RuntimeError("Compile EBMWoodlandGameMode before generating the playable candidate")
-    if assets.does_asset_exist(target):
-        raise RuntimeError(f"Versioned preview already exists; open it directly: {target}")
     meshes={k:assets.load_asset(path) for k,path in MESHES.items()}
     if not all(isinstance(m,unreal.StaticMesh) for m in meshes.values()):
         raise RuntimeError("One or more Engine BasicShapes meshes are unavailable")
