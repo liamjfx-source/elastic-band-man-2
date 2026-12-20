@@ -6,7 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "EBMWorld.generated.h"
-class UAnimSequence; class USpringArmComponent; class UCameraComponent; class UStaticMeshComponent;
+class UAnimSequence; class USpringArmComponent; class UCameraComponent; class UStaticMeshComponent; class UPrimitiveComponent;
 UENUM()
 enum class EEBMKind : uint8 { Scenery, Tree, Rock, Scrap, Sawmill, Workbench, Shop, Enemy, Hospital, Tent };
 UENUM()
@@ -42,6 +42,16 @@ public:
  UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Proxy;
  UPROPERTY() TObjectPtr<UAnimSequence> WalkClip;
  UPROPERTY() TObjectPtr<UAnimSequence> RunClip;
+ UPROPERTY() TObjectPtr<UAnimSequence> IdleClip;
+ UPROPERTY() TObjectPtr<UAnimSequence> JumpClip;
+ UPROPERTY() TObjectPtr<UAnimSequence> HangClip;
+ UPROPERTY() TObjectPtr<UAnimSequence> AttackClip;
+ UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ElasticBands;
+ TWeakObjectPtr<UPrimitiveComponent> AnchorComponent;
+ FVector AnchorLocal=FVector::ZeroVector, GrappleStart=FVector::ZeroVector;
+ double RopeRestLength=0, AttackAnimUntil=0, NextTraversalXp=0;
+ void CancelGrapple(); void UpdateElasticMotion(float DeltaSeconds); void UpdateCharacterPresentation();
+
  UPROPERTY() TArray<int64> XP;
  UPROPERTY() TMap<FString,int32> Inventory;
  UPROPERTY() int32 Bands=100;
@@ -57,7 +67,7 @@ public:
  int32 Level(EEBMSkill Skill) const;
  int32 MaxBands() const;
  void Award(EEBMSkill Skill,int32 Amount); bool AddItem(const FString& Item,int32 Amount); bool TakeItem(const FString& Item,int32 Amount);
- void Notify(const FString& Text); void Select(AEBMNode* Node); void Act(); void Ping(bool bSpecial); void Heal(); void BeginGrapple(const FVector& Point); void EndGrapple(); void ReleaseJump(); void Recover();
+ void Notify(const FString& Text); void Select(AEBMNode* Node); void Act(); void Ping(bool bSpecial); void Heal(); void BeginGrapple(const FVector& Point,UPrimitiveComponent* Surface); void EndGrapple(); void ReleaseJump(); void Recover();
 };
 UCLASS()
 class ELASTICBANDMANV2_API AEBMController : public APlayerController {
