@@ -67,6 +67,7 @@ public:
  void ClickAt(float X,float Y); void StartGrab(float X,float Y); void ApplyLook(float X,float Y); void SetMode(int32 Index);
  bool WasMouse=false,WasRight=false,WasSpace=false,WasHeal=false,WasSpecial=false,WasRun=false;
  bool WasMode[4]={false,false,false,false};
+ bool WasSave=false,WasLoad=false;
  bool TouchDown[10]={}; FVector2D TouchStart[10],TouchPrev[10]; int32 TouchRole[10]={}; float PinchDistance=0;
 };
 UCLASS()
