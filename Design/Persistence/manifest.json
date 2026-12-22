@@ -1,0 +1,30 @@
+{
+  "receiptVersion": 1,
+  "task": "V2-018B",
+  "baseCommit": "a2d925da8b33662b528b8771c3397b3530a1fad9",
+  "sourceReference": {
+    "pullRequest": 10,
+    "commit": "2e6ce1c810e981eaa92d9ef127aade8349b32ccb",
+    "scope": "Adapted UEBMSaveGame and validation tests. No EBMWorld or controller replacement."
+  },
+  "engine": "Unreal Engine 5.9",
+  "sourceDependencies": [
+    "Source/ElasticBandManV2/EBMWorld.h",
+    "Source/ElasticBandManV2/EBMProgression.h",
+    "Source/ElasticBandManV2/EBMWoodlandGameMode.h"
+  ],
+  "newAssets": [],
+  "modifiedMaps": [],
+  "runtimeRequirements": {
+    "inputAndMenu": "V2-019B",
+    "gameMode": "AEBMWoodlandGameMode",
+    "playerStartTags": ["EBM_WOODLAND_013C", "EBM_ID=player.start"],
+    "nodeTag": "EBM_BOUND=station.tent",
+    "privateLevel": "Use a verified current-world copy with the required runtime bindings. Exact private package and hashes pending V2-GIT-01.",
+    "import": "No new assets to import. Do not regenerate the map."
+  },
+  "saveSchema": 2,
+  "legacyReadOnlySchema": 1,
+  "nativeTest": "EBM.V2.Persistence.InMemory",
+  "reproductionAndRollback": "Design/Persistence/README.md"
+}
