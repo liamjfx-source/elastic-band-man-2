@@ -41,10 +41,12 @@ FRead Decode(TArray<uint8> Bytes, bool bLegacy)
 {
     FRead Result;
     using EBMSaveRules::Status;
+    int32 Expected = EBMSaveRules::LegacyVersion;
     if (!bLegacy)
     {
         Result.Info.State = EBMSaveRules::Inspect(Bytes.GetData(), Bytes.Num(), Checksum);
         if (Result.Info.State != Status::Valid) return Result;
+        Expected = static_cast<int32>(EBMSaveRules::Get32(Bytes.GetData() + 4));
         Bytes.RemoveAt(0, EBMSaveRules::HeaderSize, EAllowShrinking::No);
     }
     // Original PR #10 used unframed UE save archives. Restrict the importer to
@@ -56,7 +58,6 @@ FRead Decode(TArray<uint8> Bytes, bool bLegacy)
     Result.Info.State = Status::Unsupported;
     if (Raw->GetClass() != UEBMSaveGame::StaticClass()) return Result;
     auto* Snapshot = CastChecked<UEBMSaveGame>(Raw);
-    const int32 Expected = bLegacy ? EBMSaveRules::LegacyVersion : EBMSaveRules::Version;
     if (Snapshot->Schema != Expected || !KnownKeys(*Snapshot)) return Result;
     Result.Info.State = Status::Damaged;
     if (!Snapshot->IsValidSnapshot()) return Result;
@@ -78,7 +79,7 @@ bool UEBMSaveGame::IsValidSnapshot() const
     if (Schema == EBMSaveRules::LegacyVersion)
         return !bAxeEquipped && TutorialMilestones == 0 && bTutorialEnabled && CameraZoom == 480.f;
     return EBMSaveRules::ValidPreferences(bAxeEquipped, Inventory.FindRef(TEXT("Basic axe")),
-                                           TutorialMilestones, CameraZoom);
+                                           TutorialMilestones, CameraZoom, Schema);
 }
 
 bool UEBMSaveGame::Matches(const UEBMSaveGame& Other) const
@@ -100,6 +101,7 @@ using EBMSaveCodec::FRead;
 using EBMSaveRules::Issue;
 using EBMSaveRules::Status;
 static constexpr int32 UserIndex = 0;
+// Keep the framed pair names: earlier v2 readers refuse a v3 envelope instead of silently loading stale progress.
 static const TCHAR* const Slots[] = {TEXT("EBMV2_Woodland_Local_v2_A"), TEXT("EBMV2_Woodland_Local_v2_B")};
 static const TCHAR* const LegacySlots[] = {TEXT("EBMV2_Woodland_Local_A"), TEXT("EBMV2_Woodland_Local_B")};
 
@@ -274,8 +276,8 @@ bool Load(AEBMCharacter& Player, FPreferences& OutState)
     OutState = {Data.bAxeEquipped, Data.TutorialMilestones, Data.bTutorialEnabled, Data.CameraZoom};
     if (Current.Choice.Problem == Issue::Recovery)
         Player.Notify(TEXT("Backup loaded. Repair the other copy before saving"));
-    else if (Current.bLegacy)
-        Player.Notify(TEXT("Earlier progress loaded. Save to create a new copy"));
+    else if (Data.Schema != EBMSaveRules::Version)
+        Player.Notify(TEXT("Earlier progress loaded. Save to upgrade your progress"));
     else
         Player.Notify(TEXT("Progress loaded. Unsecured loot remains at risk"));
     return true;
