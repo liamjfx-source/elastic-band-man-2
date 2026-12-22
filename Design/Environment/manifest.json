@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "task": "V2-026A",
+  "engine": "Unreal Engine 5.9",
+  "public_baseline": "a2d925da8b33662b528b8771c3397b3530a1fad9",
+  "status": "source_candidate_native_verification_pending",
+  "level_changes": [],
+  "third_party_assets": [],
+  "runtime": {
+    "class": "/Script/ElasticBandManV2.EBMDayNightCycle",
+    "required_actor_tags": [
+      "EBM_VISUAL=light.Sun",
+      "EBM_VISUAL=light.SkyFill"
+    ],
+    "optional_actor_tags": [
+      "EBM_VISUAL=light.Fog"
+    ],
+    "existing_world": "Verify the current private map and rig in its launcher receipt before integration.",
+    "modules": [
+      "Core",
+      "CoreUObject",
+      "Engine"
+    ]
+  },
+  "optional_materials": {
+    "origin": "Original calculated material graph, no texture imports",
+    "editor_plugin": "PythonScriptPlugin",
+    "generator": "Design/Environment/create_diffusers.py",
+    "generator_sha256_lf": "bddc09a88225b11cba3dadd2401217f66a5dce0a20eed99ab8f2a07d7915e9f0",
+    "packages": [
+      "/Game/Generated/EBMDayNight/R01/M_EBM_Diffuser",
+      "/Game/Generated/EBMDayNight/R01/MI_EBM_Terrace",
+      "/Game/Generated/EBMDayNight/R01/MI_EBM_Street",
+      "/Game/Generated/EBMDayNight/R01/MI_EBM_Freight"
+    ],
+    "receipt": "Saved/EBMDayNight/diffusers-v1.json",
+    "binary_outputs_in_repository": false,
+    "access": "Regenerate on the authorised private copy using README.md. Retain private package hashes on save."
+  }
+}
