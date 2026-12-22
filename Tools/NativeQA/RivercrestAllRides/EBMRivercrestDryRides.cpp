@@ -170,7 +170,7 @@ bool SetSeatedPose(AEBMCharacter& Hero,FRivercrestDryRuntime& S)
     auto* Pose=NewObject<UPoseableMeshComponent>(&Hero,NAME_None,RF_Transient);
     Hero.AddInstanceComponent(Pose);
     Pose->SetupAttachment(Mesh->GetAttachParent());
-    Pose->SetSkeletalMeshAsset(Mesh->GetSkeletalMeshAsset());
+    Pose->SetSkinnedAssetAndUpdate(Mesh->GetSkeletalMeshAsset(),true);
     Pose->SetRelativeTransform(Mesh->GetRelativeTransform());
     Pose->SetCollisionProfileName(TEXT("NoCollision"));
     Pose->SetGenerateOverlapEvents(false);

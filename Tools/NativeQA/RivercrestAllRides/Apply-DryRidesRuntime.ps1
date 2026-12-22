@@ -21,5 +21,6 @@ $coaster='EBMRivercrestCoaster.cpp'
 $sCoaster=[IO.File]::ReadAllText((Join-Path $S $coaster))
 if(!$sCoaster.Contains('struct FRivercrestCoasterRuntime') -or $sCoaster.Contains('AEBMController::RivercrestCoasterRiding')){throw 'Cannot safely adapt coaster passenger check'}
 $results[$coaster]=$sCoaster+$nl+'bool AEBMController::RivercrestCoasterRiding() const { return RivercrestCoaster.IsValid() && RivercrestCoaster->Rider.IsValid(); }'+$nl
+Patch 'EBMWorldFall.inl' 'if(GetWorld()->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTradeRivercrestResortArcadeHighRidge"))' 'if((GetWorld()->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTradeRivercrestResortArcadeHighRidge"))||GetWorld()->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTradeRivercrestResortArcadeAllRides")))'
 foreach($n in $results.Keys){[IO.File]::WriteAllText((Join-Path $S $n),$results[$n],[Text.UTF8Encoding]::new($false))}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $S $file)
