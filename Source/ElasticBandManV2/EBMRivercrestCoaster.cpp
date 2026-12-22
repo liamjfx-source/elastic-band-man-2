@@ -1,6 +1,7 @@
 #include "EBMWorld.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TargetPoint.h"
@@ -17,6 +18,8 @@ struct FRivercrestCoasterRuntime
     bool bCached=false,bReturnedAtStation=false,bSmokeRan=false;
     TWeakObjectPtr<ATargetPoint> Gate;
     TWeakObjectPtr<AEBMCharacter> Rider;
+    TWeakObjectPtr<UPoseableMeshComponent> SeatedMesh;
+    bool bOriginalMeshVisible=true;
     TArray<FVector> Track;
     TArray<double> Distances;
     TArray<TWeakObjectPtr<AActor>> Cars;
@@ -130,6 +133,82 @@ FTransform RailFrame(const FRivercrestCoasterRuntime& S,double Distance)
     const FVector Direction=(B-A).GetSafeNormal();
     const FRotator R=FRotationMatrix::MakeFromXZ(Direction,FVector::UpVector).Rotator();
     return FTransform(R,Center);
+}
+
+bool SetSeatedPose(AEBMCharacter& Hero,FRivercrestCoasterRuntime& S)
+{
+    auto* Mesh=Hero.GetMesh();
+    if(!Mesh||!Mesh->GetSkeletalMeshAsset())return false;
+    const FName Hip(TEXT("pelvis"));
+    const FName Thigh[]{TEXT("thigh_l"),TEXT("thigh_r")};
+    const FName Calf[]{TEXT("calf_l"),TEXT("calf_r")};
+    const FName Foot[]{TEXT("foot_l"),TEXT("foot_r")};
+    if(Mesh->GetBoneIndex(Hip)==INDEX_NONE)return false;
+    for(int32 I=0;I<2;++I)
+        if(Mesh->GetBoneIndex(Thigh[I])==INDEX_NONE||Mesh->GetBoneIndex(Calf[I])==INDEX_NONE||
+           Mesh->GetBoneIndex(Foot[I])==INDEX_NONE)return false;
+    auto* Pose=NewObject<UPoseableMeshComponent>(&Hero,NAME_None,RF_Transient);
+    Hero.AddInstanceComponent(Pose);
+    Pose->SetupAttachment(Mesh->GetAttachParent());
+    Pose->SetSkeletalMeshAsset(Mesh->GetSkeletalMeshAsset());
+    Pose->SetRelativeTransform(Mesh->GetRelativeTransform());
+    Pose->SetCollisionProfileName(TEXT("NoCollision"));
+    Pose->SetGenerateOverlapEvents(false);
+    for(int32 I=0;I<Mesh->GetNumMaterials();++I)Pose->SetMaterial(I,Mesh->GetMaterial(I));
+    Pose->RegisterComponent();
+    Pose->CopyPoseFromSkeletalComponent(Mesh);
+    Pose->RefreshBoneTransforms();
+    const FVector Forward=Mesh->GetComponentTransform().InverseTransformVectorNoScale(Hero.GetActorForwardVector());
+    const FVector Up=Mesh->GetComponentTransform().InverseTransformVectorNoScale(FVector::UpVector);
+    const FTransform HipPose=Pose->GetBoneTransformByName(Hip,EBoneSpaces::ComponentSpace);
+    bool bBent=true;
+    for(int32 I=0;I<2;++I)
+    {
+        const FTransform T=Pose->GetBoneTransformByName(Thigh[I],EBoneSpaces::ComponentSpace);
+        const FTransform C=Pose->GetBoneTransformByName(Calf[I],EBoneSpaces::ComponentSpace);
+        const FTransform F=Pose->GetBoneTransformByName(Foot[I],EBoneSpaces::ComponentSpace);
+        const FVector ThighDir=(Forward-.12*Up).GetSafeNormal();
+        const FVector CalfDir=(.14*Forward-Up).GetSafeNormal();
+        const FVector TC=(C.GetLocation()-T.GetLocation()).GetSafeNormal();
+        const FVector CF=(F.GetLocation()-C.GetLocation()).GetSafeNormal();
+        if(TC.IsNearlyZero()||CF.IsNearlyZero()){bBent=false;continue;}
+        const FQuat D0=FQuat::FindBetweenNormals(TC,ThighDir);
+        const FQuat D1=FQuat::FindBetweenNormals(D0.RotateVector(CF),CalfDir);
+        Pose->SetBoneRotationByName(Thigh[I],(D0*T.GetRotation()).Rotator(),EBoneSpaces::ComponentSpace);
+        Pose->RefreshBoneTransforms();
+        Pose->SetBoneRotationByName(Calf[I],(D1*D0*C.GetRotation()).Rotator(),EBoneSpaces::ComponentSpace);
+        Pose->RefreshBoneTransforms();
+        Pose->SetBoneRotationByName(Foot[I],F.GetRotation().Rotator(),EBoneSpaces::ComponentSpace);
+        Pose->RefreshBoneTransforms();
+        const FVector A=Pose->GetBoneLocationByName(Calf[I],EBoneSpaces::ComponentSpace)
+                       -Pose->GetBoneLocationByName(Thigh[I],EBoneSpaces::ComponentSpace);
+        const FVector B=Pose->GetBoneLocationByName(Foot[I],EBoneSpaces::ComponentSpace)
+                       -Pose->GetBoneLocationByName(Calf[I],EBoneSpaces::ComponentSpace);
+        bBent&=FVector::DotProduct(A.GetSafeNormal(),Forward)>.83&&
+               FVector::DotProduct(B.GetSafeNormal(),Up)<-.82&&
+               FMath::Abs(FVector::DotProduct(A.GetSafeNormal(),B.GetSafeNormal()))<.50;
+    }
+    if(!bBent){Pose->DestroyComponent();return false;}
+    FTransform Relative=Mesh->GetRelativeTransform();
+    const FVector HipLocal=Relative.TransformPosition(HipPose.GetLocation());
+    const double H=Hero.GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    const FVector Adjust(-8.-HipLocal.X,-HipLocal.Y,37.-H-HipLocal.Z);
+    Relative.AddToTranslation(Adjust);
+    Pose->SetRelativeTransform(Relative);
+    S.bOriginalMeshVisible=Mesh->IsVisible();
+    S.SeatedMesh=Pose;
+    Mesh->SetVisibility(false,false);
+    return true;
+}
+
+void RestoreWalkingMesh(AEBMCharacter& Hero,FRivercrestCoasterRuntime& S)
+{
+    if(auto* Pose=S.SeatedMesh.Get())
+    {
+        Pose->DestroyComponent();
+        S.SeatedMesh.Reset();
+        if(auto* Mesh=Hero.GetMesh())Mesh->SetVisibility(S.bOriginalMeshVisible,false);
+    }
 }
 
 void PositionTrain(FRivercrestCoasterRuntime& S)
@@ -279,6 +358,7 @@ bool AEBMController::TryRivercrestCoaster(AActor* Expected)
         Hero->Notify(TEXT("Coaster station exit is blocked. Ride paused."));
         return true;
     }
+    if(!SetSeatedPose(*Hero,S)){Hero->Notify(TEXT("Coaster seat pose unavailable."));return true;}
     S.Rider=Hero;
     S.Boarding=Hero->GetActorLocation();
     S.Travel=0.;S.Peak=0.;S.RideTime=0.;S.Speed=StationSpeed;S.bReturnedAtStation=false;
@@ -304,7 +384,7 @@ bool AEBMController::TickRivercrestCoaster(AEBMCharacter& Hero,float Dt)
         S.bSmokeRan=true;
         bool bPlaced=false;
         bool bBoarded=false;
-        bool bTrainMoved=false;
+        bool bTrainMoved=false,bSeated=false;
         bool bActualExit=false;
         if(AActor* Gate=S.Gate.Get())
         {
@@ -322,6 +402,7 @@ bool AEBMController::TickRivercrestCoaster(AEBMCharacter& Hero,float Dt)
             }
             if(bBoarded)
             {
+                bSeated=S.SeatedMesh.IsValid()&&!Hero.GetMesh()->IsVisible();
                 const FVector Initial=S.Cars[0]->GetActorLocation();
                 for(int32 I=0;I<8000&&S.Rider.IsValid();++I)
                 {
@@ -336,12 +417,12 @@ bool AEBMController::TickRivercrestCoaster(AEBMCharacter& Hero,float Dt)
             }
         }
         const double Length=S.Distances.IsEmpty()?0.:S.Distances.Last();
-        const bool bPass=bPlaced&&bBoarded&&bTrainMoved&&!S.Rider.IsValid()&&bActualExit&&
+        const bool bPass=bPlaced&&bBoarded&&bSeated&&!S.SeatedMesh.IsValid()&&Hero.GetMesh()->IsVisible()&&bTrainMoved&&!S.Rider.IsValid()&&bActualExit&&
             Hero.GetCharacterMovement()->IsMovingOnGround()&&S.Cars.Num()==3&&S.Travel>=Length-1.&&
             S.Peak>900.&&S.RideTime>10.;
         UE_LOG(LogTemp,Display,
-            TEXT("EBM_RIVERCREST_COASTER_%s start_floor=%d boarded=%d train_moved=%d station_exit=%d cars=%d points=%d lap_m=%.1f elapsed_s=%.2f peak_kph=%.1f"),
-            bPass?TEXT("PASS"):TEXT("FAIL"),bPlaced,bBoarded,bTrainMoved,bActualExit,S.Cars.Num(),S.Track.Num(),
+            TEXT("EBM_RIVERCREST_COASTER_%s start_floor=%d boarded=%d seated=%d train_moved=%d station_exit=%d cars=%d points=%d lap_m=%.1f elapsed_s=%.2f peak_kph=%.1f"),
+            bPass?TEXT("PASS"):TEXT("FAIL"),bPlaced,bBoarded,bSeated,bTrainMoved,bActualExit,S.Cars.Num(),S.Track.Num(),
             S.Travel/100.,S.RideTime,S.Peak*.036);
         FPlatformMisc::RequestExitWithStatus(false,bPass?0:7);
         return true;
@@ -406,6 +487,7 @@ bool AEBMController::TickRivercrestCoaster(AEBMCharacter& Hero,float Dt)
         Hero.GetCharacterMovement()->StopMovementImmediately();
         Hero.GetCharacterMovement()->SetMovementMode(MOVE_Walking);
         Hero.LastStableGround=Land;
+        RestoreWalkingMesh(Hero,S);
         S.Rider.Reset();
         Hero.Notify(S.bReturnedAtStation?TEXT("Back at Rivercrest Station."):TEXT("Ride complete. Back at the boarding gate."));
         return true;
