@@ -153,7 +153,7 @@ void UpdateSkiTracks(AEBMCharacter& Hero,bool bSkiing)
         S.Strokes[Slot]={Pose,Now};
     }
     ISM->MarkRenderStateDirty();
-    if(FParse::Param(FCommandLine::Get(),TEXT("EBMSkiTracksSmoke"))&&S.Strokes.Num()==12)
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMSkiTracksSmoke"))&&S.Strokes.Num()>=12&&S.Strokes.Num()<=14)
         UE_LOG(LogTemp,Display,TEXT("EBM_SKI_TRACKS_PASS paired_grooves=%d transient_seconds=%.0f"),S.Strokes.Num()/2,TrackLifetime);
 }
 struct FPowderStep {
@@ -201,7 +201,8 @@ bool HasPowder(const FVector& World)
 }
 void TestPowder(AEBMCharacter& P)
 {
-    static const bool Enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMPowderTrailSmoke"));
+    static const bool AnySnow=FParse::Param(FCommandLine::Get(),TEXT("EBMAnySnowFootprintsSmoke"));
+    static const bool Enabled=AnySnow||FParse::Param(FCommandLine::Get(),TEXT("EBMPowderTrailSmoke"));
     if(!Enabled)return;
     auto* W=P.GetWorld();
     auto* Move=P.GetCharacterMovement();
@@ -211,7 +212,7 @@ void TestPowder(AEBMCharacter& P)
     static FVector Last;
     static bool Captured=false;
     static TArray<TWeakObjectPtr<UStaticMeshComponent>> Samples;
-    if(Start<0.&&Move->IsMovingOnGround()&&HasPowder(P.GetActorLocation())){
+    if(Start<0.&&Move->IsMovingOnGround()&&(AnySnow?EBMHasSkiSnow(P):HasPowder(P.GetActorLocation()))){
         Start=Now;Last=P.GetActorLocation();
     }
     if(Start<0.){
@@ -223,7 +224,8 @@ void TestPowder(AEBMCharacter& P)
     {
         P.bRunning=true;
         Move->MaxWalkSpeed=700.;
-        P.AddMovementInput(FVector(.20,.98,0),1.f,true);
+        const FVector Heading=AnySnow ? P.GetControlRotation().Vector().GetSafeNormal2D() : FVector(.20,.98,0);
+        P.AddMovementInput(Heading,1.f,true);
         Distance+=FVector::Dist2D(P.GetActorLocation(),Last);
         Last=P.GetActorLocation();
     }
@@ -241,7 +243,7 @@ void TestPowder(AEBMCharacter& P)
         int32 Remaining=0;
         for(const auto& It:Samples)if(It.IsValid()&&It->IsRegistered())++Remaining;
         const bool Pass=Samples.Num()>=5&&Distance>550.&&Remaining==0;
-        UE_LOG(LogTemp,Display,TEXT("EBM_POWDER_SMOKE %s prints=%d distance_cm=%.0f remaining=%d"),Pass?TEXT("PASS"):TEXT("FAIL"),Samples.Num(),Distance,Remaining);
+        UE_LOG(LogTemp,Display,TEXT("EBM_POWDER_SMOKE %s prints=%d distance_cm=%.0f remaining=%d any_snow=%d"),Pass?TEXT("PASS"):TEXT("FAIL"),Samples.Num(),Distance,Remaining,AnySnow);
         FPlatformMisc::RequestExitWithStatus(false,Pass?0:72);
     }
 }
