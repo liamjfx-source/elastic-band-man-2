@@ -142,8 +142,8 @@ static void Smoke(AEBMController& PC)
     const float Now=PC.GetWorld()->GetTimeSeconds();
     if(Step>=6||Now<Next)return;
     auto FinishSmoke=[&](const TCHAR* Fail){
-        if(Fail)UE_LOG(LogTemp,Error,TEXT("RIVERCREST_ARCADE_SMOKE_FAIL phase=%d %s"),Step,Fail);
-        else UE_LOG(LogTemp,Display,TEXT("RIVERCREST_ARCADE_SMOKE_PASS markers=25 types=3 routes=E,X,click score=checked replay=checked exit=checked"));
+        if(Fail){UE_LOG(LogTemp,Error,TEXT("RIVERCREST_ARCADE_SMOKE_FAIL phase=%d %s"),Step,Fail);}
+        else {UE_LOG(LogTemp,Display,TEXT("RIVERCREST_ARCADE_SMOKE_PASS markers=25 types=3 routes=E,X,click score=checked replay=checked exit=checked"));}
         Step=6;FPlatformMisc::RequestExitWithStatus(false,Fail?24:0);
     };
     auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());

@@ -220,7 +220,7 @@ def cabinet(i,x,y,yaw,kind,kc,form='upright'):
  base=off(0,0,65)
  body=box('%s upright %02d'%(cn,i),base,(80,98,129),kc,True,yaw,'Cabinets',(key,cabtag))
  box(cn+' pedestal',off(0,0,7),(101,111,14),'Black',False,yaw,'Cabinets')
- box(cn+' back shell',off(-20,0,165),(55,98,89),'Black',False,yaw,'Cabinets',(key,cabtag))
+ box(cn+' back shell',off(-20,0,165),(55,98,89),'Black',True,yaw,'Cabinets',(key,cabtag))
  for r in (-45,45):
   box(cn+' tinted cabinet side',off(-7,r,157),(83,9,116),kc,False,yaw,'Cabinets')
  box(cn+' translucent screen',off(14,0,157),(14,76,59),'Glass',False,yaw,'Cabinets',(key,cabtag))

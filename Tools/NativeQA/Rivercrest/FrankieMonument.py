@@ -86,7 +86,13 @@ def place(world,png=None):
     piece("Frankie monument honed plinth",(X,Y,Z+74),(95,170,116),stone,True)
     piece("Frankie monument polished gold surround",(X-13,Y,Z+197),(44,151,152),bronze,True)
     if t:
-        piece("Frankie monument private portrait",(X-36,Y,Z+201),(130,130,1),inset,False,plane,90)
+        if os.environ.get("EBM_MONUMENT_RELIEF")=="1":
+            import runpy
+            helper=runpy.run_path(str(Path(__file__).with_name("FrankieOptionalRelief.py")))
+            relief=helper["build"](u,E,folder)
+            piece("Frankie monument private shallow portrait relief",(X-36,Y,Z+201),(100,100,100),inset,False,relief)
+        else:
+            piece("Frankie monument private portrait",(X-36,Y,Z+201),(130,130,1),inset,False,plane,90)
     for dy in (-70,70):
         piece("Frankie monument raised gold stile",(X-38,Y+dy,Z+201),(8,8,140),bronze)
     for dz in (-69,69):
@@ -195,6 +201,7 @@ if __name__=="__main__":
     report=place(W.get_editor_world(),os.environ.get("EBM_MONUMENT_PNG"))
     assert report["world"]==dest and L.save_current_level()
     Path(__file__).with_name("MonumentNativeReceipt.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+
 
 
 
