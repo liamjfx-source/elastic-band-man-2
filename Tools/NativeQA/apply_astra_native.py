@@ -129,14 +129,15 @@ if(WasInputKeyJustPressed(EKeys::T)||(PadSki&&!bMiniMapExpanded&&!bKeyMarkerSett
             TEXT("Craft an axe at the workbench"),TEXT("Equip the axe [F9]"),TEXT("Hit an enemy"),
             TEXT("Defeat an enemy"),TEXT("Secure loot at the shop"),TEXT("Use a healing bundle [H]"),
             TEXT("Save progress at rest [F6]"),TEXT("Load at the camp [F7]"),TEXT("Adventure complete!")};
-        DrawRect(FLinearColor(.02f,.065f,.08f,.94f),10,142,350,170);
-        DrawText(FString::Printf(TEXT("STARTER ADVENTURE  %d/13"),P->StarterJournal.Completed()),FLinearColor(.45f,1.f,.82f),18,150,Font);
-        DrawText(Steps[static_cast<int>(Next(P->StarterJournal,Bag))],FLinearColor::White,18,172,Font);
-        DrawText(P->bStarterAxe?TEXT("Axe equipped | F9 unequip"):TEXT("F9 equip axe | F5 hide guide"),FLinearColor::White,18,191,Font);
+        DrawRect(FLinearColor(.02f,.065f,.08f,.94f),10,166,350,189);
+        DrawText(FString::Printf(TEXT("STARTER ADVENTURE  %d/13"),P->StarterJournal.Completed()),FLinearColor(.45f,1.f,.82f),18,174,Font);
+        DrawText(Steps[static_cast<int>(Next(P->StarterJournal,Bag))],FLinearColor::White,18,196,Font);
+        DrawText(P->bStarterAxe?TEXT("Axe equipped | F9 unequip"):TEXT("F9 equip axe | F5 hide guide"),FLinearColor::White,18,215,Font);
+        DrawText(TEXT("F6 save | F7 load at campsite"),FLinearColor::White,18,233,Font,.88f);
         static const TCHAR* Skills[]={TEXT("Elasticity"),TEXT("Band capacity"),TEXT("Gathering"),TEXT("Salvaging"),TEXT("Crafting"),TEXT("Construction")};
         for(int I=0;I<6;++I) {
             const auto S=Progress(P->XP.IsValidIndex(I)?P->XP[I]:0);
-            const float X=18.f+(I%2)*168.f,Y=211.f+(I/2)*30.f;
+            const float X=18.f+(I%2)*168.f,Y=250.f+(I/2)*30.f;
             DrawText(FString::Printf(TEXT("%s %d"),Skills[I],S.Level),FLinearColor::White,X,Y,Font,.85f);
             DrawRect(FLinearColor(.16f,.23f,.25f),X,Y+15.f,145.f,5.f);
             DrawRect(FLinearColor(.45f,1.f,.82f),X,Y+15.f,145.f*float(double(S.Current)/double(S.Span)),5.f);

@@ -30,3 +30,5 @@ Owner requested integration of #19–24; no change to main, V1, or prior native 
 - AN_EBM_Land.uasset 46712 bytes SHA256 68826c1b7b8997471b5c1aef8de6cd67711f8f9a283c29537d187206b89acdc1
 - AN_EBM_Mantle.uasset 76320 bytes SHA256 ccd69eed30128a733ef09d24652bb804af2582017b58f51440521d59cb64cd17
 - AN_EBM_Stretch.uasset 97060 bytes SHA256 841bc8ffb00faad88e851051d931ce356c1830bfbe24d1aa08ecdc0576dd8dac
+
+Rendered candidate loaded with original hero and 12 Woodland interaction nodes. Native 1280x720 captures at 12:00 and 18:00 confirm starter guide and changing sun/sky. Current map has zero tagged window or fixture bindings and no fog. 18:00 is severely underexposed; dynamic cycle remains opt-in, unpromoted. Guide was moved below the Settings button and save/load hint added after the captures. Separate launcher defaults to existing daylight, not dynamic cycle. No previous shortcuts touched.
