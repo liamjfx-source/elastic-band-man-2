@@ -86,6 +86,7 @@ class MotionTests(unittest.TestCase):
                 for frame in frames:
                     joint = self.rig.world(frame)[target]
                     self.assertLess(distance(joint.p, start.p), 1e-8)
+                    self.assertAlmostEqual(abs(dot(joint.q, start.q)), 1)
                     if clip != "Hang":
                         self.assertAlmostEqual(abs(dot(joint.q, self.rig.rest[target].q)), 1)
 
@@ -125,6 +126,19 @@ class MotionTests(unittest.TestCase):
                                                    world[child+"_"+side].p), 0.5)
                                 self.assertLess(distance(world[parent+"_twist_01_"+side].p,
                                                          midpoint), 1e-7)
+
+    def test_serial_twists_follow_the_stretched_arm(self):
+        local = dict(self.rig.reference)
+        name = "upperarm_twist_02_r"
+        local[name] = Transform((1, 0, 0))
+        chain = {name: "upperarm_twist_01_r", **self.rig.twists}
+        rig = Rig(local, twists=chain)
+        peak = sample(rig, "Stretch", 18)
+        self.assertAlmostEqual(length(peak[name].p),
+                               length(peak["lowerarm_r"].p) / length(local["lowerarm_r"].p))
+        for parent in (name, "upperarm_l", "neck_01"):
+            with self.assertRaises(ValueError):
+                Rig(local, twists={**chain, name: parent})
 
     def test_malformed_input(self):
         for frame in (-1, 39, math.nan):

@@ -117,11 +117,22 @@ class Rig:
         self.root = root
         self.spines = sorted(k for k in reference if k.startswith("spine_"))
         self.parents = hierarchy(len(self.spines))
-        self.twists = twists or {}
-        for name, parent in self.twists.items():
-            if not parent.startswith(("upperarm_", "lowerarm_")) or parent not in self.parents:
-                raise ValueError("Unsupported twist chain")
-            self.parents[name] = parent
+        self.twists = {}
+        pending = dict(twists or {})
+        while pending:
+            # Resolve both parallel and serial helper bones in parent-first order.
+            for name, parent in list(pending.items()):
+                if parent in self.parents:
+                    anchor = self.twists.get(parent, parent)
+                    if (not anchor.startswith(("upperarm_", "lowerarm_")) or name in self.parents
+                            or not name.startswith(anchor[:-1] + "twist_") or name[-1] != anchor[-1]):
+                        raise ValueError("Unsupported twist chain")
+                    self.parents[name] = parent
+                    self.twists[name] = anchor
+                    del pending[name]
+                    break
+            else:
+                raise ValueError("Cyclic or disconnected twist chain")
         if set(reference) != set(self.parents):
             raise ValueError(f"Unexpected or missing joints {set(reference) ^ set(self.parents)}")
         for t in [*reference.values(), root]:
@@ -152,9 +163,10 @@ class Rig:
         return l1 + l2
 
     def world(self, local):
-        out = {}
+        out = {None: self.root}
         for bone, parent in self.parents.items():
-            out[bone] = out.get(parent, self.root).child(local[bone])
+            out[bone] = out[parent].child(local[bone])
+        del out[None]
         return out
 
     def direction(self, forward=0.0, right=0.0, up=0.0):
@@ -216,7 +228,7 @@ class Pose:
         joint = self.component[a].child(replace(r.reference[b], p=mul(r.reference[b].p, stretch)))
         self.place(b, stretch=stretch, turn=align(rotate(joint.q, r.reference[c].p), sub(goal, joint.p)))
         self.place(c, stretch=stretch, orientation=r.rest[c].q if plant else None)
-        # Direct auxiliary twist joints must travel with the stretched span too.
+        # Auxiliary twist joints must travel with the stretched span too.
         for name, parent in r.twists.items():
             if parent in (a, b):
                 self.place(name, stretch=stretch)
@@ -247,3 +259,14 @@ class Pose:
         if stretch > 1.9:
             raise ValueError("Excessive arm extension")
         self.limb(("upperarm_"+side, "lowerarm_"+side, "hand_"+side), goal, pole, stretch)
+
+    def orient_grip(self, side, target, weight):
+        """Keep a wrist still in component space during a hold, then release it."""
+        bone = "hand_" + side
+        current = self.component[bone]
+        if dot(current.q, target) < 0:
+            target = mul(target, -1)
+        q = norm(add(mul(current.q, 1-weight), mul(target, weight)))
+        self.component[bone] = replace(current, q=q)
+        parent = self.component[self.rig.parents[bone]]
+        self.tracks[bone] = replace(self.tracks[bone], q=compose(inverse(parent.q), q))

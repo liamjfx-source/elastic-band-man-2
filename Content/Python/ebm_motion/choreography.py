@@ -1,8 +1,8 @@
 """Elastic Band Man's timing, silhouette and contact poses at 30 fps."""
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, replace, fields
 import math
 
-from .pose import SIDES, Pose, add, dot, mul
+from .pose import SIDES, Pose, add, align, compose, dot, mul, sub
 
 
 FPS = 30
@@ -114,9 +114,26 @@ def shape_at(clip, frame):
                    for attr in fields(Shape)))
 
 
-def sample(rig, clip, frame):
+def grip_rotations(rig):
+    # Keep the natural forearm roll while bending the wrist over the lip.
+    pose = Pose(rig)
+    pose.torso(*GRIP.body)
+    rotations = {}
+    for side, sign in SIDES:
+        anchor = add(rig.rest["upperarm_"+side].p,
+                     mul(rig.direction(GRIP.ledge[1], 0, GRIP.ledge[2]), rig.arms[side]))
+        pose.arm(side, sign, *GRIP.left, grip=anchor)
+        hand = pose.component["hand_"+side]
+        forearm = sub(hand.p, pose.component["lowerarm_"+side].p)
+        rotations[side] = compose(align(forearm, rig.direction(1, 0, 0.35)), hand.q)
+    return rotations
+
+
+def sample(rig, clip, frame, grips=None):
     shape = shape_at(clip, frame)
     pose = Pose(rig)
+    if grips is None and clip in ("Hang", "Mantle"):
+        grips = grip_rotations(rig)
     pose.torso(*shape.body)
     for side, sign in SIDES:
         left = side == "l"
@@ -133,17 +150,21 @@ def sample(rig, clip, frame):
             else:
                 goal = anchor
         pose.arm(side, sign, *arm, grip=goal)
+        if grips and (clip == "Hang" or frame < 9):
+            t = 0.0 if clip == "Hang" else min(frame/9, 1)
+            pose.orient_grip(side, grips[side], 1 - t*t*(3 - 2*t))
     return pose.tracks
 
 
 def bake_tracks(rig, clip):
     """Return sample-major local keys with rotations in a continuous hemisphere."""
     frames = []
+    grips = grip_rotations(rig) if clip in ("Hang", "Mantle") else None
     for i in range(FRAMES[clip] + 1):
-        pose = sample(rig, clip, i)
+        pose = sample(rig, clip, i, grips)
         if frames:
             for name, local in pose.items():
                 if dot(local.q, frames[-1][name].q) < 0:
-                    pose[name] = type(local)(local.p, mul(local.q, -1.0), local.s)
+                    pose[name] = replace(local, q=mul(local.q, -1.0))
         frames.append(pose)
     return frames
