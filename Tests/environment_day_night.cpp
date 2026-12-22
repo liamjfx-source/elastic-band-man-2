@@ -145,6 +145,23 @@ void CheckLightBudget()
     assert(LightBudget(8, false) == 8);
     assert(LightBudget(999, false) == MaxLights);
     assert(LightBudget(999, true) == 0);
+    assert(RankCm(250, 5000, 0) == 5000);
+    assert(RankCm(250, 5000, 1) == 250);
+    assert(BudgetWeight(0, 0) == 0);
+    assert(BudgetWeight(4200, 5000) == 1);
+    assert(BudgetWeight(5000, 5000) == 0);
+    assert(BudgetWeight(5100, 5000) == 0);
+    // Crossing between two lamps at a one-light cap. Both physical lamps
+    // fade to zero at the swap while their emissive surfaces stay independent.
+    double Previous = 1.0;
+    for (int SceneCm = 0; SceneCm <= 2000; ++SceneCm)
+    {
+        const double Left = BudgetWeight(SceneCm, 2000 - SceneCm);
+        const double Right = BudgetWeight(2000 - SceneCm, SceneCm);
+        assert(Left == 0 || Right == 0);
+        assert(std::abs(Previous - (Left + Right)) <= 0.03);
+        Previous = Left + Right;
+    }
     assert(DistanceWeight(-1, 10) == 0);
     assert(DistanceWeight(1, 0) == 0);
     assert(DistanceWeight(std::numeric_limits<double>::infinity(), 1500) == 0);

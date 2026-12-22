@@ -87,7 +87,8 @@ private:
     struct FDistance
     {
         int32 Index;
-        double Cm;
+        double RankCm;
+        double Weight;
     };
 
     TWeakObjectPtr<UDirectionalLightComponent> Sun;

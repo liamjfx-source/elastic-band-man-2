@@ -146,6 +146,22 @@ inline int LightBudget(int Requested, bool LowCost)
     return Requested < MaxLights ? Requested : MaxLights;
 }
 
+// A window warming up enters the budget from the outer edge instead of
+// displacing an already bright neighbour on the first nonzero frame.
+inline double RankCm(double DistanceCm, double RadiusCm, double Level)
+{
+    return DistanceCm + (RadiusCm - DistanceCm) * (1.0 - Level);
+}
+
+// The closest unselected light defines a soft edge. A tie at the cap
+// therefore changes ownership at zero output, including on a moving camera.
+inline double BudgetWeight(double Rank, double Cutoff)
+{
+    if (Cutoff <= 0.0) return 0.0;
+    const double FadeWidth = Cutoff < 3000.0 ? 0.1 * Cutoff : 300.0;
+    return 1.0 - Smooth(Cutoff - FadeWidth, Cutoff, Rank);
+}
+
 inline double DistanceWeight(double DistanceCm, double RadiusCm)
 {
     if (!Finite(DistanceCm) || !Finite(RadiusCm) ||

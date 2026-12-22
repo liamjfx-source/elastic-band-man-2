@@ -287,21 +287,24 @@ void AEBMDayNightCycle::UpdateFixtures(double Hours)
             Fixture.Component.Reset();
             continue;
         }
-        if (Budget == 0 || !Light->IsVisible() || EBMDayNight::Window(Fixture.Schedule, Hours) == 0) continue;
+        if (Budget == 0 || !Light->IsVisible()) continue;
+        const double Level = EBMDayNight::Window(Fixture.Schedule, Hours);
+        if (Level <= 0.0) continue;
         const double Distance = FVector::Dist(View, Light->GetComponentLocation());
-        if (EBMDayNight::Finite(Distance) && Distance < Radius) Nearby.Add(FDistance{I, Distance});
+        const double Weight = Level * EBMDayNight::DistanceWeight(Distance, Radius);
+        if (Weight > 0.0) Nearby.Add(FDistance{I, EBMDayNight::RankCm(Distance, Radius, Level), Weight});
     }
 
     Nearby.Sort([](const FDistance& A, const FDistance& B) {
-        return A.Cm == B.Cm ? A.Index < B.Index : A.Cm < B.Cm;
+        return A.RankCm == B.RankCm ? A.Index < B.Index : A.RankCm < B.RankCm;
     });
     const int32 Count = FMath::Min(Budget, Nearby.Num());
+    const double Cutoff = Nearby.Num() > Count ? Nearby[Count].RankCm : Radius;
     for (int32 I = 0; I < Count; ++I)
     {
         FFixture& Fixture = Fixtures[Nearby[I].Index];
-        const double Weight = EBMDayNight::DistanceWeight(Nearby[I].Cm, Radius);
-        Fixture.Target = Fixture.NightIntensity *
-            static_cast<float>(Weight * EBMDayNight::Window(Fixture.Schedule, Hours));
+        const double Weight = Nearby[I].Weight * EBMDayNight::BudgetWeight(Nearby[I].RankCm, Cutoff);
+        Fixture.Target = Fixture.NightIntensity * static_cast<float>(Weight);
     }
     for (FFixture& Fixture : Fixtures)
     {
