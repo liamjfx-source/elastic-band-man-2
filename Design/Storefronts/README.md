@@ -49,3 +49,40 @@ centimetres. The artwork was imported and inspected in Blender 4.3.2.
 Native visual acceptance, collision, mobile profiling and store visits
 need the actual UE 5.9 build. No main merge, private level edits or changes
 to player shortcuts. Roll back by retaining the prior map and omitting this branch.
+
+## Shop stock
+
+[Stock.gltf](../../Art/Storefronts/Ready/Stock.gltf) contains fourteen separate
+groups. They share a single material and three 2048² maps. Each crate, tray
+or product cluster is one mesh. The closest LOD totals 92,370 triangles for
+one of every group before culling. See [Stock.json](../../Art/Storefronts/Ready/Stock.json)
+for each mesh's source, dimensions and hashes.
+
+* The bakery boards, enamel tray, stand and basket display 34 items. They
+  have layered pastry, flour, wrapped loaves, jam, icing and glazed cherries.
+* Four grower crates hold 91 pieces of produce with crop-specific lofts,
+  partial second layers, grower stamps and price tickets. A fifth tray holds
+  individually labelled basil, rosemary and chives.
+* The 45 packaged products use nineteen original prints. The tea, coffee,
+  jam and juice groups fit the pine cubbies. The cereals need the wider rack.
+  The lower drawers are deliberately excluded.
+
+Every group is original project art. Rebuild with Blender 4.3.2 plus its
+Python modules Pillow and NumPy, using a factory startup for each run.
+The export produces deterministic split vertices and a padded atlas. It
+packs occlusion, roughness and metallic in RGB. AO is neutral for these
+original pieces so they can move between shelves without baked floor shadows.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Stock
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_orchard.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_pantry.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_bakery.py
+python Tools/Storefronts/geometry.py
+```
+
+Sixteen Blender tests cover ground contact, solid meshes, printed faces,
+component support, separation, 76 placements on real shelves and 12 rejected
+drawer cases. A second export compared byte-for-byte. A regression caught
+leaves meeting end caps at a single point. Stems, carrot crowns and the
+basil attachment now have a physical connection.

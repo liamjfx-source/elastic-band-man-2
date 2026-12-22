@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "catalogue": "Stock",
+  "assets": {
+    "SourdoughBoard": {
+      "size_cm": [
+        46.0,
+        32.1,
+        11.7188
+      ],
+      "triangles": 6540,
+      "vertices": 5871,
+      "role": "bread",
+      "source": "bakery.py"
+    },
+    "ButterCroissants": {
+      "size_cm": [
+        44.0,
+        32.0,
+        5.6126
+      ],
+      "triangles": 9428,
+      "vertices": 5544,
+      "role": "bread",
+      "source": "bakery.py"
+    },
+    "CherryBakewells": {
+      "size_cm": [
+        32.0,
+        32.0,
+        30.7484
+      ],
+      "triangles": 11888,
+      "vertices": 12368,
+      "role": "bread",
+      "source": "bakery.py"
+    },
+    "BaguetteBasket": {
+      "size_cm": [
+        36.61,
+        25.35,
+        42.9386
+      ],
+      "triangles": 8424,
+      "vertices": 8090,
+      "role": "bread",
+      "source": "bakery.py"
+    },
+    "OrchardApples": {
+      "size_cm": [
+        46.5,
+        32.705,
+        14.5899
+      ],
+      "triangles": 8014,
+      "vertices": 7565,
+      "role": "produce",
+      "source": "orchard.py"
+    },
+    "OrchardPears": {
+      "size_cm": [
+        46.5,
+        32.705,
+        14.6989
+      ],
+      "triangles": 6238,
+      "vertices": 6255,
+      "role": "produce",
+      "source": "orchard.py"
+    },
+    "OrchardOranges": {
+      "size_cm": [
+        46.5,
+        32.705,
+        13.5897
+      ],
+      "triangles": 7884,
+      "vertices": 8216,
+      "role": "produce",
+      "source": "orchard.py"
+    },
+    "OrchardCarrots": {
+      "size_cm": [
+        46.5,
+        32.705,
+        10.3
+      ],
+      "triangles": 8664,
+      "vertices": 8172,
+      "role": "produce",
+      "source": "orchard.py"
+    },
+    "OrchardHerbs": {
+      "size_cm": [
+        29.8,
+        23.4,
+        29.6409
+      ],
+      "triangles": 6194,
+      "vertices": 8443,
+      "role": "produce",
+      "source": "orchard.py"
+    },
+    "Preserves": {
+      "size_cm": [
+        30.5831,
+        22.8153,
+        10.31
+      ],
+      "triangles": 6680,
+      "vertices": 7260,
+      "role": "grocery",
+      "source": "pantry.py"
+    },
+    "TeaCaddies": {
+      "size_cm": [
+        31.1461,
+        30.7815,
+        15.45
+      ],
+      "triangles": 5728,
+      "vertices": 6464,
+      "role": "grocery",
+      "source": "pantry.py"
+    },
+    "JuiceCartons": {
+      "size_cm": [
+        31.0431,
+        23.7867,
+        20.76
+      ],
+      "triangles": 3520,
+      "vertices": 5632,
+      "role": "grocery",
+      "source": "pantry.py"
+    },
+    "OatBoxes": {
+      "size_cm": [
+        46.9131,
+        22.3053,
+        24.182
+      ],
+      "triangles": 832,
+      "vertices": 1664,
+      "role": "grocery",
+      "source": "pantry.py"
+    },
+    "CoffeeBags": {
+      "size_cm": [
+        30.004,
+        22.8926,
+        17.6
+      ],
+      "triangles": 2336,
+      "vertices": 4300,
+      "role": "grocery",
+      "source": "pantry.py"
+    }
+  },
+  "sha256": {
+    "Stock.gltf": "87d06644501d972a6c5cbbea70a33c0ec603ee0cf165298e8c9b0f1f30def896",
+    "Stock.bin": "d2cdb1d7d93b860a0c05808762fb217b327405c2ea3724956f4f4d147d8747dd",
+    "Stock_BaseColor.png": "3af098e605d6e2fe5e861f64ce9fbaba53fbb2d94fb77bf7c0087e79dc348f99",
+    "Stock_ARM.png": "6de83473ce45489cb1ec993bfb6cdaa3056e796827ea5130a6290be025a751ed",
+    "Stock_NormalGL.png": "3e5d3995ae21d2627cd63b9de20700cd8c3e58b41a8a5dd268931475ac8fc010"
+  }
+}
