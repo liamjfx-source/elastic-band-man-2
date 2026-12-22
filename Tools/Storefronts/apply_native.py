@@ -11,11 +11,11 @@ assert R.name=='AstraStorefrontCandidate-20261222'
 S=R/'Saved'; base=json.loads((S/'UnifiedAtlasReleaseReceipt.json').read_text(encoding='utf-8-sig'))
 survey=json.loads((S/'AstraStorefrontSurvey.json').read_text(encoding='utf-8-sig'))
 src=base['map']; assert survey['map']==src
-assert hashlib.sha256((R/'Content'/(src[6:]+'.umap')).read_bytes()).hexdigest().upper()==base['sha256']
-dst=src.rsplit('/',1)[0]+'/AlpineSkiTradeRivercrestResortArcadeAllRidesShopArtA'
+assert hashlib.sha256(Path(chr(92)*2+'?'+chr(92)+str(R/'Content'/(src[6:]+'.umap'))).read_bytes()).hexdigest().upper()==base['sha256']
+dst=src.rsplit('/',1)[0]+'/AlpineSkiTradeRivercrestResortArcadeAllRidesShopArtB'
 E=u.get_editor_subsystem(u.EditorAssetSubsystem); A=u.get_editor_subsystem(u.EditorActorSubsystem)
 L=u.get_editor_subsystem(u.LevelEditorSubsystem); W=u.get_editor_subsystem(u.UnrealEditorSubsystem)
-SM=u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+
 assert not W.get_game_world() and not u.EditorLoadingAndSavingUtils.get_dirty_map_packages()
 assert E.does_asset_exist(src) and not E.does_asset_exist(dst)
 m=E.duplicate_asset(src,dst);assert m and E.save_loaded_asset(m,False) and L.load_level(dst)
@@ -48,7 +48,7 @@ catalog={}
 for group in ('Fittings','Stock','Service'):
     result,_=catalogue(group);catalog.update(result)
 cache=R.parent/'AstraStorefrontGLB-20261222'
-asset_root='/Game/Generated/AstraStorefrontsA'
+asset_root='/Game/Generated/AstraStorefrontsB'
 assert not E.does_directory_exist(asset_root)
 meshes={}; materials={}; imported=[]
 def get_mesh(name):
@@ -85,14 +85,22 @@ def place(job,item,index,z):
     assert abs(b.z-e.z-p.z)<1.2,(name,'not ground pivot',b.z-e.z,p.z)
     a.set_actor_rotation(u.Rotator(yaw=yaw+item.angle),False)
     comp.set_editor_property('use_default_collision',False)
+    comp.set_collision_profile_name(u.Name('NoCollision'));a.set_actor_enable_collision(False)
     if index==0:
-        # An actual bounded physical fixture, rather than walk-through furniture.
-        SM.remove_collisions(mesh)
-        assert SM.add_simple_collisions(mesh,u.ScriptingCollisionShapeType.BOX)>=0, name
-        assert E.save_loaded_asset(mesh,False)
-        comp.set_collision_profile_name(u.Name('BlockAll'));a.set_actor_enable_collision(True)
-    else:
-        comp.set_collision_profile_name(u.Name('NoCollision'));a.set_actor_enable_collision(False)
+        # Collision uses the engine cube's verified simple shape; visual art stays undistorted.
+        cube=E.load_asset('/Engine/BasicShapes/Cube.Cube');assert cube
+        collider=A.spawn_actor_from_class(u.StaticMeshActor,V(p.x,p.y,p.z+actual[2]*.5),u.Rotator(yaw=yaw+item.angle))
+        collider.set_actor_label(a.get_actor_label()+' collision')
+        collider.set_folder_path('Astra Storefronts/'+job['store'])
+        collider.set_editor_property('tags',[u.Name('EBM_ASTRA_STOREFRONT_COLLISION')])
+        cc=collider.get_component_by_class(u.StaticMeshComponent);cc.set_static_mesh(cube)
+        collider.set_actor_scale3d(V(*(v/100 for v in actual)))
+        cc.set_editor_property('use_default_collision',False)
+        cc.set_collision_profile_name(u.Name('BlockAll'));collider.set_actor_enable_collision(True)
+        cc.set_visibility(False);collider.set_actor_hidden_in_game(True)
+        # Check collision exists at the exact authored height, independently from visual bounds.
+        top=trace(p.x,p.y,p.z+actual[2])
+        assert top and abs(top[0]-(p.z+actual[2]))<2 and top[1]==collider.get_actor_label(),(name,top)
     return dict(label=a.get_actor_label(),asset=name,position=[p.x,p.y,p.z],yaw=yaw+item.angle,dimensions_cm=list(actual),collision=index==0)
 placed=[]; replaced=[]
 for j in jobs:
