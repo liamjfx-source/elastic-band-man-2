@@ -9,6 +9,8 @@ $receipt=Join-Path $PSScriptRoot 'MonumentNativeReceipt.json'
 if(Test-Path -LiteralPath $receipt){$m=Get-Content -LiteralPath $receipt -Raw|ConvertFrom-Json;if($m.world -match 'RivercrestResortArcade'){$map=$m.world}}
 $final=Join-Path $PSScriptRoot 'RivercrestFinalReceipt.json'
 if(Test-Path -LiteralPath $final){$z=Get-Content -LiteralPath $final -Raw|ConvertFrom-Json;if($z.world -match 'RivercrestResortArcade'){$map=$z.world;$m=$z}}
+$grand=Join-Path $PSScriptRoot 'RivercrestGrandReceipt.json'
+if(Test-Path -LiteralPath $grand){$z=Get-Content -LiteralPath $grand -Raw|ConvertFrom-Json;if($z.world -match 'RivercrestResortArcade'){$map=$z.world;$m=$z}}
 if($Coaster){$pos=$r.grand_coaster.entrance}
 if($Monument){if(!$m){throw 'Monument not generated.'};$pos=$m.camera}
 if(!$pos -or $pos.Count -ne 6){throw 'Missing entrance position.'}
