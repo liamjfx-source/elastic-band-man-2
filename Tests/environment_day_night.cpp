@@ -16,7 +16,7 @@ bool Near(double A, double B, double Epsilon = 1e-9)
 
 void CheckUnit(double A)
 {
-    assert(std::isfinite(A) && A >= 0.0 && A <= 1.0);
+    assert(Finite(A) && A >= 0.0 && A <= 1.0);
 }
 
 void CheckColour(const RGB& Colour)
@@ -28,6 +28,18 @@ void CheckColour(const RGB& Colour)
 
 void CheckClock()
 {
+    for (double Bad : {std::numeric_limits<double>::quiet_NaN(),
+                       std::numeric_limits<double>::infinity(),
+                       -std::numeric_limits<double>::infinity()})
+    {
+        assert(!Finite(Bad));
+        assert(Wrap(Bad) == 12.0);
+        assert(Clock(18, Bad) == 18.0);
+        assert(DistanceWeight(Bad, 1500) == 0.0);
+        assert(DistanceWeight(1500, Bad) == 0.0);
+        assert(Near(Sample(Bad, Bad).Pitch, -34));
+    }
+    assert(Finite((std::numeric_limits<double>::max)()));
     assert(Near(Clock(12, 900), 18));
     assert(Near(Clock(0, 3600), 0));
     assert(Near(Clock(20, 1200), 4));

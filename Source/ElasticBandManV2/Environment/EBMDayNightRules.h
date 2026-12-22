@@ -2,6 +2,8 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <limits>
 #include <string_view>
 
 // All times are local game hours. Angles are degrees. Colours multiply authored
@@ -12,9 +14,19 @@ constexpr double DaySeconds = 3600.0;
 constexpr double Radians = 0.017453292519943295;
 constexpr int MaxLights = 32;
 
+// The game compiler may optimise away std::isfinite under fast math.
+// Check the binary64 exponent before passing untrusted input to libm.
+inline bool Finite(double Value)
+{
+    static_assert(sizeof(double) == sizeof(std::uint64_t) && std::numeric_limits<double>::is_iec559);
+    std::uint64_t Bits;
+    std::memcpy(&Bits, &Value, sizeof(Bits));
+    return (Bits & 0x7ff0000000000000ull) != 0x7ff0000000000000ull;
+}
+
 inline double Wrap(double Hours)
 {
-    if (!std::isfinite(Hours)) return 12.0;
+    if (!Finite(Hours)) return 12.0;
     const double Value = std::fmod(Hours, 24.0);
     const double Positive = Value < 0.0 ? Value + 24.0 : Value;
     return Positive < 24.0 ? Positive : 0.0;
@@ -22,7 +34,7 @@ inline double Wrap(double Hours)
 
 inline double Clock(double StartingHour, double ElapsedSeconds)
 {
-    if (!std::isfinite(ElapsedSeconds) || ElapsedSeconds <= 0.0) return Wrap(StartingHour);
+    if (!Finite(ElapsedSeconds) || ElapsedSeconds <= 0.0) return Wrap(StartingHour);
     return Wrap(Wrap(StartingHour) + std::fmod(ElapsedSeconds, DaySeconds) * (24.0 / DaySeconds));
 }
 
@@ -55,7 +67,8 @@ inline Sky Sample(double Hours, double NoonElevation)
 {
     // Equinox path. The authored noon light sets both orientation and peak height.
     const double H = Wrap(Hours);
-    const double Peak = (NoonElevation >= 18.0 && NoonElevation <= 85.0 ? NoonElevation : 34.0) * Radians;
+    const double Peak = (Finite(NoonElevation) && NoonElevation >= 18.0 &&
+        NoonElevation <= 85.0 ? NoonElevation : 34.0) * Radians;
     const double Angle = (H - 12.0) * 15.0 * Radians;
     const double DayArc = std::cos(Angle);
     const double Elevation = std::asin(std::sin(Peak) * DayArc) / Radians;
@@ -135,7 +148,7 @@ inline int LightBudget(int Requested, bool LowCost)
 
 inline double DistanceWeight(double DistanceCm, double RadiusCm)
 {
-    if (!std::isfinite(DistanceCm) || !std::isfinite(RadiusCm) ||
+    if (!Finite(DistanceCm) || !Finite(RadiusCm) ||
         DistanceCm < 0.0 || RadiusCm <= 0.0) return 0.0;
     return 1.0 - Smooth(0.65 * RadiusCm, RadiusCm, DistanceCm);
 }
