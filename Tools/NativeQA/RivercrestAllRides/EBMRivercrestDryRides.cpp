@@ -258,18 +258,24 @@ void AEBMController::CacheRivercrestDryRides()
         FRide R;
         if(!Decode(**I,R)||Index.Contains(R.Id))
         {UE_LOG(LogTemp,Warning,TEXT("EBM_DRY_RIDE_BAD_METADATA %s"),*I->GetName());continue;}
-        Index.Add(R.Id,S.Rides.Add(MoveTemp(R)));
+        const FString RideId=R.Id;
+        const int32 Added=S.Rides.Add(MoveTemp(R));
+        Index.Add(RideId,Added);
     }
+    int32 PartMarkers=0,MatchedParts=0,SkippedById=0;
     for(TActorIterator<AActor> I(W);I;++I)
     {
         if(!I->ActorHasTag(PartTag))continue;
+        ++PartMarkers;
         const int32* Found=Index.Find(Value(**I,TEXT("RideId=")));
-        if(!Found)continue;
+        if(!Found){++SkippedById;continue;}
         auto* Root=I->GetRootComponent();
         if(!Root)continue;
+        ++MatchedParts;
         Root->SetMobility(EComponentMobility::Movable);
         S.Rides[*Found].Parts.Add({*I,I->GetActorTransform(),I->ActorHasTag(TEXT("RideUpright")),{}});
     }
+    UE_LOG(LogTemp,Display,TEXT("EBM_DRY_RIDE_CACHE rides=%d tagged_parts=%d matched_parts=%d skipped_by_id=%d"),Index.Num(),PartMarkers,MatchedParts,SkippedById);
 }
 
 AActor* AEBMController::RivercrestDryRidePrompt()
