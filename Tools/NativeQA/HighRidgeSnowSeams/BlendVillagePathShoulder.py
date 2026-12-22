@@ -11,7 +11,7 @@ V=u.Vector
 def main():
     audit=json.loads((S/'HighRidgeSnowSeamAudit.json').read_text(encoding='utf-8-sig'))
     src=audit.get('source_unchanged',audit['map'])
-    suffix='VillageShoulder01'
+    suffix='VillageShoulder03'
     dst=src+suffix
     assert not W.get_game_world() and not u.EditorLoadingAndSavingUtils.get_dirty_map_packages()
     assert not E.does_asset_exist(dst),(dst,'choose a fresh suffix')
@@ -39,13 +39,13 @@ def main():
     def ease(t):
         t=max(0.,min(1.,t));return t*t*(3.-2.*t)
     rows=[]
-    for x in range(7825,8651,25):
+    for x in range(7825,8626,25):
         e=edge(x)
         path_z=cast(x,e+13.)[5].z
         terrain=cast(x,e-16.,(path,))
         assert terrain and 'NorthernReach_Terrain' in terrain[9].get_actor_label(),(x,e,'unexpected base floor')
         lift=path_z-terrain[5].z
-        blend=ease((x-7825.)/220.)*ease((8650.-x)/200.)
+        blend=ease((x-7825.)/220.)*ease((8625.-x)/175.)
         assert -12.<lift<113.,(x,e,lift)
         width=255.
         row=[]
@@ -96,7 +96,7 @@ def main():
     actor.set_actor_label('Village Park South Shoulder | graded tie')
     actor.set_folder_path('Northern Reach/Village Seams')
     actor.set_editor_property('tags',[u.Name('EBM_VILLAGE_PATH_SHOULDER')])
-    c=actor.get_static_mesh_component()
+    c=actor.get_component_by_class(u.StaticMeshComponent)
     c.set_static_mesh(asset);c.set_material(0,mat)
     c.set_editor_property('use_default_collision',False)
     c.set_collision_profile_name(u.Name('BlockAll'))
@@ -129,3 +129,5 @@ def main():
     (S/('VillageShoulder_'+suffix+'.json')).write_text(json.dumps(rec,indent=2),encoding='utf-8')
     u.log('EBM_VILLAGE_SHOULDER_PASS '+repr(rec))
 main()
+
+

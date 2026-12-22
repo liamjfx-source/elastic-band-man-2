@@ -12,10 +12,10 @@ namespace {
 using P=FVector2D;
 using Kind=EEBMCityMapKind;
 P XY(const FVector& V){return P(V.X,V.Y);}
-const FLinearColor Ink(.96,.98,.94),Dark(.035,.060,.068),Gold(1.,.81,.27),Mint(.28,.94,.78),Blue(.20,.55,.79);
+const FLinearColor Ink(.96,.98,.94),Dark(.035,.060,.068),Gold(1.,.81,.27),Mint(.28,.94,.78),Blue(.035f,.29f,.52f);
 FLinearColor FeatureColor(Kind K)
 {
- return K==Kind::Building?FLinearColor(.78,.72,.58):K==Kind::Road?FLinearColor(.70,.66,.53):K==Kind::Footpath?FLinearColor(.86,.80,.59):K==Kind::Rail?FLinearColor(.67,.46,.76):Gold;
+ return K==Kind::Building?FLinearColor(.61f,.49f,.35f):K==Kind::Road?FLinearColor(.70f,.67f,.50f):K==Kind::Footpath?FLinearColor(.85f,.78f,.55f):K==Kind::Rail?FLinearColor(.67,.46,.76):Gold;
 }
 FLinearColor ActualFeatureColor(const FEBMCityMapFeature& F)
 {
@@ -94,6 +94,9 @@ void AEBMController::ClickUnifiedAtlas(P Click,const FEBMMiniMapOverview& O)
    return;
  }
  if(!V.OnMap(Click))return;
+ if(AtlasPin.IsSet()&&P::DistSquared(Click,V.Plot(AtlasPin.GetValue()))<FMath::Square(12.)){
+   AtlasPin.Reset();AtlasPinLabel.Reset();DevAtlasTarget.Reset();DevAtlasNotice.Reset();return;
+ }
  P WorldAt=V.Unplot(Click);
  const FEBMCityMapFeature* Chosen=nullptr;double Best=FMath::Square(18.);
  for(const auto& F:EBMCityCartography::Get(GetWorld()))if(F.Kind==Kind::Landmark){
@@ -122,7 +125,7 @@ void AEBMHUD::DrawUnifiedAtlas(const AEBMCharacter& Hero)
  DrawRect(FLinearColor(.006,.012,.02,.94),0,0,Canvas->ClipX,Canvas->ClipY);
  DrawRect(Mint,O.Left-2,O.Top-2,O.Width+4,O.Height+4);
  DrawRect(Dark,O.Left,O.Top,O.Width,O.Height);
- DrawRect(FLinearColor(.10,.15,.17),V.TL.X,V.TL.Y,V.BR.X-V.TL.X,V.BR.Y-V.TL.Y);
+ DrawRect(FLinearColor(.045f,.085f,.10f),V.TL.X,V.TL.Y,V.BR.X-V.TL.X,V.BR.Y-V.TL.Y);
  DrawText(TEXT("BLACKWATER  /  WORLD MAP"),Gold,O.Left+15,O.Top+9,Font,1.02);
  double NearDist;const FString Near=ClosestPlace(GetWorld(),Here,NearDist);
  FString PlaceText=Near.IsEmpty()?FString(TEXT("You are here")):FString::Printf(TEXT("Near %s | %d m"),*Near,static_cast<int32>(FMath::RoundToInt(NearDist/100.)));
@@ -161,10 +164,15 @@ void AEBMHUD::DrawUnifiedAtlas(const AEBMCharacter& Hero)
      const double DX=FMath::Min(Step,B-X),DY=FMath::Min(Step,D-Y),H=G->Height(X+DX*.5,Y+DY*.5);
      const double Relief=(G->Height(X+DX,Y+DY)-G->Height(X,Y))/FMath::Max(120.,DX+DY);
      float Snow=FMath::Clamp(float((H-6500.)/3300.),0.f,1.f);
-     if(Base.bNorth&&Y>56500&&Y<99000&&X>-56500&&X<12000)Snow=FMath::Max(Snow,.78f*FMath::Clamp(float((Y-56500.)/5000.),0.f,1.f));
+     if(Base.bNorth){
+         auto Oval=[&](double CX,double CY,double RX,double RY){return FMath::Sqrt(FMath::Square((X-CX)/RX)+FMath::Square((Y-CY)/RY));};
+         const double Weight=FMath::Min3(Oval(-2800,66200,13400,11900),Oval(-19400,73100,22300,14400),Oval(-31900,77000,16000,15600));
+         const float Fade=FMath::Clamp(float((1.23-Weight)/.52),0.f,1.f)*FMath::Clamp(float((Y-57500)/2150.),0.f,1.f);
+         Snow=FMath::Max(Snow,.88f*Fade);
+     }
      const float Sand=G==&EastGrid?FMath::Clamp(float((X-181000.)/26000.),0.f,1.f)*FMath::Clamp(float((73000.-Y)/25000.),0.f,1.f):0.f;
-     const float Grain=.5f+.5f*FMath::Sin(float(X*.0031+Y*.0017))*FMath::Cos(float(Y*.0026-X*.0011));
-     FLinearColor Color=FMath::Lerp(FLinearColor(.20,.34,.23),FLinearColor(.30,.43,.27),Grain*.6f);
+     const float Grain=.5f+.5f*FMath::Sin(float(X*.00081+Y*.00047))*FMath::Cos(float(Y*.00062-X*.00031));
+     FLinearColor Color=FMath::Lerp(FLinearColor(.075f,.17f,.085f),FLinearColor(.14f,.25f,.12f),Grain*.7f);
      Color=FMath::Lerp(Color,FLinearColor(.56,.41,.23),Sand);
      Color=FMath::Lerp(Color,FLinearColor(.78,.85,.86),Snow);
      Color*=FMath::Clamp(float(1.+Relief*.48),.72f,1.24f);Color.A=1.;
@@ -173,7 +181,12 @@ void AEBMHUD::DrawUnifiedAtlas(const AEBMCharacter& Hero)
  }
  auto Ribbon=[&](P A,P B,double Half,FLinearColor C){const P D=(B-A).GetSafeNormal(),S(-D.Y*Half,D.X*Half);Quad(V.Plot(A+S),V.Plot(B+S),V.Plot(B-S),V.Plot(A-S),C);};
  Ribbon(P(7600,-6600),P(7600,6600),605.,Blue);
- if(Base.bNorth)for(double Y=6600;Y<126600;Y+=500)Ribbon(P(Base.RiverX(Y),Y),P(Base.RiverX(Y+500),Y+500),780.,Blue);
+ if(Base.bNorth)for(double Y=6600;Y<126600;Y+=500){
+     const double Y2=FMath::Min(126600.,Y+500.);
+     auto Half=[](double A){const double Q=FMath::Clamp((A-6600.)/4000.,0.,1.);return .96*(600.+Q*Q*(3.-2.*Q)*(170.+125.*FMath::Sin((A-6600.)/13700.)));};
+     const double A=Base.RiverX(Y),B=Base.RiverX(Y2),WA=Half(Y),WB=Half(Y2);
+     Quad(V.Plot(P(A-WA,Y)),V.Plot(P(B-WB,Y2)),V.Plot(P(B+WB,Y2)),V.Plot(P(A+WA,Y)),Blue);
+ }
  if(Base.bEast){
    const P Lake(168300,65100);
    for(int I=0;I<48;++I){
@@ -187,8 +200,16 @@ void AEBMHUD::DrawUnifiedAtlas(const AEBMCharacter& Hero)
    const P A=V.Plot(XY(F.Corners[0])),B=V.Plot(XY(F.Corners[1])),C=V.Plot(XY(F.Corners[2])),D=V.Plot(XY(F.Corners[3]));
    const P Mid=(A+B+C+D)*.25;
    auto Out=[&](P Q){return Q+(Q-Mid).GetSafeNormal()*.75;};
-   Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.12,.16,.15));
-   Quad(A,B,C,D,ActualFeatureColor(F));
+   if(F.Kind==Kind::Building){
+     Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.08f,.11f,.09f));
+     Quad(A,B,C,D,ActualFeatureColor(F));
+   }else{
+     // No dark outline per segment. Slight overlap keeps the stitched network continuous.
+     const P Axis=((B+C)-(A+D)).GetSafeNormal();
+     const P Side=(A-D).GetSafeNormal();
+     const double W=FMath::Max(.0,(1.35-FMath::Min(P::Distance(A,D),P::Distance(B,C)))*.5);
+     Quad(A-Axis*.8+Side*W,B+Axis*.8+Side*W,C+Axis*.8-Side*W,D-Axis*.8-Side*W,ActualFeatureColor(F));
+   }
  }
  Canvas->K2_DrawTriangle(nullptr,MoveTemp(Tris));
  TArray<FBox2D> Labels;
@@ -206,7 +227,29 @@ void AEBMHUD::DrawUnifiedAtlas(const AEBMCharacter& Hero)
  TArray<const FEBMCityMapFeature*> Pins;
  for(const auto& F:Features)if(F.Kind==Kind::Landmark&&V.OnMap(V.Plot(XY(F.Center)),8))Pins.Add(&F);
  Pins.Sort([&](const FEBMCityMapFeature& A,const FEBMCityMapFeature& B){return P::DistSquared(Here,XY(A.Center))<P::DistSquared(Here,XY(B.Center));});
- for(const auto* F:Pins){const P At=V.Plot(XY(F->Center));Dot(At,PinColor(*F),3.5);if(PC->AtlasZoom>=5.||Labels.Num()<14)Label(At,F->Label,Ink,.92);}
+ auto Major=[](const FEBMCityMapFeature& F)->FString{
+   const FString& L=F.Label;
+   if(L.Contains(TEXT("Hospital")))return TEXT("FRIENDLY CITY");
+   if(L==TEXT("High Ridge Ski Lodge"))return TEXT("HIGH RIDGE");
+   if(L==TEXT("Rivercrest Adventure Park"))return TEXT("RIVERCREST PARK");
+   if(L==TEXT("Rivercrest Splashworks"))return TEXT("SPLASHWORKS");
+   if(L==TEXT("Meridian Research Lab"))return TEXT("MERIDIAN SPIRES");
+   if(L==TEXT("Copper Dunes"))return TEXT("COPPER DUNES");
+   if(L==TEXT("Cedar Lantern Valley"))return TEXT("CEDAR LANTERN");
+   if(L==TEXT("Stonewatch"))return TEXT("STONEWATCH");
+   if(L==TEXT("Slate Quarry"))return TEXT("SLATE QUARRY");
+   if(L==TEXT("Meadow Golf Clubhouse"))return TEXT("MEADOW GOLF");
+   if(L.Contains(TEXT("Hostile"))&&(F.Category.ToString().Contains(TEXT("City"))||L.Contains(TEXT("Gate"))))return TEXT("HOSTILE CITY");
+   return FString();
+ };
+ if(PC->AtlasZoom<4.){
+   for(const auto* F:Pins){
+     const FString Region=Major(*F);if(Region.IsEmpty())continue;
+     const P At=V.Plot(XY(F->Center));Dot(At,PinColor(*F),4.);Label(At,Region,Ink,1.08f);
+   }
+ }else{
+   for(const auto* F:Pins){const P At=V.Plot(XY(F->Center));Dot(At,PinColor(*F),3.5);Label(At,F->Label,Ink,1.03f);}
+ }
  if(PC->AtlasPin.IsSet()){const P A=V.Plot(PC->AtlasPin.GetValue());if(V.OnMap(A,9)){Dot(A,Mint,5.);Label(A,PC->AtlasPinLabel,Mint,.95);}}
  if(V.OnMap(Player,11)){
    Dot(Player,Gold,6.);DrawRect(Ink,Player.X-2,Player.Y-2,4,4);
@@ -227,7 +270,7 @@ void AEBMHUD::DrawUnifiedAtlas(const AEBMCharacter& Hero)
  if(O.Width<650.){KeyX=O.Left+17.;KeyY+=19.;}
  Key(TEXT("Rail"),FeatureColor(Kind::Rail));Key(TEXT("Water"),Blue);Key(TEXT("Place"),Mint);
  if(O.Width>=650.)Key(TEXT("Ski runs"),FLinearColor(.24,.59,.95));
- FString Bottom=PC->DevAtlasNotice.IsEmpty()?TEXT("Drag to pan  |  Scroll to zoom  |  Click a place to pin"):PC->DevAtlasNotice;
+ FString Bottom=PC->DevAtlasNotice.IsEmpty()?TEXT("ME: find me  |  ALL: whole world  |  Click again to clear pin"):PC->DevAtlasNotice;
  if(O.Width<650)Bottom=TEXT("Drag / zoom / tap to pin");
  DrawText(Bottom,Ink,O.Left+16,O.Top+O.Height-31,Font,.84);
  if(FEBMDevAtlas::Enabled(GetWorld())){
