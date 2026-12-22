@@ -177,6 +177,8 @@ def execute(ue, mode, report):
             asset.set_editor_property("bone_compression_settings", settings)
             asset.set_editor_property("do_not_override_compression", True)
             asset.set_editor_property("allow_frame_stripping", False)
+            # The source was validated above; duplicate APIs need not copy metadata.
+            lib.set_metadata_tag(asset, gen.TAG, signature)
             lib.set_metadata_tag(asset, TAG, fingerprint)
         else:
             asset = gen.require_asset(lib.load_asset(path), path, ue.AnimSequence, skeleton)
