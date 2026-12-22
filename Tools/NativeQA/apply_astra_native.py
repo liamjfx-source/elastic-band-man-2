@@ -24,7 +24,21 @@ def apply(project: Path):
  bool bStarterAxe=false,bStarterGuide=true;
  void RecordStarter(EBMAdventure::Lesson L);
  void Notify(const FString& Text);''')
-    change("EBMWorld.cpp", '#include "EBMInventory.h"', '#include "EBMInventory.h"\n#include "EBMSaveGame.h"')
+    change("EBMWorld.cpp", '#include "EBMInventory.h"', '#include "EBMInventory.h"\n#include "EBMSaveGame.h"\n#include "Environment/EBMDayNightCycle.h"\n#include "UnrealClient.h"\n#include "HAL/PlatformMisc.h"')
+    change("EBMWorld.cpp", 'void AEBMController::BeginPlay(){Super::BeginPlay();bShowMouseCursor=true;SetControlRotation(FRotator(-22,0,0));}', '''void AEBMController::BeginPlay(){Super::BeginPlay();bShowMouseCursor=true;SetControlRotation(FRotator(-22,0,0));
+if(FParse::Param(FCommandLine::Get(),TEXT("EBMAstraScreenshot")) && GetWorld()->GetNetMode()==NM_Standalone) {
+    FTimerHandle First,Late,Finish;
+    GetWorldTimerManager().SetTimer(First,FTimerDelegate::CreateWeakLambda(this,[this]{
+        for(TActorIterator<AEBMDayNightCycle> It(GetWorld());It;++It){It->FreezeClock(true);It->SetHour(12.0);break;}
+        FScreenshotRequest::RequestScreenshot(false,true);
+    }),8.f,false);
+    GetWorldTimerManager().SetTimer(Late,FTimerDelegate::CreateWeakLambda(this,[this]{
+        for(TActorIterator<AEBMDayNightCycle> It(GetWorld());It;++It){It->SetHour(18.0);break;}
+        FTimerHandle Shot;
+        GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateWeakLambda(this,[]{FScreenshotRequest::RequestScreenshot(false,true);}),3.f,false);
+    }),17.f,false);
+    GetWorldTimerManager().SetTimer(Finish,FTimerDelegate::CreateWeakLambda(this,[]{FPlatformMisc::RequestExitWithStatus(false,0);}),26.f,false);
+}}''')
     change("EBMWorld.cpp", 'void AEBMCharacter::Notify(const FString& Text)', '''bool AEBMCharacter::AdventureEnabled() const
 {
     return HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("EBMAdventure"));
@@ -70,7 +84,7 @@ void AEBMCharacter::Notify(const FString& Text)''')
     !StretchFlightOwner.IsValid() && !StretchOwner.IsValid() && !P->GetAttachParentActor())
 {
     using namespace EBMAdventure;
-    if(WasInputKeyJustPressed(EKeys::F10)) P->bStarterGuide=!P->bStarterGuide;
+    if(WasInputKeyJustPressed(EKeys::F5)) P->bStarterGuide=!P->bStarterGuide;
     if(WasInputKeyJustPressed(EKeys::F9)) {
         if(ToggleAxe(P->Inventory.FindRef(TEXT("Basic axe")),P->bStarterAxe)) {
             if(P->bStarterAxe) P->RecordStarter(Lesson::Equip);
@@ -118,7 +132,7 @@ if(WasInputKeyJustPressed(EKeys::T)||(PadSki&&!bMiniMapExpanded&&!bKeyMarkerSett
         DrawRect(FLinearColor(.02f,.065f,.08f,.94f),10,142,350,170);
         DrawText(FString::Printf(TEXT("STARTER ADVENTURE  %d/13"),P->StarterJournal.Completed()),FLinearColor(.45f,1.f,.82f),18,150,Font);
         DrawText(Steps[static_cast<int>(Next(P->StarterJournal,Bag))],FLinearColor::White,18,172,Font);
-        DrawText(P->bStarterAxe?TEXT("Axe equipped | F9 unequip"):TEXT("F9 equip axe | F10 hide guide"),FLinearColor::White,18,191,Font);
+        DrawText(P->bStarterAxe?TEXT("Axe equipped | F9 unequip"):TEXT("F9 equip axe | F5 hide guide"),FLinearColor::White,18,191,Font);
         static const TCHAR* Skills[]={TEXT("Elasticity"),TEXT("Band capacity"),TEXT("Gathering"),TEXT("Salvaging"),TEXT("Crafting"),TEXT("Construction")};
         for(int I=0;I<6;++I) {
             const auto S=Progress(P->XP.IsValidIndex(I)?P->XP[I]:0);
