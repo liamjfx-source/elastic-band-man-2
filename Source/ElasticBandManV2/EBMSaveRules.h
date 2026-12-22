@@ -10,7 +10,11 @@
 namespace EBMSaveRules
 {
 inline constexpr int LegacyVersion = 1;
-inline constexpr int Version = 2;
+inline constexpr int PreviousVersion = 2;
+inline constexpr int Version = 3;
+inline constexpr float CurrentMinZoom = 145.f;
+inline constexpr float CurrentMaxZoom = 2400.f;
+constexpr bool FramedVersion(std::uint32_t Schema) { return Schema == PreviousVersion || Schema == Version; }
 inline constexpr std::int64_t MaxSequence = (std::numeric_limits<std::int64_t>::max)();
 inline constexpr std::uint32_t TutorialMask = 0x00ffffffu;
 
@@ -27,7 +31,7 @@ inline bool FiniteFloat(float Value)
 inline bool ValidFields(int Schema, std::int64_t Sequence, const EBMProgression::Xp* XP,
                         int SkillCount, int Bands, int Money, int Loot, int Bundles, float Energy)
 {
-    if ((Schema != Version && Schema != LegacyVersion) || Sequence <= 0 || !XP ||
+    if ((Schema != Version && Schema != PreviousVersion && Schema != LegacyVersion) || Sequence <= 0 || !XP ||
         SkillCount != EBMProgression::SkillCount || Money < 0 || Loot < 0 || Bundles < 0 ||
         !FiniteFloat(Energy) || Energy < 0 || Energy > 100)
         return false;
@@ -36,10 +40,14 @@ inline bool ValidFields(int Schema, std::int64_t Sequence, const EBMProgression:
     return Bands > 0 && Bands <= EBMProgression::MaxBands(EBMProgression::LevelForXp(XP[1]));
 }
 
-inline bool ValidPreferences(bool Equipped, int Axes, std::uint32_t Milestones, float Zoom)
+inline bool ValidPreferences(bool Equipped, int Axes, std::uint32_t Milestones, float Zoom,
+                             int Schema = Version)
 {
+    if (Schema != Version && Schema != PreviousVersion) return false;
+    const float Min = Schema == PreviousVersion ? 220.f : CurrentMinZoom;
+    const float Max = Schema == PreviousVersion ? 1800.f : CurrentMaxZoom;
     return Axes >= 0 && (!Equipped || Axes > 0) && (Milestones & ~TutorialMask) == 0 &&
-        FiniteFloat(Zoom) && Zoom >= 220.f && Zoom <= 1800.f;
+        FiniteFloat(Zoom) && Zoom >= Min && Zoom <= Max;
 }
 
 // Match the entire, exact ID. Do not silently round-trip or drop unrecognised
@@ -126,7 +134,7 @@ Status Inspect(const std::uint8_t* Bytes, int Length, ChecksumFunction Checksum)
     if (!Bytes || Length <= HeaderSize) return Status::Damaged;
     if (Bytes[0] != 'E' || Bytes[1] != 'B' || Bytes[2] != 'M' || Bytes[3] != 'S')
         return Status::Damaged;
-    if (Get32(Bytes + 4) != Version) return Status::Unsupported;
+    if (!FramedVersion(Get32(Bytes + 4))) return Status::Unsupported;
     const int PayloadSize = Length - HeaderSize;
     if (Get32(Bytes + 8) != static_cast<std::uint32_t>(PayloadSize) ||
         Get32(Bytes + 12) != Checksum(Bytes + HeaderSize, PayloadSize))
