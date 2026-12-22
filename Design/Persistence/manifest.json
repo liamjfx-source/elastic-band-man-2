@@ -18,13 +18,29 @@
   "runtimeRequirements": {
     "inputAndMenu": "V2-019B",
     "gameMode": "AEBMWoodlandGameMode",
-    "playerStartTags": ["EBM_WOODLAND_013C", "EBM_ID=player.start"],
+    "playerStartTags": [
+      "EBM_WOODLAND_013C",
+      "EBM_ID=player.start"
+    ],
     "nodeTag": "EBM_BOUND=station.tent",
     "privateLevel": "Use a verified current-world copy with the required runtime bindings. Exact private package and hashes pending V2-GIT-01.",
     "import": "No new assets to import. Do not regenerate the map."
   },
-  "saveSchema": 2,
+  "saveSchema": 3,
   "legacyReadOnlySchema": 1,
   "nativeTest": "EBM.V2.Persistence.InMemory",
-  "reproductionAndRollback": "Design/Persistence/README.md"
+  "reproductionAndRollback": "Design/Persistence/README.md",
+  "previousFramedReadSchema": 2,
+  "cameraPreferenceCm": {
+    "min": 145,
+    "max": 2400,
+    "previousMin": 220,
+    "previousMax": 1800
+  },
+  "followUp": {
+    "task": "V2-018C",
+    "baseCommit": "0defdc783cb1f1602b8f3053be613af7878a9f57",
+    "scope": "Versioned camera range compatibility; expansion inventory guard retained",
+    "status": "source candidate, native disk and migration tests pending"
+  }
 }
