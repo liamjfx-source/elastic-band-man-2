@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "task": "V2-019A",
+  "base": "a2d925da8b33662b528b8771c3397b3530a1fad9",
+  "nativeTarget": "UE 5.9 Win64 Development",
+  "requires": [
+    "Visual Studio C++ toolchain supported by the installed engine",
+    "Windows PowerShell 5.1 or PowerShell 7",
+    "PythonScriptPlugin",
+    "EditorScriptingUtilities",
+    "Authorized existing EB2 project with all level and plugin dependencies"
+  ],
+  "originalAnimationArchive": {
+    "reference": "Design/release-assets.json#animationArchive",
+    "sha256": "1a78206dc0bffaabf21e608b779e9dea497483764a3c2f050d10d5900b36439f",
+    "bytes": 461210449,
+    "purpose": "Optional provenance check only. No import or redistribution."
+  },
+  "requiredPrivatePackages": [
+    "/Game/Characters/EBM/EBM_Character",
+    "/Game/Characters/EBM/EBM_Walk",
+    "/Game/Characters/EBM/EBM_Run"
+  ],
+  "existingWorld": {
+    "map": null,
+    "sourceRevision": null,
+    "inputManifestSha256": null,
+    "approvedStorageReceipt": null,
+    "status": "Pending the private Windows inventory. Resolve with V2-GIT-01 before promotion."
+  },
+  "newBinaryAssets": [],
+  "rollback": "Keep prior verified launcher and build unchanged. Review isolated Win64 archive before any promotion."
+}
