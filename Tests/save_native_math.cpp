@@ -2,6 +2,7 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <limits>
 
@@ -34,6 +35,16 @@ void Fields()
     for (float Bad : {-0.1f, 100.1f, (std::numeric_limits<float>::infinity)(),
                       (std::numeric_limits<float>::quiet_NaN)()})
         assert(!ValidFields(2, 1, Skills, 6, 100, 0, 0, 0, Bad));
+    // Exercise runtime data in both signs, including quiet and signalling NaNs.
+    for (std::uint32_t Bits : {0x7f800000u, 0xff800000u, 0x7f800001u, 0xff800001u,
+                               0x7fc00000u, 0xffc00000u, 0xffffffffu})
+    {
+        float Invalid;
+        std::memcpy(&Invalid, &Bits, sizeof(Invalid));
+        assert(!FiniteFloat(Invalid));
+        assert(!ValidFields(2, 1, Skills, 6, 100, 0, 0, 0, Invalid));
+        assert(!ValidPreferences(false, 0, 0, Invalid));
+    }
     for (auto& Skill : Skills)
     {
         Skill = -1;

@@ -52,9 +52,11 @@ From the repository root with assertions enabled, run the portable tests in a wr
 mkdir -p Saved/PortableSaveQA
 g++ -std=c++17 -Wall -Wextra -Werror -Wpedantic -fsanitize=undefined -fno-sanitize-recover=all -I Source/ElasticBandManV2 Tests/save_native_math.cpp -o Saved/PortableSaveQA/save
 Saved/PortableSaveQA/save
+g++ -std=c++20 -O2 -ffast-math -Wall -Wextra -Werror -I Source/ElasticBandManV2 Tests/save_native_math.cpp -o Saved/PortableSaveQA/save-fast
+Saved/PortableSaveQA/save-fast
 ```
 
-These tests cover range checks, item IDs, level boundaries, slot decisions, truncation, header validation and changed bits. The portable checksum stand-in checks buffer routing only. The UE automation test exercises the actual engine checksum and in-memory serialization, including an unframed archive made with current class defaults. A real PR #10 file remains a separate migration test.
+The optimized run guards against discarded non-finite checks on energy and camera data. These tests cover range checks, item IDs, level boundaries, slot decisions, truncation, header validation and changed bits. The portable checksum stand-in checks buffer routing only. The UE automation test exercises the actual engine checksum and in-memory serialization, including an unframed archive made with current class defaults. A real PR #10 file remains a separate migration test.
 
 1. Use an isolated private checkout with UE 5.9 and the Windows C++ toolchain. Run `Build-Unreal.ps1` in its default Editor-only mode with `-EngineRoot` pointing to the installed engine. Do not run map generation or replace working content.
 2. With the Windows host available exclusively, run `EBM.V2.Persistence.InMemory` from the Editor Automation panel. It does not write to disk. Also run the existing progression, inventory, combat and recovery tests.

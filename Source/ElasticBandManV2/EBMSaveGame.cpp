@@ -142,7 +142,8 @@ static FHistory History()
 static bool CheckPlayer(AEBMCharacter& Player, bool bLoading)
 {
     UWorld* World = Player.GetWorld();
-    if (!World || World->GetNetMode() != NM_Standalone || !Player.HasAuthority() ||
+    if (!World) return false;
+    if (World->GetNetMode() != NM_Standalone || !Player.HasAuthority() ||
         !Player.IsLocallyControlled() || World->GetNumPlayerControllers() != 1 ||
         !World->GetAuthGameMode<AEBMWoodlandGameMode>())
     {

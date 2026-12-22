@@ -1,7 +1,7 @@
 #pragma once
 
 #include "EBMProgression.h"
-#include <cmath>
+#include <cstring>
 #include <cstdint>
 #include <limits>
 #include <string_view>
@@ -14,12 +14,22 @@ inline constexpr int Version = 2;
 inline constexpr std::int64_t MaxSequence = (std::numeric_limits<std::int64_t>::max)();
 inline constexpr std::uint32_t TutorialMask = 0x00ffffffu;
 
+// Optimised game builds may assume finite floats and discard std::isfinite.
+// Inspect the IEEE-754 exponent before any arithmetic on a stored value.
+inline bool FiniteFloat(float Value)
+{
+    static_assert(sizeof(float) == sizeof(std::uint32_t) && std::numeric_limits<float>::is_iec559);
+    std::uint32_t Bits;
+    std::memcpy(&Bits, &Value, sizeof(Bits));
+    return (Bits & 0x7f800000u) != 0x7f800000u;
+}
+
 inline bool ValidFields(int Schema, std::int64_t Sequence, const EBMProgression::Xp* XP,
                         int SkillCount, int Bands, int Money, int Loot, int Bundles, float Energy)
 {
     if ((Schema != Version && Schema != LegacyVersion) || Sequence <= 0 || !XP ||
         SkillCount != EBMProgression::SkillCount || Money < 0 || Loot < 0 || Bundles < 0 ||
-        !std::isfinite(Energy) || Energy < 0 || Energy > 100)
+        !FiniteFloat(Energy) || Energy < 0 || Energy > 100)
         return false;
     for (int Index = 0; Index < SkillCount; ++Index)
         if (XP[Index] < 0 || XP[Index] > EBMProgression::MaxXp) return false;
@@ -29,7 +39,7 @@ inline bool ValidFields(int Schema, std::int64_t Sequence, const EBMProgression:
 inline bool ValidPreferences(bool Equipped, int Axes, std::uint32_t Milestones, float Zoom)
 {
     return Axes >= 0 && (!Equipped || Axes > 0) && (Milestones & ~TutorialMask) == 0 &&
-        std::isfinite(Zoom) && Zoom >= 220.f && Zoom <= 1800.f;
+        FiniteFloat(Zoom) && Zoom >= 220.f && Zoom <= 1800.f;
 }
 
 // Match the entire, exact ID. Do not silently round-trip or drop unrecognised
