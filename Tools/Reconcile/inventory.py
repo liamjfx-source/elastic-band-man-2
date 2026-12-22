@@ -117,6 +117,7 @@ def fingerprint(path: Path, info: os.stat_result) -> tuple[dict, bytes | None]:
     data = None
     digest = hashlib.sha256()
     with path.open("rb") as stream:
+        opened = os.fstat(stream.fileno())
         if info.st_size <= MAX_TEXT and path.suffix.lower() in TEXT_EXT:
             data = stream.read(MAX_TEXT + 1)
             digest.update(data)
@@ -124,7 +125,12 @@ def fingerprint(path: Path, info: os.stat_result) -> tuple[dict, bytes | None]:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
         final = os.fstat(stream.fileno())
-    if signature(final) != signature(info):
+    # Python on Windows may report different ctime values for a pathname and
+    # an open file handle, even for unchanged NTFS files. Compare identity,
+    # length and mtime across APIs; compare full signatures within each API.
+    cross_api = lambda value: signature(value)[:-1] if os.name == "nt" else signature(value)
+    if (cross_api(opened) != cross_api(info) or signature(final) != signature(opened)
+            or signature(path.lstat()) != signature(info)):
         raise Refused("File changed during inventory. Retry on a stable copy.")
     return {"bytes": info.st_size, "sha256": digest.hexdigest()}, data
 
@@ -186,6 +192,17 @@ def audit(root: Path, reference: Path, output: Path, commit: str = BASE,
     if level is not None and not MAP.fullmatch(level):
         raise Refused("Level must be a long /Game package name without a suffix")
     base = baseline(reference, commit)
+    # Unreal nested package paths can exceed MAX_PATH on Windows. Keep the
+    # resolved path containment check above; use the extended form for I/O.
+    if os.name == "nt":
+        def extended(path: Path) -> Path:
+            value = str(path)
+            if value.startswith("\\\\?\\"):
+                return path
+            if value.startswith("\\\\"):
+                return Path("\\\\?\\UNC\\" + value[2:])
+            return Path("\\\\?\\" + value)
+        root, output = extended(root), extended(output)
     paths = enumerate_project(root)
     module = json.loads((root / DESCRIPTOR).read_text(encoding="utf-8-sig"))
     if not any(m.get("Name") == "ElasticBandManV2" for m in module.get("Modules", [])):
