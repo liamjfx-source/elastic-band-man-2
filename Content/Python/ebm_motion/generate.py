@@ -75,8 +75,12 @@ def transform(value):
     scale = vector(value.scale3d)
     if any(not math.isfinite(k) or k <= 0 or abs(k-scale[0]) > 1e-5*scale[0] for k in scale):
         raise ValueError("Unsupported reference or animation scale")
-    q = value.rotation
-    return Transform(vector(value.translation), (q.x, q.y, q.z, q.w), scale[0])
+    rotation = value.rotation
+    q = (rotation.x, rotation.y, rotation.z, rotation.w)
+    p = vector(value.translation)
+    if not all(math.isfinite(v) for v in (*p, *q)) or abs(dot(q, q) - 1) > 1e-4:
+        raise ValueError("Invalid position or quaternion in skeleton or sequence")
+    return Transform(p, q, scale[0])
 
 
 def read_rig(ue, skeleton, mesh):
@@ -200,7 +204,7 @@ def verify_sequence(ue, asset, clip, frames, names, mesh, rig, signature, compre
 
 
 def input_hashes(ue, content, packages):
-    dirty = {p.get_name() for p in ue.EditorLoadingAndSavingUtils.get_dirty_content_packages()}
+    dirty = {str(p.get_name()) for p in ue.EditorLoadingAndSavingUtils.get_dirty_content_packages()}
     if dirty.intersection(packages):
         raise RuntimeError("An input is dirty. Use a clean staging copy with saved assets.")
     return {p: package_hashes(content, p) for p in packages}
@@ -225,43 +229,53 @@ def execute(ue, mode, report):
     for name in ("Walk", "Run"):
         require_asset(lib.load_asset(INPUTS[name]), INPUTS[name], ue.AnimSequence, skeleton)
     packages = [*INPUTS.values(), skeleton.get_path_name().split(".", 1)[0]]
-    sources = {p.name: sha256(p) for p in Path(__file__).parent.glob("*.py")}
+    sources = {key: sha256(Path(__file__).with_name(key)) for key in
+               ("__init__.py", "generate.py", "pose.py", "choreography.py")}
     before = input_hashes(ue, content, packages)
+    if mode == "verify":
+        existing = input_hashes(ue, content, OUTPUTS.values())
     fingerprint = hashlib.sha256(json.dumps([sources, before], sort_keys=True).encode()).hexdigest()
     rig, names = read_rig(ue, skeleton, mesh)
     frames = {clip: bake_tracks(rig, clip) for clip in FRAMES}
     report.update(version=VERSION, engine=version, mode=mode, input_packages=before,
+                  skeleton=packages[-1],
                   source_sha256=sources, fingerprint=fingerprint, track_names=list(names.values()),
                   samples={k: len(v) for k, v in frames.items()}, evaluated={}, saved={})
 
+    if mode == "preflight":
+        report["stage"] = "complete"
+        return
     assets = {}
-    if mode != "preflight":
-        for clip, path in OUTPUTS.items():
-            report["stage"] = f"{mode}_{clip}"
-            if mode == "bake":
-                assets[clip] = write_sequence(ue, clip, frames[clip], names, mesh, skeleton, fingerprint)
-            else:
-                assets[clip] = require_asset(lib.load_asset(path), path, ue.AnimSequence, skeleton)
-            report["evaluated"][clip] = verify_sequence(
-                ue, assets[clip], clip, frames[clip], names, mesh, rig, fingerprint, mode == "verify")
+    for clip, path in OUTPUTS.items():
+        report["stage"] = f"{mode}_{clip}"
+        if mode == "bake":
+            assets[clip] = write_sequence(ue, clip, frames[clip], names, mesh, skeleton, fingerprint)
+        else:
+            assets[clip] = require_asset(lib.load_asset(path), path, ue.AnimSequence, skeleton)
+        report["evaluated"][clip] = verify_sequence(
+            ue, assets[clip], clip, frames[clip], names, mesh, rig, fingerprint, mode == "verify")
 
     # Do not save any output until the complete set passes the raw pose checks.
     # Save only the newly created sequences, never the skeleton, meshes or maps.
     report["stage"] = "input_guard"
     if input_hashes(ue, content, packages) != before:
         raise RuntimeError("Input package changed during motion authoring")
-    for clip, asset in assets.items():
-        path = OUTPUTS[clip]
-        report["stage"] = f"package_{clip}"
-        if mode == "bake":
+    if mode == "verify":
+        report["saved"] = input_hashes(ue, content, OUTPUTS.values())
+        if report["saved"] != existing:
+            raise RuntimeError("Output changed during verification")
+    else:
+        for clip, asset in assets.items():
+            path = OUTPUTS[clip]
+            report["stage"] = f"package_{clip}"
             base = package_base(content, path)
             if any(base.parent.glob(base.name + ".*")):
                 raise RuntimeError(f"File appeared while authoring {clip}. Refusing to overwrite.")
             if not lib.save_loaded_asset(asset, only_if_is_dirty=False):
                 raise RuntimeError(f"Failed to save {clip}")
-        report["saved"][path] = package_hashes(content, path)
-    if input_hashes(ue, content, packages) != before:
-        raise RuntimeError("Input package changed during verification")
+            report["saved"][path] = package_hashes(content, path)
+        if input_hashes(ue, content, packages) != before:
+            raise RuntimeError("Input package changed while saving")
     report["stage"] = "complete"
 
 
@@ -274,6 +288,7 @@ def main():
     directory = directory / "EBMMotion"
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    report["started_utc"] = stamp
     receipt = directory / f"{VERSION}_{stamp}.json"
     try:
         execute(unreal, mode, report)

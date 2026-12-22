@@ -1,5 +1,8 @@
 """Fault-injection tests for UE editor calls. The adapter is not Unreal execution."""
+from copy import deepcopy
+import json
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace as NS
 import unittest
@@ -9,6 +12,10 @@ if __package__:
 else:
     from test_ebm_motion import Transform, mannequin
 from ebm_motion import generate as gen
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from Design.Character.Motion import check_receipts
 
 
 def vector(x, y, z):
@@ -215,6 +222,41 @@ class EditorTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "already exists"):
             gen.execute(self.ue, "bake", {})
 
+    def test_manifest_matches_archive_and_timing(self):
+        contract = check_receipts.CONTRACT
+        self.assertEqual(contract["archive"], json.loads(
+            (ROOT / "Design/release-assets.json").read_text())["animationArchive"])
+        self.assertEqual(contract["version"], gen.VERSION)
+        self.assertEqual(contract["inputs"], gen.INPUTS)
+        self.assertEqual(contract["fps"], gen.FPS)
+        self.assertEqual(contract["stretch"]["reach_ratio"], gen.PEAK_REACH)
+        self.assertEqual(contract["sequences"], {
+            k: {"package": v, "last_frame": gen.FRAMES[k], "loop": k in gen.LOOPS}
+            for k, v in gen.OUTPUTS.items()})
+        self.assertNotIn(contract["protected_preview"], gen.OUTPUTS.values())
+
+    def test_receipt_validator(self):
+        bake = {"started_utc": "20261222T100000000000Z", "status": "passed"}
+        verify = {"started_utc": "20261222T100100000000Z", "status": "passed"}
+        gen.execute(self.ue, "bake", bake)
+        gen.execute(self.ue, "verify", verify)
+        check_receipts.compare(bake, verify)
+        for field, value in (("status", "incomplete"), ("stage", "package_Land"),
+                             ("mode", "bake"), ("started_utc", bake["started_utc"]),
+                             ("saved", {}), ("fingerprint", "unverified"), ("source_sha256", {})):
+            with self.assertRaises(ValueError):
+                check_receipts.compare(bake, {**verify, field: value})
+        for key, value in (("samples", 38), ("mode", "raw"), ("reach_ratio", 1.0),
+                           ("max_error_in_leg_lengths", float("nan"))):
+            changed = deepcopy(verify)
+            changed["evaluated"]["Stretch"][key] = value
+            with self.assertRaises(ValueError):
+                check_receipts.compare(bake, changed)
+        changed = deepcopy(verify)
+        changed["saved"][gen.OUTPUTS["Hang"]][".uasset"]["sha256"] = "0"*64
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            check_receipts.compare(bake, changed)
+
     def test_existing_package_in_last_slot(self):
         path = gen.OUTPUTS["Stretch"]
         self.ue.assets[path] = Sequence(path)
@@ -276,6 +318,23 @@ class EditorTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Unrecognised inputs"):
             gen.execute(self.ue, "verify", {})
         self.assertEqual(len(self.ue.saved), 7)
+
+    def test_unsaved_or_changing_outputs_cannot_be_verified(self):
+        gen.execute(self.ue, "bake", {})
+        path = gen.OUTPUTS["BandPing"]
+        self.ue.dirty = [NS(get_name=lambda: path)]
+        with self.assertRaisesRegex(RuntimeError, "dirty"):
+            gen.execute(self.ue, "verify", {})
+        self.ue.dirty.clear()
+
+        def mutate_other_package(asset, index, options):
+            if asset.path == gen.OUTPUTS["Stretch"] and index == 18:
+                self.ue.disk(path).write_bytes(b"edited externally")
+            return self.ue.evaluate(asset, index, options)
+
+        self.ue.AnimPoseExtensions.get_anim_pose_at_frame = mutate_other_package
+        with self.assertRaisesRegex(RuntimeError, "Output changed"):
+            gen.execute(self.ue, "verify", {})
 
     def test_partial_save_requires_clean_copy(self):
         self.ue.bad_save = gen.OUTPUTS["Land"]

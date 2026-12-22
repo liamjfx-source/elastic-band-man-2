@@ -1,0 +1,66 @@
+{
+  "task": "V2-012B",
+  "version": "Motion_v1",
+  "engine": "5.9",
+  "generator": "Content/Python/ebm_motion/generate.py",
+  "owner_scope": "Private development project only. Do not redistribute generated animation or original character packages.",
+  "level": null,
+  "archive": {
+    "bytes": 461210449,
+    "sha256": "1a78206dc0bffaabf21e608b779e9dea497483764a3c2f050d10d5900b36439f"
+  },
+  "inputs": {
+    "Character": "/Game/Characters/EBM/EBM_Character",
+    "Walk": "/Game/Characters/EBM/EBM_Walk",
+    "Run": "/Game/Characters/EBM/EBM_Run"
+  },
+  "skeleton": "Resolve from EBM_Character. Require the same USkeleton on Walk and Run.",
+  "protected_preview": "/Game/Characters/EBM/StretchPreview/AN_EBM_Stretch_Prototype",
+  "fps": 30,
+  "sequences": {
+    "Idle": {
+      "package": "/Game/Characters/EBM/Motion_v1/AN_EBM_Idle",
+      "last_frame": 90,
+      "loop": true
+    },
+    "Jump": {
+      "package": "/Game/Characters/EBM/Motion_v1/AN_EBM_Jump",
+      "last_frame": 18,
+      "loop": false
+    },
+    "Land": {
+      "package": "/Game/Characters/EBM/Motion_v1/AN_EBM_Land",
+      "last_frame": 12,
+      "loop": false
+    },
+    "Hang": {
+      "package": "/Game/Characters/EBM/Motion_v1/AN_EBM_Hang",
+      "last_frame": 45,
+      "loop": true
+    },
+    "BandPing": {
+      "package": "/Game/Characters/EBM/Motion_v1/AN_EBM_BandPing",
+      "last_frame": 15,
+      "loop": false
+    },
+    "Mantle": {
+      "package": "/Game/Characters/EBM/Motion_v1/AN_EBM_Mantle",
+      "last_frame": 24,
+      "loop": false
+    },
+    "Stretch": {
+      "package": "/Game/Characters/EBM/Motion_v1/AN_EBM_Stretch",
+      "last_frame": 38,
+      "loop": false
+    }
+  },
+  "stretch": {
+    "wind_up_end": 8,
+    "peak": 18,
+    "recoil_end": 38,
+    "reach_ratio": 1.87
+  },
+  "storage": "Inputs and generated packages stay on the authorised host. Their exact saved file hashes are captured at generation and independent verification.",
+  "receipt_pattern": "Saved/EBMMotion/Motion_v1_<UTC>.json",
+  "native_evidence": "pending"
+}
