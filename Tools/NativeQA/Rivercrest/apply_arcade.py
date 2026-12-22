@@ -34,7 +34,9 @@ def render(root):
     ])
     for n in ['EBMArcade.cpp','EBMArcade.h','EBMArcadeRules.h']:
         p=stage/n
-        data=(here/n).read_bytes()
+        local=here/n
+        if not local.is_file(): local=here.parents[2]/'Source'/'ElasticBandManV2'/n
+        data=local.read_bytes()
         if p.exists() and p.read_bytes()!=data:raise RuntimeError('Refusing to overwrite '+str(p))
         edits[p]=data
     p=root/'Saved'/'BuildRivercrestArcade.py'
