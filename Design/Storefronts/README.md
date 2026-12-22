@@ -1,0 +1,134 @@
+# V2-021A · High street shop art
+
+This is an additive art pass for existing shops. The source branch starts at
+`a2d925da8b33662b528b8771c3397b3530a1fad9`. Keep the private level, existing
+collision, entrances, shutters, signs, lights, interaction markers and controls.
+The Game Plan sections 1, 2, 7, 10, 11, 11A and 13 cover this work. Shelf labels
+are scenery and set no prices or transactions in the economy.
+
+## Fittings
+
+Open [Fittings.gltf](../../Art/Storefronts/Ready/Fittings.gltf) together with its
+sibling binary and three images. The five meshes each have one material slot.
+Positions are in metres, Y up, origin on the bottom plane. The node offsets
+exist for inspection. Use mesh vertices when placing individual props.
+
+| Prop | Source | Adaptation |
+| --- | --- | --- |
+| PineCubby | [Wooden Display Shelves 01](https://polyhaven.com/a/wooden_display_shelves_01), James Ray Cock | Reorient to face customer, join three drawers, floor pivot |
+| MarketRack | [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01), James Ray Cock | Correct source scale by 0.1 to 214 cm, measure five boards |
+| BakeBoard and MarketBoard | [Standing Chalkboard 01](https://polyhaven.com/a/standing_chalkboard_01), ParzivalCG | Reduce to 106 cm, remap slanted faces to original illustrations on both sides |
+| CarrotCake | [Carrot Cake](https://polyhaven.com/a/carrot_cake), Greg Zaal and James Ray Cock | Preserve physical size, reseat origin, re-atlas |
+
+These four [CC0 assets](https://polyhaven.com/license) are redistributable.
+The project supplies original shop artwork. Text is rasterised from DejaVu,
+with no font files bundled. No Fab, personal data or private map bytes are
+included. [sources.json](../../Art/Storefronts/sources.json) pins 23 upstream
+files, 8,048,584 bytes, including the authors, URLs, publisher MD5 and local
+SHA-256 digests. [Fittings.json](../../Art/Storefronts/Ready/Fittings.json)
+identifies the derived files, dimensions and mesh counts. The shared 2048²
+atlases use sRGB colour, linear AO / roughness / metalness and an OpenGL
+normal map. In Unreal invert the normal green channel at import.
+
+## Rebuild and inspect
+
+Run from the checkout. The files in `Ready` can be consumed offline.
+Rebuilding the fittings used Python 3.12, NumPy 2.3.5, Pillow 13.0.0 and
+DejaVu fonts. On Windows point `EBM_FONTS` to a DejaVu TTF directory.
+Download to an external cache only when rebuilding.
+
+```sh
+python Art/Storefronts/sources.py ../StoreCC0 --download
+python Art/Storefronts/fixtures.py ../StoreCC0
+python Tools/Storefronts/geometry.py
+python Tests/Storefronts/test_fittings.py -v
+```
+
+The decoder verifies the SHA-256 receipts before conversion to Unreal
+centimetres. The artwork was imported and inspected in Blender 4.3.2.
+Native visual acceptance, collision, mobile profiling and store visits
+need the actual UE 5.9 build. No main merge, private level edits or changes
+to player shortcuts. Roll back by retaining the prior map and omitting this branch.
+
+## Shop stock
+
+[Stock.gltf](../../Art/Storefronts/Ready/Stock.gltf) contains fourteen separate
+groups. They share a single material and three 2048² maps. Each crate, tray
+or product cluster is one mesh. The closest LOD totals 92,370 triangles for
+one of every group before culling. See [Stock.json](../../Art/Storefronts/Ready/Stock.json)
+for each mesh's source, dimensions and hashes.
+
+* The bakery boards, enamel tray, stand and basket display 34 items. They
+  have layered pastry, flour, wrapped loaves, jam, icing and glazed cherries.
+* Four grower crates hold 91 pieces of produce with crop-specific lofts,
+  partial second layers, grower stamps and price tickets. A fifth tray holds
+  individually labelled basil, rosemary and chives.
+* The 45 packaged products use nineteen original prints. The tea, coffee,
+  jam and juice groups fit the pine cubbies. The cereals need the wider rack.
+  The lower drawers are deliberately excluded.
+
+Every group is original project art. Rebuild with Blender 4.3.2 plus its
+Python modules Pillow and NumPy, using a factory startup for each run.
+The export produces deterministic split vertices and a padded atlas. It
+packs occlusion, roughness and metallic in RGB. AO is neutral for these
+original pieces so they can move between shelves without baked floor shadows.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Stock
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_orchard.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_pantry.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_bakery.py
+python Tools/Storefronts/geometry.py
+```
+
+Sixteen Blender tests cover ground contact, solid meshes, printed faces,
+component support, separation, 76 placements on real shelves and 12 rejected
+drawer cases. A second export compared byte-for-byte. A regression caught
+leaves meeting end caps at a single point. Stems, carrot crowns and the
+basil attachment now have a physical connection.
+
+## Shop counters and assembled displays
+
+[Service.gltf](../../Art/Storefronts/Ready/Service.gltf) adds twelve original
+one-slot assemblies. Four freestanding painted counters, a till, card reader,
+enamel produce scale, four nested baskets, espresso machine, grinder,
+takeaway caddy and two flat whites can also be placed individually.
+[Service.json](../../Art/Storefronts/Ready/Service.json) contains the origins,
+bounds, source IDs, triangle counts and file checksums. The paintings on the
+plaques are part of the enamel faces. Hardware has no gameplay callbacks.
+
+[displays.py](../../Tools/Storefronts/displays.py) defines seven layouts.
+All coordinates are relative to the customer's view, in centimetres. Each
+first child is the physical fitting. Every other piece rests on its top or
+an internal shelf. The reduced-profile texture limit is 1024 pixels. It
+requires a separately generated art folder.
+
+| Layout | Base | Width × depth, cm |
+| --- | --- | --- |
+| Harvest | Two-tier greengrocer | 110 × 76 |
+| BreadWindow | Bakery counter | 164 × 80 |
+| CoffeeBar | Café counter | 152 × 72 |
+| PayDesk | Checkout | 144 × 64 |
+| Pantry | Pine cubbies | 108 × 38 |
+| Grocer | Steel shelving | 110 × 51 |
+| Bakery | Steel shelving | 110 × 51 |
+
+Run these in the same Blender setup as the grocery export.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Service
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_checkout.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_coffee.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_joinery.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_displays.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P Art/Storefronts/review.py -- ../shelves.png --view shelves --width 1600 --samples 56
+```
+
+The twelve meshes total 54,996 source triangles. Only load the layouts a
+store needs. The grinder hits the upper internal shelf, so it stays on the
+café counter. The clearance regression checks the exported rack itself.
+The contact tests compare the final mesh triangles 0.2 mm above and below
+the support plane. Blender proof views use the actual exported meshes
+and a studio floor, signs and wall for scale. Other views include
+`market`, `pantry`, `bread`, `till` and `coffee`. These renders provide no
+evidence of lighting or performance in Unreal.
