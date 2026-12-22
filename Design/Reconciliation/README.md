@@ -47,3 +47,24 @@ The private column summarises the native team's reports. No private file has bee
 3. Separate approved original source, generated data, third-party code and private binaries. Submit only reviewed redistributable changes from a clean branch. Keep private retrieval instructions in authorised storage. Public manifests should identify opaque receipt versions, reviewed asset identifiers, hashes and reproducible import steps without exposing private URLs or machine paths.
 4. Compare content against the selected map in the UE Asset Audit and Reference Viewer including soft references. Check that map, modules, launcher arguments, package versions and gameplay bindings match before enabling the test. Build and run a copy on the exclusive Windows host. Log fixture results separately from a full manual starter route, packaged build, player-height captures and frame-time data.
 5. Roll back by selecting the preserved launcher and matching project copy. Never take a missing local path as permission to delete a file. Do not promote a conflicting branch or claim a fully recovered world without signed-off rights, exact receipts and native retests.
+
+## Read-only inventory tool
+
+Use Python 3.11+ and Git with the pinned #13 commit available in a separate public clone. The native project may be a non-Git copy. Run against a stable, saved copy. The tool neither starts Unreal nor saves or closes a window. It does not include unsaved memory, scripts outside the project, or an automatic backup of content. Allow time to read every project package. Use a new output path on a private drive with restricted permissions.
+
+From the public clone on Windows, with `$project` set to that private project directory and `$private` to a private directory **outside both trees**, run:
+
+```powershell
+py -3.11 Tools/Reconcile/inventory.py --project $project --output "$private\inventory-01"
+```
+
+Inspect `inventory.private.json`. Compare `receipt_maps_on_disk` to the launcher and the active game log privately. Set `$level` to the exact long package name from the confirmed launcher. Repeat with a new output path:
+
+```powershell
+py -3.11 Tools/Reconcile/inventory.py --project $project --level $level --output "$private\inventory-02" --snapshot-source
+```
+
+* `--level` requires a matching Content map and an explicit package reference in `Saved/RivercrestResortReceipt.json`. A reference alone does not prove the map is active. The tool checks a sibling map hash where present, such as `map_sha256` beside `map`. When `receipt_pin_verified` is false, independently match the selected package digest with a trusted backup. Unknown receipt formats require private inspection. Never edit a receipt to pass this check.
+* The tool reports relative names, sizes, SHA-256, additions, modifications, line-ending differences and missing baseline files. A missing path is a review item. Reparse points, links, unresolved LFS pointers, concurrent file changes, invalid projects and occupied output folders stop the run. Treat an error or an incomplete output as unusable. An inventory cannot detect broken Unreal package internals or establish a complete dependency graph.
+* `--snapshot-source` copies only changed code candidates into a private review folder, skipping binary, unrecognised, third-party plugin, oversized and potentially sensitive text. Config, maps, raw assets and the receipt are never copied. This filter cannot infer a licence or detect every secret. **Do not publish the report or bulk-stage the review folder.** Inspect each diff and select cleared material manually. Only code in the project root, Source, Shaders, Content/Python, Scripts, Tools or Tests is eligible. Check separately for external build scripts and standalone launchers.
+* Tests use synthetic fixtures. Run `python -B -m unittest discover -s Tests -p test_reconcile.py -v`. Verify the public checkout by pointing `--project` at the repository without a level and checking for 53 baseline matches unless other changes are present.
