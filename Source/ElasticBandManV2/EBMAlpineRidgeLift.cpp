@@ -390,6 +390,7 @@ void EBMDriveLongPisteSmoke(AEBMCharacter& Hero,float& Forward,float& Right,bool
     if(PisteSmoke.Rider.Get()!=&Hero||PisteSmoke.bDone)return;
     const auto P=Hero.GetActorLocation();
     const double Age=Hero.GetWorld()->GetTimeSeconds()-PisteSmoke.Start;
+    static int32 LastWhole=-1; const int32 Whole=FMath::FloorToInt(Age); if(Whole!=LastWhole){LastWhole=Whole; UE_LOG(LogTemp,Display,TEXT("EBM_LONG_DESCENT_TICK s=%d p=%s speed=%.1f mode=%d point=%d"),Whole,*P.ToCompactString(),Hero.GetVelocity().Size2D(),int32(Hero.GetCharacterMovement()->MovementMode),PisteSmoke.Progress);}
     int32 Best=PisteSmoke.Progress;
     double Closest=FVector::DistSquared2D(P,PisteSmoke.Points[Best]);
     for(int32 I=Best+1;I<FMath::Min(PisteSmoke.Progress+22,PisteSmoke.Points.Num());++I)

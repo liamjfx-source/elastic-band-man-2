@@ -268,8 +268,9 @@ bool Toggle(AEBMCharacter& Hero,AEBMController& PC)
     S->MaxSpeed=M->MaxWalkSpeed;S->Friction=M->GroundFriction;
     S->BrakeDecel=M->BrakingDecelerationWalking;S->BrakeFactor=M->BrakingFrictionFactor;
     S->bOrient=M->bOrientRotationToMovement;S->Heading=FMath::DegreesToRadians(PC.GetControlRotation().Yaw);S->bMounted=true;
-    M->MaxWalkSpeed=2100.f;M->GroundFriction=.36f;M->BrakingDecelerationWalking=30.f;
-    M->BrakingFrictionFactor=.36f;M->bOrientRotationToMovement=false;
+    M->MaxWalkSpeed=2100.f;M->GroundFriction=.36f;M->BrakingDecelerationWalking=0.f;
+    M->BrakingFrictionFactor=0.f; // Ski tick owns coasting/braking, so avoid CMC snapping each startup impulse to zero.
+M->bOrientRotationToMovement=false;
     Hero.Target=nullptr;HoldSkiPose(Hero);
     Hero.Notify(TEXT("Skis fitted | steer, brake or push off"));
     UE_LOG(LogTemp,Display,TEXT("EBM_SKI_GEAR equipped at %s"),*Hero.GetActorLocation().ToCompactString());
