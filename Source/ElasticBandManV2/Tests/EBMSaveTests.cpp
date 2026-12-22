@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/Crc.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEBMSaveArchive,
     "EBM.V2.Persistence.InMemory",
@@ -43,9 +44,34 @@ bool FEBMSaveArchive::RunTest(const FString& Parameters)
     TestTrue(TEXT("Bad checksum"), EBMSaveCodec::Decode(Broken, false).Info.State == Status::Damaged);
     Broken.Pop();
     TestTrue(TEXT("Partial write"), EBMSaveCodec::Decode(Broken, false).Info.State == Status::Damaged);
-    EBMSaveRules::Put32(Bytes.GetData() + 4, 3);
+    EBMSaveRules::Put32(Bytes.GetData() + 4, 2);
+    TestTrue(TEXT("Framed schema must match payload"), EBMSaveCodec::Decode(Bytes, false).Info.State == Status::Unsupported);
+    EBMSaveRules::Put32(Bytes.GetData() + 4, 4);
     TestTrue(TEXT("Future envelope"), EBMSaveCodec::Decode(Bytes, false).Info.State == Status::Unsupported);
 
+    for (float Zoom : {145.f, 2400.f})
+    {
+        Progress->CameraZoom = Zoom;
+        if (!TestTrue(TEXT("Current camera endpoint encodes"), EBMSaveCodec::Encode(*Progress, Bytes))) return false;
+        const auto Endpoint = EBMSaveCodec::Decode(Bytes, false);
+        TestTrue(TEXT("Current camera endpoint round trips"), Endpoint.Data && Progress->Matches(*Endpoint.Data));
+    }
+    Progress->CameraZoom = 780.f;
+    // Construct a historical v2 envelope around a v2 UE snapshot, using the actual CRC.
+    Progress->Schema = EBMSaveRules::PreviousVersion;
+    TArray<uint8> V2Payload;
+    if (!TestTrue(TEXT("Create historical framed payload"), UGameplayStatics::SaveGameToMemory(Progress.Get(), V2Payload))) return false;
+    Bytes.SetNum(EBMSaveRules::HeaderSize);
+    EBMSaveRules::WriteHeader(Bytes.GetData(), V2Payload.Num(), FCrc::MemCrc32(V2Payload.GetData(), V2Payload.Num()));
+    EBMSaveRules::Put32(Bytes.GetData() + 4, EBMSaveRules::PreviousVersion);
+    Bytes.Append(V2Payload);
+    const auto Previous = EBMSaveCodec::Decode(Bytes, false);
+    TestTrue(TEXT("V2 snapshot reads intact"), Previous.Data && Progress->Matches(*Previous.Data));
+    Progress->CameraZoom = 2400.f;
+    TestFalse(TEXT("V2 rejects a new-only camera preference"), Progress->IsValidSnapshot());
+    Progress->Schema = EBMSaveRules::Version;
+    TestTrue(TEXT("V3 accepts the actual camera range"), Progress->IsValidSnapshot());
+    Progress->CameraZoom = 780.f;
     Progress->Inventory.Remove(TEXT("Basic axe"));
     TestFalse(TEXT("Cannot equip absent axe"), EBMSaveCodec::Encode(*Progress, Bytes));
     TestTrue(TEXT("Rejected snapshot clears writer buffer"), Bytes.IsEmpty());
@@ -71,7 +97,7 @@ bool FEBMSaveArchive::RunTest(const FString& Parameters)
     TestTrue(TEXT("V1 imports without inventing equipment"),
              Imported.Data && Legacy->Matches(*Imported.Data) && !Imported.Data->bAxeEquipped);
     TestTrue(TEXT("No unframed data in v2"), EBMSaveCodec::Decode(Bytes, false).Info.State == Status::Damaged);
-    Legacy->Schema = 3;
+    Legacy->Schema = 4;
     Bytes.Reset();
     if (!TestTrue(TEXT("Create future archive"), UGameplayStatics::SaveGameToMemory(Legacy.Get(), Bytes)))
         return false;
