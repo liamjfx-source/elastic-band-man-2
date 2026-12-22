@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "catalogue": "Service",
+  "assets": {
+    "CounterTill": {
+      "size_cm": [
+        39.78,
+        36.18,
+        34.74
+      ],
+      "triangles": 4400,
+      "vertices": 8936,
+      "role": "till",
+      "source": "checkout.py"
+    },
+    "CardReader": {
+      "size_cm": [
+        10.8,
+        17.0053,
+        14.7604
+      ],
+      "triangles": 2316,
+      "vertices": 4512,
+      "role": "till",
+      "source": "checkout.py"
+    },
+    "MarketScale": {
+      "size_cm": [
+        31.76,
+        31.76,
+        32.55
+      ],
+      "triangles": 4336,
+      "vertices": 4248,
+      "role": "till",
+      "source": "checkout.py"
+    },
+    "BasketStack": {
+      "size_cm": [
+        43.9258,
+        30.71,
+        27.8
+      ],
+      "triangles": 7520,
+      "vertices": 12848,
+      "role": "till",
+      "source": "checkout.py"
+    },
+    "EspressoMachine": {
+      "size_cm": [
+        56.0,
+        42.4097,
+        41.83
+      ],
+      "triangles": 8368,
+      "vertices": 12670,
+      "role": "cafe",
+      "source": "coffee.py"
+    },
+    "CoffeeGrinder": {
+      "size_cm": [
+        17.8,
+        26.21,
+        46.14
+      ],
+      "triangles": 2840,
+      "vertices": 4054,
+      "role": "cafe",
+      "source": "coffee.py"
+    },
+    "FlatWhites": {
+      "size_cm": [
+        32.1148,
+        15.7788,
+        7.28
+      ],
+      "triangles": 3288,
+      "vertices": 4080,
+      "role": "cafe",
+      "source": "coffee.py"
+    },
+    "CoffeeCaddy": {
+      "size_cm": [
+        32.8,
+        21.535,
+        28.84
+      ],
+      "triangles": 7696,
+      "vertices": 11236,
+      "role": "cafe",
+      "source": "coffee.py"
+    },
+    "OrchardStep": {
+      "size_cm": [
+        110.0,
+        76.0,
+        106.0
+      ],
+      "triangles": 3396,
+      "vertices": 6329,
+      "role": "counter",
+      "source": "joinery.py"
+    },
+    "BakeCounter": {
+      "size_cm": [
+        164.0,
+        80.0,
+        96.0
+      ],
+      "triangles": 3732,
+      "vertices": 7207,
+      "role": "counter",
+      "source": "joinery.py"
+    },
+    "CafeCounter": {
+      "size_cm": [
+        152.0,
+        72.0,
+        94.0
+      ],
+      "triangles": 3612,
+      "vertices": 6479,
+      "role": "counter",
+      "source": "joinery.py"
+    },
+    "Checkout": {
+      "size_cm": [
+        144.0,
+        64.0,
+        91.0
+      ],
+      "triangles": 3492,
+      "vertices": 6744,
+      "role": "counter",
+      "source": "joinery.py"
+    }
+  },
+  "sha256": {
+    "Service.gltf": "fb5e3bc53124a474344e73f80612062d9aba4b5f38fb3bbdc766021b5eef3a16",
+    "Service.bin": "19a24bb3652ff140e74e492a6f89fcaa05bdd85b59f7a3397f3be5d9378c09c9",
+    "Service_BaseColor.png": "df94cd235b041ef224cebaa054bac2d49d78b2a8e98127408bc0e00300f18b30",
+    "Service_ARM.png": "8759e1bf8c9c0c550a9087f773267d2cd5e50e0e5180e4207ce659d2484f5f96",
+    "Service_NormalGL.png": "8fe68c0d2007f995c7945e078a026b267999fafb68a48ec172e0ded35af29ab1"
+  }
+}

@@ -15,7 +15,8 @@ from catalog import Catalogue, combine
 from fixtures import paste
 import kit
 
-FAMILIES = {"Stock": {"bakery": "bread", "orchard": "produce", "pantry": "grocery"}}
+FAMILIES = {"Stock": {"bakery": "bread", "orchard": "produce", "pantry": "grocery"},
+            "Service": {"checkout": "till", "coffee": "cafe", "joinery": "counter"}}
 PADDING = 8
 SIZE = 2048
 

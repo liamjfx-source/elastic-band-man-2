@@ -86,3 +86,49 @@ component support, separation, 76 placements on real shelves and 12 rejected
 drawer cases. A second export compared byte-for-byte. A regression caught
 leaves meeting end caps at a single point. Stems, carrot crowns and the
 basil attachment now have a physical connection.
+
+## Shop counters and assembled displays
+
+[Service.gltf](../../Art/Storefronts/Ready/Service.gltf) adds twelve original
+one-slot assemblies. Four freestanding painted counters, a till, card reader,
+enamel produce scale, four nested baskets, espresso machine, grinder,
+takeaway caddy and two flat whites can also be placed individually.
+[Service.json](../../Art/Storefronts/Ready/Service.json) contains the origins,
+bounds, source IDs, triangle counts and file checksums. The paintings on the
+plaques are part of the enamel faces. Hardware has no gameplay callbacks.
+
+[displays.py](../../Tools/Storefronts/displays.py) defines seven layouts.
+All coordinates are relative to the customer's view, in centimetres. Each
+first child is the physical fitting. Every other piece rests on its top or
+an internal shelf. The reduced-profile texture limit is 1024 pixels. It
+requires a separately generated art folder.
+
+| Layout | Base | Width × depth, cm |
+| --- | --- | --- |
+| Harvest | Two-tier greengrocer | 110 × 76 |
+| BreadWindow | Bakery counter | 164 × 80 |
+| CoffeeBar | Café counter | 152 × 72 |
+| PayDesk | Checkout | 144 × 64 |
+| Pantry | Pine cubbies | 108 × 38 |
+| Grocer | Steel shelving | 110 × 51 |
+| Bakery | Steel shelving | 110 × 51 |
+
+Run these in the same Blender setup as the grocery export.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Service
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_checkout.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_coffee.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_joinery.py
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_displays.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P Art/Storefronts/review.py -- ../shelves.png --view shelves --width 1600 --samples 56
+```
+
+The twelve meshes total 54,996 source triangles. Only load the layouts a
+store needs. The grinder hits the upper internal shelf, so it stays on the
+café counter. The clearance regression checks the exported rack itself.
+The contact tests compare the final mesh triangles 0.2 mm above and below
+the support plane. Blender proof views use the actual exported meshes
+and a studio floor, signs and wall for scale. Other views include
+`market`, `pantry`, `bread`, `till` and `coffee`. These renders provide no
+evidence of lighting or performance in Unreal.
