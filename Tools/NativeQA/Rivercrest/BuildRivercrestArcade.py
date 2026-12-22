@@ -239,7 +239,7 @@ def cabinet(i,x,y,yaw,kind,kc,form='upright'):
   p=off(70,0,126)
   a=box(cn+' driving wheel',p,(29,34,34),'Black',False,yaw,'Cabinets',shape=CYL)
   a.set_actor_rotation(u.Rotator(pitch=79.,yaw=yaw),False)
-  marker=off(105,64,3)
+  marker=off(139,118,3)
  else:marker=off(131,0,3)
  a=spawn(u.TargetPoint,'%s play station %02d'%(cn,i),marker,yaw,'Play Stations',
          (stationtag,key,u.Name('ArcadeGame='+kind)))
