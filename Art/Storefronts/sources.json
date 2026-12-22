@@ -1,0 +1,177 @@
+{
+  "carrot_cake": {
+    "author": [
+      "Greg Zaal",
+      "James Ray Cock"
+    ],
+    "files": {
+      "carrot_cake.bin": {
+        "md5": "085b7ba8dc8de57f5e8aadb9ed68dfe5",
+        "sha256": "4390df681a8e7d1c1ec8640addb94e422073ccb88d0b1e73971e13cd48bb12cb",
+        "size": 377492,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/carrot_cake/carrot_cake.bin"
+      },
+      "carrot_cake_1k.gltf": {
+        "md5": "043edc5a13142cd57fe84d0ffa2e639d",
+        "sha256": "b0a743a0283bb2aea67d6d88bfb92b0afc5a2b5199f48ca4b9240330a28a87f6",
+        "size": 2682,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/carrot_cake/carrot_cake_1k.gltf"
+      },
+      "textures/carrot_cake_arm_1k.jpg": {
+        "md5": "06154f129926d6fbfc0c82408bc0611f",
+        "sha256": "26405096b38d90dca735cf4e0f2ee39a337100a887e3d819804d19e86c92e7f7",
+        "size": 1038430,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_arm_1k.jpg"
+      },
+      "textures/carrot_cake_diff_1k.jpg": {
+        "md5": "8acc0a0ec2901a981a951d1c5c93cec2",
+        "sha256": "1a1b7d88eb89f7243e605760fcbb53c6aa3d1e19d3b28049bb7b8e43158ca667",
+        "size": 731484,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_diff_1k.jpg"
+      },
+      "textures/carrot_cake_nor_gl_1k.jpg": {
+        "md5": "d9fe95ae571e7cdcc99bd7432411fed0",
+        "sha256": "f85528c98f07a3270f0eccabca5ebc0e3b74e7d02e1d2d262d270baaf1888c80",
+        "size": 1212755,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_nor_gl_1k.jpg"
+      }
+    },
+    "licence": "CC0-1.0",
+    "source": "https://polyhaven.com/a/carrot_cake"
+  },
+  "standing_chalkboard_01": {
+    "author": [
+      "ParzivalCG"
+    ],
+    "files": {
+      "standing_chalkboard_01.bin": {
+        "md5": "cd6fb01779de556d67b5a1040713e10c",
+        "sha256": "5d848d6ed6dd5c69a99620bbddc7516b2175cbc4b1fdefc02538c27dd8ddeb69",
+        "size": 100120,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/standing_chalkboard_01/standing_chalkboard_01.bin"
+      },
+      "standing_chalkboard_01_1k.gltf": {
+        "md5": "7cdb491ebdea655db8402f7d6fc817c6",
+        "sha256": "95e3a825067d6a96adf1e732ff088485bc8edc1f87e79f707c97a44702be0574",
+        "size": 5145,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/standing_chalkboard_01/standing_chalkboard_01_1k.gltf"
+      },
+      "textures/standing_chalkboard_01_board_arm_1k.jpg": {
+        "md5": "fbfa85956df0e211831097ef2bbbb4b2",
+        "sha256": "090e2f7e70170e2d22c710ff19fb368a78c1c010cf59a51bde9b8647d6cf3b4d",
+        "size": 491057,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/standing_chalkboard_01/standing_chalkboard_01_board_arm_1k.jpg"
+      },
+      "textures/standing_chalkboard_01_board_diff_1k.jpg": {
+        "md5": "315f374eeaf271ebbe16b075f963715f",
+        "sha256": "27a77bb4472385470469a2dcc25c2dc4e3ce303d46ba2fb60f5e6b1f6242fc4f",
+        "size": 142727,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/standing_chalkboard_01/standing_chalkboard_01_board_diff_1k.jpg"
+      },
+      "textures/standing_chalkboard_01_board_nor_gl_1k.jpg": {
+        "md5": "34058a613e1d9766b9ca99513930dbdb",
+        "sha256": "3ac29c09203e61c4d96eded3f90c4247a0178214913a94cffb7dfd55a5f4b9f3",
+        "size": 164130,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/standing_chalkboard_01/standing_chalkboard_01_board_nor_gl_1k.jpg"
+      },
+      "textures/standing_chalkboard_01_frame_arm_1k.jpg": {
+        "md5": "1a0b1fc41babcefaf5636951091bce8d",
+        "sha256": "a2922087465730645fbf32724fa4c44a276d91d339e5c97ff421826de171ec4a",
+        "size": 671800,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/standing_chalkboard_01/standing_chalkboard_01_frame_arm_1k.jpg"
+      },
+      "textures/standing_chalkboard_01_frame_diff_1k.jpg": {
+        "md5": "f0cfde6754ea0c32d9c3ba9dcc7126b9",
+        "sha256": "37bb9789728b29eb30d02f82ad96d8a123d7dda14438314f40d2721ce8ab7617",
+        "size": 538645,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/standing_chalkboard_01/standing_chalkboard_01_frame_diff_1k.jpg"
+      },
+      "textures/standing_chalkboard_01_frame_nor_gl_1k.jpg": {
+        "md5": "7b570f34247aa1941034dd4ee4adf818",
+        "sha256": "941c640d2d9aa63fe78302569868ceb1277bdd85a503faf5ac5a14fef6c85ef7",
+        "size": 503632,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/standing_chalkboard_01/standing_chalkboard_01_frame_nor_gl_1k.jpg"
+      }
+    },
+    "licence": "CC0-1.0",
+    "source": "https://polyhaven.com/a/standing_chalkboard_01"
+  },
+  "steel_frame_shelves_01": {
+    "author": [
+      "James Ray Cock"
+    ],
+    "files": {
+      "steel_frame_shelves_01.bin": {
+        "md5": "5728ceb7ff0d9b0b5ba5e7ef970aced9",
+        "sha256": "306d7e72d12a5d3047b8a189f8d0add51075eaf7f51f935286fda4e1c16dd066",
+        "size": 142312,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/steel_frame_shelves_01/steel_frame_shelves_01.bin"
+      },
+      "steel_frame_shelves_01_1k.gltf": {
+        "md5": "36c93aa3e2757523e3f6336d628033ff",
+        "sha256": "4eff8994825d654e337f8dc425e959ed6add7f4773188c87ba64402d9edd9842",
+        "size": 2766,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/steel_frame_shelves_01/steel_frame_shelves_01_1k.gltf"
+      },
+      "textures/steel_frame_shelves_01_arm_1k.jpg": {
+        "md5": "2adddc4cd4dc2be76c171791bb5338cd",
+        "sha256": "858629eeaa8f68ddb4fc1a813afe6ed988ded3d6d49184ec45a14611760f0bb3",
+        "size": 655560,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_arm_1k.jpg"
+      },
+      "textures/steel_frame_shelves_01_diff_1k.jpg": {
+        "md5": "65520a03f0caf855bcb74a7842a0f937",
+        "sha256": "85e205b334e15e05bec9b02be1258da6ab949ae908aa57e0bee6b94ba45b4415",
+        "size": 477882,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_diff_1k.jpg"
+      },
+      "textures/steel_frame_shelves_01_nor_gl_1k.jpg": {
+        "md5": "a87fd3930fc88524d1f43c23e2725fc0",
+        "sha256": "2a67ed7dd4f53c3e225396e6381992b768fe58b5261be703d540678e366e46ed",
+        "size": 318836,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_01/steel_frame_shelves_01_nor_gl_1k.jpg"
+      }
+    },
+    "licence": "CC0-1.0",
+    "source": "https://polyhaven.com/a/steel_frame_shelves_01"
+  },
+  "wooden_display_shelves_01": {
+    "author": [
+      "James Ray Cock"
+    ],
+    "files": {
+      "textures/wooden_display_shelves_01_arm_1k.jpg": {
+        "md5": "526dc6c49a7ce366b61f04ab794107ee",
+        "sha256": "33d6b769eafab3b1d8605b202cd41b0994b8c43df02dca5bdd86e942e390ff6a",
+        "size": 164353,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_arm_1k.jpg"
+      },
+      "textures/wooden_display_shelves_01_diff_1k.jpg": {
+        "md5": "b3f7519052957a3f0199e5fcd742a0b6",
+        "sha256": "cb57e90d9588ce81e58ff7300e89956a6a3c45119165b858d921a5a2439cbeaf",
+        "size": 139254,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_diff_1k.jpg"
+      },
+      "textures/wooden_display_shelves_01_nor_gl_1k.jpg": {
+        "md5": "696f1c48d08ffcc4bfc90e4aabc91286",
+        "sha256": "04191c25bfb8e76314863b624233807792df64fa1a638c75d20788becb4cbb8c",
+        "size": 54739,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_display_shelves_01/wooden_display_shelves_01_nor_gl_1k.jpg"
+      },
+      "wooden_display_shelves_01.bin": {
+        "md5": "d26e27c0c3a7c6b247b220a49379298f",
+        "sha256": "e6c000a780626e618c1f1c0c1ec2ec29e1452e7824055ba53b40963d857edfbe",
+        "size": 105988,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_display_shelves_01/wooden_display_shelves_01.bin"
+      },
+      "wooden_display_shelves_01_1k.gltf": {
+        "md5": "e807901382c7223238c5c3fd5bad5d8e",
+        "sha256": "3784953c451b088d24ac1b0e6946c7f7bd589115f51e6549fdb8fe9f7c10600e",
+        "size": 6795,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_display_shelves_01/wooden_display_shelves_01_1k.gltf"
+      }
+    },
+    "licence": "CC0-1.0",
+    "source": "https://polyhaven.com/a/wooden_display_shelves_01"
+  }
+}
