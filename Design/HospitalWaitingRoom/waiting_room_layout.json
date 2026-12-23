@@ -1,0 +1,3115 @@
+{
+  "source": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityF",
+  "practice": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/Practice/L_HospitalAssetPractice_20261223",
+  "destination": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom",
+  "source_count": 9424,
+  "source_sha256": "1E0C83286EE09C5E11CE8FE606BE0D5D3A919C2F92D3C1F4A2207DD640BA3749",
+  "practice_sha256": "EB88DED3205AE20B0C75EA06EAEC88A2EE2EA9B438E8D4147407F97533D00B40",
+  "add": {
+    "StaticMeshActor_8447": {
+      "label": "Reception wall television2",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18238.00178,
+        -1105.98076,
+        167.98273,
+        0.0,
+        -90.0,
+        0.0,
+        0.80488,
+        0.80488,
+        0.80488
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_TV.SM_TV",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/M_TV.M_TV"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18236.0,
+        -1106.0,
+        206.75152,
+        9.5,
+        60.53103,
+        38.75152
+      ]
+    },
+    "StaticMeshActor_8448": {
+      "label": "Reception wall television3",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18238.00178,
+        -1405.98076,
+        167.98273,
+        0.0,
+        -90.0,
+        0.0,
+        0.80488,
+        0.80488,
+        0.80488
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_TV.SM_TV",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/M_TV.M_TV"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18236.0,
+        -1406.0,
+        206.75152,
+        9.5,
+        60.53103,
+        38.75152
+      ]
+    },
+    "StaticMeshActor_8449": {
+      "label": "Reception wall television4",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18238.00178,
+        -1655.98076,
+        167.98273,
+        0.0,
+        -90.0,
+        0.0,
+        0.80488,
+        0.80488,
+        0.80488
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_TV.SM_TV",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/M_TV.M_TV"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18236.0,
+        -1656.0,
+        206.75152,
+        9.5,
+        60.53103,
+        38.75152
+      ]
+    },
+    "StaticMeshActor_8450": {
+      "label": "AshenCut waiting bench 4",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18450.40891,
+        -1291.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18456.0,
+        -1394.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8451": {
+      "label": "AshenCut waiting bench 5",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18450.40891,
+        -1001.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18456.0,
+        -1104.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8452": {
+      "label": "AshenCut waiting bench 2",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18450.40891,
+        -723.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18456.0,
+        -826.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8453": {
+      "label": "AshenCut waiting bench 6",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18460.40891,
+        -1537.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18466.0,
+        -1640.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8454": {
+      "label": "AshenCut waiting bench 7",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18450.40891,
+        -1777.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18456.0,
+        -1880.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8455": {
+      "label": "AshenCut waiting bench 8",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18600.40891,
+        -1777.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18606.0,
+        -1880.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8456": {
+      "label": "AshenCut waiting bench 9",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18610.40891,
+        -1537.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18616.0,
+        -1640.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8457": {
+      "label": "AshenCut waiting bench 10",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18600.40891,
+        -1291.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18606.0,
+        -1394.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8458": {
+      "label": "AshenCut waiting bench 11",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18600.40891,
+        -1001.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18606.0,
+        -1104.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8459": {
+      "label": "AshenCut waiting bench 3",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18600.40891,
+        -723.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18606.0,
+        -826.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8460": {
+      "label": "AshenCut waiting bench 12",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18750.40891,
+        -1777.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18756.0,
+        -1880.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8461": {
+      "label": "AshenCut waiting bench 13",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18760.40891,
+        -1537.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18766.0,
+        -1640.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8462": {
+      "label": "AshenCut waiting bench 14",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18750.40891,
+        -1291.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18756.0,
+        -1394.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8463": {
+      "label": "AshenCut waiting bench 15",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18750.40891,
+        -1001.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18756.0,
+        -1104.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8464": {
+      "label": "AshenCut waiting bench 16",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18750.40891,
+        -723.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18756.0,
+        -826.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8465": {
+      "label": "AshenCut waiting bench 17",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18900.40891,
+        -1777.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18906.0,
+        -1880.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8466": {
+      "label": "AshenCut waiting bench 18",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18910.40891,
+        -1537.92049,
+        2.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18916.0,
+        -1640.00005,
+        50.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8467": {
+      "label": "AshenCut waiting bench 19",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18900.40891,
+        -1291.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18906.0,
+        -1394.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8468": {
+      "label": "AshenCut waiting bench 20",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18900.40891,
+        -1001.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18906.0,
+        -1104.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8469": {
+      "label": "AshenCut waiting bench 21",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18900.40891,
+        -723.92049,
+        1.00532,
+        0.0,
+        -90.0,
+        0.0,
+        0.98532,
+        0.98532,
+        0.98532
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting/Owned Fab",
+      "actor_collision": true,
+      "mesh": "/Game/HospitalWaitingBench_AC/StaticMesh/SM_Hospital_Waiting_Bench.SM_Hospital_Waiting_Bench",
+      "materials": [
+        "/Game/HospitalWaitingBench_AC/Material/M_Hospital_Waiting_Bench.M_Hospital_Waiting_Bench"
+      ],
+      "profile": "BlockAll",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+      "bounds": [
+        18906.0,
+        -826.00005,
+        49.89216,
+        29.4671,
+        112.00005,
+        48.89216
+      ]
+    },
+    "StaticMeshActor_8470": {
+      "label": "F111 wheelchair Reception mobility bay2",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19110.16458,
+        -2185.97637,
+        2.42213,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+      "materials": [
+        "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19110.0,
+        -2180.0,
+        58.17508,
+        41.20455,
+        54.54334,
+        55.17508
+      ]
+    },
+    "StaticMeshActor_8471": {
+      "label": "F111 wheelchair Reception mobility bay3",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18940.16458,
+        -2185.97637,
+        2.42213,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+      "materials": [
+        "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18940.0,
+        -2180.0,
+        58.17508,
+        41.20455,
+        54.54334,
+        55.17508
+      ]
+    },
+    "StaticMeshActor_8473": {
+      "label": "F111 wheelchair Reception mobility bay4",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19190.16458,
+        -2185.97637,
+        2.42213,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+      "materials": [
+        "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19190.0,
+        -2180.0,
+        58.17508,
+        41.20455,
+        54.54334,
+        55.17508
+      ]
+    },
+    "StaticMeshActor_8474": {
+      "label": "F111 wheelchair Reception mobility bay5",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19280.16458,
+        -2185.97637,
+        2.42213,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+      "materials": [
+        "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19280.0,
+        -2180.0,
+        58.17508,
+        41.20455,
+        54.54334,
+        55.17508
+      ]
+    },
+    "StaticMeshActor_8475": {
+      "label": "F111 wheelchair Reception mobility bay6",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19360.16458,
+        -2185.97637,
+        2.42213,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+      "materials": [
+        "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19360.0,
+        -2180.0,
+        58.17508,
+        41.20455,
+        54.54334,
+        55.17508
+      ]
+    },
+    "StaticMeshActor_8476": {
+      "label": "F111 wheelchair Reception mobility bay7",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19440.16458,
+        -2185.97637,
+        2.42213,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+      "materials": [
+        "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19440.0,
+        -2180.0,
+        58.17508,
+        41.20455,
+        54.54334,
+        55.17508
+      ]
+    }
+  },
+  "move": {
+    "BP_Fire_CallPoint_C_0": [
+      {
+        "label": "Hospital fire call point",
+        "cls": "BP_Fire_CallPoint_C",
+        "transform": [
+          19625.0,
+          -686.0,
+          139.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/Utilities",
+        "actor_collision": true,
+        "mesh": "/Game/SocketAndPivot/FireSafety/Meshes/Alarm/SM_Fire_CallPoint_Box.SM_Fire_CallPoint_Box",
+        "materials": [
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Plastic_Red.MI_Fire_Plastic_Red",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Plastic_Black.MI_Fire_Plastic_Black",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Label_Fire_Small.MI_Label_Fire_Small",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_LED_Red.MI_Fire_LED_Red",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Chrome.MI_Fire_Chrome",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Steel_Dark.MI_Fire_Steel_Dark"
+        ],
+        "profile": "BlockAllDynamic",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          19625.0,
+          -689.035,
+          138.925,
+          4.45,
+          3.035,
+          4.525
+        ]
+      },
+      {
+        "label": "Hospital fire call point",
+        "cls": "BP_Fire_CallPoint_C",
+        "transform": [
+          19625.0,
+          -686.0,
+          139.0,
+          0.0,
+          180.0,
+          -0.0,
+          2.0,
+          2.0,
+          2.0
+        ],
+        "tags": [],
+        "folder": "Scenery/Utilities",
+        "actor_collision": true,
+        "mesh": "/Game/SocketAndPivot/FireSafety/Meshes/Alarm/SM_Fire_CallPoint_Box.SM_Fire_CallPoint_Box",
+        "materials": [
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Plastic_Red.MI_Fire_Plastic_Red",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Plastic_Black.MI_Fire_Plastic_Black",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Label_Fire_Small.MI_Label_Fire_Small",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_LED_Red.MI_Fire_LED_Red",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Chrome.MI_Fire_Chrome",
+          "/Game/SocketAndPivot/FireSafety/Materials/MI_Fire_Steel_Dark.MI_Fire_Steel_Dark"
+        ],
+        "profile": "BlockAllDynamic",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          19625.0,
+          -692.07,
+          138.85,
+          8.9,
+          6.07,
+          9.05
+        ]
+      }
+    ],
+    "BP_Sock_UK_Switch1_C_2": [
+      {
+        "label": "F111 reception wall switch",
+        "cls": "BP_Sock_UK_Switch1_C",
+        "transform": [
+          19666.0,
+          -686.0,
+          124.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [
+          "EBM_PLAYABLE_WALL_SWITCH"
+        ],
+        "folder": "Scenery/Utilities",
+        "actor_collision": true,
+        "mesh": "/Game/SocketAndPivot/Sockets/Meshes/British/SM_Sock_UK_Switch1_Plate.SM_Sock_UK_Switch1_Plate",
+        "materials": [
+          "/Game/SocketAndPivot/Sockets/Materials/MI_Sock_Plastic_White.MI_Sock_Plastic_White",
+          "/Game/SocketAndPivot/Sockets/Materials/MI_Sock_Steel.MI_Sock_Steel"
+        ],
+        "profile": "BlockAllDynamic",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          19665.99998,
+          -686.59658,
+          124.0,
+          4.38997,
+          0.60058,
+          4.39
+        ]
+      },
+      {
+        "label": "F111 reception wall switch",
+        "cls": "BP_Sock_UK_Switch1_C",
+        "transform": [
+          19666.0,
+          -686.0,
+          124.0,
+          0.0,
+          180.0,
+          -0.0,
+          5.0,
+          5.0,
+          5.0
+        ],
+        "tags": [
+          "EBM_PLAYABLE_WALL_SWITCH"
+        ],
+        "folder": "Scenery/Utilities",
+        "actor_collision": true,
+        "mesh": "/Game/SocketAndPivot/Sockets/Meshes/British/SM_Sock_UK_Switch1_Plate.SM_Sock_UK_Switch1_Plate",
+        "materials": [
+          "/Game/SocketAndPivot/Sockets/Materials/MI_Sock_Plastic_White.MI_Sock_Plastic_White",
+          "/Game/SocketAndPivot/Sockets/Materials/MI_Sock_Steel.MI_Sock_Steel"
+        ],
+        "profile": "BlockAllDynamic",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          19665.9999,
+          -688.9829,
+          124.0,
+          21.94987,
+          3.0029,
+          21.94999
+        ]
+      }
+    ],
+    "SkeletalMeshActor_112": [
+      {
+        "label": "Waiting visitor",
+        "cls": "SkeletalMeshActor",
+        "transform": [
+          18790.0,
+          -1300.0,
+          2.0,
+          0.0,
+          -30.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/People",
+        "actor_collision": true,
+        "bounds": [
+          18791.13394,
+          -1297.12719,
+          90.53798,
+          41.93062,
+          41.84255,
+          89.00833
+        ]
+      },
+      {
+        "label": "Waiting visitor",
+        "cls": "SkeletalMeshActor",
+        "transform": [
+          18840.0,
+          -2070.0,
+          2.0,
+          0.0,
+          -30.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/People",
+        "actor_collision": true,
+        "bounds": [
+          18841.13394,
+          -2067.12719,
+          90.53798,
+          41.93062,
+          41.84255,
+          89.00833
+        ]
+      }
+    ],
+    "StaticMeshActor_1268": [
+      {
+        "label": "Reception drinks vending",
+        "cls": "StaticMeshActor",
+        "transform": [
+          19942.36339,
+          -845.14399,
+          3.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.20765,
+          1.20765,
+          1.20765
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_VEND"
+        ],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_VendingMachine_A.SM_Supermarket_VendingMachine_A",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Accent.MI_Supermarket_Accent",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_EquipmentLit.MI_Supermarket_EquipmentLit",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Glass.MI_Supermarket_Glass",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Products.MI_Supermarket_Products",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_LightPanel.MI_Supermarket_LightPanel"
+        ],
+        "profile": "BlockAll",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          19885.0,
+          -794.0,
+          113.5,
+          57.36339,
+          51.14399,
+          110.5
+        ]
+      },
+      {
+        "label": "Reception drinks vending",
+        "cls": "StaticMeshActor",
+        "transform": [
+          19942.36339,
+          -825.14399,
+          3.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.20765,
+          1.20765,
+          1.20765
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_VEND"
+        ],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_VendingMachine_A.SM_Supermarket_VendingMachine_A",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Accent.MI_Supermarket_Accent",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_EquipmentLit.MI_Supermarket_EquipmentLit",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Glass.MI_Supermarket_Glass",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Products.MI_Supermarket_Products",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_LightPanel.MI_Supermarket_LightPanel"
+        ],
+        "profile": "BlockAll",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          19885.0,
+          -774.0,
+          113.5,
+          57.36339,
+          51.14399,
+          110.5
+        ]
+      }
+    ],
+    "StaticMeshActor_1269": [
+      {
+        "label": "Reception snacks vending",
+        "cls": "StaticMeshActor",
+        "transform": [
+          20082.36339,
+          -845.14399,
+          3.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.20765,
+          1.20765,
+          1.20765
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_VEND"
+        ],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_VendingMachine_B.SM_Supermarket_VendingMachine_B",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Accent.MI_Supermarket_Accent",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_EquipmentLit.MI_Supermarket_EquipmentLit",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Glass.MI_Supermarket_Glass",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Products.MI_Supermarket_Products",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_LightPanel.MI_Supermarket_LightPanel"
+        ],
+        "profile": "BlockAll",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          20025.0,
+          -794.0,
+          113.5,
+          57.36339,
+          51.14399,
+          110.5
+        ]
+      },
+      {
+        "label": "Reception snacks vending",
+        "cls": "StaticMeshActor",
+        "transform": [
+          20082.36339,
+          -825.14399,
+          3.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.20765,
+          1.20765,
+          1.20765
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_VEND"
+        ],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_VendingMachine_B.SM_Supermarket_VendingMachine_B",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Accent.MI_Supermarket_Accent",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_EquipmentLit.MI_Supermarket_EquipmentLit",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Glass.MI_Supermarket_Glass",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Products.MI_Supermarket_Products",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette",
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_LightPanel.MI_Supermarket_LightPanel"
+        ],
+        "profile": "BlockAll",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          20025.0,
+          -774.0,
+          113.5,
+          57.36339,
+          51.14399,
+          110.5
+        ]
+      }
+    ],
+    "StaticMeshActor_1272": [
+      {
+        "label": "Reception wall television mounting plate",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18219.0,
+          -976.0,
+          190.0,
+          0.0,
+          -90.0,
+          0.0,
+          0.69,
+          0.09,
+          0.46
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/M_Health_Basalt.M_Health_Basalt"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18219.0,
+          -976.0,
+          190.0,
+          4.5,
+          34.5,
+          23.0
+        ]
+      },
+      {
+        "label": "Reception wall television mounting plate",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18219.0,
+          -806.0,
+          210.0,
+          0.0,
+          -90.0,
+          0.0,
+          0.69,
+          0.09,
+          0.46
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/M_Health_Basalt.M_Health_Basalt"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18219.0,
+          -806.0,
+          210.0,
+          4.5,
+          34.5,
+          23.0
+        ]
+      }
+    ],
+    "StaticMeshActor_1273": [
+      {
+        "label": "Reception wall television",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18238.00178,
+          -975.98075,
+          167.98273,
+          0.0,
+          -90.0,
+          0.0,
+          0.80488,
+          0.80488,
+          0.80488
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_TV",
+          "EBM_F111_AMENITY_SCREEN_01"
+        ],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/FreeFurniturePack/Meshes/SM_TV.SM_TV",
+        "materials": [
+          "/Game/FreeFurniturePack/Materials/M_TV.M_TV"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18236.0,
+          -976.0,
+          206.75152,
+          9.5,
+          60.53103,
+          38.75152
+        ]
+      },
+      {
+        "label": "Reception wall television",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18238.00178,
+          -835.98075,
+          167.98273,
+          0.0,
+          -90.0,
+          0.0,
+          0.80488,
+          0.80488,
+          0.80488
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_TV",
+          "EBM_F111_AMENITY_SCREEN_01"
+        ],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/FreeFurniturePack/Meshes/SM_TV.SM_TV",
+        "materials": [
+          "/Game/FreeFurniturePack/Materials/M_TV.M_TV"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18236.0,
+          -836.0,
+          206.75152,
+          9.5,
+          60.53103,
+          38.75152
+        ]
+      }
+    ],
+    "StaticMeshActor_1288": [
+      {
+        "label": "Reception information board",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18231.0,
+          -1230.0,
+          226.0,
+          0.0,
+          -90.0,
+          0.0,
+          1.53,
+          0.1,
+          0.66
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/M_Health_Basalt.M_Health_Basalt"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18231.0,
+          -1230.0,
+          226.0,
+          5.0,
+          76.5,
+          33.0
+        ]
+      },
+      {
+        "label": "Reception information board",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18231.0,
+          -1860.0,
+          206.0,
+          0.0,
+          -90.0,
+          0.0,
+          1.53,
+          0.1,
+          0.66
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/M_Health_Basalt.M_Health_Basalt"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18231.0,
+          -1860.0,
+          206.0,
+          5.0,
+          76.5,
+          33.0
+        ]
+      }
+    ],
+    "StaticMeshActor_1292": [
+      {
+        "label": "F111 wheelchair Reception mobility bay",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18540.16459,
+          -1805.97637,
+          2.42213,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+        "materials": [
+          "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18540.0,
+          -1800.0,
+          58.17508,
+          41.20455,
+          54.54334,
+          55.17508
+        ]
+      },
+      {
+        "label": "F111 wheelchair Reception mobility bay",
+        "cls": "StaticMeshActor",
+        "transform": [
+          19030.16459,
+          -2185.97637,
+          2.42213,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "mesh": "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/StaticMeshes/SM_F111_Wheelchair.SM_F111_Wheelchair",
+        "materials": [
+          "/Game/Generated/F111Hospital/CC0Mobility/wheelchair_01_1k/Materials/lambert1.lambert1"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          19030.0,
+          -2180.0,
+          58.17508,
+          41.20455,
+          54.54334,
+          55.17508
+        ]
+      }
+    ],
+    "StaticMeshActor_1846": [
+      {
+        "label": "F111 detail | Reception suspended direction board",
+        "cls": "StaticMeshActor",
+        "transform": [
+          19665.0,
+          -1790.0,
+          256.0,
+          0.0,
+          0.0,
+          0.0,
+          3.81,
+          0.15,
+          0.48
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+        ],
+        "profile": "BlockAll",
+        "default_collision": true,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          19665.0,
+          -1790.0,
+          256.0,
+          190.5,
+          7.5,
+          24.0
+        ]
+      },
+      {
+        "label": "F111 detail | Reception suspended direction board",
+        "cls": "StaticMeshActor",
+        "transform": [
+          19665.0,
+          -1790.0,
+          246.0,
+          0.0,
+          0.0,
+          0.0,
+          3.81,
+          0.15,
+          0.48
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+        ],
+        "profile": "BlockAll",
+        "default_collision": true,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          19665.0,
+          -1790.0,
+          246.0,
+          190.5,
+          7.5,
+          24.0
+        ]
+      }
+    ],
+    "StaticMeshActor_1849": [
+      {
+        "label": "F111 detail | Waiting room wall clock",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18245.20023,
+          -1247.0,
+          259.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.24434,
+          1.24434,
+          1.24434
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_WallClock_A.SM_Supermarket_WallClock_A",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette"
+        ],
+        "profile": "BlockAll",
+        "default_collision": true,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18248.0,
+          -1225.0,
+          281.0,
+          2.79977,
+          22.0,
+          22.0
+        ]
+      },
+      {
+        "label": "F111 detail | Waiting room wall clock",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18245.20023,
+          -1247.0,
+          249.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.24434,
+          1.24434,
+          1.24434
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_WallClock_A.SM_Supermarket_WallClock_A",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette"
+        ],
+        "profile": "BlockAll",
+        "default_collision": true,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          18248.0,
+          -1225.0,
+          271.0,
+          2.79977,
+          22.0,
+          22.0
+        ]
+      }
+    ],
+    "StaticMeshActor_1850": [
+      {
+        "label": "F111 detail | Reception first aid cabinet",
+        "cls": "StaticMeshActor",
+        "transform": [
+          20241.79741,
+          -1811.0,
+          130.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.42484,
+          1.42484,
+          1.42484
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_FirstAidBox_A.SM_Supermarket_FirstAidBox_A",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette"
+        ],
+        "profile": "BlockAll",
+        "default_collision": true,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          20219.0,
+          -1802.0,
+          149.66277,
+          22.79741,
+          9.0,
+          19.66277
+        ]
+      },
+      {
+        "label": "F111 detail | Reception first aid cabinet",
+        "cls": "StaticMeshActor",
+        "transform": [
+          20241.79741,
+          -2201.0,
+          130.0,
+          0.0,
+          180.0,
+          -0.0,
+          1.42484,
+          1.42484,
+          1.42484
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "mesh": "/Game/NeighborhoodMarketRealistic/Meshes/SM_Supermarket_FirstAidBox_A.SM_Supermarket_FirstAidBox_A",
+        "materials": [
+          "/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Palette.MI_Supermarket_Palette"
+        ],
+        "profile": "BlockAll",
+        "default_collision": true,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          20219.0,
+          -2192.0,
+          149.66277,
+          22.79741,
+          9.0,
+          19.66277
+        ]
+      }
+    ],
+    "StaticMeshActor_695": [
+      {
+        "label": "Staff office chair",
+        "cls": "StaticMeshActor",
+        "transform": [
+          19725.04961,
+          -1163.33109,
+          0.96337,
+          0.0,
+          180.0,
+          -0.0,
+          0.96227,
+          0.96227,
+          0.96227
+        ],
+        "tags": [],
+        "folder": "Scenery/Styled/Hospital",
+        "actor_collision": true,
+        "mesh": "/Game/FreeFurniturePack/Meshes/SM_Modern_Office_chair.SM_Modern_Office_chair",
+        "materials": [
+          "/Game/FreeFurniturePack/Materials/M_Office_Chair.M_Office_Chair"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          19725.0,
+          -1160.0,
+          50.1638,
+          29.85443,
+          31.0,
+          49.1638
+        ]
+      },
+      {
+        "label": "Staff office chair",
+        "cls": "StaticMeshActor",
+        "transform": [
+          19725.04961,
+          -1413.33109,
+          0.96337,
+          0.0,
+          180.0,
+          -0.0,
+          0.96227,
+          0.96227,
+          0.96227
+        ],
+        "tags": [],
+        "folder": "Scenery/Styled/Hospital",
+        "actor_collision": true,
+        "mesh": "/Game/FreeFurniturePack/Meshes/SM_Modern_Office_chair.SM_Modern_Office_chair",
+        "materials": [
+          "/Game/FreeFurniturePack/Materials/M_Office_Chair.M_Office_Chair"
+        ],
+        "profile": "NoCollision",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+        "bounds": [
+          19725.0,
+          -1410.0,
+          50.1638,
+          29.85443,
+          31.0,
+          49.1638
+        ]
+      }
+    ],
+    "StaticMeshActor_892": [
+      {
+        "label": "Accessible WC lintel",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18750.0,
+          -2240.0,
+          278.0,
+          0.0,
+          0.0,
+          0.0,
+          1.84,
+          0.17,
+          0.66
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Ground",
+        "actor_collision": true,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/M_Health_Almond.M_Health_Almond"
+        ],
+        "profile": "BlockAll",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          18750.0,
+          -2240.0,
+          278.0,
+          92.0,
+          8.5,
+          33.0
+        ]
+      },
+      {
+        "label": "Accessible WC lintel",
+        "cls": "StaticMeshActor",
+        "transform": [
+          18740.0,
+          -2240.0,
+          278.0,
+          0.0,
+          0.0,
+          0.0,
+          1.84,
+          0.17,
+          0.66
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Ground",
+        "actor_collision": true,
+        "mesh": "/Engine/BasicShapes/Cube.Cube",
+        "materials": [
+          "/Game/Generated/F111Hospital/M_Health_Almond.M_Health_Almond"
+        ],
+        "profile": "BlockAll",
+        "default_collision": false,
+        "component_collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "bounds": [
+          18740.0,
+          -2240.0,
+          278.0,
+          92.0,
+          8.5,
+          33.0
+        ]
+      }
+    ],
+    "TextRenderActor_15": [
+      {
+        "label": "Main hospital signs",
+        "cls": "TextRenderActor",
+        "transform": [
+          18700.0,
+          -1878.0,
+          221.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Signs",
+        "actor_collision": true,
+        "bounds": [
+          18894.23077,
+          -1878.0,
+          233.5,
+          194.23077,
+          0.0,
+          12.5
+        ]
+      },
+      {
+        "label": "Main hospital signs",
+        "cls": "TextRenderActor",
+        "transform": [
+          18570.0,
+          -2218.0,
+          231.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Signs",
+        "actor_collision": true,
+        "bounds": [
+          18764.23077,
+          -2218.0,
+          243.5,
+          194.23077,
+          0.0,
+          12.5
+        ]
+      }
+    ],
+    "TextRenderActor_16": [
+      {
+        "label": "Accessible WC doorway sign",
+        "cls": "TextRenderActor",
+        "transform": [
+          18669.0,
+          -2228.0,
+          258.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Signs",
+        "actor_collision": true,
+        "bounds": [
+          18723.59616,
+          -2228.0,
+          266.5,
+          54.59616,
+          0.0,
+          8.5
+        ]
+      },
+      {
+        "label": "Accessible WC doorway sign",
+        "cls": "TextRenderActor",
+        "transform": [
+          18719.0,
+          -2228.0,
+          258.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Signs",
+        "actor_collision": true,
+        "bounds": [
+          18773.59616,
+          -2228.0,
+          266.5,
+          54.59616,
+          0.0,
+          8.5
+        ]
+      }
+    ],
+    "TextRenderActor_33": [
+      {
+        "label": "Reception information",
+        "cls": "TextRenderActor",
+        "transform": [
+          18242.0,
+          -1230.0,
+          237.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "bounds": [
+          18242.0,
+          -1303.84616,
+          245.0,
+          0.0,
+          73.84616,
+          8.0
+        ]
+      },
+      {
+        "label": "Reception information",
+        "cls": "TextRenderActor",
+        "transform": [
+          18242.0,
+          -1790.0,
+          217.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "bounds": [
+          18242.0,
+          -1863.84616,
+          225.0,
+          0.0,
+          73.84616,
+          8.0
+        ]
+      }
+    ],
+    "TextRenderActor_34": [
+      {
+        "label": "Reception queue notice",
+        "cls": "TextRenderActor",
+        "transform": [
+          18242.0,
+          -1230.0,
+          216.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "bounds": [
+          18242.0,
+          -1288.38461,
+          222.0,
+          0.0,
+          58.38461,
+          6.0
+        ]
+      },
+      {
+        "label": "Reception queue notice",
+        "cls": "TextRenderActor",
+        "transform": [
+          18242.0,
+          -1800.0,
+          186.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Hospital Amenities",
+        "actor_collision": true,
+        "bounds": [
+          18242.0,
+          -1858.38461,
+          192.0,
+          0.0,
+          58.38461,
+          6.0
+        ]
+      }
+    ],
+    "TextRenderActor_50": [
+      {
+        "label": "Reception wall television projected information",
+        "cls": "TextRenderActor",
+        "transform": [
+          18247.25,
+          -976.0,
+          207.75152,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_TV_SCREEN",
+          "EBM_F111_AMENITY_SCREEN_01"
+        ],
+        "folder": "Scenery/F111 Hospital/Interactive Amenities",
+        "actor_collision": true,
+        "bounds": [
+          18247.25,
+          -976.0,
+          212.25152,
+          0.0,
+          55.55769,
+          4.5
+        ]
+      },
+      {
+        "label": "Reception wall television projected information",
+        "cls": "TextRenderActor",
+        "transform": [
+          18247.25,
+          -816.0,
+          207.75152,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [
+          "EBM_F111_AMENITY_TV_SCREEN",
+          "EBM_F111_AMENITY_SCREEN_01"
+        ],
+        "folder": "Scenery/F111 Hospital/Interactive Amenities",
+        "actor_collision": true,
+        "bounds": [
+          18247.25,
+          -816.0,
+          212.25152,
+          0.0,
+          55.55769,
+          4.5
+        ]
+      }
+    ],
+    "TextRenderActor_56": [
+      {
+        "label": "F111 lettering | Reception overhead directory",
+        "cls": "TextRenderActor",
+        "transform": [
+          19665.0,
+          -1779.0,
+          261.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "bounds": [
+          19665.0,
+          -1779.0,
+          272.0,
+          116.34616,
+          0.0,
+          11.0
+        ]
+      },
+      {
+        "label": "F111 lettering | Reception overhead directory",
+        "cls": "TextRenderActor",
+        "transform": [
+          19665.0,
+          -1779.0,
+          231.0,
+          0.0,
+          90.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tags": [],
+        "folder": "Scenery/F111 Hospital/Architecture",
+        "actor_collision": false,
+        "bounds": [
+          19665.0,
+          -1779.0,
+          242.0,
+          116.34616,
+          0.0,
+          11.0
+        ]
+      }
+    ]
+  },
+  "remove": {
+    "StaticMeshActor_1278": {
+      "label": "Reception wall handrail",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18240.0,
+        -1450.0,
+        114.0,
+        0.0,
+        -90.0,
+        0.0,
+        2.34,
+        0.1,
+        0.09
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/M_Health_Teal.M_Health_Teal"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18240.0,
+        -1450.0,
+        114.0,
+        5.0,
+        117.0,
+        4.5
+      ]
+    },
+    "StaticMeshActor_1279": {
+      "label": "Reception wall handrail",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18240.0,
+        -1780.0,
+        114.0,
+        0.0,
+        -90.0,
+        0.0,
+        2.34,
+        0.1,
+        0.09
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Hospital Amenities",
+      "actor_collision": true,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/M_Health_Teal.M_Health_Teal"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18240.0,
+        -1780.0,
+        114.0,
+        5.0,
+        117.0,
+        4.5
+      ]
+    },
+    "StaticMeshActor_874": {
+      "label": "Waiting room magazine table",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18589.99999,
+        -1560.0,
+        1.98539,
+        0.0,
+        0.0,
+        0.0,
+        1.12884,
+        1.12884,
+        1.12884
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_Coffee_Table.SM_Coffee_Table",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/M_Coffee_Table.M_Coffee_Table"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18590.0,
+        -1560.0,
+        22.60131,
+        53.0,
+        53.0,
+        20.60131
+      ]
+    },
+    "StaticMeshActor_497": {
+      "label": "clinic_Dressing",
+      "cls": "StaticMeshActor",
+      "transform": [
+        20497.5,
+        -2262.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/Interiors/clinic",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/WoodlandScenery/SM_clinic_Dressing_UV.SM_clinic_Dressing_UV",
+      "materials": [
+        "/Game/Generated/WoodlandScenery/M_RoomPalette.M_RoomPalette"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        20280.0,
+        -1309.75,
+        85.25,
+        1895.0,
+        287.75,
+        85.25
+      ]
+    },
+    "StaticMeshActor_498": {
+      "label": "clinic_Glow",
+      "cls": "StaticMeshActor",
+      "transform": [
+        20497.5,
+        -2262.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [],
+      "folder": "Scenery/Interiors/clinic",
+      "actor_collision": true,
+      "mesh": "/Game/Generated/WoodlandScenery/SM_clinic_Glow_UV.SM_clinic_Glow_UV",
+      "materials": [
+        "/Game/Generated/WoodlandScenery/M_LampsAndFire.M_LampsAndFire"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19564.0,
+        -1056.0,
+        92.0,
+        14.0,
+        1.0,
+        11.0
+      ]
+    },
+    "TextRenderActor_4": {
+      "label": "reception",
+      "cls": "TextRenderActor",
+      "transform": [
+        19798.0,
+        -1379.0,
+        151.0,
+        0.0,
+        90.0,
+        -0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tags": [
+        "EBM_VISUAL=sign.reception"
+      ],
+      "folder": "Woodland_013D/Signs",
+      "actor_collision": false,
+      "bounds": [
+        19798.0,
+        -1379.0,
+        161.5,
+        46.84616,
+        0.0,
+        10.5
+      ]
+    },
+    "StaticMeshActor_1853": {
+      "label": "F111 detail | Triage west oak header",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19349.0,
+        -2221.0,
+        214.0,
+        0.0,
+        0.0,
+        0.0,
+        3.56,
+        0.18,
+        1.7
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_OakVeneer.M_F111_OakVeneer"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19349.0,
+        -2221.0,
+        214.0,
+        178.0,
+        9.0,
+        85.0
+      ]
+    },
+    "StaticMeshActor_1854": {
+      "label": "F111 detail | Triage west acoustic channel -5",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19205.81818,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19205.81818,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1855": {
+      "label": "F111 detail | Triage west acoustic channel -4",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19234.45455,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19234.45455,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1856": {
+      "label": "F111 detail | Triage west acoustic channel -3",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19263.09091,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19263.09091,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1857": {
+      "label": "F111 detail | Triage west acoustic channel -2",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19291.72727,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19291.72727,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1858": {
+      "label": "F111 detail | Triage west acoustic channel -1",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19320.36364,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19320.36364,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1859": {
+      "label": "F111 detail | Triage west acoustic channel 0",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19349.0,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19349.0,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1860": {
+      "label": "F111 detail | Triage west acoustic channel 1",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19377.63636,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19377.63636,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1861": {
+      "label": "F111 detail | Triage west acoustic channel 2",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19406.27273,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19406.27273,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1862": {
+      "label": "F111 detail | Triage west acoustic channel 3",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19434.90909,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19434.90909,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1863": {
+      "label": "F111 detail | Triage west acoustic channel 4",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19463.54545,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19463.54545,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1864": {
+      "label": "F111 detail | Triage west acoustic channel 5",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19492.18182,
+        -2210.0,
+        212.0,
+        0.0,
+        0.0,
+        0.0,
+        0.033,
+        0.07,
+        1.61
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_PowderCoat.M_F111_PowderCoat"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19492.18182,
+        -2210.0,
+        212.0,
+        1.65,
+        3.5,
+        80.5
+      ]
+    },
+    "StaticMeshActor_1866": {
+      "label": "F111 detail | Triage west ceramic bottom rail",
+      "cls": "StaticMeshActor",
+      "transform": [
+        19349.0,
+        -2222.0,
+        26.0,
+        0.0,
+        0.0,
+        0.0,
+        3.57,
+        0.13,
+        0.28
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Architecture",
+      "actor_collision": false,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/F111Hospital/ArchitecturePass/M_F111_WarmPrecast.M_F111_WarmPrecast"
+      ],
+      "profile": "BlockAll",
+      "default_collision": true,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        19349.0,
+        -2222.0,
+        26.0,
+        178.5,
+        6.5,
+        14.0
+      ]
+    },
+    "StaticMeshActor_148": {
+      "label": "hospital.bench",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18520.0,
+        -1420.0,
+        32.0,
+        0.0,
+        0.0,
+        0.0,
+        2.55,
+        0.92,
+        0.72
+      ],
+      "tags": [
+        "EBM_VISUAL=hospital.bench",
+        "EBM_VISUAL_VERSION=c6ea9c766b67e3a7b6eddcf8f36d427986cd7b7087fb9497a4e0ef928534257e"
+      ],
+      "folder": "Woodland_013D/architecture",
+      "actor_collision": true,
+      "mesh": "/Engine/BasicShapes/Cube.Cube",
+      "materials": [
+        "/Game/Generated/WoodlandPlayable/Play_c6ea9c766b67e3a7b6ed_Materials/M_blue.M_blue"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18520.0,
+        -1420.0,
+        32.0,
+        127.5,
+        46.0,
+        36.0
+      ]
+    },
+    "StaticMeshActor_869": {
+      "label": "Waiting area seating bank 1",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18575.10967,
+        -803.4874,
+        1.8924,
+        0.0,
+        90.0,
+        -0.0,
+        0.69505,
+        0.69505,
+        0.69505
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_Modern_Sofa_2.SM_Modern_Sofa_2",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/MI_Modern_Sofa_2.MI_Modern_Sofa_2"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18575.0,
+        -835.0,
+        31.74553,
+        96.0,
+        36.22534,
+        29.74553
+      ]
+    },
+    "StaticMeshActor_870": {
+      "label": "Waiting area seating bank 2",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18575.10967,
+        -1023.4874,
+        1.8924,
+        0.0,
+        90.0,
+        -0.0,
+        0.69505,
+        0.69505,
+        0.69505
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_Modern_Sofa_2.SM_Modern_Sofa_2",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/MI_Modern_Sofa_2.MI_Modern_Sofa_2"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18575.0,
+        -1055.0,
+        31.74553,
+        96.0,
+        36.22534,
+        29.74553
+      ]
+    },
+    "StaticMeshActor_871": {
+      "label": "Waiting area seating bank 3",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18575.10967,
+        -1243.4874,
+        1.8924,
+        0.0,
+        90.0,
+        -0.0,
+        0.69505,
+        0.69505,
+        0.69505
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_Modern_Sofa_2.SM_Modern_Sofa_2",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/MI_Modern_Sofa_2.MI_Modern_Sofa_2"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18575.0,
+        -1275.0,
+        31.74553,
+        96.0,
+        36.22534,
+        29.74553
+      ]
+    },
+    "StaticMeshActor_872": {
+      "label": "Waiting room chair",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18407.06798,
+        -1491.43395,
+        1.21124,
+        0.0,
+        24.0,
+        -0.0,
+        0.59993,
+        0.59993,
+        0.59993
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_Modern_Armchair.SM_Modern_Armchair",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/MI_Modern_Armchair.MI_Modern_Armchair",
+        "/Game/FreeFurniturePack/Materials/MI_Modern_Armchair_Pillows.MI_Modern_Armchair_Pillows"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18410.0,
+        -1490.0,
+        26.70036,
+        45.30132,
+        50.20009,
+        25.70036
+      ]
+    },
+    "StaticMeshActor_873": {
+      "label": "Waiting room chair",
+      "cls": "StaticMeshActor",
+      "transform": [
+        18722.06798,
+        -1586.43395,
+        1.21124,
+        0.0,
+        24.0,
+        -0.0,
+        0.59993,
+        0.59993,
+        0.59993
+      ],
+      "tags": [],
+      "folder": "Scenery/F111 Hospital/Waiting",
+      "actor_collision": true,
+      "mesh": "/Game/FreeFurniturePack/Meshes/SM_Modern_Armchair.SM_Modern_Armchair",
+      "materials": [
+        "/Game/FreeFurniturePack/Materials/MI_Modern_Armchair.MI_Modern_Armchair",
+        "/Game/FreeFurniturePack/Materials/MI_Modern_Armchair_Pillows.MI_Modern_Armchair_Pillows"
+      ],
+      "profile": "NoCollision",
+      "default_collision": false,
+      "component_collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "bounds": [
+        18725.0,
+        -1585.0,
+        26.70036,
+        45.30132,
+        50.20009,
+        25.70036
+      ]
+    }
+  },
+  "scope": "Preserve reception furniture, signs, wheelchair lineup, selected waiting room trim. Keep ceiling, accessible counter, blue corridor, other rooms and roads. Removed overlapping old seats; copied TVs decorative to prevent duplicate interactive slot IDs."
+}

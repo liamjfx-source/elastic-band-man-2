@@ -1,0 +1,101 @@
+{
+  "source": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityF",
+  "practice": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/Practice/L_HospitalAssetPractice_20261223",
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom",
+  "sha256": "C6C96A6F98BA8D2E98BEC298DC2DBBB99D544743B44E60D4524475BD68D01978",
+  "source_sha256": "1E0C83286EE09C5E11CE8FE606BE0D5D3A919C2F92D3C1F4A2207DD640BA3749",
+  "practice_sha256": "EB88DED3205AE20B0C75EA06EAEC88A2EE2EA9B438E8D4147407F97533D00B40",
+  "added": 29,
+  "removed": 25,
+  "moved": 20,
+  "actors": 9428,
+  "benches": 25,
+  "reception_tvs": 4,
+  "wheelchairs": 7,
+  "clearance": [
+    {
+      "x": 19020,
+      "y": -800,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19020,
+      "y": -1050,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19020,
+      "y": -1300,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19020,
+      "y": -1550,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19020,
+      "y": -1800,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19020,
+      "y": -1970,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19120,
+      "y": -1000,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19120,
+      "y": -1450,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19120,
+      "y": -1900,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19220,
+      "y": -1100,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19220,
+      "y": -1700,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    },
+    {
+      "x": 19320,
+      "y": -1080,
+      "z": -1.0,
+      "clear": true,
+      "blocker": null
+    }
+  ]
+}
