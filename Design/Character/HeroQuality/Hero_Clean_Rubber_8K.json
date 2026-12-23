@@ -1,0 +1,9 @@
+{
+  "chromatic_pixels": 28447727,
+  "dark_pixels": 11838365,
+  "changed_pixels": 54304255,
+  "width": 8192,
+  "height": 8192,
+  "master_sha256": "1f0b0f7c617ccc0498364d53f7f14a3314ba8c862b4756c636fdc0766836ae6f",
+  "output_sha256": "22b9ddbfd4ac85343c46668461f7d09640be64b97d07996655dad2a9dd8d3e10"
+}
