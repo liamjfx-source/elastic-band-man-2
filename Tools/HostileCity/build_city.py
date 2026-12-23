@@ -9,8 +9,8 @@ sys.path.insert(0,str(S))
 import east_reaches_plan as plan
 rec=json.loads((S/'AssetShowroomReceipt.json').read_text(encoding='utf-8-sig'))
 catalog=json.loads((S/'AssetShowroomCatalog.json').read_text(encoding='utf-8-sig'))
-src=rec['map']; dst=src.rsplit('/',1)[0]+'/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityC'
-root='/Game/Generated/HostileCityExpansionC'
+src=rec['map']; dst=src.rsplit('/',1)[0]+'/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityD'
+root='/Game/Generated/HostileCityExpansionD'
 def digest(name):
  return hashlib.sha256(Path(chr(92)*2+'?'+chr(92)+str(R/'Content'/(name[6:]+'.umap'))).read_bytes()).hexdigest().upper()
 assert digest(src)==rec['sha256']
@@ -63,7 +63,7 @@ for name,x,side,w,d,h,kind,pal in plots:
  z=max(vals)+22
  front=y-side*d/2
  road_y=Y+side*550
- road_z=ground(x,road_y)+9
+ road_z=ground(x,road_y)+18
  rise=z-road_z
  assert abs(rise)/abs(front-road_y)<.48,('entrance grade',name,rise)
  geo.append(dict(name=name,x=x,y=y,side=side,w=w,d=d,h=h,kind=kind,pal=pal,z=z,low=min(vals),front=front,road_y=road_y,road_z=road_z,rise=rise))
@@ -120,7 +120,7 @@ def box(label,pos,size,mat,solid=True,tags=(),rot=u.Rotator(),sm=None,part='Arch
  mesh(a,sm or cube,mat,solid);a.set_actor_scale3d(V(*(v/100 for v in size)));return a
 def light(label,pos,rgb,intensity,radius):
  a=obj(u.PointLight,label,pos,part='Lighting');c=a.get_component_by_class(u.PointLightComponent)
- c.set_editor_property('intensity',float(intensity));c.set_editor_property('attenuation_radius',float(radius))
+ c.set_editor_property('mobility',u.ComponentMobility.MOVABLE);c.set_editor_property('intensity_units',u.LightUnits.LUMENS);c.set_editor_property('intensity',float(intensity));c.set_editor_property('attenuation_radius',float(radius))
  c.set_editor_property('light_color',u.Color(*rgb,255));c.set_editor_property('cast_shadows',False)
  return a
 def sign(label,text,pos,yaw,size=46):
@@ -151,7 +151,7 @@ def surface(label,rows,mat,tags=(),solid=True):
     x,y,z=[pts[v] for v in tri]
     cross=(y[0]-x[0])*(z[1]-x[1])-(y[1]-x[1])*(z[0]-x[0])
     assert abs(cross)>1
-    tris.append(tri if cross>0 else (tri[0],tri[2],tri[1]))
+    tris.append(tri if cross<0 else (tri[0],tri[2],tri[1]))
  buf=u.GeometryScriptSimpleMeshBuffers();dm=u.DynamicMesh()
  buf.set_editor_property('vertices',[V(*p) for p in pts]);buf.set_editor_property('normals',[V(0,0,1)]*len(pts))
  buf.set_editor_property('triangles',[u.IntVector(*t) for t in tris]);buf.set_editor_property('uv0',[u.Vector2D((x+origin[0])/545,(y+origin[1])/545) for x,y,z in pts])
@@ -169,14 +169,14 @@ xs=[X0+i*(X1-X0)/math.ceil((X1-X0)/220) for i in range(math.ceil((X1-X0)/220)+1)
 def strip(label,offsets,mat,heights,tags):
  rows=[[(x,Y+d,heights(x,d)) for d in offsets] for x in xs]
  return surface(label,rows,mat,tags)
-strip('Hostile Boulevard road',[-425,0,425],'asphalt',lambda x,d:ground(x,Y+d)+9,('EBM_HOSTILE_CITY_ROAD',))
+strip('Hostile Boulevard road',[-425,0,425],'asphalt',lambda x,d:ground(x,Y+d)+18,('EBM_HOSTILE_CITY_ROAD',))
 for s in (-1,1):
  ds=sorted([s*425,s*550,s*680,s*800])
- strip('Boulevard shoulder '+('North' if s>0 else 'South'),ds,'concrete',lambda x,d:ground(x,Y+d)+(9 if abs(d)<560 else 2),('EBM_HOSTILE_CITY_WALK',))
+ strip('Boulevard shoulder '+('North' if s>0 else 'South'),ds,'concrete',lambda x,d:ground(x,Y+d)+(18 if abs(d)<560 else 2),('EBM_HOSTILE_CITY_WALK',))
 # Every lane marking conforms to its underlying road surface.
 for i in range(1,len(xs)-2,5):
  x=xs[i];xx=xs[i+1]
- surface('Lane marking '+str(i),[[(a,Y-8,ground(a,Y-8)+12),(a,Y+8,ground(a,Y+8)+12)] for a in (x,xx)],'hazard',solid=False)
+ surface('Lane marking '+str(i),[[(a,Y-8,ground(a,Y-8)+21),(a,Y+8,ground(a,Y+8)+21)] for a in (x,xx)],'hazard',solid=False)
 # Entrance ramps, independent podiums, doors with full capsule width, and interiors.
 junk=['SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01','SM_Ind_Jun_Storage_Crate_Metal_Rusty_01','SM_Ind_Con_Supplies_Beam_Metal_Rusty_01','SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01','SM_Ind_Jun_Tank_Metal_Rusty_01','SM_Ind_Fac_Chain_Pile_Metal_Rusty_01']
 for p in geo:
@@ -234,7 +234,7 @@ for p in geo:
  # Central corridor is reserved, props and chambers are placed to either side.
  for dx in (-w*.31,w*.31):
   for dy in (-d*.29,d*.29):
-   light(name+' interior',(x+dx,y+dy,z+h-100),(210,224,242) if kind=='research' else (255,181,112),21000,1400)
+   light(name+' interior',(x+dx,y+dy,z+350),(210,224,242) if kind=='research' else (255,181,112),180000,1600)
    box(name+' overhead fixture',(x+dx,y+dy,z+h-70),(300,58,22),'sodium',False)
  # Interior partition wings: open passage at centre, rear passage around each side.
  for side in (-1,1):
@@ -317,8 +317,8 @@ mood_cls=getattr(u,'EBMHostileMoodVolume',None);assert mood_cls, 'missing existi
 mood=obj(mood_cls,'Hostile City colour grade',((X0+X1)/2,Y,1500),part='Mood')
 mood.configure_bounds(V((X1-X0)/2+100,6600,3800))
 for x in range(180000,201701,700):
- h=trace(x,Y,ground(x,Y)+9,50,65)
- roadchecks.append(dict(x=x,y=Y,clear=bool(h and h[1]>.8 and abs(h[0]-(ground(x,Y)+9))<12),hit=h))
+ h=trace(x,Y,ground(x,Y)+18,60,70)
+ roadchecks.append(dict(x=x,y=Y,clear=bool(h and h[1]>.8 and h[2]=='Hostile City | Hostile Boulevard road' and abs(h[0]-(ground(x,Y)+18))<12),hit=h))
 assert all(r['clear'] for r in roomchecks),('interior check failed',[r for r in roomchecks if not r['clear']])
 assert all(r['clear'] for r in roadchecks),('road check failed',[r for r in roadchecks if not r['clear']])
 changed=[]

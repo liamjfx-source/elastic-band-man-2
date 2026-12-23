@@ -1,8 +1,8 @@
 {
   "source": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomA",
-  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityC",
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityD",
   "source_sha256": "281078BE678B4772B32C4A7D76832205E56A7D8AA1B6F14A15AF61375649BD80",
-  "sha256": "F990CB0A0FB31F90EAAD6F1897E5940B000D50C1DE8D30A1131DA6D8D6EF7BEE",
+  "sha256": "7403CBCCC012D375C100B9DE5A82FB5C3C8857EED61805CDF657D4DB7B94F04A",
   "actors": 646,
   "prior_actors": 8473,
   "site": [
@@ -20,8 +20,8 @@
       "low": 694.2953369140625,
       "front": 21560.0,
       "road_y": 20060,
-      "road_z": 1002.9434366861979,
-      "rise": -115.35465698242183
+      "road_z": 1011.9434366861979,
+      "rise": -124.35465698242183
     },
     {
       "name": "Government Records & Security",
@@ -37,8 +37,8 @@
       "low": 903.2709442138671,
       "front": 21635.0,
       "road_y": 20060,
-      "road_z": 1276.009855143229,
-      "rise": 132.22086995442714
+      "road_z": 1285.009855143229,
+      "rise": 123.22086995442714
     },
     {
       "name": "Containment Annex",
@@ -54,8 +54,8 @@
       "low": 1522.4437194824218,
       "front": 21560.0,
       "road_y": 20060,
-      "road_z": 1544.3051635742188,
-      "rise": 298.00592041015625
+      "road_z": 1553.3051635742188,
+      "rise": 289.00592041015625
     },
     {
       "name": "Abandoned Tenements",
@@ -71,8 +71,8 @@
       "low": 1231.6439819335938,
       "front": 21610.0,
       "road_y": 20060,
-      "road_z": 1235.197892252604,
-      "rise": 480.55925089518223
+      "road_z": 1244.197892252604,
+      "rise": 471.55925089518223
     },
     {
       "name": "Flooded Works Pump Station",
@@ -88,8 +88,8 @@
       "low": 1165.6335327148438,
       "front": 17460.0,
       "road_y": 18960,
-      "road_z": 1155.7241943359375,
-      "rise": 301.78595784505205
+      "road_z": 1164.7241943359375,
+      "rise": 292.78595784505205
     },
     {
       "name": "Derelict Transit Depot",
@@ -105,8 +105,8 @@
       "low": 1425.7947011311849,
       "front": 17435.0,
       "road_y": 18960,
-      "road_z": 1405.7448486328126,
-      "rise": 263.42815958658844
+      "road_z": 1414.7448486328126,
+      "rise": 254.42815958658844
     },
     {
       "name": "Industrial Power Hall",
@@ -122,8 +122,8 @@
       "low": 1484.4692606608073,
       "front": 17510.0,
       "road_y": 18960,
-      "road_z": 1523.6894287109376,
-      "rise": 300.55699055989567
+      "road_z": 1532.6894287109376,
+      "rise": 291.55699055989567
     },
     {
       "name": "Scrap Exchange Warehouse",
@@ -139,8 +139,8 @@
       "low": 1010.4461090087891,
       "front": 17460.0,
       "road_y": 18960,
-      "road_z": 1151.0268188476562,
-      "rise": 644.6442749023438
+      "road_z": 1160.0268188476562,
+      "rise": 635.6442749023438
     }
   ],
   "road_length_m": 220.2,
@@ -150,9 +150,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        814.658989461263,
-        0.9974614652492769,
-        "EastTerrain_02_00"
+        833.9256756360627,
+        0.9982906950322349,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -160,9 +160,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        854.2263448079427,
-        0.9964245194364206,
-        "EastTerrain_02_00"
+        872.5684495638233,
+        0.996508880821438,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -170,9 +170,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        897.5924143473308,
-        0.995193454834174,
-        "EastTerrain_02_00"
+        915.5924149842418,
+        0.9952773798864957,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -180,9 +180,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        943.0785614013672,
-        0.9933989731508271,
-        "EastTerrain_02_00"
+        960.9035513508487,
+        0.993983213348033,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -190,9 +190,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        987.4347076416016,
-        0.9917504811153253,
-        "EastTerrain_02_00"
+        1005.4347055300024,
+        0.9923504542500352,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -200,9 +200,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1030.492084757487,
-        0.9901656789497318,
-        "EastTerrain_02_00"
+        1048.5149546733423,
+        0.9907071212198331,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -210,9 +210,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1071.8379191080728,
-        0.9883197059517236,
-        "EastTerrain_02_00"
+        1090.1637478389628,
+        0.9891009502699795,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -220,9 +220,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1112.212263997396,
-        0.9873328555702338,
-        "EastTerrain_02_00"
+        1130.2435803577773,
+        0.9877347765175051,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -230,9 +230,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1151.2386759440103,
-        0.9867229051806762,
-        "EastTerrain_02_00"
+        1169.2165550496184,
+        0.9866723176670934,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -240,9 +240,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1189.7910217285157,
-        0.9867702592261547,
-        "EastTerrain_02_00"
+        1207.88395926466,
+        0.9867141116857472,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -250,9 +250,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1229.291318766276,
-        0.9874252562923208,
-        "EastTerrain_02_00"
+        1247.3284599363064,
+        0.9872901066858338,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -260,9 +260,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1270.472794596354,
-        0.9884789182955868,
-        "EastTerrain_02_00"
+        1288.4727977552811,
+        0.9885061163150101,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -270,9 +270,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1313.4508361816406,
-        0.9905712533415565,
-        "EastTerrain_02_00"
+        1331.441064078506,
+        0.9896554036814853,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -280,9 +280,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1356.0857442220051,
-        0.9923731865955286,
-        "EastTerrain_02_00"
+        1374.0857421667042,
+        0.9930555934893858,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -290,9 +290,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1397.9609639485677,
-        0.994259697668234,
-        "EastTerrain_02_00"
+        1416.24727883093,
+        0.9944224439742434,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -300,9 +300,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1437.2834554036458,
-        0.9963359617144649,
-        "EastTerrain_02_00"
+        1456.2039301427417,
+        0.9960679057684215,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -310,9 +310,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1473.0791035970053,
-        0.9977494223392721,
-        "EastTerrain_02_00"
+        1491.311845768158,
+        0.9975063121457234,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -320,9 +320,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1500.5248453776042,
-        0.9988802243047263,
-        "EastTerrain_02_00"
+        1518.3397716899383,
+        0.9995328766830659,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -330,9 +330,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1516.328487141927,
-        0.9996050035896878,
-        "EastTerrain_02_00"
+        1532.7790838518304,
+        0.9999672412185218,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -340,9 +340,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1513.5329467773438,
-        0.9993942108016611,
-        "EastTerrain_02_00"
+        1531.4769365194124,
+        0.9991613441298188,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -350,9 +350,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1493.2667826334634,
-        0.9980633413241872,
-        "EastTerrain_02_00"
+        1511.2667907836048,
+        0.9975481619525104,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -360,9 +360,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1455.9503784179688,
-        0.9965699895127166,
-        "EastTerrain_02_00"
+        1474.151627538735,
+        0.9957990582717066,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -370,9 +370,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1405.9371988932292,
-        0.9950550831492316,
-        "EastTerrain_02_00"
+        1423.9371823623687,
+        0.9957973425244436,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -380,9 +380,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1344.9488444010417,
-        0.9935376099716384,
-        "EastTerrain_02_00"
+        1362.7051373510567,
+        0.9940268009238931,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -390,9 +390,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1274.7506754557292,
-        0.9910172679399495,
-        "EastTerrain_02_00"
+        1292.1439971763984,
+        0.9924875876050167,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -400,9 +400,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1197.0195251464843,
-        0.9903885206836606,
-        "EastTerrain_02_00"
+        1214.9170364286474,
+        0.9897040876775333,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -410,9 +410,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1116.125537109375,
-        0.9902354744408607,
-        "EastTerrain_02_00"
+        1134.125040444289,
+        0.9911330599777011,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -420,9 +420,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        1035.1010213216146,
-        0.9905030278902643,
-        "EastTerrain_02_00"
+        1053.063114299479,
+        0.9913066159145807,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -430,9 +430,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        956.8284606933594,
-        0.9912574429977487,
-        "EastTerrain_02_00"
+        974.828538428086,
+        0.9905098461988113,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -440,9 +440,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        884.4782989501953,
-        0.9923875428788289,
-        "EastTerrain_02_00"
+        902.4782751109882,
+        0.9930178292668539,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -450,9 +450,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        820.8982320149739,
-        0.993765447190556,
-        "EastTerrain_02_00"
+        839.5894650392737,
+        0.9946408324377891,
+        "Hostile City | Hostile Boulevard road"
       ]
     },
     {
@@ -460,9 +460,9 @@
       "y": 19510,
       "clear": true,
       "hit": [
-        770.6702382405599,
-        0.9966481960472215,
-        "EastTerrain_02_00"
+        788.6702382405599,
+        0.9952479212943781,
+        "Hostile City | Hostile Boulevard road"
       ]
     }
   ],
