@@ -1,0 +1,23 @@
+{
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom",
+  "map_sha256": "C6C96A6F98BA8D2E98BEC298DC2DBBB99D544743B44E60D4524475BD68D01978",
+  "build_result": "PASS",
+  "skeletal_usage_all_six": true,
+  "smoke": "PASS mesh=1 clips=1 palette=1 movement=1",
+  "model_height_cm": 170,
+  "native_bones": 47,
+  "triangles": 31617,
+  "palettes": [
+    "Classic",
+    "Candy",
+    "Ocean",
+    "Galaxy",
+    "Sunset",
+    "Forest"
+  ],
+  "module_sha256": "6C1464D5EE7E509912B565CEFFEF35EF699719E1D24AA6AF6B79332E7CB568E6",
+  "hero_sha256": "831B2B609307DFDCCE7F74AA8CBBB7A4E36D7BA32EBDB0C1D2178AB2E4DEA3F8",
+  "screenshot_sha256": "6B29495D769B687131E1A58B4A70FCD55F5B97E2C1DDC54DE720FFEF96A1B990",
+  "original_world_preserved": true
+}
+
