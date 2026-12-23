@@ -25,4 +25,6 @@ Owner expanded scope at 01:15–01:16: twenty times more ceiling lights, explici
 
 01:20 UTC native D3D12 smoke passed: 2,473 paths, 12 rooms, page 1/2/1 resolved 12/12, runtime 480 ceiling instances. The visual review showed floors/stands lit by active fill lights but dark panel faces remain, so these are not claimed to be 480 individually lit fixtures. Garden centre prioritises whole tree and shrub models before component meshes, preserving all asset IDs. Dedicated desktop launcher created; no original map or private content uploaded.
 
-High-detail Megaplant page of 12 complete plants exhausted the local 16GB machine during first mesh generation; process exited. Garden rooms now stream one model per page instead of 12; generic tree variants take precedence. All IDs and paths remain stable. Native per-model validation pending.
+High-detail Megaplant page of 12 complete plants exhausted the local 16GB machine during first mesh generation; preview stalled; the confirmed non-responsive preview was closed. Garden rooms now stream one model per page instead of 12; generic tree variants take precedence. All IDs and paths remain stable. Native per-model validation pending.
+
+Native compile7 succeeded 4/4 actions on UE 5.9, source head e92746e. Runtime page count in garden rooms is now 414 and 213; other departments retain 12 per page (759 total runtime pages).
