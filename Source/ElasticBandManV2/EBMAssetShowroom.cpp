@@ -3,6 +3,7 @@
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/PointLight.h"
@@ -104,6 +105,27 @@ bool UEBMAssetShowroom::Init()
         TArray<FString> Lines;Existing.ParseIntoArrayLines(Lines);
         for(const FString& Line:Lines){FString Id,Tail;if(Line.Split(TEXT("\t"),&Id,&Tail))Picked.Add(Id);}
     }
+    // One instanced emissive mesh represents 480 physical ceiling fixtures.
+    // Real-time fill lights remain limited to the active department.
+    if(auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"))){
+        if(auto* PanelMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/AssetShowroom/M_ShowroomCeilingPanel.M_ShowroomCeilingPanel"))){
+            if(auto* Host=W->SpawnActor<AActor>(Origin,FRotator::ZeroRotator)){
+                auto* Panels=NewObject<UInstancedStaticMeshComponent>(Host,TEXT("CeilingPanelInstances"));
+                Panels->SetMobility(EComponentMobility::Movable);Panels->SetStaticMesh(Cube);
+                Panels->SetMaterial(0,PanelMat);Panels->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Panels->SetCastShadow(false);Host->SetRootComponent(Panels);
+                Host->AddInstanceComponent(Panels);Panels->RegisterComponent();Host->SetActorLocation(Origin);
+                Host->Tags.Add(TEXT("EBM_ASSET_SHOWROOM"));Host->Tags.Add(TEXT("EBM_TREE_TRUNK_EXCLUDE"));
+                for(int32 Room=0;Room<12;++Room)for(int32 Y=0;Y<5;++Y)for(int32 X=0;X<8;++X){
+                    const FVector Spot=RoomCenter(Room)-Origin+FVector((X-3.5)*285.,(Y-2.)*440.,642.);
+                    Panels->AddInstance(FTransform(FRotator::ZeroRotator,Spot,FVector(1.9,.85,.12)),false);
+                }
+                CeilingHost=Host;
+                UE_LOG(LogTemp,Display,TEXT("EBM_SHOWROOM_CEILING_READY panels=%d"),Panels->GetInstanceCount());
+            }
+        }
+    }
+
     UE_LOG(LogTemp,Display,TEXT("EBM_SHOWROOM_READY rooms=%d catalogue=%d origin=%s"),Rooms.Num(),Seen.Num(),*Origin.ToString());
     return true;
 }
@@ -150,6 +172,16 @@ void UEBMAssetShowroom::Display(int32 Room,int32 Page)
             Spawned.Add(A);
         }
     }
+    for(double X:{-900.,-300.,300.,900.})for(double Y:{-600.,600.}){
+        if(auto* A=GetWorld()->SpawnActor<APointLight>(RoomCenter(Room)+FVector(X,Y,610),FRotator::ZeroRotator)){
+            if(auto* C=A->FindComponentByClass<UPointLightComponent>()){
+                C->SetMobility(EComponentMobility::Movable);C->SetIntensityUnits(ELightUnits::Lumens);
+                C->SetIntensity(95000.f);C->SetAttenuationRadius(1000.f);C->SetCastShadows(false);
+            }
+            Spawned.Add(A);
+        }
+    }
+
     const int32 From=PerPage*R.Page,To=FMath::Min(From+PerPage,R.Items.Num());
     TArray<FSoftObjectPath> Paths;
     for(int32 I=From;I<To;++I)Paths.Add(FSoftObjectPath(R.Items[I].Path));
@@ -250,7 +282,7 @@ void UEBMAssetShowroom::Tick(float)
         if(!Facing.IsNearlyZero())L->SetActorRotation(Facing.Rotation());
     }
 }
-void UEBMAssetShowroom::Deinitialize(){Clear();Rooms.Reset();Super::Deinitialize();}
+void UEBMAssetShowroom::Deinitialize(){Clear();if(CeilingHost.IsValid())CeilingHost->Destroy();CeilingHost.Reset();Rooms.Reset();Super::Deinitialize();}
 
 void UEBMAssetShowroom::DrawOverlay(AHUD& HUD,APlayerController& PC,float W,float H,UFont* Font) const
 {

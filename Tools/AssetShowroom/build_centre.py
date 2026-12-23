@@ -134,7 +134,7 @@ c=ramp.get_component_by_class(u.StaticMeshComponent);c.set_static_mesh(cube);c.s
 # Keep a marker at the actual entrance, outside the roof for developer travel.
 marker=obj(u.TargetPoint,'Asset Centre origin',(X,Y,Z));marker.set_editor_property('tags',[u.Name('EBM_ASSET_SHOWROOM_ORIGIN')])
 pin=obj(u.TargetPoint,'Frankie Asset Centre map pin',(X,y1,ground+5));pin.set_editor_property('tags',[u.Name('EBM_MAP_LANDMARK'),u.Name('EBM_MAP_LABEL=Asset Centre'),u.Name('EBM_MAP_CATEGORY=Shop')])
-sign('Asset Centre | instructions','2,460 REAL 3D MODELS  |  WALK INTO A DEPARTMENT\nSTEP ON NEXT / PREVIOUS  |  P TO SAVE NEAREST MODEL',0,0,570,62,u.Color(255,248,215,255))
+sign('Asset Centre | instructions',str(cat['total'])+' REAL 3D MODELS  |  WALK INTO A DEPARTMENT\nSTEP ON NEXT / PREVIOUS  |  P TO SAVE NEAREST MODEL',0,0,570,62,u.Color(255,248,215,255))
 # Verify standing capsule on main floor, in each room at front, between displays, and inside the entrance.
 def clear(x,y):
     hit=trace(x,y,Z+35,Z-70)

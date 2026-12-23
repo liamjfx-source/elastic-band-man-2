@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,sys,collections
 ROOMS=('Home & furniture','Shops & food','Hospital & science','Vehicles & roads',
-       'Trees & shrubs','Plants & foliage','Rocks & quarry','Industrial & utilities',
+       'Garden centre - trees & shrubs','Garden centre - plants & foliage','Rocks & quarry','Industrial & utilities',
        'Characters & rigs','Theme park & leisure','Buildings & world pieces','Terrain & alpine')
 def department(a):
     root=a['root'];path=a['path'];name=a['name'].lower();folder=path.split('/')[3] if len(path.split('/'))>3 else ''
@@ -34,22 +34,28 @@ def priority(a):
     name=a['name'].lower()
     partial=any(x in name for x in ('_part','_door_','_drawer_','_wheel_','branch_','_leaf_','_lod','_collision','_trim','_support','spline','segment'))
     return partial,a['root'].lower(),name,a['path']
-def build(inv):
+def build(inv, previous=None):
     rooms=[dict(name=n,items=[]) for n in ROOMS]
     assets=inv['assets'];seen=set()
     for a in assets:
         assert a['path'].startswith('/Game/') and a['path'] not in seen and a['kind'] in ('static','skeletal')
         seen.add(a['path']);rooms[department(a)]['items'].append(dict(a))
-    i=0
+    known={a['path']:a['id'] for r in (previous or {}).get('rooms',[]) for a in r['items']}
+    assert len(set(known.values()))==len(known) and set(known)<=seen
+    i=max([int(v[1:]) for v in known.values()] or [0])
     for room in rooms:
         room['items'].sort(key=priority)
         for a in room['items']:
-            i+=1;a['id']=f'A{i:04d}'
-    assert i==inv['stats']['total'] and i==len(seen)
-    return dict(total=i,rooms=rooms,page_size=12)
+            if a['path'] in known:a['id']=known[a['path']]
+            else:
+                i+=1;a['id']=f'A{i:04d}'
+    ids={a['id'] for r in rooms for a in r['items']}
+    assert len(ids)==inv['stats']['total']==len(seen)
+    return dict(total=len(ids),rooms=rooms,page_size=12)
 if __name__=='__main__':
     source,dest=map(Path,sys.argv[1:3])
-    c=build(json.loads(source.read_text(encoding='utf-8-sig')))
+    previous=json.loads(dest.read_text(encoding='utf-8-sig')) if dest.exists() else None
+    c=build(json.loads(source.read_text(encoding='utf-8-sig')),previous)
     dest.write_text(json.dumps(c,indent=2),encoding='utf-8')
     print('TOTAL',c['total'])
     for i,r in enumerate(c['rooms']):print(i,r['name'],len(r['items']), 'pages',(len(r['items'])+11)//12)

@@ -26,6 +26,7 @@ private:
     TArray<TWeakObjectPtr<ATextRenderActor>> Labels;
     TSharedPtr<FStreamableHandle> Loading;
     TWeakObjectPtr<ATextRenderActor> Header;
+    TWeakObjectPtr<AActor> CeilingHost;
     FVector Origin=FVector::ZeroVector;
     int32 Active=-1, Generation=0, LastPad=0, SmokeStep=0;
     double NextUpdate=0., StartTime=0.;
