@@ -105,6 +105,16 @@ def catalogue(group, directory=READY):
     return result, [directory / uri for uri in images]
 
 
+def read_groups(groups):
+    items, pages = {}, {}
+    for group in groups:
+        assets, images = catalogue(group)
+        require(items.keys().isdisjoint(assets), "Duplicate stock names")
+        items.update(assets)
+        pages[group] = images
+    return items, pages
+
+
 if __name__ == "__main__":
     for path in sorted(READY.glob("*.gltf")):
         assets, textures = catalogue(path.stem)

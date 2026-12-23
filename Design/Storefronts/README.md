@@ -154,3 +154,31 @@ the support plane. Blender proof views use the actual exported meshes
 and a studio floor, signs and wall for scale. Other views include
 `market`, `pantry`, `bread`, `till` and `coffee`. These renders provide no
 evidence of lighting or performance in Unreal.
+
+## Fitting live shops
+
+The portable planner in [fit.py](../../Tools/Storefronts/fit.py) measures
+the floor and entrance together. It prioritises suitable installed market
+fixtures, reserves a central route at least 280 cm wide, and skips rooms
+already carrying Astra displays. It faces displays inward unless given a
+verified window opening. A sign alone cannot authorise a shop.
+
+For one-piece meshes [surfaces.py](../../Tools/Storefronts/surfaces.py)
+clips the upward-facing deck triangles to each product footprint. A void,
+overlapping faces, intersecting uprights or insufficient space below the
+next deck disqualify the spot. Floor placement additionally requires a
+native support check. Missing geometry yields no shelf stock.
+
+```sh
+python Tests/Storefronts/test_fit.py -v
+```
+
+The test replays the checked-in Woodland visual generator at Old Terrace
+and under translations and quarter turns. Its unoccupied example fits
+29 individual mesh placements, including four groups per shelf on three
+decks and a counter with four items. A lighter layout fits 16. This
+rehearsal uses simulated floor hits and proves no geometry or performance
+on the private map. A first attempt exhausted the stock on the first
+two shelves. The planner now fills each available fixture in turn.
+The early alternative mesh conversion experiment was retired once #35
+established a working native import path.
