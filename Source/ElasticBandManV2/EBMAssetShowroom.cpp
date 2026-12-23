@@ -1,0 +1,218 @@
+#include "EBMAssetShowroom.h"
+#include "Components/TextRenderComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Engine/TextRenderActor.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
+#include "InputCoreTypes.h"
+
+namespace {
+constexpr int32 PerPage=12;
+constexpr double Pitch=2400., Half=1200.;
+const FColor White(240,248,255),Mint(80,255,211),Gold(255,215,76);
+FString Wrap(const FString& S) {
+    FString A=S;
+    A.ReplaceInline(TEXT("_"),TEXT(" "));
+    if(A.Len()<=28)return A;
+    int32 I=28;
+    for(int32 J=27;J>=12;--J)if(A[J]==' '){I=J;break;}
+    return A.Left(I)+TEXT("\n")+A.Mid(I).TrimStart();
+}
+}
+
+bool UEBMAssetShowroom::ShouldCreateSubsystem(UObject* Outer) const
+{
+    const UWorld* W=Cast<UWorld>(Outer);
+    return Super::ShouldCreateSubsystem(Outer)&&W&&W->IsGameWorld();
+}
+TStatId UEBMAssetShowroom::GetStatId() const
+{
+    RETURN_QUICK_DECLARE_CYCLE_STAT(UEBMAssetShowroom,STATGROUP_Tickables);
+}
+bool UEBMAssetShowroom::Init()
+{
+    UWorld* W=GetWorld();
+    if(!W||!W->GetMapName().Contains(TEXT("AssetShowroom")))return false;
+    bool Found=false;
+    for(TActorIterator<AActor> It(W);It;++It)if(It->ActorHasTag(TEXT("EBM_ASSET_SHOWROOM_ORIGIN"))){Origin=It->GetActorLocation();Found=true;break;}
+    if(!Found)return false;
+    FString Text;
+    if(!FFileHelper::LoadFileToString(Text,*(FPaths::ProjectSavedDir()/TEXT("AssetShowroomCatalog.json"))))return false;
+    TSharedPtr<FJsonObject> Root;
+    if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Root)||!Root.IsValid())return false;
+    const TArray<TSharedPtr<FJsonValue>>* Arr=nullptr;
+    if(!Root->TryGetArrayField(TEXT("rooms"),Arr)||!Arr||Arr->Num()!=12)return false;
+    TSet<FString> Seen;
+    for(auto& Val:*Arr){
+        const TSharedPtr<FJsonObject> Obj=Val->AsObject();
+        if(!Obj.IsValid())return false;
+        FRoom Room;
+        if(!Obj->TryGetStringField(TEXT("name"),Room.Name))return false;
+        const TArray<TSharedPtr<FJsonValue>>* Items=nullptr;
+        if(!Obj->TryGetArrayField(TEXT("items"),Items)||!Items)return false;
+        for(auto& V:*Items){
+            const auto O=V->AsObject();if(!O.IsValid())return false;
+            FItem A;FString K;
+            if(!O->TryGetStringField(TEXT("path"),A.Path)||!O->TryGetStringField(TEXT("name"),A.Name)||
+               !O->TryGetStringField(TEXT("id"),A.Id)||!O->TryGetStringField(TEXT("kind"),K))return false;
+            if(!A.Path.StartsWith(TEXT("/Game/"))||Seen.Contains(A.Path)||(K!=TEXT("static")&&K!=TEXT("skeletal")))return false;
+            A.bSkeletal=K==TEXT("skeletal");Seen.Add(A.Path);Room.Items.Add(MoveTemp(A));
+        }
+        Rooms.Add(MoveTemp(Room));
+    }
+    FString Existing;
+    if(FFileHelper::LoadFileToString(Existing,*(FPaths::ProjectSavedDir()/TEXT("AssetShowroomWishlist.txt")))){
+        TArray<FString> Lines;Existing.ParseIntoArrayLines(Lines);
+        for(const FString& Line:Lines){FString Id,Tail;if(Line.Split(TEXT("\t"),&Id,&Tail))Picked.Add(Id);}
+    }
+    UE_LOG(LogTemp,Display,TEXT("EBM_SHOWROOM_READY rooms=%d catalogue=%d origin=%s"),Rooms.Num(),Seen.Num(),*Origin.ToString());
+    return true;
+}
+FVector UEBMAssetShowroom::RoomCenter(int32 I) const
+{
+    return Origin+FVector((I%4-1.5)*Pitch,(I/4-1.)*Pitch,0);
+}
+FVector UEBMAssetShowroom::Slot(int32 Room,int32 I) const
+{
+    return RoomCenter(Room)+FVector((I%4-1.5)*500.,(I/4-1.)*480.+120.,0.);
+}
+ATextRenderActor* UEBMAssetShowroom::Label(const FString& Text,const FVector& Point,float Size,FColor Color)
+{
+    auto* T=GetWorld()->SpawnActor<ATextRenderActor>(Point,FRotator(0,-90,0));
+    if(!T)return nullptr;
+    auto* C=T->GetTextRender(); C->SetMobility(EComponentMobility::Movable);
+    C->SetText(FText::FromString(Text));C->SetWorldSize(Size);
+    C->SetHorizontalAlignment(EHorizTextAligment::EHTA_Center);C->SetTextRenderColor(Color);
+    T->SetActorEnableCollision(false);Spawned.Add(T);Labels.Add(T);return T;
+}
+void UEBMAssetShowroom::Clear()
+{
+    ++Generation;
+    if(Loading){Loading->CancelHandle();Loading.Reset();}
+    for(auto& A:Spawned)if(A.IsValid())A->Destroy();
+    Spawned.Reset();Labels.Reset();Exhibits.Reset();Header.Reset();
+}
+void UEBMAssetShowroom::Display(int32 Room,int32 Page)
+{
+    Clear();Active=Room;
+    if(!Rooms.IsValidIndex(Room))return;
+    FRoom& R=Rooms[Room];const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PerPage));
+    R.Page=(Page%Pages+Pages)%Pages;
+    Header=Label(FString::Printf(TEXT("%s | Page %d of %d\n%d models - loading..."),*R.Name,R.Page+1,Pages,R.Items.Num()),RoomCenter(Room)+FVector(0,-950,420),42,Gold);
+    const int32 From=PerPage*R.Page,To=FMath::Min(From+PerPage,R.Items.Num());
+    TArray<FSoftObjectPath> Paths;
+    for(int32 I=From;I<To;++I)Paths.Add(FSoftObjectPath(R.Items[I].Path));
+    const int32 Token=Generation,RequestedPage=R.Page;
+    if(Paths.IsEmpty()){Complete(Token,Room,RequestedPage);return;}
+    Loading=UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths,FStreamableDelegate::CreateWeakLambda(this,[this,Token,Room,RequestedPage](){Complete(Token,Room,RequestedPage);}));
+}
+void UEBMAssetShowroom::Complete(int32 Token,int32 Room,int32 Page)
+{
+    if(Token!=Generation||Active!=Room||!Rooms.IsValidIndex(Room)||Rooms[Room].Page!=Page)return;
+    FRoom& R=Rooms[Room];const int32 From=PerPage*Page,To=FMath::Min(From+PerPage,R.Items.Num());
+    int32 Count=0;
+    for(int32 I=From;I<To;++I){
+        const FItem& Item=R.Items[I];FVector Spot=Slot(Room,I-From);
+        UObject* Object=FSoftObjectPath(Item.Path).ResolveObject();
+        FVector Center=FVector::ZeroVector,Extent=FVector::ZeroVector;AActor* Exhibit=nullptr;
+        if(auto* M=Cast<UStaticMesh>(Object)){
+            if(auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(Spot,FRotator::ZeroRotator)){
+                auto* C=A->GetStaticMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(M);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                const auto B=M->GetBounds();Center=B.Origin;Extent=B.BoxExtent;Exhibit=A;
+            }
+        }else if(auto* M=Cast<USkeletalMesh>(Object)){
+            if(auto* A=GetWorld()->SpawnActor<ASkeletalMeshActor>(Spot,FRotator::ZeroRotator)){
+                auto* C=A->GetSkeletalMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetSkeletalMeshAsset(M);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                const auto B=M->GetBounds();Center=B.Origin;Extent=B.BoxExtent;Exhibit=A;
+            }
+        }
+        const double Max=FMath::Max3(Extent.X,Extent.Y,Extent.Z)*2.;
+        FString Meta=TEXT("Unavailable");
+        if(Exhibit&&Max>0.01&&FMath::IsFinite(Max)){
+            const double Scale=FMath::Clamp(260./Max,.000001,8.);
+            Exhibit->SetActorEnableCollision(false);Exhibit->Tags.Add(TEXT("EBM_TREE_TRUNK_EXCLUDE"));
+            Exhibit->SetActorScale3D(FVector(Scale));
+            Exhibit->SetActorLocation(Spot+FVector(0,0,55+Extent.Z*Scale)-Center*Scale);
+            Spawned.Add(Exhibit);++Count;
+            Meta=FString::Printf(TEXT("%.2f x %.2f x %.2f m | %.0f%%"),Extent.X*.02,Extent.Y*.02,Extent.Z*.02,Scale*100.);
+            Exhibits.Add({Item.Id,Item.Name,Item.Path,Spot});
+        }else if(Exhibit){Exhibit->Destroy();}
+        FString Title=Item.Id+TEXT("  ")+Wrap(Item.Name)+TEXT("\n")+Meta;
+        if(Picked.Contains(Item.Id))Title+=TEXT("  [SAVED]");
+        Label(Title,Spot+FVector(0,-188,85),20,Picked.Contains(Item.Id)?Mint:White);
+    }
+    const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PerPage));
+    if(Header.IsValid())Header->GetTextRender()->SetText(FText::FromString(FString::Printf(TEXT("%s | Page %d / %d\n%d of %d on display | P to save nearby model"),*R.Name,Page+1,Pages,Count,To-From)));
+    UE_LOG(LogTemp,Display,TEXT("EBM_SHOWROOM_PAGE room=%d page=%d resolved=%d requested=%d"),Room,Page,Count,To-From);
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMShowroomSmoke"))&&Count==To-From&&Count>0&&SmokeStep<3){
+        if(SmokeStep==0&&Pages>1){SmokeStep=1;NextUpdate=0.;}
+        else if(SmokeStep==1){SmokeStep=2;NextUpdate=0.;}
+        else if(SmokeStep==2||Pages==1){SmokeStep=3;UE_LOG(LogTemp,Display,TEXT("EBM_SHOWROOM_SMOKE_PASS model_load labels page_roundtrip room=%d count=%d"),Room,Count);}
+    }
+}
+void UEBMAssetShowroom::Pick(const FVector& Player)
+{
+    const FExhibit* Best=nullptr;double Dist=FMath::Square(330.);
+    for(const auto& E:Exhibits){const double D=FVector::DistSquared2D(E.Spot,Player);if(D<Dist){Dist=D;Best=&E;}}
+    if(!Best||Picked.Contains(Best->Id))return;
+    if(FFileHelper::SaveStringToFile(Best->Id+TEXT("\t")+Best->Name+TEXT("\t")+Best->Path+LINE_TERMINATOR,
+       *(FPaths::ProjectSavedDir()/TEXT("AssetShowroomWishlist.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append)){
+        Picked.Add(Best->Id);
+        if(Header.IsValid())Header->GetTextRender()->SetText(FText::FromString(TEXT("Saved to Frankie's asset list: ")+Best->Id+TEXT(" ")+Best->Name));
+        UE_LOG(LogTemp,Display,TEXT("EBM_SHOWROOM_PICK %s"),*Best->Id);
+    }
+}
+void UEBMAssetShowroom::Tick(float)
+{
+    UWorld* W=GetWorld();if(!W||!W->IsGameWorld()||bFailed)return;
+    if(!bInit){
+        if(!W->GetMapName().Contains(TEXT("AssetShowroom")))return;
+        if(W->GetTimeSeconds()<1.)return;
+        bInit=Init();if(!bInit){bFailed=true;UE_LOG(LogTemp,Warning,TEXT("EBM_SHOWROOM_INIT_FAILED"));return;}
+    }
+    auto* PC=W->GetFirstPlayerController();if(!PC||!PC->GetPawn())return;
+    const FVector Player=PC->GetPawn()->GetActorLocation();
+    if(Active>=0&&PC->WasInputKeyJustPressed(EKeys::P))Pick(Player);
+    if(W->GetTimeSeconds()<NextUpdate)return;
+    NextUpdate=W->GetTimeSeconds()+.18;
+    const FVector D=Player-Origin;
+    int32 Zone=-1;
+    if(FMath::Abs(D.X)<Pitch*2.&&FMath::Abs(D.Y)<Pitch*1.5&&D.Z>-50&&D.Z<1000){
+        const int32 Col=FMath::FloorToInt((D.X+Pitch*2.)/Pitch),Row=FMath::FloorToInt((D.Y+Pitch*1.5)/Pitch);
+        if(Row>=0&&Row<3&&Col>=0&&Col<4)Zone=Row*4+Col;
+    }
+    if(Zone!=Active){LastPad=0;Display(Zone,Rooms.IsValidIndex(Zone)?Rooms[Zone].Page:0);}
+    if(!Rooms.IsValidIndex(Active))return;
+    if(SmokeStep==1&&Rooms[Active].Page==0){Display(Active,1);return;}
+    if(SmokeStep==2&&Rooms[Active].Page!=0){Display(Active,0);SmokeStep=2;return;}
+    const FVector Local=Player-RoomCenter(Active);
+    int32 Pad=0;
+    if(FMath::Abs(Local.Y+950.)<100.){
+        if(FMath::Abs(Local.X+680.)<130.)Pad=-1;
+        if(FMath::Abs(Local.X-680.)<130.)Pad=1;
+    }
+    if(Pad&&Pad!=LastPad){LastPad=Pad;Display(Active,Rooms[Active].Page+Pad);}
+    else if(!Pad)LastPad=0;
+    for(auto& L:Labels)if(L.IsValid()){
+        FVector Facing=Player-L->GetActorLocation();Facing.Z=0.;
+        if(!Facing.IsNearlyZero())L->SetActorRotation(Facing.Rotation());
+    }
+}
+void UEBMAssetShowroom::Deinitialize(){Clear();Rooms.Reset();Super::Deinitialize();}
