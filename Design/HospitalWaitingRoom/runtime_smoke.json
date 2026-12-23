@@ -1,0 +1,18 @@
+{
+  "result": "PASS",
+  "mode": "D3D12 offscreen runtime startup",
+  "load_seconds": 32.506266,
+  "hostile_markers": 26,
+  "hostile_spawned": 26,
+  "reception_position": [
+    19120,
+    -1450,
+    97
+  ],
+  "actual_interaction_test": false,
+  "log_lines": [
+    "[2026.12.23-19.00.01:886][  0]LogLoad: Took 32.506266 seconds to LoadMap(/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom)\r",
+    "[2026.12.23-19.00.05:198][  0]LogTemp: Display: EBM_HOSTILE_FREIGHT markers=26 spawned=26\r",
+    "[2026.12.23-19.00.06:409][  0]LogCheatManager: BugItGo to: X=19120.000 Y=-1450.000 Z=97.000 P=0.000000 Y=180.000000 R=0.000000\r"
+  ]
+}
