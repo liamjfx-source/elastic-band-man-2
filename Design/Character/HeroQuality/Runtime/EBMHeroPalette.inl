@@ -93,7 +93,7 @@ void AEBMHUD::DrawHeroPalette(const AEBMCharacter& Hero)
    const float S=(CW-28.f)/3.f;
    for(int32 C=0;C<3;++C)DrawRect(FLinearColor::FromSRGBColor(EBMHeroPalette::Swatches[I][C]),X+10+C*(S+4),Y+CH*.46f,S,CH*.38f);
  }
- Centre(TEXT("Click, tap, or press 1–6. Controller: D-pad then A."),H*.87f,W<720?.7f:1.f,FLinearColor::White);
+ Centre(TEXT("Click, tap, or press 1-6. Controller: D-pad then A."),H*.87f,W<720?.7f:1.f,FLinearColor::White);
  if(Hero.NoticeUntil>GetWorld()->GetTimeSeconds())Centre(Hero.Notice,H*.94f,.85f,FLinearColor::White);
 }
 void AEBMController::TickOption1Smoke(AEBMCharacter& Hero,float Dt)
@@ -101,7 +101,7 @@ void AEBMController::TickOption1Smoke(AEBMCharacter& Hero,float Dt)
  if(!FParse::Param(FCommandLine::Get(),TEXT("EBMHeroSmoke"))||HeroSmokePhase>=5)return;
  HeroSmokeElapsed+=Dt;
  if(HeroSmokePhase==0&&HeroSmokeElapsed>=2.f){
-  FScreenshotRequest::RequestScreenshot(false,true);
+  FScreenshotRequest::RequestScreenshot(true,true);
   HeroSmokePhase=1;
  }else if(HeroSmokePhase==1&&HeroSmokeElapsed>=4.f){
   bool Mats=true;for(int32 I=0;I<6;++I)Mats &= EBMHeroPalette::Material(I)!=nullptr;
@@ -114,9 +114,9 @@ void AEBMController::TickOption1Smoke(AEBMCharacter& Hero,float Dt)
  }else if(HeroSmokePhase==2&&HeroSmokeElapsed<7.f){
   Hero.AddMovementInput(Hero.GetActorForwardVector(),1.f);
  }else if(HeroSmokePhase==2){
-  const auto* A=Hero.GetMesh()->GetSingleNodeInstance();
+  auto* A=Hero.GetMesh()->GetSingleNodeInstance();
   bHeroSmokeMotion=A&&A->GetCurrentAsset()==Hero.WalkClip&&FVector::Dist2D(HeroSmokeStart,Hero.GetActorLocation())>50.;
-  FScreenshotRequest::RequestScreenshot(false,true);HeroSmokePhase=3;
+  FScreenshotRequest::RequestScreenshot(true,true);HeroSmokePhase=3;
  }else if(HeroSmokePhase==3&&HeroSmokeElapsed>=9.f){
   const bool Mesh=Hero.bOption1Hero&&Hero.GetMesh()->GetSkeletalMeshAsset()&&Hero.GetMesh()->GetSkeletalMeshAsset()->GetName()==TEXT("SK_Option1");
   const bool Clips=Hero.WalkClip&&Hero.RunClip&&Hero.WalkClip->GetSkeleton()==Hero.GetMesh()->GetSkeletalMeshAsset()->GetSkeleton()&&Hero.RunClip->GetSkeleton()==Hero.WalkClip->GetSkeleton();
@@ -125,3 +125,5 @@ void AEBMController::TickOption1Smoke(AEBMCharacter& Hero,float Dt)
   HeroSmokePhase=5;FPlatformMisc::RequestExitWithStatus(false,Passed?0:7);
  }
 }
+
+
