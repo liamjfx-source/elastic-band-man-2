@@ -30,7 +30,7 @@
 #include "InputCoreTypes.h"
 
 namespace {
-constexpr int32 PerPage=12;
+constexpr int32 PageSize(int32 Room){return (Room==4||Room==5)?1:12;}
 constexpr double Pitch=2400., Half=1200.;
 const FColor White(240,248,255),Mint(80,255,211),Gold(255,215,76);
 FString Wrap(const FString& S) {
@@ -158,7 +158,7 @@ void UEBMAssetShowroom::Display(int32 Room,int32 Page)
 {
     Clear();Active=Room;
     if(!Rooms.IsValidIndex(Room))return;
-    FRoom& R=Rooms[Room];const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PerPage));
+    FRoom& R=Rooms[Room];const int32 PerPage=PageSize(Room);const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PerPage));
     R.Page=(Page%Pages+Pages)%Pages;
     Header=Label(FString::Printf(TEXT("%s | Page %d of %d\n%d models - loading..."),*R.Name,R.Page+1,Pages,R.Items.Num()),RoomCenter(Room)+FVector(0,875,385),42,Gold);
     // Four low-level fill lights follow the active exhibit page; no other district is affected.
@@ -192,7 +192,7 @@ void UEBMAssetShowroom::Display(int32 Room,int32 Page)
 void UEBMAssetShowroom::Complete(int32 Token,int32 Room,int32 Page)
 {
     if(Token!=Generation||Active!=Room||!Rooms.IsValidIndex(Room)||Rooms[Room].Page!=Page)return;
-    FRoom& R=Rooms[Room];const int32 From=PerPage*Page,To=FMath::Min(From+PerPage,R.Items.Num());
+    FRoom& R=Rooms[Room];const int32 PerPage=PageSize(Room);const int32 From=PerPage*Page,To=FMath::Min(From+PerPage,R.Items.Num());
     int32 Count=0;
     for(int32 I=From;I<To;++I){
         const FItem& Item=R.Items[I];FVector Spot=Slot(Room,I-From);
@@ -296,7 +296,7 @@ void UEBMAssetShowroom::DrawOverlay(AHUD& HUD,APlayerController& PC,float W,floa
         HUD.DrawText(Line,TextCol,X-SW*.5f,Y,Font,Scale);
     };
     Card(FString::Printf(TEXT("%s  |  PAGE %d / %d  |  %d MODELS"),*R.Name,R.Page+1,
-         FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PerPage)),R.Items.Num()),W*.5f,18,1.3f,Yellow);
+         FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PageSize(Active))),R.Items.Num()),W*.5f,18,1.3f,Yellow);
     Card(TEXT("Blue pad: previous  |  Mint pad: next  |  P: save nearby model"),W*.5f,46,.95f,Paper);
     const FVector Player=PC.GetPawn()->GetActorLocation();
     // Nearby department headings and the two walk-on pads remain readable in all lighting.

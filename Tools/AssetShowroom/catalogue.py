@@ -34,7 +34,7 @@ def priority(a):
     name=a['name'].lower()
     partial=any(x in name for x in ('_part','_door_','_drawer_','_wheel_','branch_','_leaf_','_lod','_collision','_trim','_support','spline','segment'))
     whole_garden = department(a)==4 and (name.startswith(('tree_','shrub_')) or '_tree_' in name or '_bush_' in name)
-    return (0 if whole_garden else 1),partial,a['root'].lower(),name,a['path']
+    return (0 if whole_garden and a["root"]=="NeighborhoodMarketRealistic" else 1 if whole_garden else 2),partial,a['root'].lower(),name,a['path']
 def build(inv, previous=None):
     rooms=[dict(name=n,items=[]) for n in ROOMS]
     assets=inv['assets'];seen=set()
