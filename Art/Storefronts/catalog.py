@@ -126,11 +126,23 @@ class Catalogue:
         self.g["scenes"][0]["nodes"].append(index)
         print(name, "cm", size.round(2), len(faces), "triangles")
 
-    def save(self, pages, *, jpeg=False):
-        for role, page in zip(("BaseColor", "ARM", "NormalGL"), pages, strict=True):
+    def save(self, pages, *, jpeg=False, emission_strength=None):
+        roles = ("BaseColor", "ARM", "NormalGL")
+        if emission_strength is not None:
+            roles += ("Emissive",)
+            self.g["textures"].append({"sampler": 0, "source": 3})
+            mat = self.g["materials"][0]
+            mat.update(emissiveTexture={"index": 3}, emissiveFactor=[1., 1., 1.],
+                       extensions={"KHR_materials_emissive_strength": {"emissiveStrength": emission_strength}})
+            self.g["extensionsUsed"] = ["KHR_materials_emissive_strength"]
+        for role, page in zip(roles, pages, strict=True):
             ext = ".jpg" if jpeg else ".png"
             uri = self.group + "_" + role + ext
-            if jpeg:
+            if isinstance(page, Path):
+                if page.suffix != ext:
+                    raise ValueError("Use a matching source format")
+                (self.root / uri).write_bytes(page.read_bytes())
+            elif jpeg:
                 page.save(self.root / uri, quality=94, subsampling=0, optimize=True)
             else:
                 page.save(self.root / uri, compress_level=8)

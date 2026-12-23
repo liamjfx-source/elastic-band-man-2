@@ -1,0 +1,46 @@
+{
+  "hanging_industrial_lamp": {
+    "author": [
+      "Kuutti Siitonen"
+    ],
+    "licence": "CC0-1.0",
+    "source": "https://polyhaven.com/a/hanging_industrial_lamp",
+    "files": {
+      "textures/hanging_industrial_lamp_emissive_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hanging_industrial_lamp/hanging_industrial_lamp_emissive_1k.jpg",
+        "md5": "a9e170515931ba022ec6436e188d360b",
+        "size": 40173
+      },
+      "textures/hanging_industrial_lamp_nor_gl_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hanging_industrial_lamp/hanging_industrial_lamp_nor_gl_1k.jpg",
+        "md5": "6820f01127e747636024838f0bde0494",
+        "size": 753861
+      },
+      "textures/hanging_industrial_lamp_diff_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hanging_industrial_lamp/hanging_industrial_lamp_diff_1k.jpg",
+        "md5": "9931801f2ff2533c891105c7a41af39d",
+        "size": 708934
+      },
+      "textures/hanging_industrial_lamp_arm_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hanging_industrial_lamp/hanging_industrial_lamp_arm_1k.jpg",
+        "md5": "077f309d4ed9d38b19be1aa75462771e",
+        "size": 835394
+      },
+      "textures/hanging_industrial_lamp_glass_nor_gl_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hanging_industrial_lamp/hanging_industrial_lamp_glass_nor_gl_1k.jpg",
+        "md5": "2e64e3e249137658baaa7cde64ad4def",
+        "size": 555604
+      },
+      "hanging_industrial_lamp.bin": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/hanging_industrial_lamp/hanging_industrial_lamp.bin",
+        "md5": "7148574f0db05abe68f7e51565abe2ce",
+        "size": 344252
+      },
+      "hanging_industrial_lamp_1k.gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/hanging_industrial_lamp/hanging_industrial_lamp_1k.gltf",
+        "md5": "59baa7ef17a7696ac26bc5bd70fbb3df",
+        "size": 5436
+      }
+    }
+  }
+}

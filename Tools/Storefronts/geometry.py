@@ -50,8 +50,16 @@ def catalogue(group, directory=READY):
             gltf["buffers"] == [{"byteLength": len(binary), "uri": group + ".bin"}],
             "Review changed mesh format")
     images = [im["uri"] for im in gltf["images"]]
-    require(len(images) == 3 and len(files) == 5, "Expected base colour, ARM and normal maps")
-    for uri, suffix in zip(images, ("BaseColor", "ARM", "NormalGL")):
+    suffixes = ("BaseColor", "ARM", "NormalGL")
+    if group == "Lamps":
+        suffixes += ("Emissive",)
+        m = gltf["materials"][0]
+        require(m.get("emissiveTexture") == {"index": 3} and
+                m.get("extensions", {}).get("KHR_materials_emissive_strength") == {"emissiveStrength": 25.},
+                "Unexpected pendant emission")
+    require(len(images) == len(suffixes) and len(files) == len(images)+2,
+            "Unexpected set of shop material maps")
+    for uri, suffix in zip(images, suffixes):
         require(uri in files and uri.split(".")[0] == group + "_" + suffix, "Unexpected texture")
 
     def array(index, dims, code):
