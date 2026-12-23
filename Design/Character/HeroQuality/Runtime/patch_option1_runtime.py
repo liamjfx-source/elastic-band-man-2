@@ -7,6 +7,7 @@ def change(name,old,new):
 change("EBMWorld.h"," UPROPERTY() TObjectPtr<UAnimSequence> RunClip;"," UPROPERTY() TObjectPtr<UAnimSequence> RunClip;\n bool bOption1Hero=false,bHeroPalettePicker=false;\n int32 HeroPaletteIndex=-1;\n bool ApplyHeroPalette(int32 Index,bool bPersist);\n void InitializeHeroPalette();")
 change("EBMWorld.h"," virtual void SetupInputComponent() override;"," virtual void SetupInputComponent() override;\n int32 HeroPaletteFocus=0,HeroSmokePhase=0;\n float HeroSmokeElapsed=0.f;\n bool bHeroPaletteTouchDown=false,bHeroSmokePalette=false,bHeroSmokeMotion=false;\n FVector HeroSmokeStart=FVector::ZeroVector;\n bool TickHeroPalette(AEBMCharacter& Hero);\n void TickOption1Smoke(AEBMCharacter& Hero,float Dt);")
 change("EBMWorld.h"," virtual void DrawHUD() override;"," virtual void DrawHUD() override;\n void DrawHeroPalette(const AEBMCharacter& Hero);")
+change("EBMWorld.cpp",'#include "EBMAssetShowroom.h"\n#include "EBMWorld.h"','#include "EBMWorld.h"\n#include "EBMAssetShowroom.h"')
 change("EBMWorld.cpp",'#include "StreetCar.inl"','#include "StreetCar.inl"\n#include "Kismet/GameplayStatics.h"\n#include "EBMHeroPalette.inl"')
 change("EBMWorld.cpp","    // Private desktop-only A/B preview. Ordinary play keeps the tested mesh.","""    if(FParse::Param(FCommandLine::Get(),TEXT("EBMOption1Hero"))){
         auto* Candidate=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/EBMOption1/SK_Option1.SK_Option1"));
