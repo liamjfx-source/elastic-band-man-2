@@ -7,7 +7,7 @@ $c=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'AssetShowroomCatalog.json'
 if($r.assets -ne $c.total -or $c.total -lt 2460 -or @($c.rooms).Count -ne 12 -or @($r.floor_checks|Where-Object {-not $_.clear}).Count -or @($r.floor_checks).Count -ne 39){throw 'Missing showroom verification'}
 if($r.map -notmatch 'AllRidesAssetShowroomA$'){throw 'Wrong showroom map'}
 $file=Join-Path "$p\Content" ($r.map.Substring(6)+'.umap')
-if((Get-FileHash -LiteralPath $file).Hash -ne $r.sha256){throw 'Showroom map changed'}
+if((Get-FileHash -LiteralPath ('\\?\'+$file)).Hash -ne $r.sha256){throw 'Showroom map changed'}
 if((Get-FileHash -LiteralPath (Join-Path $p 'Content\Generated\AssetShowroom\M_ShowroomReadableText.uasset')).Hash -ne $r.label_material_sha256){throw 'Showroom label material changed'}
 if((Get-FileHash -LiteralPath (Join-Path $p 'Content\Generated\AssetShowroom\M_ShowroomCeilingPanel.uasset')).Hash -ne $r.ceiling_material_sha256){throw 'Showroom ceiling material changed'}
 $xyz=($r.spawn|ForEach-Object {([double]$_).ToString([Globalization.CultureInfo]::InvariantCulture)}) -join ' '
