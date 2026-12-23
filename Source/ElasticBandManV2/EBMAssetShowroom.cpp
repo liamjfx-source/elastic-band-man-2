@@ -1,5 +1,7 @@
 #include "EBMAssetShowroom.h"
 #include "Components/TextRenderComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
@@ -53,6 +55,19 @@ bool UEBMAssetShowroom::Init()
     bool Found=false;
     for(TActorIterator<AActor> It(W);It;++It)if(It->ActorHasTag(TEXT("EBM_ASSET_SHOWROOM_ORIGIN"))){Origin=It->GetActorLocation();Found=true;break;}
     if(!Found)return false;
+    // A dev showroom needs neutral, bright interior exposure and readable labels.
+    // These changes affect only the tagged temporary centre, never surrounding gameplay.
+    UMaterialInterface* TextMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/UnlitText.UnlitText"));
+    for(TActorIterator<AActor> It(W);It;++It)if(It->ActorHasTag(TEXT("EBM_ASSET_SHOWROOM"))){
+        if(auto* Light=It->FindComponentByClass<UPointLightComponent>()){
+            Light->SetMobility(EComponentMobility::Movable);
+            Light->SetIntensityUnits(ELightUnits::Lumens);
+            Light->SetIntensity(300000.f);
+            Light->SetAttenuationRadius(1550.f);
+            Light->SetCastShadows(false);
+        }
+        if(TextMat)if(auto* Text=It->FindComponentByClass<UTextRenderComponent>())Text->SetTextMaterial(TextMat);
+    }
     FString Text;
     if(!FFileHelper::LoadFileToString(Text,*(FPaths::ProjectSavedDir()/TEXT("AssetShowroomCatalog.json"))))return false;
     TSharedPtr<FJsonObject> Root;
@@ -98,6 +113,7 @@ ATextRenderActor* UEBMAssetShowroom::Label(const FString& Text,const FVector& Po
     auto* T=GetWorld()->SpawnActor<ATextRenderActor>(Point,FRotator(0,-90,0));
     if(!T)return nullptr;
     auto* C=T->GetTextRender(); C->SetMobility(EComponentMobility::Movable);
+    if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/UnlitText.UnlitText")))C->SetTextMaterial(Mat);
     C->SetText(FText::FromString(Text));C->SetWorldSize(Size);
     C->SetHorizontalAlignment(EHorizTextAligment::EHTA_Center);C->SetTextRenderColor(Color);
     T->SetActorEnableCollision(false);Spawned.Add(T);Labels.Add(T);return T;
@@ -146,12 +162,12 @@ void UEBMAssetShowroom::Complete(int32 Token,int32 Room,int32 Page)
         const double Max=FMath::Max3(Extent.X,Extent.Y,Extent.Z)*2.;
         FString Meta=TEXT("Unavailable");
         if(Exhibit&&Max>0.01&&FMath::IsFinite(Max)){
-            const double Scale=FMath::Clamp(260./Max,.000001,8.);
+            const double Scale=Max>260.?FMath::Max(.000001,260./Max):(Max<60.?FMath::Min(2.,60./Max):1.);
             Exhibit->SetActorEnableCollision(false);Exhibit->Tags.Add(TEXT("EBM_TREE_TRUNK_EXCLUDE"));
             Exhibit->SetActorScale3D(FVector(Scale));
             Exhibit->SetActorLocation(Spot+FVector(0,0,55+Extent.Z*Scale)-Center*Scale);
             Spawned.Add(Exhibit);++Count;
-            Meta=FString::Printf(TEXT("%.2f x %.2f x %.2f m | %.0f%%"),Extent.X*.02,Extent.Y*.02,Extent.Z*.02,Scale*100.);
+            Meta=FString::Printf(TEXT("%.2f x %.2f x %.2f m | %.2f%%"),Extent.X*.02,Extent.Y*.02,Extent.Z*.02,Scale*100.);
             Exhibits.Add({Item.Id,Item.Name,Item.Path,Spot});
         }else if(Exhibit){Exhibit->Destroy();}
         FString Title=Item.Id+TEXT("  ")+Wrap(Item.Name)+TEXT("\n")+Meta;
@@ -212,6 +228,7 @@ void UEBMAssetShowroom::Tick(float)
     else if(!Pad)LastPad=0;
     for(auto& L:Labels)if(L.IsValid()){
         FVector Facing=Player-L->GetActorLocation();Facing.Z=0.;
+        L->SetActorHiddenInGame(Facing.SizeSquared()>FMath::Square(L==Header?2100.:1300.));
         if(!Facing.IsNearlyZero())L->SetActorRotation(Facing.Rotation());
     }
 }
