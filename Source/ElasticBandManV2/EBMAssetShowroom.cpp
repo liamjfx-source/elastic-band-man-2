@@ -137,10 +137,10 @@ void UEBMAssetShowroom::Complete(int32 Token,int32 Room,int32 Page)
                 auto* C=A->GetStaticMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(M);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                 const auto B=M->GetBounds();Center=B.Origin;Extent=B.BoxExtent;Exhibit=A;
             }
-        }else if(auto* M=Cast<USkeletalMesh>(Object)){
+        }else if(auto* Skeletal=Cast<USkeletalMesh>(Object)){
             if(auto* A=GetWorld()->SpawnActor<ASkeletalMeshActor>(Spot,FRotator::ZeroRotator)){
-                auto* C=A->GetSkeletalMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetSkeletalMeshAsset(M);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                const auto B=M->GetBounds();Center=B.Origin;Extent=B.BoxExtent;Exhibit=A;
+                auto* C=A->GetSkeletalMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetSkeletalMeshAsset(Skeletal);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                const auto B=Skeletal->GetBounds();Center=B.Origin;Extent=B.BoxExtent;Exhibit=A;
             }
         }
         const double Max=FMath::Max3(Extent.X,Extent.Y,Extent.Z)*2.;

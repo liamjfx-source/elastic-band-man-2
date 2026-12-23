@@ -4,7 +4,7 @@
 #include "EBMAssetShowroom.generated.h"
 
 class ATextRenderActor;
-class FStreamableHandle;
+struct FStreamableHandle;
 
 UCLASS()
 class ELASTICBANDMANV2_API UEBMAssetShowroom : public UTickableWorldSubsystem
