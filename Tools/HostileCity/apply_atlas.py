@@ -33,3 +33,53 @@ patch('EBMHostileFreightCombat.cpp',
 '''            if(!U.IsValid()||U->Level>2||(Expanded&&U->GetActorLocation().X<181000.))continue;''')
 print('Hostile City opt-in combat smoke targets a new district enemy')
 
+
+patch('EBMHostileMoodVolume.cpp',
+'''#include "Components/BoxComponent.h"''',
+'''#include "Components/BoxComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/PointLight.h"''')
+patch('EBMHostileMoodVolume.cpp',
+'''    GetWorld()->AddPostProcessVolume(this);
+    StartIlluminatedSignVisuals(*this);''',
+'''    GetWorld()->AddPostProcessVolume(this);
+    // Building-only practical light fills. Unlike permanently lighting the whole
+    // expansion, just three lights follow the active interior on a 16GB machine.
+    if(ActorHasTag(TEXT("EBM_HOSTILE_CITY_EXPANSION"))){
+        auto Lamps=MakeShared<TArray<TWeakObjectPtr<APointLight>>>();
+        auto Active=MakeShared<int32>(-1);
+        FTimerHandle InteriorTimer;
+        GetWorldTimerManager().SetTimer(InteriorTimer,FTimerDelegate::CreateWeakLambda(this,[this,Lamps,Active]{
+            UWorld* W=GetWorld();auto* PC=W?W->GetFirstPlayerController():nullptr;
+            if(!PC||!PC->GetPawn())return;
+            const FVector Pos=PC->GetPawn()->GetActorLocation();
+            const FVector Centres[]={{184200,22810,887.589},{188700,22810,1408.231},
+                {193200,22810,1842.311},{197700,22810,1715.757},
+                {184200,16210,1457.510},{188700,16210,1669.173},
+                {193200,16210,1824.246},{197700,16210,1795.671}};
+            int32 Room=-1;
+            for(int32 I=0;I<8;++I)
+                if(FMath::Abs(Pos.X-Centres[I].X)<1300.&&FMath::Abs(Pos.Y-Centres[I].Y)<1050.
+                   &&Pos.Z>Centres[I].Z-10.&&Pos.Z<Centres[I].Z+550.){Room=I;break;}
+            if(Room==*Active)return;
+            for(auto& Lamp:*Lamps)if(Lamp.IsValid())Lamp->Destroy();
+            Lamps->Reset();*Active=Room;
+            if(Room<0)return;
+            for(double Y:{-720.,0.,720.}){
+                if(auto* Lamp=W->SpawnActor<APointLight>(Centres[Room]+FVector(0,Y,280),FRotator::ZeroRotator)){
+                    Lamp->Tags.Add(TEXT("EBM_MANUAL"));
+                    if(auto* C=Cast<UPointLightComponent>(Lamp->GetLightComponent())){
+                        C->SetMobility(EComponentMobility::Movable);
+                        C->SetIntensityUnits(ELightUnits::Lumens);
+                        C->SetIntensity(300000.f);C->SetLightColor(Room==0||Room==2?FLinearColor(.82f,.91f,1.f):FLinearColor(1.f,.74f,.46f));
+                        C->SetAttenuationRadius(1500.f);C->SetCastShadows(false);C->SetVisibility(true);
+                    }
+                    Lamps->Add(Lamp);
+                }
+            }
+            UE_LOG(LogTemp,Display,TEXT("EBM_HOSTILE_INTERIOR_LIGHTS room=%d active=%d"),Room,Lamps->Num());
+        }),.25f,true,1.f);
+    }
+    StartIlluminatedSignVisuals(*this);''')
+print('Active-room hostile practical fill adapter installed')
+
