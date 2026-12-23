@@ -1,0 +1,282 @@
+{
+  "source": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityD",
+  "source_sha256": "7403CBCCC012D375C100B9DE5A82FB5C3C8857EED61805CDF657D4DB7B94F04A",
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityE",
+  "sha256": "BE28D37499799119A7359C827B706E1C55E741145CB2A7209CBAF0A96649A555",
+  "spawn": [
+    180150,
+    19510,
+    934.159966023763
+  ],
+  "actors": 68,
+  "rooms": 3,
+  "checks": [
+    {
+      "label": "B1 aisle",
+      "x": 182300,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 182700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 183250,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 183440,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 183700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 184200,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 184700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 184960,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 185150,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 185700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 186250,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 arrival",
+      "x": 182300,
+      "y": 22590,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "surface arrival",
+      "x": 183840,
+      "y": 23490,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": "Hostile City | Central Research Lab grounded foundation"
+    }
+  ],
+  "props": [
+    {
+      "name": "CR_Lab2_Computer_01",
+      "position": [
+        182500,
+        23420,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Stool",
+      "position": [
+        182500,
+        22200,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Computer_01",
+      "position": [
+        183000,
+        23420,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Stool",
+      "position": [
+        183000,
+        22200,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "position": [
+        183930,
+        22180,
+        -2000
+      ],
+      "scale": 0.86
+    },
+    {
+      "name": "CR_Lab2_Microscope",
+      "position": [
+        183930.0,
+        22180.0,
+        -1930.1119715611635
+      ],
+      "scale": 0.85
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "position": [
+        183930,
+        23440,
+        -2000
+      ],
+      "scale": 0.86
+    },
+    {
+      "name": "CR_Lab2_Microscope",
+      "position": [
+        183930.0,
+        23440.0,
+        -1930.1119715611635
+      ],
+      "scale": 0.85
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "position": [
+        184470,
+        22180,
+        -2000
+      ],
+      "scale": 0.86
+    },
+    {
+      "name": "CR_Lab2_Microscope",
+      "position": [
+        184470.0,
+        22180.0,
+        -1930.1119715611635
+      ],
+      "scale": 0.85
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "position": [
+        184470,
+        23440,
+        -2000
+      ],
+      "scale": 0.86
+    },
+    {
+      "name": "CR_Lab2_Microscope",
+      "position": [
+        184470.0,
+        23440.0,
+        -1930.1119715611635
+      ],
+      "scale": 0.85
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "position": [
+        185400,
+        23420,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "position": [
+        185400,
+        22200,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "position": [
+        185900,
+        23420,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "position": [
+        185900,
+        22200,
+        -2000
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Alien_01",
+      "position": [
+        186180,
+        23500,
+        -2000
+      ],
+      "scale": 0.8
+    }
+  ],
+  "enemies": [
+    "Security Sentinel",
+    "Containment Runner",
+    "Prototype Overseer"
+  ],
+  "previous_actors": 9119,
+  "surface_z": 887.588779703776,
+  "underground_z": -2000
+}
