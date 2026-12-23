@@ -1,0 +1,12 @@
+{
+  "base": "hero_review_receipt.json",
+  "texture_sha256": "273b0201c46f5146827bed6d35f5b1aeaac8d1f80fa17e1607b5f6fe239674a7",
+  "roughness_range": [
+    0.44,
+    0.92
+  ],
+  "metallic": 0,
+  "coat": 0,
+  "normal_strength": 0.4,
+  "review_only": true
+}
