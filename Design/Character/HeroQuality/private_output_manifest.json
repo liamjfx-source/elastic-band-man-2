@@ -1,0 +1,10 @@
+{
+  "candidate": "ElasticBandMan_HeroQualityCandidate.blend",
+  "sha256": "5adb0c966a2cf1e143b1d24fe7b9eb581d40a2463755cf96a7b8da14a0de1804",
+  "texture": "Hero_Clean_Rubber_V2_8K.jpg",
+  "texture_sha256": "273b0201c46f5146827bed6d35f5b1aeaac8d1f80fa17e1607b5f6fe239674a7",
+  "render_full_sha256": "ef0702475a60c94ed33dd4e14f349aa84e943b51b84c04ea7203366aae774e4c",
+  "render_closeup_sha256": "8ba1f0bcbf0b8d3b526f08a86d1fb2defe9b06c53916213dd226edce4c147ad8",
+  "distribution": "Private owner-only Library, not GitHub",
+  "status": "Blender visual candidate. Owner approval and native LOD/playtest pending."
+}
