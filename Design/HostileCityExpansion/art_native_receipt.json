@@ -1,0 +1,3945 @@
+{
+  "source": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityE",
+  "source_sha256": "BE28D37499799119A7359C827B706E1C55E741145CB2A7209CBAF0A96649A555",
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityF",
+  "sha256": "1E0C83286EE09C5E11CE8FE606BE0D5D3A919C2F92D3C1F4A2207DD640BA3749",
+  "actors": 237,
+  "previous_actors": 9187,
+  "deliberate_transforms": 2,
+  "checks": [
+    {
+      "label": "Central Research Lab",
+      "x": 184200,
+      "y": 21675.0,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": "Hostile City | Central Research Lab grounded foundation"
+    },
+    {
+      "label": "Central Research Lab",
+      "x": 184200,
+      "y": 22810,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": "Hostile City | Central Research Lab grounded foundation"
+    },
+    {
+      "label": "Central Research Lab",
+      "x": 184200,
+      "y": 23710.0,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": "Hostile City | Central Research Lab grounded foundation"
+    },
+    {
+      "label": "Government Records & Security",
+      "x": 188700,
+      "y": 21750.0,
+      "z": 1408.2307250976562,
+      "clear": true,
+      "hit": "Hostile City | Government Records & Security grounded foundation"
+    },
+    {
+      "label": "Government Records & Security",
+      "x": 188700,
+      "y": 22810,
+      "z": 1408.2307250976562,
+      "clear": true,
+      "hit": "Hostile City | Government Records & Security grounded foundation"
+    },
+    {
+      "label": "Government Records & Security",
+      "x": 188700,
+      "y": 23656.0,
+      "z": 1408.2307250976562,
+      "clear": true,
+      "hit": "Hostile City | Government Records & Security grounded foundation"
+    },
+    {
+      "label": "Containment Annex",
+      "x": 193200,
+      "y": 21675.0,
+      "z": 1842.311083984375,
+      "clear": true,
+      "hit": "Hostile City | Containment Annex grounded foundation"
+    },
+    {
+      "label": "Containment Annex",
+      "x": 193200,
+      "y": 22810,
+      "z": 1842.311083984375,
+      "clear": true,
+      "hit": "Hostile City | Containment Annex grounded foundation"
+    },
+    {
+      "label": "Containment Annex",
+      "x": 193200,
+      "y": 23710.0,
+      "z": 1842.311083984375,
+      "clear": true,
+      "hit": "Hostile City | Containment Annex grounded foundation"
+    },
+    {
+      "label": "Abandoned Tenements",
+      "x": 197700,
+      "y": 21725.0,
+      "z": 1715.7571431477863,
+      "clear": true,
+      "hit": "Hostile City | Abandoned Tenements grounded foundation"
+    },
+    {
+      "label": "Abandoned Tenements",
+      "x": 197700,
+      "y": 22810,
+      "z": 1715.7571431477863,
+      "clear": true,
+      "hit": "Hostile City | Abandoned Tenements grounded foundation"
+    },
+    {
+      "label": "Abandoned Tenements",
+      "x": 197700,
+      "y": 23674.0,
+      "z": 1715.7571431477863,
+      "clear": true,
+      "hit": "Hostile City | Abandoned Tenements grounded foundation"
+    },
+    {
+      "label": "Flooded Works Pump Station",
+      "x": 184200,
+      "y": 17345.0,
+      "z": 1457.5101521809895,
+      "clear": true,
+      "hit": "Hostile City | Flooded Works Pump Station grounded foundation"
+    },
+    {
+      "label": "Flooded Works Pump Station",
+      "x": 184200,
+      "y": 16210,
+      "z": 1457.5101521809895,
+      "clear": true,
+      "hit": "Hostile City | Flooded Works Pump Station grounded foundation"
+    },
+    {
+      "label": "Flooded Works Pump Station",
+      "x": 184200,
+      "y": 15310.0,
+      "z": 1457.5101521809895,
+      "clear": true,
+      "hit": "Hostile City | Flooded Works Pump Station grounded foundation"
+    },
+    {
+      "label": "Derelict Transit Depot",
+      "x": 188700,
+      "y": 17320.0,
+      "z": 1669.173008219401,
+      "clear": true,
+      "hit": "Hostile City | Derelict Transit Depot grounded foundation"
+    },
+    {
+      "label": "Derelict Transit Depot",
+      "x": 188700,
+      "y": 16210,
+      "z": 1669.173008219401,
+      "clear": true,
+      "hit": "Hostile City | Derelict Transit Depot grounded foundation"
+    },
+    {
+      "label": "Derelict Transit Depot",
+      "x": 188700,
+      "y": 15328.0,
+      "z": 1669.173008219401,
+      "clear": true,
+      "hit": "Hostile City | Derelict Transit Depot grounded foundation"
+    },
+    {
+      "label": "Industrial Power Hall",
+      "x": 193200,
+      "y": 17395.0,
+      "z": 1824.2464192708333,
+      "clear": true,
+      "hit": "Hostile City | Industrial Power Hall grounded foundation"
+    },
+    {
+      "label": "Industrial Power Hall",
+      "x": 193200,
+      "y": 16210,
+      "z": 1824.2464192708333,
+      "clear": true,
+      "hit": "Hostile City | Industrial Power Hall grounded foundation"
+    },
+    {
+      "label": "Industrial Power Hall",
+      "x": 193200,
+      "y": 15274.0,
+      "z": 1824.2464192708333,
+      "clear": true,
+      "hit": "Hostile City | Industrial Power Hall grounded foundation"
+    },
+    {
+      "label": "Scrap Exchange Warehouse",
+      "x": 197700,
+      "y": 17345.0,
+      "z": 1795.67109375,
+      "clear": true,
+      "hit": "Hostile City | Scrap Exchange Warehouse grounded foundation"
+    },
+    {
+      "label": "Scrap Exchange Warehouse",
+      "x": 197700,
+      "y": 16210,
+      "z": 1795.67109375,
+      "clear": true,
+      "hit": "Hostile City | Scrap Exchange Warehouse grounded foundation"
+    },
+    {
+      "label": "Scrap Exchange Warehouse",
+      "x": 197700,
+      "y": 15310.0,
+      "z": 1795.67109375,
+      "clear": true,
+      "hit": "Hostile City | Scrap Exchange Warehouse grounded foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 182300,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 182700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 183250,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 183440,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 183700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 184200,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 184700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 184960,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 185150,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 185700,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 aisle",
+      "x": 186250,
+      "y": 22810,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "B1 arrival",
+      "x": 182300,
+      "y": 22590,
+      "z": -2000,
+      "clear": true,
+      "hit": "Hostile Lab B1 | foundation"
+    },
+    {
+      "label": "surface arrival",
+      "x": 183840,
+      "y": 23490,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": "Hostile City | Central Research Lab grounded foundation"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 180000,
+      "y": 19510,
+      "z": 833.9256756360627,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 180700,
+      "y": 19510,
+      "z": 872.5684495638233,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 181400,
+      "y": 19510,
+      "z": 915.5924149842418,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 182100,
+      "y": 19510,
+      "z": 960.9035513508487,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 182800,
+      "y": 19510,
+      "z": 1005.4347055300024,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 183500,
+      "y": 19510,
+      "z": 1048.5149546733423,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 184200,
+      "y": 19510,
+      "z": 1090.1637478389628,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 184900,
+      "y": 19510,
+      "z": 1130.2435803577773,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 185600,
+      "y": 19510,
+      "z": 1169.2165550496184,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 186300,
+      "y": 19510,
+      "z": 1207.88395926466,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 187000,
+      "y": 19510,
+      "z": 1247.3284599363064,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 187700,
+      "y": 19510,
+      "z": 1288.4727977552811,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 188400,
+      "y": 19510,
+      "z": 1331.441064078506,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 189100,
+      "y": 19510,
+      "z": 1374.0857421667042,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 189800,
+      "y": 19510,
+      "z": 1416.24727883093,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 190500,
+      "y": 19510,
+      "z": 1456.2039301427417,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 191200,
+      "y": 19510,
+      "z": 1491.311845768158,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 191900,
+      "y": 19510,
+      "z": 1518.3397716899383,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 192600,
+      "y": 19510,
+      "z": 1532.7790838518304,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 193300,
+      "y": 19510,
+      "z": 1531.4769365194124,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 194000,
+      "y": 19510,
+      "z": 1511.2667907836048,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 194700,
+      "y": 19510,
+      "z": 1474.151627538735,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 195400,
+      "y": 19510,
+      "z": 1423.9371823623687,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 196100,
+      "y": 19510,
+      "z": 1362.7051373510567,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 196800,
+      "y": 19510,
+      "z": 1292.1439971763984,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 197500,
+      "y": 19510,
+      "z": 1214.9170364286474,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 198200,
+      "y": 19510,
+      "z": 1134.125040444289,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 198900,
+      "y": 19510,
+      "z": 1053.063114299479,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 199600,
+      "y": 19510,
+      "z": 974.828538428086,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 200300,
+      "y": 19510,
+      "z": 902.4782751109882,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 201000,
+      "y": 19510,
+      "z": 839.5894650392737,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    },
+    {
+      "label": "exact boulevard",
+      "x": 201700,
+      "y": 19510,
+      "z": 788.6702382405599,
+      "clear": true,
+      "hit": "Hostile City | Hostile Boulevard road"
+    }
+  ],
+  "placements": [
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 00-00",
+      "center": [
+        182110.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 00-01",
+      "center": [
+        182110.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 00-02",
+      "center": [
+        182110.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 00-03",
+      "center": [
+        182110.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 00-04",
+      "center": [
+        182110.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 01-00",
+      "center": [
+        182490.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 01-01",
+      "center": [
+        182490.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 01-02",
+      "center": [
+        182490.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 01-03",
+      "center": [
+        182490.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 01-04",
+      "center": [
+        182490.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 02-00",
+      "center": [
+        182870.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 02-01",
+      "center": [
+        182870.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 02-02",
+      "center": [
+        182870.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 02-03",
+      "center": [
+        182870.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 02-04",
+      "center": [
+        182870.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 03-00",
+      "center": [
+        183250.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 03-01",
+      "center": [
+        183250.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 03-02",
+      "center": [
+        183250.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 03-03",
+      "center": [
+        183250.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 03-04",
+      "center": [
+        183250.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 04-00",
+      "center": [
+        183630.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 04-01",
+      "center": [
+        183630.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 04-02",
+      "center": [
+        183630.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 04-03",
+      "center": [
+        183630.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 04-04",
+      "center": [
+        183630.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 05-00",
+      "center": [
+        184010.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 05-01",
+      "center": [
+        184010.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 05-02",
+      "center": [
+        184010.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 05-03",
+      "center": [
+        184010.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 05-04",
+      "center": [
+        184010.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 06-00",
+      "center": [
+        184390.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 06-01",
+      "center": [
+        184390.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 06-02",
+      "center": [
+        184390.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 06-03",
+      "center": [
+        184390.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 06-04",
+      "center": [
+        184390.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 07-00",
+      "center": [
+        184770.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 07-01",
+      "center": [
+        184770.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 07-02",
+      "center": [
+        184770.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 07-03",
+      "center": [
+        184770.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 07-04",
+      "center": [
+        184770.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 08-00",
+      "center": [
+        185150.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 08-01",
+      "center": [
+        185150.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 08-02",
+      "center": [
+        185150.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 08-03",
+      "center": [
+        185150.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 08-04",
+      "center": [
+        185150.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 09-00",
+      "center": [
+        185530.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 09-01",
+      "center": [
+        185530.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 09-02",
+      "center": [
+        185530.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 09-03",
+      "center": [
+        185530.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 09-04",
+      "center": [
+        185530.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 10-00",
+      "center": [
+        185910.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 10-01",
+      "center": [
+        185910.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 10-02",
+      "center": [
+        185910.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 10-03",
+      "center": [
+        185910.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 10-04",
+      "center": [
+        185910.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 11-00",
+      "center": [
+        186290.0,
+        22058.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 11-01",
+      "center": [
+        186290.0,
+        22434.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 11-02",
+      "center": [
+        186290.0,
+        22810.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 11-03",
+      "center": [
+        186290.0,
+        23186.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 textured floor 11-04",
+      "center": [
+        186290.0,
+        23562.0,
+        -2002.5
+      ],
+      "size": [
+        380,
+        376,
+        7
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-00",
+      "center": [
+        182110.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-01",
+      "center": [
+        182490.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-02",
+      "center": [
+        182870.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-03",
+      "center": [
+        183250.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-04",
+      "center": [
+        183630.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-05",
+      "center": [
+        184010.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-06",
+      "center": [
+        184390.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-07",
+      "center": [
+        184770.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-08",
+      "center": [
+        185150.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-09",
+      "center": [
+        185530.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-10",
+      "center": [
+        185910.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall -1-11",
+      "center": [
+        186290.0,
+        21914,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding -1-00",
+      "center": [
+        181963,
+        22058.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding -1-01",
+      "center": [
+        181963,
+        22434.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding -1-02",
+      "center": [
+        181963,
+        22810.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding -1-03",
+      "center": [
+        181963,
+        23186.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding -1-04",
+      "center": [
+        181963,
+        23562.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-00",
+      "center": [
+        182110.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-01",
+      "center": [
+        182490.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-02",
+      "center": [
+        182870.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-03",
+      "center": [
+        183250.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-04",
+      "center": [
+        183630.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-05",
+      "center": [
+        184010.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-06",
+      "center": [
+        184390.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-07",
+      "center": [
+        184770.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-08",
+      "center": [
+        185150.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-09",
+      "center": [
+        185530.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-10",
+      "center": [
+        185910.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 ribbed wall 1-11",
+      "center": [
+        186290.0,
+        23706,
+        -1764
+      ],
+      "size": [
+        380,
+        32,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding 1-00",
+      "center": [
+        186437,
+        22058.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding 1-01",
+      "center": [
+        186437,
+        22434.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding 1-02",
+      "center": [
+        186437,
+        22810.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding 1-03",
+      "center": [
+        186437,
+        23186.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 end cladding 1-04",
+      "center": [
+        186437,
+        23562.0,
+        -1764
+      ],
+      "size": [
+        32,
+        376,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (-760, -1, -1)",
+      "center": [
+        183406,
+        22237,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (-760, -1, 1)",
+      "center": [
+        183406,
+        23383,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (-760, 1, -1)",
+      "center": [
+        183474,
+        22237,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (-760, 1, 1)",
+      "center": [
+        183474,
+        23383,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (760, -1, -1)",
+      "center": [
+        184926,
+        22237,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (760, -1, 1)",
+      "center": [
+        184926,
+        23383,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (760, 1, -1)",
+      "center": [
+        184994,
+        22237,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "B1 portal wall (760, 1, 1)",
+      "center": [
+        184994,
+        23383,
+        -1764
+      ],
+      "size": [
+        22,
+        704,
+        472
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 ceiling panel (-1500, -1)",
+      "center": [
+        182700,
+        22332,
+        -1519
+      ],
+      "size": [
+        1450,
+        890,
+        12
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 ceiling panel (-1500, 1)",
+      "center": [
+        182700,
+        23288,
+        -1519
+      ],
+      "size": [
+        1450,
+        890,
+        12
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 ceiling panel (0, -1)",
+      "center": [
+        184200,
+        22332,
+        -1519
+      ],
+      "size": [
+        1450,
+        890,
+        12
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 ceiling panel (0, 1)",
+      "center": [
+        184200,
+        23288,
+        -1519
+      ],
+      "size": [
+        1450,
+        890,
+        12
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 ceiling panel (1500, -1)",
+      "center": [
+        185700,
+        22332,
+        -1519
+      ],
+      "size": [
+        1450,
+        890,
+        12
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Floor_01",
+      "kind": "fitted art",
+      "label": "B1 ceiling panel (1500, 1)",
+      "center": [
+        185700,
+        23288,
+        -1519
+      ],
+      "size": [
+        1450,
+        890,
+        12
+      ]
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Security console desk",
+      "position": [
+        182500.0,
+        23420.0,
+        -2000
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Security logbook",
+      "position": [
+        182465.0,
+        23420.0,
+        -1918.734850652516
+      ],
+      "scale": 0.7
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Security console desk",
+      "position": [
+        183000.0,
+        23420.0,
+        -2000
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Security logbook",
+      "position": [
+        182965.0,
+        23420.0,
+        -1918.734850652516
+      ],
+      "scale": 0.7
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Side workstation",
+      "position": [
+        182360,
+        22025,
+        -2000
+      ],
+      "scale": 0.84
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Terminal on workstation",
+      "position": [
+        182360.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.85
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Research notes",
+      "position": [
+        182415.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Side workstation",
+      "position": [
+        182880,
+        22025,
+        -2000
+      ],
+      "scale": 0.84
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Terminal on workstation",
+      "position": [
+        182880.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.85
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Research notes",
+      "position": [
+        182935.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Side workstation",
+      "position": [
+        183730,
+        23595,
+        -2000
+      ],
+      "scale": 0.84
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Terminal on workstation",
+      "position": [
+        183730.0,
+        23595.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.85
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Research notes",
+      "position": [
+        183785.0,
+        23595.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Side workstation",
+      "position": [
+        184670,
+        22025,
+        -2000
+      ],
+      "scale": 0.84
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Terminal on workstation",
+      "position": [
+        184670.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.85
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Research notes",
+      "position": [
+        184725.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Side workstation",
+      "position": [
+        185450,
+        23595,
+        -2000
+      ],
+      "scale": 0.84
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Terminal on workstation",
+      "position": [
+        185450.0,
+        23595.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.85
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Research notes",
+      "position": [
+        185505.0,
+        23595.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Side workstation",
+      "position": [
+        185930,
+        22025,
+        -2000
+      ],
+      "scale": 0.84
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Terminal on workstation",
+      "position": [
+        185930.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.85
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Research notes",
+      "position": [
+        185985.0,
+        22025.0,
+        -1931.7372745481134
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "SM_Fire_Exit_Picto_Wall",
+      "kind": "fitted art",
+      "label": "Emergency direction -1850",
+      "center": [
+        182350,
+        21940,
+        -1665
+      ],
+      "size": [
+        45,
+        8,
+        20
+      ]
+    },
+    {
+      "asset": "SM_Fire_Exit_Picto_Wall",
+      "kind": "fitted art",
+      "label": "Emergency direction -400",
+      "center": [
+        183800,
+        21940,
+        -1665
+      ],
+      "size": [
+        45,
+        8,
+        20
+      ]
+    },
+    {
+      "asset": "SM_Fire_Exit_Picto_Wall",
+      "kind": "fitted art",
+      "label": "Emergency direction 1150",
+      "center": [
+        185350,
+        21940,
+        -1665
+      ],
+      "size": [
+        45,
+        8,
+        20
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (-1, 0)",
+      "center": [
+        182746.0,
+        21810.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (-1, 1)",
+      "center": [
+        182746.0,
+        22310.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (-1, 2)",
+      "center": [
+        182746.0,
+        22810.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (-1, 3)",
+      "center": [
+        182746.0,
+        23310.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (-1, 4)",
+      "center": [
+        182746.0,
+        23810.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Central Research Lab instrument bench",
+      "position": [
+        182965.0,
+        22850,
+        887.588779703776
+      ],
+      "scale": 0.92
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Central Research Lab instrument terminal",
+      "position": [
+        182965.0,
+        22850.0,
+        962.3527171034614
+      ],
+      "scale": 0.9
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Central Research Lab record",
+      "position": [
+        182965.0,
+        22885.0,
+        962.3527171034614
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (1, 0)",
+      "center": [
+        185654.0,
+        21810.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (1, 1)",
+      "center": [
+        185654.0,
+        22310.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (1, 2)",
+      "center": [
+        185654.0,
+        22810.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (1, 3)",
+      "center": [
+        185654.0,
+        23310.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Central Research Lab upper panel (1, 4)",
+      "center": [
+        185654.0,
+        23810.0,
+        1113.588779703776
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Central Research Lab instrument bench",
+      "position": [
+        185435.0,
+        22850,
+        887.588779703776
+      ],
+      "scale": 0.92
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Central Research Lab instrument terminal",
+      "position": [
+        185435.0,
+        22850.0,
+        962.3527171034614
+      ],
+      "scale": 0.9
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Central Research Lab record",
+      "position": [
+        185435.0,
+        22885.0,
+        962.3527171034614
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (-1, 0)",
+      "center": [
+        191696.0,
+        21810.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (-1, 1)",
+      "center": [
+        191696.0,
+        22310.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (-1, 2)",
+      "center": [
+        191696.0,
+        22810.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (-1, 3)",
+      "center": [
+        191696.0,
+        23310.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (-1, 4)",
+      "center": [
+        191696.0,
+        23810.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Containment Annex instrument bench",
+      "position": [
+        191915.0,
+        22850,
+        1842.311083984375
+      ],
+      "scale": 0.92
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Containment Annex instrument terminal",
+      "position": [
+        191915.0,
+        22850.0,
+        1917.0750213840604
+      ],
+      "scale": 0.9
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Containment Annex record",
+      "position": [
+        191915.0,
+        22885.0,
+        1917.0750213840604
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (1, 0)",
+      "center": [
+        194704.0,
+        21810.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (1, 1)",
+      "center": [
+        194704.0,
+        22310.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (1, 2)",
+      "center": [
+        194704.0,
+        22810.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (1, 3)",
+      "center": [
+        194704.0,
+        23310.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab_2_Wall_1U",
+      "kind": "fitted art",
+      "label": "Containment Annex upper panel (1, 4)",
+      "center": [
+        194704.0,
+        23810.0,
+        2068.311083984375
+      ],
+      "size": [
+        22,
+        495.0,
+        446
+      ]
+    },
+    {
+      "asset": "CR_Lab2_Desk_01",
+      "kind": "prop",
+      "label": "Containment Annex instrument bench",
+      "position": [
+        194485.0,
+        22850,
+        1842.311083984375
+      ],
+      "scale": 0.92
+    },
+    {
+      "asset": "CR_Lab2_Computer_01_1",
+      "kind": "prop",
+      "label": "Containment Annex instrument terminal",
+      "position": [
+        194485.0,
+        22850.0,
+        1917.0750213840604
+      ],
+      "scale": 0.9
+    },
+    {
+      "asset": "CR_Lab2_Notebook",
+      "kind": "prop",
+      "label": "Containment Annex record",
+      "position": [
+        194485.0,
+        22885.0,
+        1917.0750213840604
+      ],
+      "scale": 0.8
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (-1, 0)",
+      "center": [
+        187192.0,
+        21928.75,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (-1, 1)",
+      "center": [
+        187192.0,
+        22516.25,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (-1, 2)",
+      "center": [
+        187192.0,
+        23103.75,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (-1, 3)",
+      "center": [
+        187192.0,
+        23691.25,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (1, 0)",
+      "center": [
+        190208.0,
+        21928.75,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (1, 1)",
+      "center": [
+        190208.0,
+        22516.25,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (1, 2)",
+      "center": [
+        190208.0,
+        23103.75,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Government Records & Security flank (1, 3)",
+      "center": [
+        190208.0,
+        23691.25,
+        1943.7307250976562
+      ],
+      "size": [
+        14,
+        579.5,
+        850.5
+      ]
+    },
+    {
+      "asset": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "kind": "prop",
+      "label": "Government Records & Security stored equipment",
+      "position": [
+        187540.0,
+        23679.5,
+        1408.2307250976562
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_Fac_Chain_Pile_Metal_Rusty_01",
+      "kind": "prop",
+      "label": "Government Records & Security stored equipment",
+      "position": [
+        189860.0,
+        23679.5,
+        1408.2307250976562
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (-1, 0)",
+      "center": [
+        196242.0,
+        21910.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (-1, 1)",
+      "center": [
+        196242.0,
+        22510.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (-1, 2)",
+      "center": [
+        196242.0,
+        23110.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (-1, 3)",
+      "center": [
+        196242.0,
+        23710.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (1, 0)",
+      "center": [
+        199158.0,
+        21910.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (1, 1)",
+      "center": [
+        199158.0,
+        22510.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (1, 2)",
+      "center": [
+        199158.0,
+        23110.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Abandoned Tenements flank (1, 3)",
+      "center": [
+        199158.0,
+        23710.0,
+        2205.3571431477862
+      ],
+      "size": [
+        14,
+        592.0,
+        777.6
+      ]
+    },
+    {
+      "asset": "SM_Ind_Jun_Gear_Metal_Rusty_02",
+      "kind": "prop",
+      "label": "Abandoned Tenements stored equipment",
+      "position": [
+        196580.0,
+        23698.0,
+        1715.7571431477863
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_Jun_Storage_Pallet_Wood_Trap_01",
+      "kind": "prop",
+      "label": "Abandoned Tenements stored equipment",
+      "position": [
+        198820.0,
+        23698.0,
+        1715.7571431477863
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (-1, 0)",
+      "center": [
+        182692.0,
+        15272.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (-1, 1)",
+      "center": [
+        182692.0,
+        15897.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (-1, 2)",
+      "center": [
+        182692.0,
+        16522.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (-1, 3)",
+      "center": [
+        182692.0,
+        17147.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (1, 0)",
+      "center": [
+        185708.0,
+        15272.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (1, 1)",
+      "center": [
+        185708.0,
+        15897.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (1, 2)",
+      "center": [
+        185708.0,
+        16522.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station flank (1, 3)",
+      "center": [
+        185708.0,
+        17147.5,
+        1834.9101521809896
+      ],
+      "size": [
+        14,
+        617.0,
+        599.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Shutter_Barrel_360",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station rolled barrel",
+      "center": [
+        184200,
+        17550.0,
+        1772.5101521809895
+      ],
+      "size": [
+        320,
+        72,
+        75
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station jamb -1",
+      "center": [
+        184025.0,
+        17517.0,
+        1602.5101521809895
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Flooded Works Pump Station jamb 1",
+      "center": [
+        184375.0,
+        17517.0,
+        1602.5101521809895
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Ind_Jun_Storage_Pallet_Wood_Trap_01",
+      "kind": "prop",
+      "label": "Flooded Works Pump Station stored equipment",
+      "position": [
+        183040.0,
+        15285.0,
+        1457.5101521809895
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "kind": "prop",
+      "label": "Flooded Works Pump Station stored equipment",
+      "position": [
+        185360.0,
+        15285.0,
+        1457.5101521809895
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (-1, 0)",
+      "center": [
+        187092.0,
+        15291.25,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (-1, 1)",
+      "center": [
+        187092.0,
+        15903.75,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (-1, 2)",
+      "center": [
+        187092.0,
+        16516.25,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (-1, 3)",
+      "center": [
+        187092.0,
+        17128.75,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (1, 0)",
+      "center": [
+        190308.0,
+        15291.25,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (1, 1)",
+      "center": [
+        190308.0,
+        15903.75,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (1, 2)",
+      "center": [
+        190308.0,
+        16516.25,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot flank (1, 3)",
+      "center": [
+        190308.0,
+        17128.75,
+        1995.573008219401
+      ],
+      "size": [
+        14,
+        604.5,
+        518.4000000000001
+      ]
+    },
+    {
+      "asset": "SM_Shutter_Barrel_360",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot rolled barrel",
+      "center": [
+        188700,
+        17525.0,
+        1984.173008219401
+      ],
+      "size": [
+        480,
+        72,
+        75
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot jamb -1",
+      "center": [
+        188445.0,
+        17492.0,
+        1814.173008219401
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Derelict Transit Depot jamb 1",
+      "center": [
+        188955.0,
+        17492.0,
+        1814.173008219401
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "kind": "prop",
+      "label": "Derelict Transit Depot stored equipment",
+      "position": [
+        187460.0,
+        15303.5,
+        1669.173008219401
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_Fac_Chain_Pile_Metal_Rusty_01",
+      "kind": "prop",
+      "label": "Derelict Transit Depot stored equipment",
+      "position": [
+        189940.0,
+        15303.5,
+        1669.173008219401
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (-1, 0)",
+      "center": [
+        191542.0,
+        15235.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (-1, 1)",
+      "center": [
+        191542.0,
+        15885.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (-1, 2)",
+      "center": [
+        191542.0,
+        16535.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (-1, 3)",
+      "center": [
+        191542.0,
+        17185.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (1, 0)",
+      "center": [
+        194858.0,
+        15235.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (1, 1)",
+      "center": [
+        194858.0,
+        15885.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (1, 2)",
+      "center": [
+        194858.0,
+        16535.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall flank (1, 3)",
+      "center": [
+        194858.0,
+        17185.0,
+        2283.246419270833
+      ],
+      "size": [
+        14,
+        642.0,
+        729.0
+      ]
+    },
+    {
+      "asset": "SM_Shutter_Barrel_360",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall rolled barrel",
+      "center": [
+        193200,
+        17600.0,
+        2139.246419270833
+      ],
+      "size": [
+        480,
+        72,
+        75
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall jamb -1",
+      "center": [
+        192945.0,
+        17567.0,
+        1969.2464192708333
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Industrial Power Hall jamb 1",
+      "center": [
+        193455.0,
+        17567.0,
+        1969.2464192708333
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Ind_Fac_Chain_Pile_Metal_Rusty_01",
+      "kind": "prop",
+      "label": "Industrial Power Hall stored equipment",
+      "position": [
+        191920.0,
+        15248.0,
+        1824.2464192708333
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_Jun_Gear_Metal_Rusty_02",
+      "kind": "prop",
+      "label": "Industrial Power Hall stored equipment",
+      "position": [
+        194480.0,
+        15248.0,
+        1824.2464192708333
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (-1, 0)",
+      "center": [
+        196092.0,
+        15272.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (-1, 1)",
+      "center": [
+        196092.0,
+        15897.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (-1, 2)",
+      "center": [
+        196092.0,
+        16522.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (-1, 3)",
+      "center": [
+        196092.0,
+        17147.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (1, 0)",
+      "center": [
+        199308.0,
+        15272.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (1, 1)",
+      "center": [
+        199308.0,
+        15897.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (1, 2)",
+      "center": [
+        199308.0,
+        16522.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Ind_War_Sheet_Metal_Corrugated_01",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse flank (1, 3)",
+      "center": [
+        199308.0,
+        17147.5,
+        2142.47109375
+      ],
+      "size": [
+        14,
+        617.0,
+        550.8000000000001
+      ]
+    },
+    {
+      "asset": "SM_Shutter_Barrel_360",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse rolled barrel",
+      "center": [
+        197700,
+        17550.0,
+        2110.67109375
+      ],
+      "size": [
+        480,
+        72,
+        75
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse jamb -1",
+      "center": [
+        197445.0,
+        17517.0,
+        1940.67109375
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Shutter_BottomRail_360",
+      "kind": "fitted art",
+      "label": "Scrap Exchange Warehouse jamb 1",
+      "center": [
+        197955.0,
+        17517.0,
+        1940.67109375
+      ],
+      "size": [
+        25,
+        22,
+        290
+      ]
+    },
+    {
+      "asset": "SM_Ind_Jun_Gear_Metal_Rusty_02",
+      "kind": "prop",
+      "label": "Scrap Exchange Warehouse stored equipment",
+      "position": [
+        196460.0,
+        15285.0,
+        1795.67109375
+      ],
+      "scale": 1.0
+    },
+    {
+      "asset": "SM_Ind_Jun_Storage_Pallet_Wood_Trap_01",
+      "kind": "prop",
+      "label": "Scrap Exchange Warehouse stored equipment",
+      "position": [
+        198940.0,
+        15285.0,
+        1795.67109375
+      ],
+      "scale": 1.0
+    }
+  ],
+  "distinct_assets": 13,
+  "foliage_removed": [
+    {
+      "mesh": "SM_Supermarket_Tree_D",
+      "count": 1
+    }
+  ],
+  "rooms": 3,
+  "enemy_count": 26
+}
