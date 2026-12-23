@@ -15,10 +15,11 @@ public:
     void Tick(float DeltaTime) override;
     TStatId GetStatId() const override;
     void Deinitialize() override;
+    void DrawOverlay(class AHUD& HUD,class APlayerController& PC,float W,float H,class UFont* Font) const;
 private:
     struct FItem { FString Path, Name, Id; bool bSkeletal=false; };
     struct FRoom { FString Name; TArray<FItem> Items; int32 Page=0; };
-    struct FExhibit { FString Id,Name,Path; FVector Spot; };
+    struct FExhibit { FString Id,Name,Path,Meta; FVector Spot; };
     TArray<FRoom> Rooms;
     TArray<FExhibit> Exhibits;
     TArray<TWeakObjectPtr<AActor>> Spawned;

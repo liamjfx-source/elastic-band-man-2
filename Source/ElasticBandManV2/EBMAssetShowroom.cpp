@@ -23,6 +23,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/HUD.h"
+#include "Engine/Font.h"
 #include "GameFramework/Pawn.h"
 #include "InputCoreTypes.h"
 
@@ -71,7 +73,7 @@ bool UEBMAssetShowroom::Init()
             Light->SetAttenuationRadius(1550.f);
             Light->SetCastShadows(false);
         }
-        if(TextMat)if(auto* Text=It->FindComponentByClass<UTextRenderComponent>())Text->SetTextMaterial(TextMat);
+        if(auto* Text=It->FindComponentByClass<UTextRenderComponent>())Text->SetVisibility(false);
     }
     FString Text;
     if(!FFileHelper::LoadFileToString(Text,*(FPaths::ProjectSavedDir()/TEXT("AssetShowroomCatalog.json"))))return false;
@@ -184,7 +186,7 @@ void UEBMAssetShowroom::Complete(int32 Token,int32 Room,int32 Page)
             Exhibit->SetActorLocation(Spot+FVector(0,0,55+Extent.Z*Scale)-Center*Scale);
             Spawned.Add(Exhibit);++Count;
             Meta=FString::Printf(TEXT("%.2f x %.2f x %.2f m | %.2f%%"),Extent.X*.02,Extent.Y*.02,Extent.Z*.02,Scale*100.);
-            Exhibits.Add({Item.Id,Item.Name,Item.Path,Spot});
+            Exhibits.Add({Item.Id,Item.Name,Item.Path,Meta,Spot});
         }else if(Exhibit){Exhibit->Destroy();}
         FString Title=Item.Id+TEXT("  ")+Wrap(Item.Name)+TEXT("\n")+Meta;
         if(Picked.Contains(Item.Id))Title+=TEXT("  [SAVED]");
@@ -244,8 +246,62 @@ void UEBMAssetShowroom::Tick(float)
     else if(!Pad)LastPad=0;
     for(auto& L:Labels)if(L.IsValid()){
         FVector Facing=Player-L->GetActorLocation();Facing.Z=0.;
-        L->SetActorHiddenInGame(Facing.SizeSquared()>FMath::Square(L==Header?2100.:840.));
+        L->SetActorHiddenInGame(true);
         if(!Facing.IsNearlyZero())L->SetActorRotation(Facing.Rotation());
     }
 }
 void UEBMAssetShowroom::Deinitialize(){Clear();Rooms.Reset();Super::Deinitialize();}
+
+void UEBMAssetShowroom::DrawOverlay(AHUD& HUD,APlayerController& PC,float W,float H,UFont* Font) const
+{
+    if(!bInit||!Rooms.IsValidIndex(Active)||!PC.GetPawn()||!Font)return;
+    const FRoom& R=Rooms[Active];
+    const FLinearColor Ink(.025f,.055f,.08f,.96f),Paper(.98f,.99f,1.f),Accent(.32f,1.f,.81f),Yellow(1.f,.85f,.3f);
+    auto Card=[&](const FString& Line,float X,float Y,float Scale,const FLinearColor& TextCol){
+        float SW=0,SH=0;HUD.GetTextSize(Line,SW,SH,Font,Scale);
+        HUD.DrawRect(Ink,X-SW*.5f-8,Y-3,SW+16,SH+6);
+        HUD.DrawRect(Accent,X-SW*.5f-8,Y-3,3,SH+6);
+        HUD.DrawText(Line,TextCol,X-SW*.5f,Y,Font,Scale);
+    };
+    Card(FString::Printf(TEXT("%s  |  PAGE %d / %d  |  %d MODELS"),*R.Name,R.Page+1,
+         FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PerPage)),R.Items.Num()),W*.5f,18,1.3f,Yellow);
+    Card(TEXT("Blue pad: previous  |  Mint pad: next  |  P: save nearby model"),W*.5f,46,.95f,Paper);
+    const FVector Player=PC.GetPawn()->GetActorLocation();
+    // Nearby department headings and the two walk-on pads remain readable in all lighting.
+    for(int32 I=0;I<Rooms.Num();++I){
+        if(I==Active||FVector::DistSquared2D(RoomCenter(I),Player)>FMath::Square(4200.))continue;
+        FVector2D At;
+        if(PC.ProjectWorldLocationToScreen(RoomCenter(I)+FVector(0,0,440),At)&&At.X>W*.2&&At.X<W*.8&&At.Y>100&&At.Y<H*.45){
+            Card(Rooms[I].Name,At.X,At.Y,.85f,Accent);
+        }
+    }
+    for(int32 Dir:{-1,1}){
+        FVector2D At;
+        if(PC.ProjectWorldLocationToScreen(RoomCenter(Active)+FVector(Dir*680.,-950.,70.),At)&&At.X>W*.15&&At.X<W*.85&&At.Y>120&&At.Y<H-90)
+            Card(Dir<0?TEXT("PREVIOUS PAGE"):TEXT("NEXT PAGE"),At.X,At.Y,1.f,Yellow);
+    }
+
+    TArray<const FExhibit*> Ordered;
+    for(const auto& E:Exhibits)Ordered.Add(&E);
+    Ordered.Sort([&](const FExhibit& A,const FExhibit& B){return FVector::DistSquared2D(A.Spot,Player)<FVector::DistSquared2D(B.Spot,Player);});
+    TArray<FBox2D> Used;
+    int32 Num=0;
+    for(const FExhibit* E:Ordered){
+        if(Num>=6||FVector::DistSquared2D(E->Spot,Player)>FMath::Square(1100.))continue;
+        FVector2D Screen;
+        if(!PC.ProjectWorldLocationToScreen(E->Spot+FVector(0,-50,95),Screen)||Screen.X<W*.13||Screen.X>W*.87||Screen.Y<120||Screen.Y>H-110)continue;
+        FString Name=E->Name;Name.ReplaceInline(TEXT("SM_"),TEXT(""));Name.ReplaceInline(TEXT("_"),TEXT(" "));
+        if(Name.Len()>29)Name=Name.Left(26)+TEXT("...");
+        FString Text=E->Id+TEXT("  ")+Name;
+        float SW=0,SH=0;HUD.GetTextSize(Text,SW,SH,Font,1.f);
+        FBox2D B(FVector2D(Screen.X-SW*.5-9,Screen.Y-4),FVector2D(Screen.X+SW*.5+9,Screen.Y+SH+4));
+        bool Overlap=false;for(const FBox2D& Other:Used)if(Other.Intersect(B)){Overlap=true;break;}
+        if(Overlap)continue;Used.Add(B);++Num;
+        Card(Text,Screen.X,Screen.Y,1.f,Picked.Contains(E->Id)?Accent:Paper);
+    }
+    if(!Ordered.IsEmpty()&&FVector::DistSquared2D(Ordered[0]->Spot,Player)<FMath::Square(440.)){
+        const auto& E=*Ordered[0];
+        Card(E.Id+TEXT("  ")+E.Name,W*.5f,H-128,1.15f,Paper);
+        Card(E.Meta+(Picked.Contains(E.Id)?TEXT("  |  SAVED"):TEXT("  |  Press P by stand to save")),W*.5f,H-103,.95f,Accent);
+    }
+}
