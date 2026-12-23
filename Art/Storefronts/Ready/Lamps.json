@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "catalogue": "Lamps",
+  "assets": {
+    "ShopPendant": {
+      "size_cm": [
+        34.0756,
+        34.0756,
+        84.0317
+      ],
+      "triangles": 8812,
+      "vertices": 8155,
+      "role": "pendant",
+      "source": "hanging_industrial_lamp"
+    }
+  },
+  "sha256": {
+    "Lamps.gltf": "a4fc3ff55f936681b3513dad59178670d01118593687ffe382272a2f748b2a30",
+    "Lamps.bin": "64853e6409f42cd54192f60cbc715b5e526e523340f28a8fff66f8295d5c5c7a",
+    "Lamps_BaseColor.jpg": "22cafeccd4421495c860f8c522bb9e45eaa19fda6ec3a2365dcb5b1db66aad96",
+    "Lamps_ARM.jpg": "888d78437900b43874af5195694c7b867568c9a96ef528846ad7d001f9e096ae",
+    "Lamps_NormalGL.jpg": "ef524876a1a4c5b6d7fb4c652d21e55474ee85b50b8896537fd60e82b288b5f0",
+    "Lamps_Emissive.jpg": "ebf7fed3b0c1d6104d91b77195c7eb0e3da6927562ec4a612700b8afd7574099"
+  }
+}
