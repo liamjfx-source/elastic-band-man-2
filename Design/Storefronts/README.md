@@ -6,6 +6,24 @@ collision, entrances, shutters, signs, lights, interaction markers and controls.
 The Game Plan sections 1, 2, 7, 10, 11, 11A and 13 cover this work. Shelf labels
 are scenery and set no prices or transactions in the economy.
 
+## Review images and native handover
+
+[Market counter and stock](Previews/Corner-Market.png) ·
+[Coffee equipment](Previews/Rookfold-Coffee.png)
+
+These Blender 4.3.2 Cycles views use the exported meshes. Reproduce them
+with the review command below using `--view market --width 1750 --samples 72`
+or `--view coffee --width 1440 --samples 54`. The walls, floor and studio
+lighting belong to the review scene.
+
+Dot's [UE 5.9 receipt at f8e6af2](https://github.com/liamjfx-source/elastic-band-man-2/blob/f8e6af22cda09cd059641876fad9fbc1d86859a3/Design/Storefronts/NATIVE_INTEGRATION.md)
+records the native placement of 19 pieces in Larch Bakery and 6 in Riverside
+Coffee from art revision `1acbd80`. The ten aisle probes passed before and
+after dressing. Dot observed the bakery in D3D12, with dark lighting and
+material usage warnings. The commandlet also reported existing extinguisher
+blueprint errors. The separate [showroom pass](https://github.com/liamjfx-source/elastic-band-man-2/pull/36)
+imported the other 13 meshes. Preserve those packages on descendant maps.
+
 ## Fittings
 
 Open [Fittings.gltf](../../Art/Storefronts/Ready/Fittings.gltf) together with its
@@ -42,13 +60,17 @@ python Art/Storefronts/sources.py ../StoreCC0 --download
 python Art/Storefronts/fixtures.py ../StoreCC0
 python Tools/Storefronts/geometry.py
 python Tests/Storefronts/test_fittings.py -v
+python Tests/Storefronts/test_checkout_bytes.py -v
 ```
 
 The decoder verifies the SHA-256 receipts before conversion to Unreal
-centimetres. The artwork was imported and inspected in Blender 4.3.2.
-Native visual acceptance, collision, mobile profiling and store visits
-need the actual UE 5.9 build. No main merge, private level edits or changes
-to player shortcuts. Roll back by retaining the prior map and omitting this branch.
+centimetres. This branch carries Dot's exact `*.gltf -text` rule to protect
+the byte receipts on Windows. For an old CRLF checkout, use a fresh worktree
+with the rule in place. The checkout test enables automatic line-ending
+conversion in a temporary Git repository, verifies a text control and checks
+every catalogue, then proves that altered bytes are still rejected.
+Native visual acceptance, store visits and mobile profiling still need the
+actual UE 5.9 build. Roll back by retaining the prior map and omitting this branch.
 
 ## Shop stock
 
