@@ -8,6 +8,7 @@ if($r.assets -ne 2460 -or $c.total -ne 2460 -or @($c.rooms).Count -ne 12 -or @($
 if($r.map -notmatch 'AllRidesAssetShowroomA$'){throw 'Wrong showroom map'}
 $file=Join-Path "$p\Content" ($r.map.Substring(6)+'.umap')
 if((Get-FileHash -LiteralPath $file).Hash -ne $r.sha256){throw 'Showroom map changed'}
+if((Get-FileHash -LiteralPath (Join-Path $p 'Content\Generated\AssetShowroom\M_ShowroomReadableText.uasset')).Hash -ne $r.label_material_sha256){throw 'Showroom label material changed'}
 $xyz=($r.spawn|ForEach-Object {([double]$_).ToString([Globalization.CultureInfo]::InvariantCulture)}) -join ' '
 $u=Join-Path $HOME 'Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe'
 $v=@(('"'+$p+'\ElasticBandManV2.uproject"'),$r.map,'-game','-windowed','-ResX=1280','-ResY=720','-d3d12','-sm6','-NoP4','-NoLiveCoding','-NoSplash','-EBMRoofPilot','-EBMBuildingInteractions','-EBMSkiPreviewCash','-EBMAimedStretch','-EBMStreetCar','-EBMDevTravel',('-ExecCmds="t.MaxFPS 42,BugItGo '+$xyz+' 0 90 0,Walk"'))

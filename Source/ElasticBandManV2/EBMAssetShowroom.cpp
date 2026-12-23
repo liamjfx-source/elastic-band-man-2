@@ -5,6 +5,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/PointLight.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Engine/TextRenderActor.h"
 #include "Engine/AssetManager.h"
@@ -57,8 +58,12 @@ bool UEBMAssetShowroom::Init()
     if(!Found)return false;
     // A dev showroom needs neutral, bright interior exposure and readable labels.
     // These changes affect only the tagged temporary centre, never surrounding gameplay.
-    UMaterialInterface* TextMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/UnlitText.UnlitText"));
+    UMaterialInterface* TextMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/AssetShowroom/M_ShowroomReadableText.M_ShowroomReadableText"));
+    UMaterialInterface* Ceiling=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/ValleyPark/Arcade/M_RivercrestArcade_Ceiling.M_RivercrestArcade_Ceiling"));
     for(TActorIterator<AActor> It(W);It;++It)if(It->ActorHasTag(TEXT("EBM_ASSET_SHOWROOM"))){
+        if(It->GetActorNameOrLabel()==TEXT("Asset Centre | roof"))if(auto* Roof=It->FindComponentByClass<UStaticMeshComponent>()){
+            Roof->SetCastShadow(false);if(Ceiling)Roof->SetMaterial(0,Ceiling);
+        }
         if(auto* Light=It->FindComponentByClass<UPointLightComponent>()){
             Light->SetMobility(EComponentMobility::Movable);
             Light->SetIntensityUnits(ELightUnits::Lumens);
@@ -113,7 +118,7 @@ ATextRenderActor* UEBMAssetShowroom::Label(const FString& Text,const FVector& Po
     auto* T=GetWorld()->SpawnActor<ATextRenderActor>(Point,FRotator(0,-90,0));
     if(!T)return nullptr;
     auto* C=T->GetTextRender(); C->SetMobility(EComponentMobility::Movable);
-    if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/UnlitText.UnlitText")))C->SetTextMaterial(Mat);
+    if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/AssetShowroom/M_ShowroomReadableText.M_ShowroomReadableText")))C->SetTextMaterial(Mat);
     C->SetText(FText::FromString(Text));C->SetWorldSize(Size);
     C->SetHorizontalAlignment(EHorizTextAligment::EHTA_Center);C->SetTextRenderColor(Color);
     T->SetActorEnableCollision(false);Spawned.Add(T);Labels.Add(T);return T;
@@ -131,7 +136,18 @@ void UEBMAssetShowroom::Display(int32 Room,int32 Page)
     if(!Rooms.IsValidIndex(Room))return;
     FRoom& R=Rooms[Room];const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(R.Items.Num(),PerPage));
     R.Page=(Page%Pages+Pages)%Pages;
-    Header=Label(FString::Printf(TEXT("%s | Page %d of %d\n%d models - loading..."),*R.Name,R.Page+1,Pages,R.Items.Num()),RoomCenter(Room)+FVector(0,-950,420),42,Gold);
+    Header=Label(FString::Printf(TEXT("%s | Page %d of %d\n%d models - loading..."),*R.Name,R.Page+1,Pages,R.Items.Num()),RoomCenter(Room)+FVector(0,875,385),42,Gold);
+    // Four low-level fill lights follow the active exhibit page; no other district is affected.
+    for(double X:{-550.,550.})for(double Y:{-250.,450.}){
+        if(auto* A=GetWorld()->SpawnActor<APointLight>(RoomCenter(Room)+FVector(X,Y,365),FRotator::ZeroRotator)){
+            if(auto* C=A->FindComponentByClass<UPointLightComponent>()){
+                C->SetMobility(EComponentMobility::Movable);
+                C->SetIntensityUnits(ELightUnits::Lumens);C->SetIntensity(220000.f);
+                C->SetAttenuationRadius(1100.f);C->SetCastShadows(false);
+            }
+            Spawned.Add(A);
+        }
+    }
     const int32 From=PerPage*R.Page,To=FMath::Min(From+PerPage,R.Items.Num());
     TArray<FSoftObjectPath> Paths;
     for(int32 I=From;I<To;++I)Paths.Add(FSoftObjectPath(R.Items[I].Path));
@@ -228,7 +244,7 @@ void UEBMAssetShowroom::Tick(float)
     else if(!Pad)LastPad=0;
     for(auto& L:Labels)if(L.IsValid()){
         FVector Facing=Player-L->GetActorLocation();Facing.Z=0.;
-        L->SetActorHiddenInGame(Facing.SizeSquared()>FMath::Square(L==Header?2100.:1300.));
+        L->SetActorHiddenInGame(Facing.SizeSquared()>FMath::Square(L==Header?2100.:840.));
         if(!Facing.IsNearlyZero())L->SetActorRotation(Facing.Rotation());
     }
 }
