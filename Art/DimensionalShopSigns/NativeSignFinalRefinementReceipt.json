@@ -1,0 +1,48 @@
+[
+  {
+    "id": "cedar_tea_house",
+    "support": "CedarLantern_TeaEntryJamb1",
+    "location": [
+      160884.2999933237,
+      64600.0,
+      1649.0
+    ],
+    "scale": 0.48,
+    "old_text_hidden": "Cedar Tea House | Tea house plaque",
+    "mount": "wall plaque clear of door and entry lantern"
+  },
+  {
+    "id": "stonewatch_lantern_inn",
+    "support": "Stonewatch_InnFrontUpper",
+    "location": [
+      157731.20000545806,
+      97310.0,
+      3071.0
+    ],
+    "scale": 0.63,
+    "old_text_hidden": "Stonewatch Inn | Inn sign",
+    "mount": "flush timber wall mounting instead of projecting bracket"
+  },
+  {
+    "id": "high_ridge_ski_hire",
+    "adjustment": "below snow edge",
+    "new_center_z": 2390.6,
+    "scale": 0.84
+  },
+  {
+    "id": "high_ridge_ski_lodge",
+    "adjustment": "below snow edge",
+    "new_center_z": 2680.5,
+    "scale": 0.52
+  },
+  {
+    "id": "old_terrace_services_canopy",
+    "support": "South Link | Canopy painted fascia (road facing)",
+    "location": [
+      25484.799981173153,
+      13170.0,
+      517.1727755520865
+    ],
+    "scale": 0.94
+  }
+]
