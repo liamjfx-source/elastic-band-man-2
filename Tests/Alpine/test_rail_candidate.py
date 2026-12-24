@@ -121,8 +121,9 @@ def check(surface,pwsh,folder):
 
     shell('Run-R48.ps1',['-Mode','Verify'],True,'Stock Polaris')
     fake=folder/'synthetic-fixtures-only.log'
-    for mode in ['Smoke','RoundTrip']:
-        log='TEST DATA ONLY | COIL active bones=47 clips=15 height=170.00\n'+delivery.fixture(mode)
+    for mode in ['Smoke','RoundTrip','Matrix']:
+        log='TEST DATA ONLY | COIL active bones=47 clips=15 height=170.00\n'
+        log+=delivery.matrix_fixture() if mode=='Matrix' else delivery.fixture(mode)
         log=log.replace('cameras=3','cameras=4')
         log=log.replace('EBM_R48_BOARD','EBM_R48_SEAT coil=1 attached=1\nEBM_R48_BOARD')
         log=log.replace('EBM_R48_EXIT','EBM_R48_UNSEAT restored=1\nEBM_R48_EXIT')
@@ -131,6 +132,7 @@ def check(surface,pwsh,folder):
         shell('Check-R48Log.ps1',args,True,'matches')
         for key,value in [('cameras=4','cameras=3'),('attached=1','attached=0'),
                           ('UNSEAT restored=1','UNSEAT restored=0'),('bones=47','bones=46')]:
+            if key not in log:continue
             fake.write_text(log.replace(key,value))
             shell('Check-R48Log.ps1',args,False,'47-bone' if 'bones' in key else 'Failed R48 event')
     assert snapshot(src)==original

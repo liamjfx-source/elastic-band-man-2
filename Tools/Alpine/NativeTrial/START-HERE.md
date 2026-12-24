@@ -4,12 +4,13 @@ This is the self-contained Unreal Engine 5.9 C++ source trial. It runs in its ow
 
 ## First launch
 
-Extract the complete folder to a short local path. Use the next free native slot. In PowerShell in this folder run the following commands in order. The two scripted tests exit their own test window. Ride leaves the play window open.
+Extract the complete folder to a short local path. Use the next free native slot. In PowerShell in this folder run the following commands in order. The scripted tests exit their own test window. Ride leaves the play window open.
 
 ```powershell
 .\Run-R48.ps1 -Mode Verify
 .\Run-R48.ps1 -Mode Smoke
 .\Run-R48.ps1 -Mode RoundTrip
+.\Run-R48.ps1 -Mode Matrix
 .\Run-R48.ps1 -Mode Ride
 ```
 
@@ -43,6 +44,7 @@ The panel has clickable controls. Stand near either pair of platform doors, abou
 ## What to verify
 
 - Smoke checks the actual platform queries, two paid rides, moving exit refusal, both directions, skip, restoration and camera handoff. RoundTrip advances the same timetable at 60× while occupied. It checks ten arrivals. Only a manual Ride test establishes ordinary player control and timing.
+- Matrix is a separate scripted ticket and platform test. It starts with £64 of disposable test funds, checks a cancellation and refund, all 30 directed journeys in sequence, both physically blocked door landings at Riffelalp, recovery after removal, an early exit at Findelbach, a final return and refusal at zero balance. It uses skip to accelerate the directed journeys. It cannot replace the moving RoundTrip test or manual input.
 - In Ride, try all six stops in both directions. Check the ramps, operation from each side of the service, underground visibility, exit collision and the Matterhorn view. Capture a first-person screenshot on the platform and an in-car clip.
 - The included terrain is the rail-only trial surface. Both vehicle options are original project geometry. The high-detail source model is maintained separately in Git LFS. The original survey and the trial have different height digests. Rails are fitted for this simulation. This is not navigation or live timetable data.
 - Single-player trial only. No live save writes, automatic production deployment, multiplayer synchronisation, real payments or operator endorsement. Read SOURCES.md for credits and rights.

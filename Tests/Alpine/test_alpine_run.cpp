@@ -1,4 +1,5 @@
 #include "AlpineRun.h"
+#include "RailJourneys.h"
 #ifdef EBM_SURVEY
 #include "RailData.h"
 #endif
@@ -34,6 +35,46 @@ Line fixture()
         path.push_back({-350000.+i*490., 9000.*std::sin(.005*i), -120000.+i*80.});
     VERIFY(line.assign(path,{10,350,810,1294,1578,1870}));
     return line;
+}
+
+void completeGraph(const Line& line)
+{
+    using namespace EBMRailJourneys;
+    Service train;
+    int balance=Budget;
+    VERIFY(train.start(line));
+    VERIFY(train.board(0,5,balance,true,true)==Result::Accepted);
+    VERIFY(train.exit(balance,true)==Result::Accepted && balance==Budget);
+    for(int i=0;i<TripCount;++i)
+    {
+        const int a=Tour[i],b=Tour[i+1];
+        VERIFY(train.station()==a && !train.riding());
+        VERIFY(train.waitFor(a,b,true)==Result::Accepted);
+        VERIFY(train.board(a,b,balance,true,true)==Result::Accepted);
+        VERIFY(train.skip()==Result::Accepted && train.requestedExit());
+        if(i==0)
+        {
+            const auto n=train.arrivals();
+            VERIFY(train.exit(balance,false)==Result::Unsafe);
+            train.advance(120.);
+            VERIFY(train.held() && train.arrivals()==n && train.station()==b);
+        }
+        VERIFY(train.exit(balance,true)==Result::Accepted);
+        VERIFY(balance==Budget-(i+1)*Service::Ticket);
+        train.advance(.22);
+    }
+    VERIFY(train.waitFor(0,5,true)==Result::Accepted);
+    VERIFY(train.board(0,5,balance,true,true)==Result::Accepted);
+    train.advance(train.secondsToNextOpen()+.01);
+    VERIFY(train.station()==1 && train.target()==5 && train.doorsOpen());
+    VERIFY(train.exit(balance,true)==Result::Accepted && balance==Service::Ticket);
+    VERIFY(train.waitFor(1,0,true)==Result::Accepted);
+    VERIFY(train.board(1,0,balance,true,true)==Result::Accepted);
+    VERIFY(train.skip()==Result::Accepted && train.exit(balance,true)==Result::Accepted);
+    VERIFY(balance==0 && train.waitFor(0,5,true)==Result::Accepted);
+    VERIFY(train.board(0,5,balance,true,true)==Result::InsufficientFunds);
+    VERIFY(!train.riding() && train.station()==0 && balance==0);
+    std::cout<<"Continuous 30-pair tour, refund, held platform, early exit and no funds PASS\n";
 }
 
 void checkInvalid()
@@ -261,6 +302,7 @@ int main()
     auditStops(line);
     safety(line);
     tickets(line);
+    completeGraph(line);
     for(double hz:{10.,30.,60.,120.}) journey(line,hz,false);
     journey(line,0.,true);
     std::cout<<"PASS | "<<assertions<<" portable checks\n";

@@ -11,6 +11,7 @@ In a fresh extracted project on a free Windows UE 5.9 slot, use the checks below
 .\Run-R48.ps1 -Mode Materials
 .\Run-R48.ps1 -Mode Smoke -Stock Polaris
 .\Run-R48.ps1 -Mode RoundTrip -Stock Polaris
+.\Run-R48.ps1 -Mode Matrix -Stock Polaris
 .\Run-R48.ps1 -Mode Smoke -Stock Light
 .\Run-R48.ps1 -Mode Ride -Stock Polaris
 ```

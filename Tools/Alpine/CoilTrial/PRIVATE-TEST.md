@@ -9,6 +9,7 @@ Use this extracted copy only, on a free Win64 UE 5.9 development slot. In PowerS
 .\Run-R48.ps1 -Mode Materials
 .\Run-R48.ps1 -Mode Smoke
 .\Run-R48.ps1 -Mode RoundTrip
+.\Run-R48.ps1 -Mode Matrix
 .\Run-R48.ps1 -Mode Ride
 ```
 

@@ -3,6 +3,7 @@
 #include "AlpineRun.h"
 #include "RailCoach.h"
 #include "RailData.h"
+#include "RailJourneys.h"
 #include "Camera/CameraTypes.h"
 #include "Camera/CameraComponent.h"
 #include "Components/LightComponent.h"
@@ -62,7 +63,8 @@ void EndScript(const UWorld* World)
     if (Allowed(World) && World->WorldType==EWorldType::Game &&
         FParse::Param(FCommandLine::Get(),TEXT("EBMRailExit")) &&
         (FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke")) ||
-         FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"))))
+         FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"))))
         FPlatformMisc::RequestExit(false);
 }
 
@@ -168,7 +170,7 @@ struct FR48Runtime
     EMovementMode PreviousMode=MOVE_Walking;
     uint8 PreviousCustom=0;
     int32 Selected=5,Platform=-1,LastPlatform=-1,View=0,SignDirection=0;
-    bool bReady=false,bQa=false,bAutomatic=false,bQaFinished=false;
+    bool bReady=false,bQa=false,bAutomatic=false,bMatrix=false,bQaFinished=false;
     int32 QaStep=0;
     double QaTime=0.,QaWait=0.,RetryTime=0.,Now=0.,MessageUntil=0.;
     FString Message;
@@ -343,7 +345,9 @@ void AEBMGornergratRail::BeginPlay()
     R.Track=EBMRailData::makeLine();
     R.bQa=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke"));
     R.bAutomatic=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"));
-    R.Purse.bPlayerWallet=!R.bQa && !R.bAutomatic && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
+    R.bMatrix=FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"));
+    if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
+    R.Purse.bPlayerWallet=!R.bQa && !R.bAutomatic && !R.bMatrix && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
         FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet"));
     if (!R.Train.start(R.Track) || !MakeGeometry())
     {
@@ -708,7 +712,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     R.Now+=DeltaSeconds;
     if (!Hero || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent())
     {
-        if ((R.bQa || R.bAutomatic) && R.Now>15. && !R.bQaFinished)
+        if ((R.bQa || R.bAutomatic || R.bMatrix) && R.Now>15. && !R.bQaFinished)
         {
             R.bQaFinished=true;
             UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL no possessed character"));
@@ -779,12 +783,15 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
             Command(ER48Command::Use);
         }
     }
-    if ((R.bQa || R.bAutomatic) && !R.bQaFinished)
+    if ((R.bQa || R.bAutomatic || R.bMatrix) && !R.bQaFinished)
     {
-        Smoke(DeltaSeconds);
+        if (R.bMatrix) CheckJourneys(DeltaSeconds);
+        else Smoke(DeltaSeconds);
         if (R.bQaFinished) EndScript(GetWorld());
     }
 }
+
+#include "RailJourneys.inl"
 
 void AEBMGornergratRail::Smoke(float Seconds)
 {

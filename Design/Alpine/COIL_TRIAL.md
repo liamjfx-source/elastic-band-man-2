@@ -19,6 +19,7 @@ Set-Location "$work/Seat"
 .\Run-R48.ps1 -Mode Materials
 .\Run-R48.ps1 -Mode Smoke
 .\Run-R48.ps1 -Mode RoundTrip
+.\Run-R48.ps1 -Mode Matrix
 .\Run-R48.ps1 -Mode Ride
 ```
 

@@ -20,6 +20,7 @@ Set-Location "$test/Extracted/R48-Train-Trial"
 .\Run-R48.ps1 -Mode Verify
 .\Run-R48.ps1 -Mode Smoke
 .\Run-R48.ps1 -Mode RoundTrip
+.\Run-R48.ps1 -Mode Matrix
 .\Run-R48.ps1 -Mode Ride
 ```
 

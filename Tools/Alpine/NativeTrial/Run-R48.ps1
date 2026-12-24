@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip')]
+    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Matrix')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -108,6 +108,7 @@ if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($Mode -ne 'Ride') {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
     if ($Mode -eq 'Smoke') { $arguments+='-EBMRailSmoke' }
+    elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
     else { $arguments+='-EBMRailFull' }
 }
 Write-Host "Launching $Mode. Engine log $log"

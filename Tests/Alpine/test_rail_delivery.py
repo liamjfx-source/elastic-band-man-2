@@ -37,6 +37,31 @@ def fixture(mode):
     return '\n'.join('SYNTHETIC FIXTURE | EBM_R48_'+line for line in lines)+'\n'
 
 
+def matrix_fixture():
+    # Construct the same Euler tour independently of the C++ table.
+    steps=[0]
+    for start in range(5):
+        for to in range(start+2,6):
+            steps.extend((to,start))
+        steps.append(start+1)
+    steps.extend(range(4,-1,-1))
+    assert len(set(zip(steps,steps[1:])))==30
+    lines=['GEOMETRY fixed=33887 train=1176 batches=88 walkable=12',
+           'GROUND vertices=249966 faces=498922','READY stops=6 length_m=9393.29 trial=1',
+           'BOARD start=0 target=5 money=62','EXIT stop=0 money=64 at=(test)','REFUND balance=64']
+    for order,(a,b) in enumerate(zip(steps,steps[1:]),1):
+        balance=64-2*order
+        lines += [f'BOARD start={a} target={b} money={balance}',f'SKIP stop={b} arrivals={order*7}']
+        if order==1:lines.append('HOLD stop=2 blocked=1 held=1 released=1')
+        lines += [f'EXIT stop={b} money={balance} at=(test)',
+                  f'PAIR ordinal={order} from={a} to={b} balance={balance}']
+    lines += ['BOARD start=0 target=5 money=2','EXIT stop=1 money=2 at=(test)',
+              'EARLY stop=1 ticket=5 balance=2','BOARD start=1 target=0 money=0',
+              'SKIP stop=0 arrivals=220','EXIT stop=0 money=0 at=(test)',
+              'MATRIX_PASS pairs=30 refund=1 blocked=1 early=1 denied=1 paid=64 balance=0 restored=1 seconds=12.34']
+    return '\n'.join('SYNTHETIC FIXTURE | EBM_R48_'+line for line in lines)+'\n'
+
+
 def check(surface,pwsh,temp,polaris):
     archive=rail.package(surface,temp/'distribution one',polaris)
     other=rail.package(surface,temp/'distribution two',polaris)
@@ -126,6 +151,16 @@ def check(surface,pwsh,temp,polaris):
                 launch('Check-R48Log.ps1',args,False,'Failed R48 event')
                 log.write_text(text)
                 launch('Check-R48Log.ps1',args,False,'Wrong event count')
+    matrix=matrix_fixture()
+    args=['-LogPath',str(log),'-Mode','Matrix','-Stock','Light']
+    log.write_text(matrix)
+    launch('Check-R48Log.ps1',args,True,'log sequence matches')
+    for old,new in [('PAIR ordinal=8','PAIR ordinal=7'),('held=1','held=0'),
+                    ('REFUND balance=64','REFUND balance=62'),('ticket=5','ticket=4')]:
+        log.write_text(matrix.replace(old,new))
+        launch('Check-R48Log.ps1',args,False,'Failed R48 event')
+    log.write_text(matrix.replace('arrivals=14','arrivals=1'))
+    launch('Check-R48Log.ps1',args,False,'did not advance')
     print(f'PASS two identical ZIPs, {calls} PowerShell parser/preflight checks. No UE launch.')
 
 
