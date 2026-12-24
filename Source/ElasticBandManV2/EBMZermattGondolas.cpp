@@ -2,6 +2,11 @@
 #include "EBMWorld.h"
 #include "EBMCoilAnim.h"
 #include "Engine/World.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/HUD.h"
+#include "UnrealClient.h"
+#include "CoreGlobals.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -213,6 +218,26 @@ void BeginGondolaConnectionSmoke(UWorld& W)
     const FVector Delta=Goal-H->GetActorLocation();if(Delta.Size2D()<60.){Next();return;}
     const FVector Dir=Delta.GetSafeNormal2D();PC->SetControlRotation(Dir.Rotation());H->AddMovementInput(Dir,1.f);
  }),1.f/60.f,true);
+}
+
+void PreviewGondolaPhotos(UWorld& W)
+{
+ auto* PC=W.GetFirstPlayerController();FRun* A=nullptr;FRun* B=nullptr;
+ for(auto& R:Runs){if(R->Key==TEXT("ME1"))A=R.Get();if(R->Key==TEXT("Q"))B=R.Get();}
+ if(!PC||!A||!B){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_PHOTO no real cabins"));FPlatformMisc::RequestExitWithStatus(false,110);return;}
+ auto* Camera=W.SpawnActor<ACameraActor>();if(!Camera)return;
+ auto* Comp=Camera->GetCameraComponent();Comp->SetFieldOfView(66.f);Comp->PostProcessBlendWeight=1.f;auto& PP=Comp->PostProcessSettings;PP.bOverride_AutoExposureMethod=true;PP.AutoExposureMethod=AEM_Manual;PP.bOverride_AutoExposureApplyPhysicalCameraExposure=true;PP.AutoExposureApplyPhysicalCameraExposure=false;PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=-10.f;
+ const auto Aim=[PC,Camera](const FRun* R){const auto& S=R->Stops[0];const FVector Eye=S.Cabin+S.Face.RotateVector(FVector(-820.,-920.,530.)),Look=S.Cabin+FVector(0,0,165);Camera->SetActorLocationAndRotation(Eye,(Look-Eye).Rotation());PC->SetViewTarget(Camera);};
+ Aim(A);PC->bShowMouseCursor=false;if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;const double Start=FPlatformTime::Seconds();const uint64 Frame=GFrameCounter;
+ FTimerHandle One;W.GetTimerManager().SetTimer(One,FTimerDelegate::CreateLambda([&W,PC,Camera,B,Aim,Start,Frame](){
+ PC->SetViewTarget(Camera);FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattMatterhornExpressNative.png")),false,false);
+ const double Sec=FPlatformTime::Seconds()-Start;UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_PHOTO_ME frames_per_sec=%.2f elapsed=%.2f"),double(GFrameCounter-Frame)/FMath::Max(0.1,Sec),Sec);
+ FTimerHandle Move;W.GetTimerManager().SetTimer(Move,FTimerDelegate::CreateLambda([&W,PC,Camera,B,Aim](){
+ Aim(B);FTimerHandle Two;W.GetTimerManager().SetTimer(Two,FTimerDelegate::CreateLambda([&W,PC,Camera](){
+ PC->SetViewTarget(Camera);FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattRiffelbergExpressNative.png")),false,false);FTimerHandle Exit;W.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExit(false);}),3.f,false);
+ }),7.f,false);
+ }),3.f,false);
+ }),12.f,false);
 }
 
 }
