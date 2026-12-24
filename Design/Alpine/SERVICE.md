@@ -95,3 +95,24 @@ The train clock advances in two deliberate steps, once out of Zermatt to test th
 A passing log verifies the test window's input and service paths. It cannot verify a physical device, desktop focus, mouse capture, user comfort, network input or the unaccelerated timetable. For a manual check use Ride. Select Findelbach on the screen, pay with E, immediately cancel with the left face button and check the £2 refund. Travel to Gornergrat, change camera with C and right shoulder, hide the panel with H and bring it back with left shoulder. Check K and the top face button separately. Step off on the way down. Use the same controls with a real controller and mouse if available. Preserve old shortcuts and keep all private imagery local.
 
 For a portable replay compile `Tests/Alpine/test_rail_controls.cpp` with C++17 and the `Source/ElasticBandManV2/AlpineRail` and `Tools/Alpine/NativeTrial` include paths. Run `python Tests/Alpine/test_rail_controls_log.py --pwsh pwsh` to test the parser. Both use synthetic inputs. The portable replay cannot establish the native outcome.
+
+## Portable real-time service result on 24 December 2026
+
+The [continuous C++ run](portable_timetable_20261224.txt) returned to Zermatt in **4,008.019178 seconds** on the host monotonic clock. The train covered both 9,393.29 m legs in 242,904 integration steps with no skipped or accelerated time. Starting with £12, the passenger paid £2 at each terminus and left the train at Zermatt with £8. Two 24-second terminal waits are included in the total. The clocks and counts in this table restart for the downhill leg. Times exclude the wait before the doors close, while step counts include it. The first observation after each fully open door is rounded to milliseconds.
+
+| Call | Station | Scheduled s | Observed s | Difference ms | Steps in direction |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | Findelbach | 350.950 | 350.960 | +10 | 22,767 |
+| 2 | Riffelalp | 842.268 | 842.278 | +10 | 52,956 |
+| 3 | Riffelberg | 1349.780 | 1349.784 | +4 | 84,011 |
+| 4 | Rotenboden | 1661.334 | 1661.350 | +16 | 103,041 |
+| 5 | Gornergrat | 1980.000 | 1980.010 | +10 | 122,254 |
+| 6 | Rotenboden | 303.666 | 303.674 | +8 | 19,930 |
+| 7 | Riffelberg | 615.220 | 615.228 | +8 | 38,481 |
+| 8 | Riffelalp | 1122.732 | 1122.747 | +15 | 68,872 |
+| 9 | Findelbach | 1614.050 | 1614.056 | +6 | 98,922 |
+| 10 | Zermatt GGB | 1980.000 | 1980.009 | +9 | 120,650 |
+
+The highest recorded speed was 509.398 cm/s in both directions. Each call passed the stop order, zero speed, correct chainage, open door and direction checks. The final balance check passed. The largest rounded timing difference was 16 ms. Operating system scheduling affects these differences. The number of integration steps does not describe graphics performance.
+
+The command `/tmp/r48-clock --wall-clock` in [Normal-speed service audit](#normal-speed-service-audit) uses a steady clock with a 16 ms sleep target. This run used GCC 14.2.0 on Linux at `cefa16e39eff46f92400e6aaeb28ebaf24d8a45b` from 06:28 to 07:34 UTC. The timetable, track, movement, protection and test inputs remained byte-identical through `5ecacb1261d9bd82c1fad4f3828f7a8d5557590f`. Full text output SHA-256 `b406d329dfa4a9f71c29e24551a59b53ec46f357335512572fa21f723362736c` with LF endings. Use the separate Win64 Timetable mode for actual world collision, animation, camera and game frame timing.
