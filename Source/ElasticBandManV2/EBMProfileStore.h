@@ -29,6 +29,17 @@ constexpr int32 Format = 1;
 constexpr bool ValidNumber(int32 Number) { return Number >= 0 && Number < Count; }
 constexpr bool ValidColour(int32 Colour) { return Colour >= 0 && Colour < Colours; }
 
+struct FCopyRevision
+{
+    EBMSaveRules::Status State = EBMSaveRules::Status::Missing;
+    int64 Sequence = 0;
+    uint32 PayloadCRC = 0;
+    bool Matches(const FCopyRevision& Other) const
+    {
+        return State == Other.State && Sequence == Other.Sequence && PayloadCRC == Other.PayloadCRC;
+    }
+};
+
 // A menu choice is bound to what the player saw. Re-read the pair before
 // committing an action. A new session must never adopt another slot's files.
 struct FCard
@@ -42,7 +53,7 @@ struct FCard
     FGuid AdventureId;
     EBMSaveRules::Issue Issue = EBMSaveRules::Issue::None;
     bool bOlder = false;
-    uint32 PayloadCRC = 0;
+    FCopyRevision Copies[2];
     bool Empty() const { return ValidNumber(Number) && Sequence == 0 && Issue == EBMSaveRules::Issue::None; }
     bool Readable() const { return ValidNumber(Number) && Sequence > 0; }
     bool Writable() const { return ValidNumber(Number) && Issue == EBMSaveRules::Issue::None; }

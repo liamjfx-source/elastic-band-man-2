@@ -112,19 +112,29 @@ class SMenuSurface final : public SCompoundWidget
 public:
     SLATE_BEGIN_ARGS(SMenuSurface) {}
         SLATE_DEFAULT_SLOT(FArguments, Content)
+        SLATE_ARGUMENT(TWeakPtr<SButton>, DefaultFocus)
         SLATE_ARGUMENT(TFunction<bool(const FKeyEvent&)>, Keys)
     SLATE_END_ARGS()
     void Construct(const FArguments& Args)
     {
+        DefaultFocus = Args._DefaultFocus;
         Keys = Args._Keys;
         ChildSlot[Args._Content.Widget];
     }
     virtual bool SupportsKeyboardFocus() const override { return true; }
+    virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override
+    {
+        // Blank space must not strand a controller in UI-only mode.
+        const auto Fallback = DefaultFocus.Pin();
+        if (Fallback) return FReply::Handled().SetUserFocus(Fallback.ToSharedRef(), EFocusCause::Mouse);
+        return FReply::Handled();
+    }
     virtual FReply OnPreviewKeyDown(const FGeometry&, const FKeyEvent& Event) override
     {
         return Keys && Keys(Event) ? FReply::Handled() : FReply::Unhandled();
     }
 private:
+    TWeakPtr<SButton> DefaultFocus;
     TFunction<bool(const FKeyEvent&)> Keys;
 };
 }
@@ -274,7 +284,11 @@ void UEBMStartMenu::Rebuild()
 
     if (!Modal)
     {
-        Layer->SetContent(SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+        Layer->SetContent(SNew(SOverlay).Visibility_Lambda([Weak]()
+            {
+                return Weak.IsValid() && Weak->CanPause()
+                    ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
+            })
             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 12.f)
               [Button(TEXT("II   Pause"), EAction::Pause)]);
         return;
@@ -289,6 +303,12 @@ void UEBMStartMenu::Rebuild()
             Result += FString(TEXT("\n")) + FDateTime(Card.SavedUtcTicks).ToString(TEXT("%d/%m/%Y   %H:%M UTC"));
         if (!Card.Writable()) Result += FString(TEXT("\n")) + EBMProfiles::Problem(Card);
         return Result;
+    };
+    auto GuideToggle = [&]()
+    {
+        if (Bridge.SetGuide)
+            Row(Button(bGuideVisible ? TEXT("Starter guide     On") : TEXT("Starter guide     Off"),
+                       EAction::Guide), 6.f);
     };
     switch (Page)
     {
@@ -347,6 +367,7 @@ void UEBMStartMenu::Rebuild()
             Row(Pair, 7.f);
         }
         Row(Label(FString::Printf(TEXT("Selected     %s"), ColourName(Selection)), 15, Ice, true), 10.f);
+        GuideToggle();
         Row(Button(TEXT("Start adventure"), EAction::Create, INDEX_NONE, true), 9.f);
         Row(Button(TEXT("Back"), EAction::Back), 6.f);
         break;
@@ -359,6 +380,7 @@ void UEBMStartMenu::Rebuild()
         Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 12.f);
         if (Active.Writable()) Row(Button(TEXT("Save progress"), EAction::Save), 6.f);
         Row(Button(TEXT("Reload at camp"), EAction::Reload), 6.f);
+        GuideToggle();
         Row(Button(TEXT("How saves work"), EAction::Help), 6.f);
         Row(Button(TEXT("Main menu"), EAction::Return), 6.f);
 #if PLATFORM_DESKTOP
@@ -386,12 +408,15 @@ void UEBMStartMenu::Rebuild()
         {
             Paragraph(Summary(Active), Paper, 16.f);
             Paragraph(Reload ? TEXT("Stand at the campsite to reload. Your unsaved progress will be lost.") :
-                               TEXT("Any progress since your last save will be lost."), Sun);
+                               TEXT("Leaving without saving loses your latest progress."), Sun);
         }
         else Paragraph(TEXT("Leave Elastic Band Man? Your saved adventures will stay here."), Mist);
         Row(Button(TEXT("Cancel"), EAction::Back, INDEX_NONE, true), 16.f);
-        Row(Button(Quit ? TEXT("Quit game") : Reload ? TEXT("Reload last save") : TEXT("Return to main menu"),
-                   EAction::Accept), 7.f);
+        if (!Reload && Active.Readable() && Active.Writable())
+            Row(Button(Quit ? TEXT("Save and quit") : TEXT("Save and return to menu"), EAction::SaveAndLeave), 7.f);
+        const TCHAR* LeaveLabel = !Active.Readable() ? TEXT("Quit game") :
+            Quit ? TEXT("Quit without saving") : Reload ? TEXT("Reload last save") : TEXT("Return without saving");
+        Row(Button(LeaveLabel, EAction::Accept), 7.f);
         break;
     }
     default: return;
@@ -400,6 +425,7 @@ void UEBMStartMenu::Rebuild()
     if (!Tall) Row(Label(TEXT("Arrows / D-pad   Move       Enter / A   Select       Esc / B   Back"), 11, Mist), 15.f);
 
     const auto Surface = SNew(SMenuSurface)
+        .DefaultFocus(TWeakPtr<SButton>(Focus))
         .Keys([Weak, Epoch](const FKeyEvent& Event)
         {
             return Weak.IsValid() && Weak->Generation == Epoch && Weak->Shortcut(Event);

@@ -36,6 +36,7 @@ if (UEBMStartMenu::Enabled(GetWorld()))
             PC.CameraZoomGoal = State.CameraZoom;
         };
         Hooks.Saved = [](AEBMCharacter& Player) { Player.StarterJournal.Saved(true); };
+        Hooks.SetGuide = [](AEBMCharacter& Player, bool Visible) { Player.bStarterGuide = Visible; };
         return Hooks;
     }();
     if (UEBMStartMenu::Route(*this, *MenuHero, MenuBridge))

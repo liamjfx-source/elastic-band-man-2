@@ -22,6 +22,7 @@ struct FEBMMenuHooks
     void (*Read)(AEBMController&, AEBMCharacter&, EBMLocalSave::FPreferences&) = nullptr;
     void (*Apply)(AEBMController&, AEBMCharacter&, const EBMLocalSave::FPreferences&, int32) = nullptr;
     void (*Saved)(AEBMCharacter&) = nullptr;
+    void (*SetGuide)(AEBMCharacter&, bool) = nullptr;
 };
 
 // A single local controller owns both the menu and the displayed save revision.
@@ -46,7 +47,7 @@ private:
     enum class EAction : uint8
     {
         Pause, Resume, NewGame, Continue, Slots, Slot, Colour, Create, Save, Reload,
-        Return, Help, Quit, Accept, Back
+        Return, Guide, Help, Quit, Accept, SaveAndLeave, Back
     };
 
     UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
@@ -62,6 +63,7 @@ private:
     int32 Selection = 0;
     double WaitUntil = 0.0;
     bool bOwnsPause = false;
+    bool bGuideVisible = true;
     bool bCursorBefore = false;
     bool bHideBefore = false;
     EMouseCaptureMode CaptureBefore = EMouseCaptureMode::NoCapture;
@@ -82,7 +84,7 @@ private:
     void Back();
     void Handle(EAction Action, int32 Value = INDEX_NONE);
     void Enter(const EBMProfiles::FCard& Card, bool bNew);
-    void Store();
+    bool SaveActive(FString& Result);
     void SelectSlot(int32 Number);
     void RefreshCards();
     int32 FirstFree() const;

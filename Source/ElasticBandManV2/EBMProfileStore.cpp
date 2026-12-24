@@ -80,6 +80,11 @@ FPair Open(int32 Number)
                                              Both && Profiles[0]->SameProfile(*Profiles[1]));
     }
     Card.Issue = Files.Choice.Problem;
+    for (int32 Side = 0; Side < 2; ++Side)
+    {
+        const auto& Copy = Files.Copies[Side];
+        Card.Copies[Side] = {Copy.Info.State, Copy.Info.Sequence, Copy.PayloadCRC};
+    }
     const int32 Best = Files.Choice.LoadIndex;
     if (Best < 0) return Result;
     const auto& Source = Files.Copies[Best];
@@ -87,7 +92,6 @@ FPair Open(int32 Number)
     Card.Colour = Progress.HeroPaletteIndex < 0 ? 0 : Progress.HeroPaletteIndex;
     Card.Sequence = Progress.Sequence;
     Card.Pounds = Progress.Money;
-    Card.PayloadCRC = Source.PayloadCRC;
     for (int64 XP : Progress.XP) Card.TotalLevel += EBMProgression::LevelForXp(XP);
     if (!Card.bOlder)
     {
@@ -146,7 +150,11 @@ bool Store(AEBMCharacter& Player, FCard& Card, int32 Colour, const EBMLocalSave:
 
     // Require the whole saved pair to resolve back to precisely what was sent.
     const auto ReadBack = Open(Card.Number);
+    // A successful write must also leave the retained side alone. Migration
+    // writes to a different pair, where the second side must still be empty.
+    const auto Retained = Card.bOlder ? FCopyRevision{} : Card.Copies[1 - Side];
     if (ReadBack.Card.bOlder || ReadBack.Files.Choice.LoadIndex != Side ||
+        !Retained.Matches(ReadBack.Card.Copies[1 - Side]) ||
         !ReadBack.Files.Copies[Side].Data ||
         !Data->SameProfile(*CastChecked<UEBMProfileSave>(ReadBack.Files.Copies[Side].Data.Get())))
         return Refuse(Error, TEXT("Could not verify the new copy. Keep the game open."));
@@ -158,7 +166,8 @@ bool Store(AEBMCharacter& Player, FCard& Card, int32 Colour, const EBMLocalSave:
 bool FCard::SameRevision(const FCard& Other) const
 {
     return Number == Other.Number && Sequence == Other.Sequence && AdventureId == Other.AdventureId &&
-        PayloadCRC == Other.PayloadCRC && Colour == Other.Colour && Issue == Other.Issue && bOlder == Other.bOlder;
+        Copies[0].Matches(Other.Copies[0]) && Copies[1].Matches(Other.Copies[1]) &&
+        Colour == Other.Colour && Issue == Other.Issue && bOlder == Other.bOlder;
 }
 
 FCard Inspect(int32 Number) { return Open(Number).Card; }

@@ -131,6 +131,14 @@ bool UEBMStartMenu::Open(EPage Next)
     Local->bShowMouseCursor = true;
     if (Local->PlayerInput) Local->PlayerInput->FlushPressedKeys();
     if (Next == EPage::Title) RefreshCards();
+    if (Next == EPage::Pause && Bridge.Read)
+    {
+        // F5 can change guide visibility outside the menu. Do not credit a
+        // tutorial save or reload just because the player opened Pause.
+        EBMLocalSave::FPreferences Current;
+        Bridge.Read(*Local, *Hero, Current);
+        bGuideVisible = Current.bTutorialEnabled;
+    }
     Display(Next);
     return true;
 }
@@ -220,6 +228,7 @@ void UEBMStartMenu::SelectSlot(int32 Number)
     if (!Card.Empty()) { Display(EPage::Slots, EBMProfiles::Problem(Card)); return; }
     NewSlot = Number;
     Selection = 0;
+    bGuideVisible = true;
     ColourSource = Page;
     Display(EPage::Colours);
 }
@@ -260,6 +269,7 @@ void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
     {
         if (Hero->Arm) Incoming.CameraZoom = Hero->Arm->TargetArmLength;
         if (Bridge.Read) Bridge.Read(*Local, *Hero, Incoming);
+        if (Bridge.SetGuide) Incoming.bTutorialEnabled = bGuideVisible;
     }
     const bool Ready = bNew ? EBMProfiles::Create(*Hero, Selected, Colour, Incoming, Why)
                             : EBMProfiles::Load(*Hero, Selected, Incoming, Why);
@@ -271,6 +281,7 @@ void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
     }
     Active = Selected;
     Settings = Incoming;
+    bGuideVisible = Settings.bTutorialEnabled;
     Mesh->SetMaterial(0, Material.Get());
     if (Hero->Arm) Hero->Arm->TargetArmLength = Settings.CameraZoom;
     if (Bridge.Apply) Bridge.Apply(*Local, *Hero, Settings, Active.Colour);
@@ -282,22 +293,22 @@ void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
                         TEXT("Welcome back. Unsecured loot is still at risk."));
 }
 
-void UEBMStartMenu::Store()
+bool UEBMStartMenu::SaveActive(FString& Result)
 {
-    if (!Active.Writable()) { Display(EPage::Pause, EBMProfiles::Problem(Active)); return; }
+    if (!Active.Readable() || !Active.Writable()) { Result = EBMProfiles::Problem(Active); return false; }
     if (Bridge.Busy && Bridge.Busy(*Local, *Hero))
     {
-        Display(EPage::Pause, TEXT("Finish your current activity first."));
-        return;
+        Result = TEXT("Finish your current activity first.");
+        return false;
     }
     auto Outgoing = Settings;
     if (Hero->Arm) Outgoing.CameraZoom = Hero->Arm->TargetArmLength;
     if (Bridge.Read) Bridge.Read(*Local, *Hero, Outgoing);
-    FString Why;
-    if (!EBMProfiles::Save(*Hero, Active, Outgoing, Why)) { Display(EPage::Pause, Why); return; }
+    if (!EBMProfiles::Save(*Hero, Active, Outgoing, Result)) return false;
     Settings = Outgoing;
     if (Bridge.Saved) Bridge.Saved(*Hero);
-    Display(EPage::Pause, FString::Printf(TEXT("Saved to adventure %d. Continue at the tent."), Active.Number + 1));
+    Result = FString::Printf(TEXT("Saved to adventure %d. Continue at the tent."), Active.Number + 1);
+    return true;
 }
 
 void UEBMStartMenu::Back()
@@ -345,12 +356,40 @@ void UEBMStartMenu::Handle(EAction Action, int32 Value)
     case EAction::Create:
         if (Page == EPage::Colours && EBMProfiles::ValidNumber(NewSlot)) Enter(Cards[NewSlot], true);
         break;
-    case EAction::Save: if (Page == EPage::Pause) Store(); break;
+    case EAction::Save:
+        if (Page == EPage::Pause)
+        {
+            FString Result;
+            SaveActive(Result);
+            Display(EPage::Pause, Result);
+        }
+        break;
     case EAction::Reload: if (Page == EPage::Pause) Display(EPage::Reload); break;
     case EAction::Return: if (Page == EPage::Pause) Display(EPage::Return); break;
+    case EAction::Guide:
+        if (Bridge.SetGuide && (Page == EPage::Colours || Page == EPage::Pause))
+        {
+            bGuideVisible = !bGuideVisible;
+            if (Page == EPage::Pause) Bridge.SetGuide(*Hero, bGuideVisible);
+            Display(Page);
+        }
+        break;
     case EAction::Help: Display(EPage::Help); break;
     case EAction::Quit: Display(EPage::Quit); break;
+    case EAction::SaveAndLeave:
     case EAction::Accept:
+        if (Action == EAction::SaveAndLeave)
+        {
+            if (Page != EPage::Return && Page != EPage::Quit) break;
+            FString Result;
+            if (!SaveActive(Result))
+            {
+                // Always take the player back to the safe page. A second tap
+                // after a failed save cannot turn into a discard confirmation.
+                Display(EPage::Pause, Result);
+                break;
+            }
+        }
         if (Page == EPage::Reload) Enter(Active, false);
         else if (Page == EPage::Return && Active.Readable())
         {
