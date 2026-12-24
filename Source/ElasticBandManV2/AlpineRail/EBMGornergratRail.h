@@ -15,7 +15,8 @@ struct FMinimalViewInfo;
 UENUM(BlueprintType)
 enum class ER48Command : uint8
 {
-    Previous, Next, Wait, Use, Skip, Camera, CentreView, Scenic, ReturnToPlatform
+    Previous, Next, Wait, Use, Skip, Camera, CentreView, Scenic, ReturnToPlatform,
+    ToZermatt, ToFindelbach, ToRiffelalp, ToRiffelberg, ToRotenboden, ToGornergrat
 };
 
 // Local passenger service. The existing gameplay maps never spawn this class.

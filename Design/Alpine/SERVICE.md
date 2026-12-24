@@ -52,3 +52,14 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti \
 ```
 
 The portable checks cover all ten directed station legs, a sequence of bends, 30 and 120 Hz, 400 ms stalls, the platform edge, a station obstruction and three capsule radii for the first departure. In Matrix the additional script starts with a zero balance and a test pawn on the track 50 m from the articulation. It requires braking clear of the capsule, ten seconds of stopped simulation, return to the last platform and resumption of service. The scripted case accelerates time. Inspect an ordinary approach and a late crossing in a free Windows slot before accepting the gameplay behaviour.
+
+## Platform ticket selection
+
+The arrival platform gives every stop a named panel tile. Choosing it only changes the destination. It cannot spend the fare. The current stop is labelled and disabled. Left and right cycling still works. Each destination shows the travel time from start of closing until the doors open at that stop. The selected direction also shows how long until an appropriate train opens here. Q skips the wait and E pays to board. A last-second purchase preserves three seconds of boarding time without adding them to the displayed running time. Times assume clear track and doors. A door hold suspends the relevant forecasts.
+
+The offer samples a copy of the real timetable. Tapping one destination, moving to another platform or changing a ticket during a press cannot authorise an accidental purchase. Compact displays use two rows. The test simulates 762 timetable samples across all directions, checks the advertised time against the actual door state and measures tile bounds at 77 viewport sizes. Manual pointer input still requires native testing.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_tickets.cpp -o /tmp/r48-tickets
+/tmp/r48-tickets
+```

@@ -32,7 +32,7 @@ The separate R48-Scenic-Trial archive uses the woodland by default with POLARIS.
 
 ## Take the train
 
-Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Press **E** to pay and board when doors are open. If the train has gone, press **Q** to wait for the train travelling in the right direction. **C** changes between window, opposite side, exterior and aisle views. **K** advances to your selected station. You can also ride continuously and use **E** at any intermediate stop to leave early. At the selected station the train waits until the landing is clear, then puts you back on the platform. The return destination defaults to where you boarded.
+Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Click a named stop to select it, or use the left and right arrows. The ride time starts when the doors begin closing. The countdown on the platform tells you when the next suitable train will open here or how much time you have to board. Press **E** to pay and board when doors are open. If the train has gone, press **Q** to wait for the train travelling in the right direction. **C** changes between window, opposite side, exterior and aisle views. **K** advances to your selected station. You can also ride continuously and use **E** at any intermediate stop to leave early. At the selected station the train waits until the landing is clear, then puts you back on the platform. The return destination defaults to where you boarded.
 
 | Action | Desktop | Gamepad |
 | --- | --- | --- |

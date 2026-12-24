@@ -11,7 +11,7 @@ MODULE='Source/ElasticBandManV2'
 FOLDER='R48-Train-Trial'
 RUNTIME=('AlpineRun.h','EBMGornergratRail.h','EBMGornergratRail.cpp','RailCoach.h',
          'RailData.h','RailInfrastructure.h','RailProfile.inl','RailMotion.h','RailJourneys.h','RailJourneys.inl',
-         'RailCamera.h','RailBoards.h','RailProtection.h')
+         'RailCamera.h','RailBoards.h','RailProtection.h','RailTickets.h')
 GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h','R48Stock.cpp','R48Stock.h','R48StockFormat.h',
         'R48Lighting.h','R48ViewTour.h','R48ViewTour.inl')
 

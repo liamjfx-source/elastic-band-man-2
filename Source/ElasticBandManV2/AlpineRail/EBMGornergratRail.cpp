@@ -5,6 +5,7 @@
 #include "RailData.h"
 #include "RailCamera.h"
 #include "RailBoards.h"
+#include "RailTickets.h"
 #include "RailProtection.h"
 #include "RailJourneys.h"
 #include "Camera/CameraTypes.h"
@@ -90,7 +91,7 @@ AEBMGornergratRail* Find(UWorld* World)
 }
 FString Clock(double Seconds)
 {
-    const int32 Total=FMath::Max(0,FMath::CeilToInt(Seconds));
+    const int32 Total=FMath::Max(0,FMath::CeilToInt(Seconds-1.e-7));
     return FString::Printf(TEXT("%02d:%02d"),Total/60,Total%60);
 }
 FLinearColor Colour(uint32 Rgb)
@@ -177,7 +178,7 @@ struct FR48Runtime
     TWeakObjectPtr<USceneComponent> Parts[7];
     TWeakObjectPtr<ACharacter> Passenger;
     TArray<EBMNativeR48::ActionBox> Buttons;
-    TOptional<ER48Command> Pressed;
+    TOptional<EBMRailTickets::Press> Pressed;
     TWeakObjectPtr<UTextRenderComponent> UphillBoard;
     TWeakObjectPtr<UTextRenderComponent> DownhillBoard;
     TWeakObjectPtr<UTextRenderComponent> InteriorStop[2],InteriorStatus[2];
@@ -739,6 +740,16 @@ void AEBMGornergratRail::Command(ER48Command Action)
     }
 #endif
     if (R.Platform<0) {R.Tell(TEXT("Stand on the platform near the train doors."));return;}
+    constexpr int32 FirstStop=static_cast<int32>(ER48Command::ToZermatt);
+    static_assert(static_cast<int32>(ER48Command::ToGornergrat)-FirstStop+1==NumStations);
+    const int32 Picked=static_cast<int32>(Action)-FirstStop;
+    if (Picked>=0 && Picked<NumStations)
+    {
+        if (Picked==R.Platform) {Reject(Result::BadDestination);return;}
+        R.Selected=Picked;
+        R.MessageUntil=0.;
+        return;
+    }
     if (Action==ER48Command::Previous || Action==ER48Command::Next)
     {
         const int32 Increment=Action==ER48Command::Next ? 1 : -1;
@@ -1304,7 +1315,12 @@ void AEBMGornergratRail::PressPanel(float X,float Y)
     if (!Run) return;
     Run->Pressed.Reset();
     for (const auto& B:Run->Buttons)
-        if (B.Bounds.IsInside(FVector2D(X,Y))) {Run->Pressed=B.Action;return;}
+    {
+        if (!B.Bounds.IsInside(FVector2D(X,Y))) continue;
+        Run->Pressed=EBMRailTickets::Press{static_cast<unsigned>(B.Action),Run->Platform,
+            Run->Selected,Run->Train.riding(),Run->Train.arrivals()};
+        return;
+    }
 }
 
 void AEBMGornergratRail::ReleasePanel(float X,float Y)
@@ -1313,7 +1329,14 @@ void AEBMGornergratRail::ReleasePanel(float X,float Y)
     const auto Previous=Run->Pressed.GetValue();
     Run->Pressed.Reset();
     for (const auto& B:Run->Buttons)
-        if (B.Action==Previous && B.Bounds.IsInside(FVector2D(X,Y))) {Command(Previous);return;}
+    {
+        if (B.Bounds.IsInside(FVector2D(X,Y)) &&
+            Previous.matches(static_cast<unsigned>(B.Action),Run->Platform,Run->Selected,Run->Train))
+        {
+            Command(B.Action);
+            return;
+        }
+    }
 }
 
 void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
@@ -1366,6 +1389,32 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     const FString State=R.Caution.stopped ? TEXT("Stopped") : R.Caution.warning ? TEXT("Braking") :
                  T.held() ? TEXT("Holding") : T.doorsOpen() ? TEXT("Doors open") :
                  Opening ? TEXT("Opening") : T.phase()==Phase::Closing ? TEXT("Closing") : TEXT("Next stop");
+    EBMRailTickets::Times SelectedTimes;
+    if (Near && !On)
+    {
+        const double Top=Narrow?-108.:-64.;
+        Rect(0.,Top,Width,-Top,Ink);
+        Rect(0.,Top,5.,-Top,Gold);
+        for (int32 S=0; S<NumStations; ++S)
+        {
+            const auto Tile=EBMRailTickets::stationCell(S,Width,Narrow);
+            const bool Here=S==R.Platform,Chosen=S==R.Selected;
+            const auto Times=EBMRailTickets::quote(T,R.Track,R.Platform,S);
+            if (Chosen) SelectedTimes=Times;
+            const FString Duration=Here ? FString(TEXT("You are here")) :
+                Times.available() ? FString(TEXT("Ride "))+Clock(Times.ride) : FString(TEXT("On hold"));
+            Rect(Tile.left,Tile.top,Tile.width,Tile.height,Chosen?Teal:Here?Ink:Panel);
+            Label(Tile.left+6.,Tile.top+4.,Station(S),16.,Chosen?Ink:Here?Gold:White,Tile.width-12.);
+            Label(Tile.left+6.,Tile.top+24.,Duration,14.,Chosen?Ink:Here?Gold:Mist,Tile.width-12.);
+            if (!Here)
+            {
+                const auto Action=static_cast<ER48Command>(static_cast<int32>(ER48Command::ToZermatt)+S);
+                R.Buttons.Add(EBMNativeR48::ActionBox{
+                    FBox2D(FVector2D(L+Ui*Tile.left,B+Ui*Tile.top),
+                        FVector2D(L+Ui*(Tile.left+Tile.width),B+Ui*(Tile.top+Tile.height))),Action});
+            }
+        }
+    }
     const double Height=Narrow?212.:166.;
     Rect(0.,0.,Width,Height,Ink);
     Rect(0.,0.,5.,Height,Gold);
@@ -1396,8 +1445,15 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     if (R.Caution.warning) Hint=TEXT("Train approaching. Step clear of the rails.");
     else if (R.MessageUntil>R.Now) Hint=R.Message;
     else if (!On && !Near) Hint=TEXT("Walk to the door markers   /   WASD to move   /   right-drag to look");
-    else if (!On && !T.serves(R.Platform,R.Selected))
-        Hint=TEXT("Choose Wait for the train to ")+Station(R.Selected)+TEXT(".");
+    else if (!On && Near)
+    {
+        if (!Balance || Cash<Service::Ticket) Hint=TEXT("You need GBP 2 for a ticket.");
+        else if (!SelectedTimes.available()) Hint=TEXT("Service held. Wait for the platform to clear.");
+        else if (SelectedTimes.board>0.)
+            Hint=TEXT("Board in ")+Clock(SelectedTimes.board)+TEXT("   /   Q skips the wait");
+        else
+            Hint=TEXT("Doors close in ")+Clock(SelectedTimes.closes)+TEXT("   /   E to board");
+    }
     else if (T.held()) Hint=TEXT("Please keep the doorway clear.");
     else if (On && !Parked)
     {
@@ -1423,7 +1479,7 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     }
     else if (Near)
     {
-        const bool Ready=T.serves(R.Platform,R.Selected);
+        const bool Ready=T.serves(R.Platform,R.Selected) && SelectedTimes.available();
         const double Small=Narrow?(Width-39.)*.5:119.;
         Button(16.,112.,Small,TEXT("<   Previous"),ER48Command::Previous,false);
         Button(23.+Small,112.,Small,TEXT("Next   >"),ER48Command::Next,false);
@@ -1431,7 +1487,7 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         const double Y=Narrow?156.:112.;
         const double Large=(Width-X-23.)*.5;
         Button(X,Y,Large,TEXT("Q   Wait"),ER48Command::Wait,!Ready);
-        Button(X+Large+7.,Y,Large,TEXT("E   Board"),ER48Command::Use,Ready);
+        Button(X+Large+7.,Y,Large,TEXT("E   Board"),ER48Command::Use,Ready && Balance && Cash>=Service::Ticket);
     }
     else
     {
