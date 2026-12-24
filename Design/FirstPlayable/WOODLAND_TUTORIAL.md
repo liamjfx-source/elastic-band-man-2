@@ -39,18 +39,18 @@ The tracker uses the runtime `EBM_BOUND` identifiers from `EBMWoodlandRules.h`. 
 * `Source/ElasticBandManV2/EBMWoodlandGuideRules.h` selects the next useful activity from the journal, current health, inventory, combat and save readiness.
 * `Source/ElasticBandManV2/EBMWoodlandGuide.h` and `.cpp` resolve the real actors, action hints, resource timers, quantities and feedback.
 * The integrated overlay comprises `EBMWoodlandGuideView.cpp`, `EBMStartMenuGuide.cpp`, scoped extensions to `EBMStartMenu.h`, `.cpp` and `EBMStartMenuView.cpp` and the two files under `Tools/NativeQA/StartMenu`. The new menu takes over the small legacy hint block only when its guide exists. The legacy path stays in place for other launchers.
-* Retain the current native Classic Coil character and the [private asset receipt and build instructions](START_MENU.md). No new art, content packages, licensed files, travel shortcuts or world generation. Use the current private expanded map receipt. Preserve the latest mouth correction from main `da4d6cbe88155446c84bf5cdd9e30a8a4be8d278`.
+* Retain the current native Classic Coil character and the [private asset receipt and build instructions](START_MENU.md). The tutorial itself adds no art, content packages, licensed files, travel shortcuts or world generation. The new title illustration is documented in [Elastic action](ELASTIC_ACTION.md). Use the current private expanded map receipt. Preserve the latest mouth correction from main `da4d6cbe88155446c84bf5cdd9e30a8a4be8d278`.
 * This is a source candidate stacked on #78 at `dfddf61efa74e180594c3f7bdece73ac1b24e6dd`. Discard the private duplicate to roll back. Do not change the live launcher or personal saves.
 
 ## Dot's private build
 
-Use [the #78 instructions](START_MENU.md#native-handover-to-dot) from this branch against a fresh private duplicate with the #25 hooks and current Classic Coil assets. The included staging tool produces a combined #78 and #79 overlay in a new directory. Stage it once. Do not first apply the older #78 overlay. Require the current private Windows controller and aimed stretch implementation. Any unmatched hook needs reconciliation against the donor, never wholesale replacement.
+Use [the #78 instructions](START_MENU.md#native-handover-to-dot) from this branch against a fresh private duplicate with the #25 hooks and current Classic Coil assets. This branch’s staging tool produces a combined #78, #79 and #81 overlay in a new directory. Stage it once. For a previously staged #79 trial, use the [incremental title update](ELASTIC_ACTION.md) instead. Require the current private Windows controller and aimed stretch implementation. Any unmatched hook needs reconciliation against the donor, never wholesale replacement.
 
 Use the current expanded map receipt and launch with `-EBMClassicCoil -EBMAdventure -EBMStartMenu` alongside the documented normal controls. Keep all showcase, cash, dev travel, scripted input and smoke switches out of this candidate. No dependency on any old concept map.
 
 ## Owner review references
 
-The three original PNGs are held for Liam in the private Drive folder **Elastic Band Man V2 — Menu approval · 24 Dec 2026**. They show the intended layout using example balances, levels and distances. They are generated design mockups. They are neither native captures nor runtime textures. The game draws its own interface from Slate and reads the active profile. The source candidate does not require access to the PNGs. Keep unapproved images and private links off the public branch.
+Liam selected C from the later set of main menu alternatives. [The artwork manifest](ELASTIC_ACTION.md) records the separate runtime illustration. The three original PNGs are held for Liam in the private Drive folder **Elastic Band Man V2 — Menu approval · 24 Dec 2026**. They show the intended layout using example balances, levels and distances. They are generated design mockups. They are neither native captures nor runtime textures. The game draws its own interface from Slate and reads the active profile. The source candidate does not require access to the PNGs. Keep unapproved images and private links off the public branch.
 
 | Reference | SHA-256 |
 | --- | --- |

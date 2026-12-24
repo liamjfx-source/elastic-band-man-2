@@ -2,6 +2,8 @@
 
 Liam's task 1 covers the start menu, six Classic Coil colours and local saving. This branch builds on the existing adventure rules and v3 save work in #25 and #26. The native owner is Dot. Keep the current Windows session, hero master, original level, launchers and personal saves intact.
 
+This revision includes the [approved Elastic action title](ELASTIC_ACTION.md). For an existing #79 trial, follow its incremental upgrade path. The full donor procedure below applies to a clean duplicate.
+
 ## Start and pause
 
 Use `-EBMStartMenu` only in the isolated native candidate with the installed `-EBMClassicCoil` hero. Launch the same Woodland map in standalone game mode. The switch is off by default. Leave out preview cash, rail showcase and screenshot switches. Those modes have different starting conditions and skip the menu. PIE, unattended automation, NullRHI, the original hero smoke run, multiplayer and other game modes bypass this entry point. There is no alternate map or launcher replacement. The public module alone does not supply the private Classic Coil rig or materials.
@@ -24,11 +26,11 @@ Save at rest outside combat and active traversal. Load at the tagged campsite. A
 
 ## Native handover to Dot
 
-The source-only [overlay tool](../../Tools/NativeQA/StartMenu/stage_start_menu.py) and [controller hook](../../Tools/NativeQA/StartMenu/EBMStartMenuBridge.inl) target the private Classic Coil donor with the #25 journal and either #25 or #26 save baseline. The tool recognises the five earlier private palette edits. It preserves the legacy launcher's own save and colour path and isolates the new path. The separate F5 guide and F9 equipment bindings stay in the donor. The bridge reads their actual state. A verified write updates the journal. A restore sets its milestones, equipped axe, guide, zoom target and hero colour.
+The [overlay tool](../../Tools/NativeQA/StartMenu/stage_start_menu.py) and [controller hook](../../Tools/NativeQA/StartMenu/EBMStartMenuBridge.inl) target the private Classic Coil donor with the #25 journal and either #25 or #26 save baseline. The tool recognises the five earlier private palette edits. It preserves the legacy launcher's own save and colour path and isolates the new path. The separate F5 guide and F9 equipment bindings stay in the donor. The bridge reads their actual state. A verified write updates the journal. A restore sets its milestones, equipped axe, guide, zoom target and hero colour.
 
 1. Use a **disposable private duplicate** of the current expanded game containing the original controller, Classic Coil driver and installed materials. Keep the latest mouth work and camera fixes. No live build, running session, shared folder of personal saves or public asset upload. Use a clean local save directory in the duplicate. Keep copies of older progress only in a separate migration fixture.
 2. From the PR checkout use Python 3.10 or later to prepare an overlay outside both trees. The example paths below are placeholders. Only the output is written. No engine, launcher, map or profile is opened. Source files in the output include private donor code and stay private.
-3. Inspect `StartMenuSourceReceipt.json` in the output. It lists the SHA-256 values of the inputs and staged files. Copy **only** the resulting `Source` tree into that same unchanged duplicate, preserving relative paths. If a guard fails, retain the donor. Report the differing filename, anchor or blob ID for reconciliation. Never resolve this by copying the public world over the private one.
+3. Inspect `StartMenuSourceReceipt.json` in the output. It lists the SHA-256 values of the inputs and staged files. Copy the staged source files and the one public `Content/EBMMenu/ElasticAction.png` in the receipt into that unchanged duplicate, preserving relative paths. If a guard fails, retain the donor. Report the differing filename, anchor or blob ID for reconciliation. Never resolve this by copying the public world over the private one.
 4. Build the Win64 Editor target with the installed UE 5.9. Use the duplicate's current map receipt and a standalone game process. The following example assumes PowerShell, an idle native host and an isolated copy. Keep its process separate from the showcase.
 
 ```powershell
@@ -38,7 +40,7 @@ $engine = Join-Path $HOME 'Epic Games\UE_5.9\Engine'
 $uproject = Join-Path $project 'ElasticBandManV2.uproject'
 py -3 Tools\NativeQA\StartMenu\stage_start_menu.py --project $project --output $overlay
 if ($LASTEXITCODE -ne 0) { throw 'Reconcile the named source before continuing' }
-# Review the receipt and copy the staged Source files into this disposable duplicate.
+# Review the receipt and copy the staged Source files and Content/EBMMenu/ElasticAction.png into this duplicate.
 # Once staged, use the following commands in the private build shell.
 & "$engine\Build\BatchFiles\Build.bat" ElasticBandManV2Editor Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
 if ($LASTEXITCODE -ne 0) { throw 'Keep the compiler log and stop this candidate' }
@@ -63,4 +65,4 @@ Use the current receipt's location when it differs. The last public register ent
 
 Use a fresh private copy of the existing expanded Woodland project with a bound tent and unique tagged player start. The map identity in the public integration history is `/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortFreight`. Read the current private receipt before staging. Do not substitute an older map. Keep the Classic Coil material and colour preference hooks when reconciling the private donor. Never replace EBMWorld.cpp wholesale.
 
-No game assets are distributed here. [Classic Coil source manifest and import](../../Tools/ClassicCoil/README.md) identifies the existing private dependencies. For rollback discard the isolated copy and use the earlier launcher. Public source base is `69d00d8878e302a15d7d8f437416693f14cd984c`. Dot owns build, input checks, save migration, failure injection, screenshots and approval evidence. No tests by the author.
+The sole new runtime asset for the menu is the public [Elastic action PNG](ELASTIC_ACTION.md). [Classic Coil source manifest and import](../../Tools/ClassicCoil/README.md) identifies the existing private dependencies. For rollback discard the isolated copy and use the earlier launcher. Public source base is `69d00d8878e302a15d7d8f437416693f14cd984c`. Dot owns build, input checks, save migration, failure injection, screenshots and approval evidence. No tests by the author.
