@@ -45,6 +45,20 @@ To regenerate just this additional database in an existing source directory that
 python3 -B Tools/Alpine/Resort/gondolas.py "$R48/Art/Alpine/Data" "$OUT/Source"
 ```
 
+### Riffelberg cabin
+
+[Eight-place cabin with sliding doors](../../Art/Alpine/Resort/Models/RiffelbergQ.glb) · [geometry and attachment references](../../Art/Alpine/Resort/Models/RiffelbergQ.json)
+
+The original review model has two banks of four seats, curved glazing, a central aisle, support arm, grip and four outer ski baskets. The seat count comes from the way tags. Dimensions, red and graphite livery, fittings and movement are design proposals. No reproduction of a manufacturer's bodywork or branding is implied. The model has 4,794 triangles across nine independently named groups. No camera, power source, audio, collision, paid assets or embedded railway are present.
+
+The door leaves are separate nodes named `Q_Door_L` and `Q_Door_R`. Their local geometry shares the cabin origin. In the authoring frame the entrance faces negative Y. The door opens out by 102 mm before sliding 588 mm to each side. The nominal threshold is 1.12 m across. `Doors_Open` and `Doors_Close` are separate 1.60-second GLB clips. Select one at a time. Keep transforms and moving basket clearance if an importer flattens the hierarchy or ignores node tracks. The 3.81 m grip offset is measured from the proposed cabin floor in the model. It is independent of station and wire elevations. The original snapshot supplies no sizing drawings.
+
+The model, animation keys and SHA-256 sidecar can be authored offline from Python 3.11+ using the standard library. Choose a destination without those files.
+
+```sh
+python3 -B Tools/Alpine/Resort/cabin.py "$OUT/Models"
+```
+
 ## Reproduce the source subsets
 
 The inputs are public geometry. The base for the review branch is main `da4d6cbe88155446c84bf5cdd9e30a8a4be8d278`. The data dependency is [PR #44](https://github.com/liamjfx-source/elastic-band-man-2/pull/44) at `a4e01795248303a942369d6e4e3620b5f3dc9097`. Use its [building conversion](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/STATION_SETTING.md#reproduce) to obtain the original numeric valley.npz. For a fresh extraction use Python 3.11+ and NumPy in the authoring checkout. The output directory must be new.

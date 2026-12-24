@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "key": "Q",
+  "label": "Riffelberg Express cabin study",
+  "credit": "Elastic Band Man V2. Original study, no operator endorsement.",
+  "scope": "Game design dimensions only. No manufacturer or operational claim.",
+  "frame": "Metres. X along travel, negative Y toward boarding side, Z up. GLB uses x,z,-y.",
+  "grip_m": [
+    0.0,
+    0.0,
+    3.81
+  ],
+  "door_center_m": [
+    0.0,
+    -1.238,
+    0.015
+  ],
+  "threshold_m": 1.12,
+  "seat_references": [
+    {
+      "id": 1,
+      "cushion_m": [
+        -0.91,
+        0.735,
+        0.461
+      ],
+      "facing": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "cushion_m": [
+        -0.91,
+        0.245,
+        0.461
+      ],
+      "facing": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "cushion_m": [
+        -0.91,
+        -0.245,
+        0.461
+      ],
+      "facing": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 4,
+      "cushion_m": [
+        -0.91,
+        -0.735,
+        0.461
+      ],
+      "facing": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "cushion_m": [
+        0.91,
+        -0.735,
+        0.461
+      ],
+      "facing": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 6,
+      "cushion_m": [
+        0.91,
+        -0.245,
+        0.461
+      ],
+      "facing": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 7,
+      "cushion_m": [
+        0.91,
+        0.245,
+        0.461
+      ],
+      "facing": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 8,
+      "cushion_m": [
+        0.91,
+        0.735,
+        0.461
+      ],
+      "facing": [
+        -1,
+        0,
+        0
+      ]
+    }
+  ],
+  "door_duration_s": 1.6,
+  "travel_per_leaf_m": 0.588,
+  "plug_depth_m": 0.102,
+  "door_tracks": [
+    "Doors_Open",
+    "Doors_Close"
+  ],
+  "default_state": "closed",
+  "boarding_permitted_by_art": false,
+  "groups": 9,
+  "triangles": 4794,
+  "materials": 25,
+  "sha256": "2d7c152e8357fccb9a17e9f0b42f85aaf12a6deea6b1c67f679eebcd7782f805"
+}
