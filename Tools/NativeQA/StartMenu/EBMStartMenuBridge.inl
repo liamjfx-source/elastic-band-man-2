@@ -37,6 +37,24 @@ if (UEBMStartMenu::Enabled(GetWorld()))
         };
         Hooks.Saved = [](AEBMCharacter& Player) { Player.StarterJournal.Saved(true); };
         Hooks.SetGuide = [](AEBMCharacter& Player, bool Visible) { Player.bStarterGuide = Visible; };
+        Hooks.Lessons = [](AEBMCharacter& Player, EBMWoodlandGuide::FProgress& Progress)
+        {
+            if (!Player.AdventureEnabled()) return false;
+            Progress = {Player.StarterJournal.Earned, Player.bStarterGuide, Player.bStarterAxe};
+            return true;
+        };
+        Hooks.ConfirmLaunch = [](AEBMCharacter& Player)
+        {
+            Player.StarterJournal.Record(EBMAdventure::Lesson::Launch);
+        };
+        Hooks.ToggleAxe = [](AEBMCharacter& Player)
+        {
+            if (!EBMAdventure::ToggleAxe(Player.Inventory.FindRef(TEXT("Basic axe")), Player.bStarterAxe))
+                return false;
+            if (Player.bStarterAxe) Player.RecordStarter(EBMAdventure::Lesson::Equip);
+            Player.Notify(Player.bStarterAxe ? TEXT("Basic axe equipped") : TEXT("Basic axe unequipped"));
+            return true;
+        };
         return Hooks;
     }();
     if (UEBMStartMenu::Route(*this, *MenuHero, MenuBridge))

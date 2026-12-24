@@ -15,7 +15,9 @@ REPOSITORY = HERE.parents[2]
 MODULE = Path("Source", "ElasticBandManV2")
 PUBLIC = REPOSITORY / MODULE
 NEW = ("EBMProfileStore.h", "EBMProfileStore.cpp", "EBMSaveInternal.h",
-       "EBMStartMenu.h", "EBMStartMenu.cpp", "EBMStartMenuView.cpp")
+       "EBMStartMenu.h", "EBMStartMenu.cpp", "EBMStartMenuView.cpp", "EBMStartMenuGuide.cpp",
+       "EBMWoodlandGuideRules.h", "EBMWoodlandGuide.h", "EBMWoodlandGuide.cpp",
+       "EBMWoodlandGuideView.cpp")
 BRIDGE = "EBMStartMenuBridge.inl"
 
 # Published Git object names before #78, with the private selector removed.
@@ -88,6 +90,18 @@ def controller(source: str) -> str:
     text = replace(source, '#include "EBMWorld.h"',
                    '#include "EBMWorld.h"\n#include "EBMStartMenu.h"', name)
     text = replace(text, tick, tick + f'\n#include "{BRIDGE}"\n', name)
+    # Leave all #25 controls and movement in place. Gate only the lesson
+    # record on a charged jump and require evidence for both launch sources.
+    text = replace(text, "if(AdventureEnabled()) StarterJournal.Record(L);",
+                   "if(!AdventureEnabled())return;\n"
+                   "    if(L==EBMAdventure::Lesson::Launch && UEBMStartMenu::AwaitLaunch(*this))return;\n"
+                   "    StarterJournal.Record(L);", name)
+    jump = "RecordStarter(EBMAdventure::Lesson::Launch);LaunchCharacter(FVector(0,0,480+Charge*380+"
+    text = replace(text, jump,
+                   "if(Charge>.4f || !UEBMStartMenu::HasTutorial(*this)){"
+                   "RecordStarter(EBMAdventure::Lesson::Launch);}LaunchCharacter(FVector(0,0,480+Charge*380+", name)
+    legacy = "if(P->AdventureEnabled() && P->bStarterGuide && !PC->bMiniMapExpanded &&"
+    text = replace(text, legacy, legacy + " !UEBMStartMenu::HasTutorial(*P) &&", name)
     return replace(text, "if(SaveKey || LoadKey) {",
                    "if(!UEBMStartMenu::Enabled(GetWorld()) && (SaveKey || LoadKey)) {", name)
 
@@ -146,6 +160,8 @@ def stage(project: Path, output: Path) -> None:
                   "bLeftHeld", "bStreetInteractQueued", "WasMouse", "WasSpace", "bHeroPaletteTouchDown"):
         if field not in world_header:
             raise ValueError(f"The donor controller differs at {field}. Preserve it and reconcile the bridge.")
+    if "Hero.RecordStarter(EBMAdventure::Lesson::Launch)" not in donor("EBMAimedStretch.cpp"):
+        raise ValueError("Retain the current stretch solver and reconcile its accepted launch event.")
     if "UEBMCoilAnim::Install" not in donor("EBMCoilAnim.cpp"):
         raise ValueError("Expected the Classic Coil animation driver.")
     overlay = {name: read(PUBLIC / name) for name in NEW}
@@ -172,7 +188,8 @@ def stage(project: Path, output: Path) -> None:
             file.write(payload)
         written[name] = hashlib.sha256(payload).hexdigest()
     receipt = {
-        "task": "V2-018D",
+        "task": "V2-019C",
+        "includes": ["V2-018D"],
         "module": MODULE.as_posix(),
         "source_only": True,
         "donor_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(existing.items())},
