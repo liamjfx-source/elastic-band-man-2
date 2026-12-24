@@ -13,7 +13,7 @@ from PIL import Image
 from scipy.spatial import cKDTree
 
 import landscape
-from embed_rail import PROFILE
+from embed_rail import PROFILE, profile_bytes
 from staging import Z_SCALE, STEP, SPAN
 
 PAD_Z=-58.
@@ -159,7 +159,7 @@ def export(folder):
     if not np.array_equal(landscape.load_height(image,4033),data):
         raise ValueError('Height bytes did not round-trip')
     report['png_sha256']=landscape.sha(image)
-    report['profile_sha256']=landscape.sha(PROFILE)
+    report['profile_sha256']=hashlib.sha256(profile_bytes(PROFILE)).hexdigest()
     (folder/'rail_bed.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')
     print(report)
     return report

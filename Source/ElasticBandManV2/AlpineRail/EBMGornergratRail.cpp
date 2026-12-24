@@ -11,6 +11,9 @@
 #include "R48Ground.h"
 #include "R48Stock.h"
 #endif
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+#include "R48Coil.h"
+#endif
 #include "Engine/DirectionalLight.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Engine/SkyLight.h"
@@ -146,6 +149,12 @@ struct FR48Runtime
     EBMNativeR48::Fare Purse;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
+#endif
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    FR48CoilSeat Seat;
+    static constexpr int32 Views=4;
+#else
+    static constexpr int32 Views=3;
 #endif
     TWeakObjectPtr<USceneComponent> Parts[7];
     TWeakObjectPtr<ACharacter> Passenger;
@@ -457,6 +466,10 @@ void AEBMGornergratRail::MovePassenger()
 void AEBMGornergratRail::RestorePassenger(const FVector& Exit)
 {
     auto& R=*Run;
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if (!R.Seat.Stand())
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL seated mesh restoration"));
+#endif
     if (auto* Hero=R.Passenger.Get())
     {
         const double Yaw=R.Track.station(R.Train.station()).yaw+90.;
@@ -485,6 +498,9 @@ void AEBMGornergratRail::EndPlay(const EEndPlayReason::Type Reason)
         if (Run->Train.doorsOpen()) SafeExit(Run->Train.station(),Floor);
         RestorePassenger(Floor);
     }
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    else if (Run && Run->Train.riding()) Run->Seat.Stand();
+#endif
     Run.Reset();
     Super::EndPlay(Reason);
 }
@@ -516,8 +532,8 @@ void AEBMGornergratRail::Command(ER48Command Action)
         if (Hero!=R.Passenger.Get()) return;
         if (Action==ER48Command::Camera)
         {
-            R.View=(R.View+1)%3;
-            R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : TEXT("Window seat"),1.8);
+            R.View=(R.View+1)%FR48Runtime::Views;
+            R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : R.View==3 ? TEXT("Passenger seat") : TEXT("Window seat"),1.8);
             return;
         }
         if (Action==ER48Command::Skip)
@@ -603,7 +619,22 @@ void AEBMGornergratRail::Command(ER48Command Action)
         else Reject(Status);
         return;
     }
-    if (!R.Purse.Commit(*Hero,Before,After)) {R.Tell(TEXT("Ticket transaction cancelled."));return;}
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if (!R.Seat.Sit(*Hero,R.Parts[0].Get()))
+    {
+        R.Tell(TEXT("Seat unavailable. Your balance is unchanged."));
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL approved seat unavailable"));
+        return;
+    }
+#endif
+    if (!R.Purse.Commit(*Hero,Before,After))
+    {
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+        R.Seat.Stand();
+#endif
+        R.Tell(TEXT("Ticket transaction cancelled."));
+        return;
+    }
     T=Trial;
     R.Passenger=Hero;
     R.OriginalView=PC->GetControlRotation();
@@ -639,6 +670,15 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     OutResult.Location=At(FVector(805.,Side*57.,202.));
     OutResult.Rotation=(Body.Quaternion()*FRotator(-2.,Side*88.,0.).Quaternion()).Rotator();
     OutResult.FOV=87.f;
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if (R.View==3)
+    {
+        OutResult.Location=At(FVector(859.,-6.,195.));
+        OutResult.Rotation=(At(FVector(769.5,54.4,169.))-OutResult.Location).Rotation();
+        OutResult.FOV=73.f;
+        return;
+    }
+#endif
     if (R.View!=2) return;
     const auto Mid=R.Track.centre(R.Train.distance());
     const FVector Focus=Point(Mid.point)+FVector(0.,0.,200.);
@@ -680,6 +720,9 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     {
         // Never carry a replacement pawn under somebody else's ticket.
         if (R.Passenger.IsValid()) RestorePassenger(R.OriginalSpot);
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+        else R.Seat.Stand();
+#endif
         R.Passenger.Reset();
         T.start(R.Track);
         PlaceTrain();
@@ -788,17 +831,20 @@ void AEBMGornergratRail::Smoke(float Seconds)
             !Controller || Controller->GetViewTarget()!=this || !R.Passenger.IsValid() ||
             R.Passenger->GetActorEnableCollision() || R.Passenger->IsActorTickEnabled())
         {Fail(TEXT("missing passenger or camera handoff"));return;}
-        for (int32 Cycle=0;Cycle<3;++Cycle)
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+        if (!R.Seat.Active(R.Parts[0].Get())) {Fail(TEXT("missing animated coil seat"));return;}
+#endif
+        for (int32 Cycle=0;Cycle<FR48Runtime::Views;++Cycle)
         {
             Command(ER48Command::Camera);
             FMinimalViewInfo ViewSample;
             CalcCamera(Seconds,ViewSample);
-            if (R.View!=(Cycle+1)%3 || ViewSample.Location.ContainsNaN() ||
+            if (R.View!=(Cycle+1)%FR48Runtime::Views || ViewSample.Location.ContainsNaN() ||
                 ViewSample.Rotation.ContainsNaN() ||
                 FVector::Dist(ViewSample.Location,R.Passenger->GetActorLocation())>4200.)
             {Fail(TEXT("invalid passenger camera"));return;}
         }
-        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INTERLOCK moving=1 cameras=3 step=%d"),R.QaStep);
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INTERLOCK moving=1 cameras=%d step=%d"),FR48Runtime::Views,R.QaStep);
         if (!R.bAutomatic) Command(ER48Command::Skip);
         Next(); break;
     case 2:
@@ -811,9 +857,13 @@ void AEBMGornergratRail::Smoke(float Seconds)
     case 4:
         if (HasRider() || R.Platform!=0) return;
         if (T.arrivals()!=10 || T.way()!=1 || R.Purse.TrialPounds!=8) {Fail(TEXT("wrong return"));return;}
-        if (const auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0))
+        if (auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0))
         {
             const auto* PC=Cast<APlayerController>(Hero->GetController());
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+            if (!FR48CoilSeat::Ready(*Hero))
+            {Fail(TEXT("coil walking mesh not restored"));return;}
+#endif
             if (!Hero->GetActorEnableCollision() || !Hero->IsActorTickEnabled() ||
                 !Hero->GetCharacterMovement()->IsMovingOnGround() || !PC || PC->GetViewTarget()!=Hero)
             {Fail(TEXT("hero state not restored"));return;}
@@ -839,7 +889,7 @@ AEBMGornergratMode::AEBMGornergratMode()
 void AEBMGornergratMode::RestartPlayer(AController* NewPlayer)
 {
     if (!NewPlayer || !EBMNativeR48::Allowed(GetWorld())) return;
-#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL && !defined(EBM_RAIL_COIL)
     // Asset-independent first-person trial only. Production requires the
     // existing game character and never substitutes a different hero.
     UClass* HeroClass=ACharacter::StaticClass();
@@ -857,7 +907,7 @@ void AEBMGornergratMode::RestartPlayer(AController* NewPlayer)
     const FVector Centre=EBMNativeR48::WalkOffset(Track,0)+FVector(0.,0.,110.);
     const FRotator Facing(0.,Track.station(0).yaw-90.,0.);
     RestartPlayerAtTransform(NewPlayer,FTransform(Facing,Centre));
-#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL && !defined(EBM_RAIL_COIL)
     if (ACharacter* Walker=Cast<ACharacter>(NewPlayer->GetPawn()))
     {
         auto* Eyes=NewObject<UCameraComponent>(Walker,NAME_None,RF_Transient);

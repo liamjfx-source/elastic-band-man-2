@@ -1,0 +1,146 @@
+"""Check private staging with temporary, labelled non-Unreal fixtures.
+
+No real user character packages are required or accepted as fixture input.
+Only the source copy safeguards and launcher parser run outside Unreal.
+"""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+import test_rail_delivery as delivery
+import coil_candidate as candidate
+
+ROOT=delivery.ROOT
+MODULE=candidate.MODULE
+CHAR=candidate.CHAR
+
+
+def make_fixture(src):
+    for name in ['ElasticBandManV2.uproject','Source/ElasticBandManV2.Target.cs',
+                 'Source/ElasticBandManV2Editor.Target.cs',MODULE/'ElasticBandManV2.cpp',
+                 MODULE/'ElasticBandManV2.Build.cs',MODULE/'EBMWorld.h']:
+        target=src/name
+        target.parent.mkdir(exist_ok=True,parents=True)
+        target.write_bytes((ROOT/name).read_bytes())
+    (src/MODULE/'EBMWorld.cpp').write_text('// Test anchor UEBMCoilAnim::Install\n')
+    for name in ['EBMCoilAnim.h','EBMCoilAnim.cpp']:
+        (src/MODULE/name).write_bytes((ROOT/'Tools/ClassicCoil'/name).read_bytes())
+    (src/CHAR).mkdir(parents=True)
+    for name in candidate.REQUIRED:
+        (src/CHAR/(name+'.uasset')).write_bytes(b'\xc1\x83\x2a\x9eTEST ONLY / NOT AN UNREAL PACKAGE')
+    for name in ['Saved/SaveGames/existing.sav','Content/Maps/live.umap',
+                 'Config/DefaultEngine.ini','Source/unrelated.txt',
+                 CHAR/'model.blend',CHAR/'do-not-ship.zip','Raw/private.fbx','Plugins/private.dll']:
+        path=src/name
+        path.parent.mkdir(exist_ok=True,parents=True)
+        path.write_text('Fixture that must not be copied')
+
+
+def snapshot(src):
+    return {p.relative_to(src).as_posix():candidate.digest(p) for p in src.rglob('*') if p.is_file()}
+
+
+def check(surface,pwsh,folder):
+    src=folder/'private source'
+    out=folder/'fresh local copy'
+    make_fixture(src)
+    original=snapshot(src)
+    checks=0
+
+    def fail(expected,target=out):
+        nonlocal checks
+        try:candidate.derive(src,surface,target,stage=True)
+        except ValueError as exc:
+            if expected not in str(exc):raise
+            checks+=1
+        else:raise AssertionError('Expected refusal: '+expected)
+
+    fail('Destination must be new',src)
+    fail('sibling folder',src/'overlap')
+    fail('sibling folder',ROOT/'test-must-not-exist')
+    fail('sibling folder',surface/'bad')
+    scratch=folder/'other repo'
+    (scratch/'.git').mkdir(parents=True)
+    (scratch/'.git/HEAD').write_text('ref: refs/heads/test')
+    fail('source-controlled',scratch/'forbidden')
+    missing=src/CHAR/'AN_Coil_Lift.uasset'
+    previous=missing.read_bytes()
+    missing.rename(missing.with_suffix('.disabled'))
+    fail('Missing character packages')
+    missing.with_suffix('.disabled').rename(missing)
+    missing.write_bytes(b'version https://git-lfs.github.com/spec/v1')
+    fail('Expected loose Win64')
+    missing.write_bytes(previous)
+    altered=src/MODULE/'EBMCoilAnim.cpp'
+    prior=altered.read_bytes()
+    altered.write_bytes(prior+b'\n// unreviewed hook')
+    fail('Reviewed Classic Coil source')
+    altered.write_bytes(prior)
+    rules=src/MODULE/'ElasticBandManV2.Build.cs'
+    prior=rules.read_bytes()
+    rules.write_bytes(prior+b'\n// EBM_RAIL_COIL')
+    fail('Unexpected module rule')
+    rules.write_bytes(prior)
+    if sys.platform!='win32':
+        link=src/CHAR/'linked.uasset'
+        link.symlink_to(missing)
+        fail('plain local files')
+        link.unlink()
+    assert not out.exists() and snapshot(src)==original
+    dry=candidate.derive(src,surface,out)
+    assert not out.exists() and dry['private']
+    receipt=candidate.derive(src,surface,out,stage=True)
+    assert receipt==dry and json.loads((out/'R48-FILES.json').read_bytes())==dry
+    saved=snapshot(out)
+    fail('Destination must be new',out)
+    assert snapshot(out)==saved and snapshot(src)==original
+    assert all(not (out/name).exists() for name in ['Content/Maps','Saved','Source/unrelated.txt',
+                                                     CHAR/'model.blend',CHAR/'do-not-ship.zip',
+                                                     'Raw/private.fbx','Plugins/private.dll'])
+    assert saved['Config/DefaultEngine.ini']!=original['Config/DefaultEngine.ini']
+    assert all(saved[r['path']]==r['sha256'] for r in receipt['files'])
+    assert all(not str(src) in json.dumps(item) for item in receipt['files'])
+    module=(out/MODULE/'ElasticBandManV2.Build.cs').read_text()
+    for definition in ['EBM_RAIL_COIL=1','EBM_RAIL_TRIAL=1','ProceduralMeshComponent']:
+        assert module.count(definition)==1
+    assert (out/MODULE/'AlpineRail/R48Coil.h').is_file()
+    assert (out/MODULE/'EBMCoilAnim.cpp').read_bytes()==altered.read_bytes()
+    assert len(candidate.STATES)==15 and len(candidate.PALETTES)==6
+    assert (out/CHAR/'AN_Coil_Lift.uasset').read_bytes()==previous
+
+    def shell(script,args,ok,phrase):
+        nonlocal checks
+        proc=subprocess.run([pwsh,'-NoProfile','-NonInteractive','-File',str(out/script),*args],
+                            capture_output=True,text=True,timeout=45)
+        if (proc.returncode==0)!=ok or phrase not in proc.stdout+proc.stderr:
+            raise AssertionError(proc.stdout+proc.stderr)
+        checks+=1
+
+    shell('Run-R48.ps1',['-Mode','Verify'],True,'Stock Polaris')
+    fake=folder/'synthetic-fixtures-only.log'
+    for mode in ['Smoke','RoundTrip']:
+        log='TEST DATA ONLY | COIL active bones=47 clips=15 height=170.00\n'+delivery.fixture(mode)
+        log=log.replace('cameras=3','cameras=4')
+        log=log.replace('EBM_R48_BOARD','EBM_R48_SEAT coil=1 attached=1\nEBM_R48_BOARD')
+        log=log.replace('EBM_R48_EXIT','EBM_R48_UNSEAT restored=1\nEBM_R48_EXIT')
+        args=['-LogPath',str(fake),'-Mode',mode,'-Stock','Light','-Coil']
+        fake.write_text(log)
+        shell('Check-R48Log.ps1',args,True,'matches')
+        for key,value in [('cameras=4','cameras=3'),('attached=1','attached=0'),
+                          ('UNSEAT restored=1','UNSEAT restored=0'),('bones=47','bones=46')]:
+            fake.write_text(log.replace(key,value))
+            shell('Check-R48Log.ps1',args,False,'47-bone' if 'bones' in key else 'Failed R48 event')
+    assert snapshot(src)==original
+    print('PASS input unchanged, no map, master, config or save copied,',checks,
+          'guard and PowerShell checks. No UE build, play, asset or character claim.')
+
+
+if __name__=='__main__':
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('surface',type=Path)
+    cli.add_argument('--pwsh',default='pwsh')
+    args=cli.parse_args()
+    with TemporaryDirectory(prefix='R48-host-fixture-') as tmp:check(args.surface,args.pwsh,Path(tmp))

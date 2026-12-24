@@ -16,8 +16,16 @@ KINDS=dict(surface=0,fill=0,bridge=1,gallery=2,tunnel=2,cut=3)
 STOPS=['Zermatt GGB','Findelbach','Riffelalp','Riffelberg','Rotenboden','Gornergrat']
 
 
+def profile_bytes(source=PROFILE):
+    """Retain the Git blob across LF and Windows CRLF checkouts.
+
+    Whitespace, record ordering and all geometry bytes stay significant.
+    """
+    return source.read_bytes().replace(b'\r\n',b'\n')
+
+
 def convert(source=PROFILE):
-    content=source.read_bytes()
+    content=profile_bytes(source)
     data=json.loads(content)
     if data['schema']!=1 or data['route']!='r12267970' or data['centre_m']!=[2624080,1094420,2800]:
         raise ValueError('Only the agreed R48 survey frame is supported')

@@ -12,7 +12,7 @@ import struct
 import numpy as np
 from scipy.spatial import cKDTree, Delaunay
 
-from embed_rail import PROFILE
+from embed_rail import PROFILE, profile_bytes
 from landscape import N, load_height, sha
 from staging import SPAN, STEP, Z_SCALE
 
@@ -92,7 +92,7 @@ def build(folder):
     profile=json.loads(PROFILE.read_bytes())
     source=folder/'Zermatt_R48_4033.png'
     terrain=load_height(source,N)
-    if sha(PROFILE)!=receipt['profile_sha256'] or hashlib.sha256(terrain.tobytes()).hexdigest()!=receipt['height_sha256']:
+    if hashlib.sha256(profile_bytes(PROFILE)).hexdigest()!=receipt['profile_sha256'] or hashlib.sha256(terrain.tobytes()).hexdigest()!=receipt['height_sha256']:
         raise ValueError('Rebuild and recheck the corridor first')
     vertices=select(terrain,profile)
     faces=triangles(vertices)

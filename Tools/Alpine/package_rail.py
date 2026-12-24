@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
-from embed_rail import INCLUDE, PROFILE, ROOT, convert
+from embed_rail import INCLUDE, PROFILE, ROOT, convert, profile_bytes
 
 TRIAL=Path(__file__).parent/'NativeTrial'
 MODULE='Source/ElasticBandManV2'
@@ -29,7 +29,7 @@ def gather(base,polaris=False):
         raise ValueError('Unexpected symlink in surface loader')
     mesh=(base/'R48Ground.r48').read_bytes()
     report=json.loads((base/'R48Ground.json').read_bytes())
-    if sha(mesh)!=report['digest'] or sha(PROFILE.read_bytes())!=report['profile_sha256']:
+    if sha(mesh)!=report['digest'] or sha(profile_bytes(PROFILE))!=report['profile_sha256']:
         raise ValueError('Mismatched operating mesh or profile')
     if report['source_sha256']!=json.loads((ROOT/'Design/Alpine/rail_bed.json').read_bytes())['height_sha256']:
         raise ValueError('Unexpected operating surface')
@@ -82,7 +82,7 @@ def gather(base,polaris=False):
     files['SOURCES.md']=(ROOT/'Design/Alpine/SOURCES.md').read_bytes()
     # Supply all ingredients of the ODbL derivative as machine-readable files.
     for name in ('routes_osm.json','route_guides.json','rail_profile.json'):
-        files['Provenance/'+name]=(ROOT/'Art/Alpine/Data'/name).read_bytes()
+        files['Provenance/'+name]=profile_bytes(ROOT/'Art/Alpine/Data'/name)
     for name in ('rail_bed.json','PROFILE.md','SERVICE.md','STRUCTURES.md','COACH.md'):
         files['Provenance/'+name]=(ROOT/'Design/Alpine'/name).read_bytes()
     files['Provenance/R48Ground.json']=encode(report)

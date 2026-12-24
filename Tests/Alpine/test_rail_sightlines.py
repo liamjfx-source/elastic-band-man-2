@@ -61,6 +61,18 @@ class Camera(unittest.TestCase):
                 for sign in (-1.,1.):
                     self.assertTrue(unobstructed(self.solid,start,axis*sign*12.))
 
+    def test_character_seat_and_aisle_camera(self):
+        # The aisle camera must see the intended shoulder, hip and head
+        # positions through empty air. The seat pan should begin at 127.7 cm.
+        start=np.array([859.,-6.,195.])
+        for target in ([769.5,54.4,169.],[769.5,54.4,198.],[760.,54.4,187.],
+                       [781.,75.,175.],[781.,32.,175.],[793.,54.4,142.],
+                       [769.5,54.4,127.9]):
+            self.assertTrue(unobstructed(self.solid,start,np.array(target)-start),target)
+        hip=np.array([769.5,54.4,141.7])
+        self.assertTrue(unobstructed(self.solid,hip,np.array([0.,0.,-13.9])))
+        self.assertFalse(unobstructed(self.solid,hip,np.array([0.,0.,-14.1])))
+
     def test_refuses_an_unreviewed_asset(self):
         with self.assertRaisesRegex(ValueError,'LFS'):
             rail_vehicle.read(Path(__file__))

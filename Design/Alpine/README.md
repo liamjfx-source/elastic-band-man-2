@@ -2,6 +2,8 @@
 
 For the articulated desktop train, use the [operating model](OPERATING_STOCK.md) and [editable Blender scene](POLARIS.md). Start with the [passenger trial and validation guide](PASSENGER.md) for a working-service candidate. The first survey below is a separate geography reference.
 
+See [native test evidence](NATIVE.md) and the optional [Classic Coil test in a private copy](COIL_TRIAL.md).
+
 ## Survey checkpoint 01
 
 This is an isolated, reproducible candidate for UE 5.9. Keep the running game, its original High Ridge, controls and launcher intact. Start with [the native import card](IMPORT.md) and keep the [source notices](SOURCES.md). The survey archive carries a single grayscale 4033² input, a non-persistent Editor overlay, machine-readable route guides and an overhead plan. This first checkpoint establishes geography. The temporary overlay is not a passenger service.

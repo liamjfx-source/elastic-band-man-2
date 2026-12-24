@@ -1,0 +1,17 @@
+# R48 with Classic Coil • private native review only
+
+Keep this test folder on the authorised machine. It contains private source, Unreal packages and a local file manifest. Do not upload or archive it. Share redacted test evidence through the team register. The script copied the game module, targets and only the existing Classic Coil runtime asset folder. There are no copied maps, original saves, working game configuration or shortcuts here.
+
+Use this extracted copy only, on a free Win64 UE 5.9 development slot. In PowerShell in this directory run the following in order. Inspect failures before continuing. Materials is optional and should be run only once per clean copy.
+
+```powershell
+.\Run-R48.ps1 -Mode Verify
+.\Run-R48.ps1 -Mode Materials
+.\Run-R48.ps1 -Mode Smoke
+.\Run-R48.ps1 -Mode RoundTrip
+.\Run-R48.ps1 -Mode Ride
+```
+
+Use `-EngineRoot` as described in START-HERE.md for a nonstandard install. This test loads the full project's AEBMCharacter with the existing Classic Coil driver. Its isolated passenger mode, test purse and cameras replace the first-person shape trial only here. Move on the platform, wait with Q, board with E, select views with C, skip with K, step off at an intermediate stop with E and travel back. The fourth camera should show the seated band character. Observe its hands, knees, back, head and shoulders against the seat, aisle, table and cabin roof. Check the character's colours, standing mesh, controller, camera boom, walking and jump both before and after the journey.
+
+The parser requires 47 bones, 15 clips, two successful seat attachments, four camera checks in each direction and two successful walking mesh restorations. It rejects a fallback character. Native mesh deformation and absence of clipping still need visual evidence. Close the isolated window to return to the original test environment. Do not promote or merge changes into a working map from this folder.

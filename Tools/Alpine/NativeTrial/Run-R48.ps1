@@ -35,6 +35,11 @@ foreach ($required in @('ElasticBandManV2.uproject','Check-R48Log.ps1','Run-R48.
     if (!$validated.ContainsKey($required)) { throw "Missing required entry $required" }
 }
 $hasModel=$validated.ContainsKey('Content/RailTrial/POLARIS.r48v')
+$coil=$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Coil.h')
+if ($coil -and (!$validated.ContainsKey('Source/ElasticBandManV2/EBMCoilAnim.cpp') -or
+    !$validated.ContainsKey('Content/Characters/ClassicCoil/AN_Coil_Lift.uasset'))) {
+    throw 'The private character trial is incomplete.'
+}
 if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
 if ($Stock -eq 'Polaris' -and (!$hasModel -or !$validated.ContainsKey('prepare_finishes.py'))) {
     throw 'This source package has no POLARIS model. Use the detailed archive or select Light.'
@@ -81,7 +86,7 @@ if ($Mode -eq 'Materials') {
     $script=Join-Path $PSScriptRoot 'prepare_finishes.py'
     $job=@(('"{0}"' -f $project),'-run=pythonscript',('-script="{0}"' -f $script),
         '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities','-unattended','-NoSplash',
-        '-NoLiveCoding','-NoSound','-NullRHI',('-abslog="{0}"' -f $log))
+        '-NoLiveCoding','-NoSound','-AllowCommandletRendering','-d3d12','-sm6',('-abslog="{0}"' -f $log))
     $process=Start-Process -FilePath $commandlet -WorkingDirectory $PSScriptRoot -ArgumentList $job -PassThru
     if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
     if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $paintAsset -PathType Leaf) -or
@@ -99,6 +104,7 @@ $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandM
     '-game','-EBMRailBench','-windowed','-ResX=1440','-ResY=900','-NoSplash','-NoLiveCoding',
     ('-abslog="{0}"' -f $log))
 if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
+if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($Mode -ne 'Ride') {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
     if ($Mode -eq 'Smoke') { $arguments+='-EBMRailSmoke' }
@@ -112,5 +118,5 @@ if ($Mode -eq 'Ride') {
 }
 if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."
