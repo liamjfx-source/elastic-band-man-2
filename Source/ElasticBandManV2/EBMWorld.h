@@ -5,6 +5,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
+#include "StretchTargeting/EBMStretchTargetNative.h"
 #include "EBMWorld.generated.h"
 class UAnimSequence; class USpringArmComponent; class UCameraComponent; class UStaticMeshComponent;
 UENUM()
@@ -34,7 +35,7 @@ UCLASS()
 class ELASTICBANDMANV2_API AEBMCharacter : public ACharacter {
  GENERATED_BODY()
 public:
- AEBMCharacter();
+ AEBMCharacter(const FObjectInitializer& ObjectInitializer=FObjectInitializer::Get());
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
  UPROPERTY(VisibleAnywhere) TObjectPtr<USpringArmComponent> Arm;
@@ -65,9 +66,30 @@ class ELASTICBANDMANV2_API AEBMController : public APlayerController {
 public:
  virtual void BeginPlay() override; virtual void PlayerTick(float DeltaSeconds) override;
  void ClickAt(float X,float Y); void StartGrab(float X,float Y); void ApplyLook(float X,float Y); void SetMode(int32 Index);
+ virtual void FlushPressedKeys() override;
+ virtual void OnUnPossess() override;
+ void CancelLocationPing();
+ void DrawLocationPing(AHUD& HUD);
+ // Keep the Classic Coil animation hooks in step with the accepted gesture.
+ TWeakObjectPtr<AEBMCharacter> StretchOwner,StretchFlightOwner;
+ float StretchChargeFraction=0;
+
  bool WasMouse=false,WasRight=false,WasSpace=false,WasHeal=false,WasSpecial=false,WasRun=false;
  bool WasMode[4]={false,false,false,false};
  bool TouchDown[10]={}; FVector2D TouchStart[10],TouchPrev[10]; int32 TouchRole[10]={}; float PinchDistance=0;
+
+private:
+ enum class EPingSource : uint8 { None, Pointer, Key, Trigger, Touch, Button };
+ EPingSource PingSource=EPingSource::None;
+ EBMStretchNative::FPointerDriver PingDriver;
+ TWeakObjectPtr<AEBMCharacter> PressedHero;
+ int32 PingFinger=INDEX_NONE;
+ FVector2D PingPoint=FVector2D::ZeroVector;
+ FVector2D PreviousCursor=FVector2D::ZeroVector;
+ bool bWaitForRelease=false;
+ void ReadLocationPing(AEBMCharacter& Hero,float Dt,bool bHasMouse,FVector2D Cursor,
+                       bool bMouse,bool bOtherAction,int32 W,int32 H);
+ void ResetLocationPing();
 };
 UCLASS()
 class ELASTICBANDMANV2_API AEBMHUD : public AHUD {
