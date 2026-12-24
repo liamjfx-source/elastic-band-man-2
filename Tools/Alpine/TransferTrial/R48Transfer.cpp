@@ -427,10 +427,11 @@ void AR48TransferController::PlayerTick(float DeltaTime)
             const FVector2D Diff=OrbitNow-OrbitPrev;
             if(Diff.SizeSquared()<=22500.){DX=static_cast<float>(Diff.X);DY=static_cast<float>(Diff.Y);}
         }
-        DX=FMath::Clamp(DX,-240.f,240.f);DY=FMath::Clamp(DY,-240.f,240.f);
+        // Reverse mouse drag only: keyboard and gamepad look remain unchanged.
+        DX=-FMath::Clamp(DX,-240.f,240.f);DY=-FMath::Clamp(DY,-240.f,240.f);
         if(!bOrbitReported && (!FMath::IsNearlyZero(DX)||!FMath::IsNearlyZero(DY)))
         {
-            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT_V2 mode=R48Transfer left=%d dx=%.2f dy=%.2f scaledx=%.2f scaledy=%.2f"),IsInputKeyDown(EKeys::LeftMouseButton)?1:0,DX,DY,ScaledX,ScaledY);
+            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT_V3 mode=R48Transfer left=%d dx=%.2f dy=%.2f scaledx=%.2f scaledy=%.2f"),IsInputKeyDown(EKeys::LeftMouseButton)?1:0,DX,DY,ScaledX,ScaledY);
             bOrbitReported=true;
         }
     }

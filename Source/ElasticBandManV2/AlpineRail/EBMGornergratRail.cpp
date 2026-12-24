@@ -1204,8 +1204,9 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     T.threshold(bObstructed);
     const auto Previous=T.arrivals();
     const auto Before=T.phase();
-    // Only explicit, isolated QA can accelerate the timetable.
-    const double Rate=R.bAutomatic && !R.Timetable.enabled && T.riding() ? 60. : 1.;
+    // Opt-in manual preview: travel runs five times faster, but station dwell, doors, camera and player stay real time.
+    const bool bFastPreview=!R.Scripted() && !R.Timetable.enabled && FParse::Param(FCommandLine::Get(),TEXT("EBMRailFast5"));
+    const double Rate=R.bAutomatic && !R.Timetable.enabled && T.riding() ? 60. : (bFastPreview && Before==Phase::Moving ? 5. : 1.);
     // Views leaves the game rendering at full frame rate while the paid
     // timetable is advanced to explicit, repeatable camera samples.
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
@@ -1629,10 +1630,11 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
             const FVector2D Diff=OrbitNow-OrbitPrev;
             if(Diff.SizeSquared()<=22500.){DX=static_cast<float>(Diff.X);DY=static_cast<float>(Diff.Y);}
         }
-        DX=FMath::Clamp(DX,-240.f,240.f);DY=FMath::Clamp(DY,-240.f,240.f);
+        // Reverse mouse drag only: keyboard and gamepad look remain unchanged.
+        DX=-FMath::Clamp(DX,-240.f,240.f);DY=-FMath::Clamp(DY,-240.f,240.f);
         if(!bOrbitReported && (!FMath::IsNearlyZero(DX)||!FMath::IsNearlyZero(DY)))
         {
-            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT_V2 mode=EBMGornergratRail left=%d dx=%.2f dy=%.2f scaledx=%.2f scaledy=%.2f"),IsInputKeyDown(EKeys::LeftMouseButton)?1:0,DX,DY,ScaledX,ScaledY);
+            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT_V3 mode=EBMGornergratRail left=%d dx=%.2f dy=%.2f scaledx=%.2f scaledy=%.2f"),IsInputKeyDown(EKeys::LeftMouseButton)?1:0,DX,DY,ScaledX,ScaledY);
             bOrbitReported=true;
         }
     }
