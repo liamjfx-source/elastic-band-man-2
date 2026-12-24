@@ -117,6 +117,22 @@ The highest recorded speed was 509.398 cm/s in both directions. Each call passed
 
 The command `/tmp/r48-clock --wall-clock` in [Normal-speed service audit](#normal-speed-service-audit) uses a steady clock with a 16 ms sleep target. This run used GCC 14.2.0 on Linux at `cefa16e39eff46f92400e6aaeb28ebaf24d8a45b` from 06:28 to 07:34 UTC. The timetable, track, movement, protection and test inputs remained byte-identical through `5ecacb1261d9bd82c1fad4f3828f7a8d5557590f`. Full text output SHA-256 `b406d329dfa4a9f71c29e24551a59b53ec46f357335512572fa21f723362736c` with LF endings. Use the separate Win64 Timetable mode for actual world collision, animation, camera and game frame timing.
 
+### Independent repeat on the passenger-service branch
+
+A second [complete paced return](portable_timetable_c13d6e4.txt) ran on Linux at `c13d6e4fd893d6badf85dc84c96d95897e7b8129` on 24 December 2026 from 08:37:55 to 09:44:43 UTC. The service reached Gornergrat after 1,980.012 s and returned after a downhill leg of 1,980.005 s, excluding terminal waits. It held all ten calls, charged £4 across two boardings and ended on the Zermatt platform with £8. The text log has LF SHA-256 `e7e5bad65143649fa5bf6b269da798e6ef8d8294f4ca10a21c4c22c39da264c0`.
+
+| Run | Elapsed including waits | Integration steps | Position samples | Largest call delay | Largest position residual |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cefa16e3 | 4,008.019178 s | 242,904 | 201 | 16 ms | 2.804 cm |
+| c13d6e4 | 4,008.017112 s | 225,118 | 187 | 32 ms | 2.770 cm |
+
+The [independent checker](../../Tools/Alpine/check_rail_clock.py) recomputes the 3D distances from the survey vertices and integrates the acceleration, cruise, braking, door and dwell times. It compares the two-decimal sample logs at their printed precision. The measured coordinate includes the 32.65 m survey headshunt. The residual measures agreement with the printed clock values. It cannot establish physical track accuracy or rendered-frame timing. The samples occur every 1,200 integration steps. Both trials use the actual host clock and no ride-skip commands. The camera, native controller, Windows collision and private character require separate acceptance.
+
+```sh
+python3 Tools/Alpine/check_rail_clock.py Design/Alpine/portable_timetable*.txt --json
+python3 Tests/Alpine/test_rail_clock.py
+```
+
 ## Boarding at the station
 
 Each platform has two marked boarding areas. **A** is 4.85 m uphill of the train joint, **B** is 4.85 m downhill. Walk between the white corner marks, behind the unbroken yellow safety line. The green lanes leave a passage for other riders. When on the same platform outside the boarding areas, the HUD gives the nearer letter, approximate direction relative to the view and horizontal distance. It does not route across the track or over the valley. Select the destination, use Q to wait if necessary and E to board.
