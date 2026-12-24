@@ -165,6 +165,24 @@ int main(int argc,char** argv)
     assert(altitude(track.at(track.stop[0]))=="1605 m" && altitude(track.at(track.stop[5]))=="3089 m");
     assert(R48RouteUI::time(1980.)=="33:00");
     views(track);
+    {
+        Service run;
+        int purse=12;
+        assert(run.start(track));
+        for(int s:{0,5})
+        {
+            assert(run.waitFor(s,5-s,true)==Result::Accepted);
+            assert(run.board(s,5-s,purse,true,true)==Result::Accepted);
+            run.advance(s?1200.:1150.);
+            assert(run.station()==2 && run.velocity()*run.way()>0. && run.arrivals()==(s?8u:2u));
+            std::printf("Map sample %d, travelled %.2f cm from Zermatt\n",s,run.distance()-track.stop[0]);
+            if(!s)assert(run.skip()==Result::Accepted);
+            else run.advance(2000.);
+            assert(run.requestedExit() && run.exit(purse,true)==Result::Accepted);
+        }
+        std::printf("Summit %.2f cm from Zermatt\n",track.stop[5]-track.stop[0]);
+        assert(purse==8 && run.arrivals()==10);
+    }
     if(argc==2)
     {
         const Text root=argv[1];

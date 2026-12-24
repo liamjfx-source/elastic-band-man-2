@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Platforms','Film','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -32,7 +32,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -96,7 +96,27 @@ if ($Coil) {
     $required+='INITIAL stop=0 root_cm=280000 gap_cm=2\.15\b'
     $required+='GROUNDED stop=0 stable=3 platform=1 coil=1\b'
 }
-if ($Mode -eq 'Platforms') {
+if ($Mode -eq 'RouteMap') {
+    $relief=[regex]::Matches($record,'EBM_R48_RELIEF\b[^\r\n]*')
+    if ($relief.Count -ne 1 -or $relief[0].Value -cnotmatch '^EBM_R48_RELIEF pixels=1024 metres=5500 stops=6\b' -or
+        $record -match 'EBM_R48_NO_RELIEF') { throw 'Missing operating surface on the map.' }
+    $stems=@('01-Select','02-Climb','03-Return','04-Descent')
+    $required+='CHART id=1 stop=0 chosen=5 buttons=16 cash=12 calls=0 at_cm=0\.00 file=01-Select\.png\b'
+    if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+    $required+='BOARD start=0 target=5 money=10\b'
+    $required+='CHART id=2 stop=2 chosen=5 buttons=1 cash=10 calls=2 at_cm=538942\.73 file=02-Climb\.png\b'
+    $required+='SKIP stop=5 arrivals=5\b'
+    if ($Coil) { $required+='UNSEAT restored=1\b' }
+    $required+='EXIT stop=5 money=10 at='
+    $required+='CHART id=3 stop=5 chosen=0 buttons=16 cash=10 calls=5 at_cm=939329\.30 file=03-Return\.png\b'
+    if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+    $required+='BOARD start=5 target=0 money=8\b'
+    $required+='CHART id=4 stop=2 chosen=0 buttons=1 cash=8 calls=8 at_cm=390300\.49 file=04-Descent\.png\b'
+    if ($Coil) { $required+='UNSEAT restored=1\b' }
+    $required+='EXIT stop=0 money=8 at='
+    $required+='CHART_PASS frames=4 key=2 pad=2 panel=9 drag=1 blocked=2 arrivals=10 paid=4 money=8 restored=1\b'
+    if ($Signals -and $swaps.Count -ne 3) { throw 'Unexpected lamp cycle in route test.' }
+} elseif ($Mode -eq 'Platforms') {
     $stems=@()
     for ($s=0; $s -lt 6; $s++) {
         $number=('{0:D2}' -f ($s+1))
@@ -394,12 +414,13 @@ if ($Mode -eq 'Timetable') {
         throw 'Unexpected return time.'
     }
 }
-if ($Mode -in @('Profile','Views','Platforms')) {
+if ($Mode -in @('Profile','Views','RouteMap','Platforms')) {
     if (!$ViewFolder -or !(Test-Path -LiteralPath $ViewFolder -PathType Container)) {
         throw 'Views requires the fresh game screenshot folder.'
     }
     $items=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.png' -Force)
     if ($items.Count -ne $stems.Count) {
+        if ($Mode -eq 'RouteMap') { throw 'Expected both platforms and two moving maps.' }
         if ($Mode -eq 'Platforms') { throw 'Expected two player views per station.' }
         if ($Mode -eq 'Views') { throw 'Expected exactly ten game screenshots.' }
         throw 'Expected exactly six profile screenshots.'
@@ -426,7 +447,9 @@ if ($Mode -in @('Profile','Views','Platforms')) {
         $hashes.Add($digest,$stem)
         Write-Host "$stem.png   $dimensions   $digest"
     }
-    if ($Mode -eq 'Platforms') {
+    if ($Mode -eq 'RouteMap') {
+        Write-Host 'Four unique PNG containers found. Check map and labels visually.'
+    } elseif ($Mode -eq 'Platforms') {
         Write-Host 'Twelve unique PNG containers found. Check each door marking and sign in game.'
     } elseif ($Mode -eq 'Views') {
         Write-Host 'Ten unique PNG containers found. Inspect exposure and composition manually.'

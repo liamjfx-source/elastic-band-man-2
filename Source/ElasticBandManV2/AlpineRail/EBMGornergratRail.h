@@ -64,6 +64,7 @@ private:
     void CheckControls(float Seconds);
     void CheckFilm(float Seconds);
     void CheckPlatforms(float Seconds);
+    void CheckRoute(float Seconds);
     friend class AEBMGornergratController;
 };
 

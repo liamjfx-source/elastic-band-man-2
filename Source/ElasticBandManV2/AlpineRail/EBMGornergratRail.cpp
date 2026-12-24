@@ -201,7 +201,7 @@ struct FR48Runtime
     int32 SettledFrames=0;
     R48RunProfile::Run Profile;
     R48Deck::Crossing Crossing;
-    bool bPlatformStudy=false;
+    bool bPlatformStudy=false,bRouteStudy=false;
     int32 PlatformStep=0;
     R48Film::Capture Film;
     TArray<FString> FilmLog;
@@ -541,7 +541,9 @@ void AEBMGornergratRail::BeginPlay()
         R.Profile.enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailProfile"));
         R.Film.Enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFilm"));
         R.bPlatformStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailPlatforms"));
-        if (R.bPlatformStudy && (R.Profile.enabled || R.bCabStudy || R.Film.Enabled ||
+        R.bRouteStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailRouteStudy"));
+        if ((R.bPlatformStudy || R.bRouteStudy) && (R.Profile.enabled || R.bCabStudy || R.Film.Enabled ||
+            (R.bPlatformStudy && R.bRouteStudy) ||
             FParse::Param(FCommandLine::Get(),TEXT("EBMRailSeatScan")) ||
             FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")) ||
             !FParse::Param(FCommandLine::Get(),TEXT("unattended"))))
@@ -1433,6 +1435,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
         if (R.bControls) CheckControls(DeltaSeconds);
         else if (R.bPlatformStudy) CheckPlatforms(DeltaSeconds);
+        else if (R.bRouteStudy) CheckRoute(DeltaSeconds);
         else if (R.Film.Enabled) CheckFilm(DeltaSeconds);
         else if (R.Profile.enabled) CheckProfile(DeltaSeconds);
         else if (R.bViews) CheckViews(DeltaSeconds);
@@ -1456,6 +1459,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #include "R48Controls.inl"
 #include "R48Film.inl"
 #include "R48Deck.inl"
+#include "R48ChartViews.inl"
 #include "R48ViewTour.inl"
 #include "R48RunProfile.inl"
 #endif
@@ -1708,18 +1712,18 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     auto* Hero=Cast<ACharacter>(GetPawn());
     if (!Rail || !Hero || !IsLocalController() || UGameplayStatics::IsGamePaused(this)) return;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
-    if (WasInputKeyJustPressed(EKeys::M) || WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
-    {
-        Rail->Command(ER48Command::Route);
-        return;
-    }
     // Observe the same pressed and released edges that reach this game's
     // bindings. InputKey's return value alone does not establish delivery.
-    if (Rail->Run && Rail->Run->bControls)
+    if (Rail->Run && (Rail->Run->bControls || Rail->Run->bRouteStudy))
     {
         auto& Proof=Rail->Run->Inputs;
         if (Proof.Stage==1 && WasInputKeyJustPressed(Proof.Key)) Proof.bDown=true;
         if (Proof.Stage==2 && WasInputKeyJustReleased(Proof.Key)) Proof.bUp=true;
+    }
+    if (WasInputKeyJustPressed(EKeys::M) || WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
+    {
+        Rail->Command(ER48Command::Route);
+        return;
     }
 #endif
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER

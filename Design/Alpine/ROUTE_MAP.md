@@ -49,3 +49,9 @@ For Windows, first check the texture receipt `EBM_R48_RELIEF pixels=1024 metres=
 ## Sources
 
 Map line © OpenStreetMap contributors, ODbL 1.0. Terrain from the Federal Office of Topography swisstopo and Copernicus DEM. Keep [the complete data and licence notices](SOURCES.md) with all generated files and derivatives.
+
+## Scripted Win64 trip
+
+Use `.\Run-R48.ps1 -Mode RouteMap` in a fresh standalone build. Use `-Pose Train -Finish Snow` for the fitted scenic copy. The route check works without Signals. It uses two M presses, two gamepad menu presses and nine pairs of HUD press/release coordinates in the actual game. It checks a pin, a label, a list entry, a cancelled drag and hidden purchase and skip commands. Both rides use the real boarding and exit code and a temporary £12 purse. The controller returns to Zermatt with £8. Inspect four game viewport files at the terminus, 5,389.43 m into the climb, the summit and 3,903.00 m from Zermatt on descent.
+
+The service clock advances explicitly between pictures. The last approach leaves the map up until the ordinary arrival handler clears it. The launcher requires a valid relief receipt, both confirmed tickets, all four image records with the expected position, the return to walking and four different valid PNG files. A normal player must still check physical controls. For the synthetic parser test use `python3 Tests/Alpine/test_rail_route_log.py --pwsh pwsh` with Pillow.

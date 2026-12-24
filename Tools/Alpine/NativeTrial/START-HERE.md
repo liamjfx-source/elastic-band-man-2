@@ -135,3 +135,5 @@ The real player starts at A, walks to read the shelter board between the two doo
 ## Reading the R48 map
 
 Use M, the left controller menu button or Map in the title bar. At the doors choose a station by its dot, name or row. The mint marker shows the train. Orange shows your destination. The chart never buys a ticket. Close it to wait or board. On board, the map tracks your journey and estimates arrivals. The train keeps running. Climbing grades, doors, platform clearance and fares follow the same live service.
+
+Use `.\Run-R48.ps1 -Mode RouteMap` for the separate map check. The fitted scenic comparison uses `-Pose Train -Finish Snow`. Four game captures should show map selection in Zermatt, the uphill ride, the return selection at Gornergrat and the downhill ride. Check the live dot, text, arrival rows and click areas. Two keyboard dispatches, two gamepad menu dispatches and nine screen interactions are scripted inside this trial. The train clock jumps between views.
