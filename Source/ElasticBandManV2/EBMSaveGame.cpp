@@ -86,6 +86,8 @@ bool UEBMSaveGame::IsValidSnapshot() const
                                    AdventureLoot, AdventureBundles, Special)) return false;
     if (!EBMSaveCodec::KnownKeys(*this)) return false;
     for (const auto& Pair : Inventory) if (Pair.Value <= 0) return false;
+    const EBMSkiEquipment::Kit SkiGear{Inventory.FindRef(TEXT("Rental ski kit")), Inventory.FindRef(TEXT("Owned ski kit"))};
+    if (!SkiGear.Valid()) return false;
     if (Schema == EBMSaveRules::LegacyVersion)
         return !bAxeEquipped && TutorialMilestones == 0 && bTutorialEnabled && CameraZoom == 480.f;
     return EBMSaveRules::ValidPreferences(bAxeEquipped, Inventory.FindRef(TEXT("Basic axe")),
