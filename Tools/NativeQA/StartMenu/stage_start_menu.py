@@ -1,7 +1,8 @@
-"""Build an offline source overlay for Dot's private Woodland / Classic Coil copy.
+"""Prepare the Elastic action menu overlay for Dot's private Woodland / Classic Coil copy.
 
 Requires Python 3.10+. Only the new output directory is written. Never imports
-the donor, runs an engine, edits a project, copies content or opens save files.
+the donor, runs an engine, edits a project or opens save files. Only the
+published title PNG is staged alongside the private source overlay.
 """
 from __future__ import annotations
 
@@ -14,11 +15,25 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parents[2]
 MODULE = Path("Source", "ElasticBandManV2")
 PUBLIC = REPOSITORY / MODULE
+ART = Path("Content", "EBMMenu", "ElasticAction.png")
+ART_SHA256 = "4352fb200e2b6141c7ea32522516d653f96efafaae1c513e22a6b34c2a637ef4"
+TITLE = "EBMStartMenuTitle.cpp"
+CHANGED = ("EBMStartMenu.h", "EBMStartMenu.cpp", "EBMStartMenuView.cpp")
 NEW = ("EBMProfileStore.h", "EBMProfileStore.cpp", "EBMSaveInternal.h",
-       "EBMStartMenu.h", "EBMStartMenu.cpp", "EBMStartMenuView.cpp", "EBMStartMenuGuide.cpp",
+       *CHANGED, TITLE, "EBMStartMenuGuide.cpp",
        "EBMWoodlandGuideRules.h", "EBMWoodlandGuide.h", "EBMWoodlandGuide.cpp",
        "EBMWoodlandGuideView.cpp")
 BRIDGE = "EBMStartMenuBridge.inl"
+
+# Normalised source blobs at 8b76b2792fc2e9654796d297a8adae7dfb143a75 (#79).
+TRIAL = {
+    "EBMStartMenu.h": "2b306688bf6901bf20a084bd105eed7b476bccaf",
+    "EBMStartMenu.cpp": "ccfaefc78be953a68a820816403dd1da07381064",
+    "EBMStartMenuView.cpp": "8be57bf87990671ed8b4835a5f5b49c9f1fbf07d",
+    "EBMStartMenuGuide.cpp": "16661e225440cbd0a4049cd76a9e6b8f736cee8e",
+    "EBMWoodlandGuideRules.h": "6a49560f41fa06513677764e9b69beaf7e351f32",
+    BRIDGE: "f1511a4bfa4bdaa0acabd9771a52427f720ec623",
+}
 
 # Published Git object names before #78, with the private selector removed.
 # Accept both the #25 starter and #26 zoom upgrade. No unknown code is erased.
@@ -121,14 +136,16 @@ def palette(source: str) -> str:
 def dependencies(text: str) -> str:
     name = "ElasticBandManV2.Build.cs"
     missing = [dep for dep in ('"Slate"', '"SlateCore"') if dep not in text]
-    if not missing:
-        return text
+    if ART.as_posix() in text:
+        raise ValueError(f"{name} already mentions the artwork. Reconcile its staging rule first.")
     marker = "PCHUsageMode.UseExplicitOrSharedPCHs;"
-    line = "PrivateDependencyModuleNames.AddRange(new string[]{" + ",".join(missing) + "});"
-    return replace(text, marker, marker + "\n        " + line, name)
+    additions = [f'RuntimeDependencies.Add("$(ProjectDir)/{ART.as_posix()}", StagedFileType.UFS);']
+    if missing:
+        additions.insert(0, "PrivateDependencyModuleNames.AddRange(new string[]{" + ",".join(missing) + "});")
+    return replace(text, marker, marker + "\n        " + "\n        ".join(additions), name)
 
 
-def stage(project: Path, output: Path) -> None:
+def stage(project: Path, output: Path, *, from_019c: bool = False) -> None:
     project = project.resolve(strict=True)
     output = output.resolve()
     if output.exists() or output.is_relative_to(project) or output.is_relative_to(REPOSITORY):
@@ -144,33 +161,51 @@ def stage(project: Path, output: Path) -> None:
         existing[name] = data
         return data.decode("utf-8-sig").replace("\r\n", "\n")
 
-    for name in (*NEW, BRIDGE):
-        if (source / name).exists():
-            raise ValueError(f"{name} already exists in the donor. Review its changes first.")
-    for name, known in BASES.items():
-        baseline = published_base(name, donor(name))
-        blob = git_blob(baseline)
-        if blob not in known:
-            raise ValueError(f"Unrecognised baseline for {name} ({blob}). Keep this file for manual reconciliation.")
-    world_header = donor("EBMWorld.h")
-    for field in ("bStarterAxe", "bStarterGuide", "StarterJournal", "bHeroPalettePicker",
-                  "HeroPaletteIndex", "CameraZoomGoal", "bMiniMapExpanded", "bKeyMarkerSettingsOpen",
-                  "bWaitingAfterWorldFall", "StretchFlightOwner", "StretchOwner", "RoofPhase",
-                  "RivercrestRider", "RivercrestCoasterRiding", "bLeftOrbit", "bLeftUI",
-                  "bLeftHeld", "bStreetInteractQueued", "WasMouse", "WasSpace", "bHeroPaletteTouchDown"):
-        if field not in world_header:
-            raise ValueError(f"The donor controller differs at {field}. Preserve it and reconcile the bridge.")
-    if "Hero.RecordStarter(EBMAdventure::Lesson::Launch)" not in donor("EBMAimedStretch.cpp"):
-        raise ValueError("Retain the current stretch solver and reconcile its accepted launch event.")
-    if "UEBMCoilAnim::Install" not in donor("EBMCoilAnim.cpp"):
-        raise ValueError("Expected the Classic Coil animation driver.")
-    overlay = {name: read(PUBLIC / name) for name in NEW}
-    for name in ("EBMSaveCodec.h", "EBMSaveRules.h", "EBMSaveGame.h"):
-        overlay[name] = read(PUBLIC / name)
-    overlay["EBMSaveGame.cpp"] = legacy_palette(read(PUBLIC / "EBMSaveGame.cpp"))
-    overlay[BRIDGE] = read(HERE / BRIDGE)
-    overlay["EBMWorld.cpp"] = controller(donor("EBMWorld.cpp"))
-    overlay["EBMHeroPalette.inl"] = palette(donor("EBMHeroPalette.inl"))
+    if (project / ART).exists():
+        raise ValueError(f"Existing {ART} in project. Preserve it and reconcile the artwork first.")
+    artwork = (REPOSITORY / ART).read_bytes()
+    if hashlib.sha256(artwork).hexdigest() != ART_SHA256:
+        raise ValueError(f"Expected the published Elastic action PNG at {ART}. Check the branch and checkout.")
+    if from_019c:
+        # Update only the previously staged 019C presentation. Never apply the
+        # #78/#79 donor rewrites a second time or replace world/guide code.
+        if (source / TITLE).exists():
+            raise ValueError(f"{TITLE} already exists. Preserve the current title before updating it.")
+        for name, expected in TRIAL.items():
+            actual = git_blob(donor(name))
+            if actual != expected:
+                raise ValueError(f"Expected #79 at {name}, found {actual}. Retain the trial for reconciliation.")
+        if f'#include "{BRIDGE}"' not in donor("EBMWorld.cpp"):
+            raise ValueError("Missing the existing #79 bridge in the private controller.")
+        overlay = {name: read(PUBLIC / name) for name in (*CHANGED, TITLE)}
+    else:
+        for name in (*NEW, BRIDGE):
+            if (source / name).exists():
+                raise ValueError(f"{name} already exists in the donor. Review its changes first.")
+        for name, known in BASES.items():
+            baseline = published_base(name, donor(name))
+            blob = git_blob(baseline)
+            if blob not in known:
+                raise ValueError(f"Unrecognised baseline for {name} ({blob}). Keep this file for manual reconciliation.")
+        world_header = donor("EBMWorld.h")
+        for field in ("bStarterAxe", "bStarterGuide", "StarterJournal", "bHeroPalettePicker",
+                      "HeroPaletteIndex", "CameraZoomGoal", "bMiniMapExpanded", "bKeyMarkerSettingsOpen",
+                      "bWaitingAfterWorldFall", "StretchFlightOwner", "StretchOwner", "RoofPhase",
+                      "RivercrestRider", "RivercrestCoasterRiding", "bLeftOrbit", "bLeftUI",
+                      "bLeftHeld", "bStreetInteractQueued", "WasMouse", "WasSpace", "bHeroPaletteTouchDown"):
+            if field not in world_header:
+                raise ValueError(f"The donor controller differs at {field}. Preserve it and reconcile the bridge.")
+        if "Hero.RecordStarter(EBMAdventure::Lesson::Launch)" not in donor("EBMAimedStretch.cpp"):
+            raise ValueError("Retain the current stretch solver and reconcile its accepted launch event.")
+        if "UEBMCoilAnim::Install" not in donor("EBMCoilAnim.cpp"):
+            raise ValueError("Expected the Classic Coil animation driver.")
+        overlay = {name: read(PUBLIC / name) for name in NEW}
+        for name in ("EBMSaveCodec.h", "EBMSaveRules.h", "EBMSaveGame.h"):
+            overlay[name] = read(PUBLIC / name)
+        overlay["EBMSaveGame.cpp"] = legacy_palette(read(PUBLIC / "EBMSaveGame.cpp"))
+        overlay[BRIDGE] = read(HERE / BRIDGE)
+        overlay["EBMWorld.cpp"] = controller(donor("EBMWorld.cpp"))
+        overlay["EBMHeroPalette.inl"] = palette(donor("EBMHeroPalette.inl"))
     overlay["ElasticBandManV2.Build.cs"] = dependencies(donor("ElasticBandManV2.Build.cs"))
     # A partial output has no receipt. Never update a donor or a prior overlay.
     output.mkdir(exist_ok=False)
@@ -187,26 +222,33 @@ def stage(project: Path, output: Path) -> None:
         with (destination / name).open("xb") as file:
             file.write(payload)
         written[name] = hashlib.sha256(payload).hexdigest()
+    (output / ART).parent.mkdir(parents=True)
+    with (output / ART).open("xb") as file:
+        file.write(artwork)
     receipt = {
-        "task": "V2-019C",
-        "includes": ["V2-018D"],
+        "task": "V2-018E",
+        "includes": ["V2-018D", "V2-019C"],
+        "mode": "update-019c" if from_019c else "clean-donor",
         "module": MODULE.as_posix(),
-        "source_only": True,
+        "source_only": False,
+        "content_sha256": {ART.as_posix(): ART_SHA256},
         "donor_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(existing.items())},
         "overlay_sha256": written,
     }
     with (output / "StartMenuSourceReceipt.json").open("x", encoding="utf-8") as file:
         json.dump(receipt, file, indent=2)
         file.write("\n")
-    print(f"Prepared {len(written)} private source files in {destination}. Original project unchanged.")
+    print(f"Prepared {len(written)} source files and {ART} under {output}. Original project unchanged.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, required=True, help="Private Woodland / Classic Coil project copy")
     parser.add_argument("--output", type=Path, required=True, help="New private staging directory")
+    parser.add_argument("--from-019c", action="store_true",
+                        help="Stage only the title changes for the prepared #79 WoodlandMenuTrial")
     args = parser.parse_args()
     try:
-        stage(args.project, args.output)
+        stage(args.project, args.output, from_019c=args.from_019c)
     except (OSError, ValueError) as problem:
         parser.error(str(problem))

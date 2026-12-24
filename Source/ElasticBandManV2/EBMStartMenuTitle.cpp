@@ -120,7 +120,7 @@ private:
 static TSharedRef<SWidget> Location()
 {
     return SNew(SBorder).BorderImage(Pill()).BorderBackgroundColor(White).Padding(3.f)
-        [SNew(SBorder).BorderImage(Pill()).BorderBackgroundColor(Ink).Padding(18.f, 6.f)
+        [SNew(SBorder).BorderImage(Pill()).BorderBackgroundColor(Ink).Padding(FMargin(18.f, 6.f))
          [SNew(SHorizontalBox)
           + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 12.f, 0.f)
             [SNew(SMark).Tent(true)]
@@ -170,7 +170,7 @@ static TSharedRef<SButton> Choice(const TCHAR* Name, bool Available, FOnClicked 
         return Key && Key->IsEnabled() && (Key->HasAnyUserFocus().IsSet() || Key->IsPressed());
     };
     Button->SetContent(
-        SNew(SBorder).BorderImage(Pill()).Padding(24.f, 0.f, 16.f, 0.f)
+        SNew(SBorder).BorderImage(Pill()).Padding(FMargin(24.f, 0.f, 16.f, 0.f))
         .BorderBackgroundColor_Lambda([Selected]() { return FSlateColor(Selected() ? Yellow : FLinearColor::Transparent); })
         [SNew(SHorizontalBox)
          + SHorizontalBox::Slot().FillWidth(1.f)
@@ -271,6 +271,8 @@ TSharedRef<SWidget> UEBMStartMenu::MakeTitle(TSharedPtr<SButton>& Focus, bool bP
     const int32 Recent = Latest();
     const int32 EmptySlot = FirstFree();
     const auto Options = SNew(SVerticalBox);
+    // The four touch rows fill the same space as the five desktop rows.
+    constexpr float RowHeight = PLATFORM_DESKTOP ? 63.f : 79.25f;
     auto Add = [&](const TCHAR* Name, EAction Action, bool Available = true)
     {
         const auto Button = Choice(Name, Available, FOnClicked::CreateLambda([Weak, Epoch, Action]()
@@ -280,7 +282,7 @@ TSharedRef<SWidget> UEBMStartMenu::MakeTitle(TSharedPtr<SButton>& Focus, bool bP
         }));
         Choices.Add(Button);
         if (Available && !Focus) Focus = Button;
-        Options->AddSlot().AutoHeight().Padding(0.f, 1.f)[SNew(SBox).HeightOverride(63.f)[Button]];
+        Options->AddSlot().AutoHeight().Padding(0.f, 1.f)[SNew(SBox).HeightOverride(RowHeight)[Button]];
     };
     Add(TEXT("Continue"), EAction::Continue, Recent != INDEX_NONE);
     Add(TEXT("New game"), EAction::NewGame, EmptySlot != INDEX_NONE);
