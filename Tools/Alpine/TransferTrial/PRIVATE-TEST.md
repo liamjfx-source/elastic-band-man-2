@@ -1,0 +1,9 @@
+# High Ridge to Zermatt GGB
+
+This disposable test copy contains a private map, dependencies, source, player and a measured route. Keep everything local. Do not publish the copy, logs or captures. Close the game window to stop playing. No save or production shortcut is needed.
+
+Run Verify, Materials, then Verify again in a fresh extraction using the team's build instructions. Use `.\Run-R48.ps1 -Mode Connection` to play. You start at the existing ski-hire entrance. Use WASD or the left stick to walk, right mouse or the right stick to look, and the mouse wheel to zoom. The arrow follows the checked route in either direction. R or D-pad up reverses it. This path is steep. Transfer directly from ski hire to avoid it.
+
+Press T or gamepad B at either entrance to load Zermatt GGB. The level change is free. Choose a station with left/right, wait with Q, board with E, change views with C and skip with K. Return to Zermatt before transferring back. The transfer button at Zermatt also works with T or B. It returns you to the entrance you used. A trial purse starts at £12, tickets cost £2 and the last £2 is reserved for Zermatt. Closing the trial ends the session.
+
+The loaded ski area uses a dedicated transfer mode for this test. No shops, gameplay saves, lift services, persistent station construction or continuous terrain join are enabled by this prototype.

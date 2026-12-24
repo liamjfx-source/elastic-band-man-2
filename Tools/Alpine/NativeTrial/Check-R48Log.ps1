@@ -3,11 +3,13 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Timetable','Matrix','Views','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Matrix','Views','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
     [string]$ViewFolder='',
+    [ValidateSet('Walk','Direct')][string]$Approach='Walk',
+    [double]$RouteCm=0,
     [switch]$Glass,
     [switch]$Forest,
     [ValidateSet('Original','Train')][string]$Pose='Original',
@@ -17,6 +19,8 @@ param(
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $record=Get-Content -Raw -LiteralPath $LogPath
+$link=$Mode -eq 'ConnectionTest'
+if ($link) { $Mode='Smoke' }
 $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
@@ -193,6 +197,31 @@ for ($i=0; $i -lt $required.Count; ++$i) {
         throw "Failed R48 event $i. Expected $pattern. See $LogPath"
     }
 }
+$travel=[regex]::Matches($record,'EBM_R48_LINK [^\r\n]*')
+if ($link) {
+    if (!$Coil -or $Stock -ne 'Polaris' -or $travel.Count -ne 6 -or
+        $RouteCm -lt 1000 -or $RouteCm -gt 24000 -or $record -match 'EBM_WORLD_FALL|TravelFailure:|LoadMapFailure' -or
+        [regex]::Matches($record,'COIL active bones=47 clips=15\b').Count -lt 3) {
+        throw 'Incomplete or failed connection.'
+    }
+    $gate=if ($Approach -eq 'Direct') {'hire'} else {'outside'}
+    $steps=@('LAND gate=hire returns=0 money=12 grounded=1\b',
+        "DEPART gate=$gate money=12\b",'ARRIVE stop=0 money=12\b',"BACK gate=$gate money=8\b",
+        "LAND gate=$gate returns=1 money=8 grounded=1\b",
+        "COMPLETE gate=$gate returns=1 money=8 home=1 walked_cm=(\d+\.\d{2})\b")
+    for ($k=0;$k -lt 6;$k++) {
+        if ($travel[$k].Value -cnotmatch ('^EBM_R48_LINK '+$steps[$k])) {
+            throw "Invalid connection stage $k."
+        }
+    }
+    $walked=[double]$Matches[1]
+    if (($Approach -eq 'Direct' -and $walked -ne 0.) -or
+        ($Approach -eq 'Walk' -and ($walked -lt 1.55*$RouteCm -or $walked -gt 2.55*$RouteCm)) -or
+        $travel[2].Index -gt $events[0].Index -or $travel[3].Index -lt $events[$events.Count-1].Index) {
+        throw 'Invalid walking distance or train sequence.'
+    }
+    Write-Host "High Ridge return PASS. Gate $gate. Walking cm $walked. Trial pounds 8."
+} elseif ($travel.Count) { throw 'Unexpected connection travel.' }
 if ($Mode -eq 'Timetable') {
     $due=@(350.950,842.268,1349.780,1661.334,1980.000,303.666,615.220,1122.732,1614.050,1980.000)
     $records=@($events | Where-Object { $_.Value.StartsWith('EBM_R48_TIME ') })

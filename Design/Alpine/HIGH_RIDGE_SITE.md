@@ -131,3 +131,7 @@ g++ -std=c++17 -O2 -Werror -Wall -Wextra -Wpedantic -fno-rtti -fno-exceptions -I
 /tmp/r48-walk
 python Tests/Alpine/test_rail_walk.py --pwsh pwsh
 ```
+
+## Separate two-way transfer trial
+
+For the optional free level transfer between High Ridge and Zermatt GGB, use the [combined private test](CONNECTION.md) after both individual trials. It requires a fresh output directory and an intact two-way walk receipt. Original projects and existing launch targets remain unchanged.

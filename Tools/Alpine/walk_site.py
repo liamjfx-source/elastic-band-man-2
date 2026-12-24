@@ -129,6 +129,12 @@ def perform(action):
         if paths['log'].exists():raise ValueError('Existing walk log')
         return
     if action!='finish':raise ValueError('Unexpected walk phase')
+    report=receipt(seal,paths)
+    with paths['json'].open('x',encoding='ascii') as out:json.dump(report,out,indent=2,allow_nan=False)
+    print('R48 existing walk, out and back',report['results'],'No accessibility, placement or join approval.')
+
+
+def receipt(seal,paths):
     findings=parse(regular(paths['log']).read_text(encoding='utf-8-sig',errors='replace'),seal)
     report=dict(schema=1,engine='5.9',scope='QA walking input along existing surface only',
         run_id=seal['run'],parent_run=seal['parent'],access_run=seal['access'],map_sha256=seal['map'],
@@ -136,8 +142,7 @@ def perform(action):
         copy_map_unchanged=True,original_source_and_config_unchanged=True,walk_verified=True,
         accessible_route_approved=False,placement_authorised=False,join_verified=False,
         route=seal,results=findings,path_sha256=sha(paths['path']),log_sha256=sha(paths['log']))
-    with paths['json'].open('x',encoding='ascii') as out:json.dump(report,out,indent=2,allow_nan=False)
-    print('R48 existing walk, out and back',findings,'No accessibility, placement or join approval.')
+    return report
 
 
 if __name__=='__main__':

@@ -1,6 +1,7 @@
 """Build a private, extracted-only trial using the existing player's movement code.
 
-The source project is read-only. No maps, saves, raw character masters, key
+The source project is read-only. The normal candidate excludes maps. A
+separate verified transfer can add one local survey map. No saves, raw masters, key
 files, launcher changes, network operations or compression of private assets.
 Dry run unless --stage is explicit. Use a fresh local scratch destination.
 """
@@ -120,7 +121,7 @@ def digest(p):
         return hashlib.file_digest(stream,'sha256').hexdigest()
 
 
-def derive(source,surface,destination,stage=False,scenic=False,seat=None):
+def derive(source,surface,destination,stage=False,scenic=False,seat=None,transfer=None):
     src,terrain,dst=map(local,(source,surface,destination))
     if dst.exists():raise ValueError('Destination must be new')
     if any(dst.is_relative_to(p) for p in (src,ROOT,terrain)):
@@ -157,6 +158,7 @@ def derive(source,surface,destination,stage=False,scenic=False,seat=None):
             raise ValueError('Missing train-only animation identity')
         public['Pose/AN_Coil_R48Seat.fbx']=data
         public['prepare_seat.py']=(ROOT/'Tools/Alpine/CoilTrial/prepare_seat.py').read_bytes()
+    if transfer is not None:transfer.augment(src,dst,public,private)
     sources={**public,**private}
     if len(sources)!=len(public)+len(private) or len({k.lower() for k in sources})!=len(sources):
         raise ValueError('Ambiguous staged file names')
@@ -165,8 +167,9 @@ def derive(source,surface,destination,stage=False,scenic=False,seat=None):
         if '..' in name or ':' in name or '\\' in name or name.startswith('/'):
             raise ValueError('Unsafe staged file name')
         if isinstance(content,Path):
-            checksum=digest(content)
-            size=content.stat().st_size
+            file=transfer.read_path(content) if transfer else content
+            checksum=digest(file)
+            size=file.stat().st_size
         else:
             checksum=trial.sha(content)
             size=len(content)
@@ -177,15 +180,18 @@ def derive(source,surface,destination,stage=False,scenic=False,seat=None):
     result=dict(schema=1,build=trial.FOLDER,engine='5.9',private=True,files=receipt)
     if scenic:result['scenic']=True
     if seat is not None:result['seat']='AN_Coil_R48Seat'
+    if transfer is not None:result['transfer']=transfer.metadata
     if stage:
         dst.mkdir(mode=0o700,exist_ok=False)
         for item in receipt:
             content=sources[item['path']]
             target=dst/item['path']
+            if transfer:target=transfer.write_path(target)
             target.parent.mkdir(parents=True,exist_ok=True)
             with target.open('xb') as out:
                 if isinstance(content,Path):
-                    with plain(content).open('rb') as inp:shutil.copyfileobj(inp,out)
+                    input_file=transfer.read_path(content) if transfer else plain(content)
+                    with input_file.open('rb') as inp:shutil.copyfileobj(inp,out)
                 else:out.write(content)
             if digest(target)!=item['sha256']:raise IOError('Staging mismatch for '+item['path'])
         # Publish the local verification manifest only after the whole copy.

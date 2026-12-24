@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Timetable','Matrix','Views','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Matrix','Views','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -11,6 +11,7 @@ param(
     [ValidateSet('Auto','Open','Woodland')]
     [string]$Scenery='Auto',
     [ValidateSet('Original','Train')][string]$Pose='Original',
+    [ValidateSet('Walk','Direct')][string]$Approach='Walk',
     [switch]$SeatScan,
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
@@ -29,10 +30,19 @@ foreach ($item in $receipt.files) {
         throw "Unsafe or duplicate relative file name $($item.path)"
     }
     $file=Join-Path $PSScriptRoot $item.path
-    $entry=Get-Item -LiteralPath $file -Force
-    if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-        $entry.Length -ne $item.bytes -or
-        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $item.sha256) {
+    # The private map can use deep package paths. Keep logical package
+    # names unchanged and extend only the local absolute I/O path.
+    if ($file.Length -ge 240 -and [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+        if ($file -notmatch '^[A-Za-z]:[\\/]') { throw 'Use a local drive for deep package paths.' }
+        $file='\\?\'+$file.Replace('/','\')
+    }
+    $entry=[System.IO.FileInfo]::new($file)
+    if (!$entry.Exists -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        $entry.Length -ne $item.bytes) { throw "Changed or incomplete input $($item.path)" }
+    $stream=$entry.OpenRead()
+    try { $digest=(Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+    finally { $stream.Dispose() }
+    if ($digest -ne $item.sha256) {
         throw "Changed or incomplete input $($item.path)"
     }
     $validated.Add($item.path,$true)
@@ -50,6 +60,35 @@ if ($coil -and (!$validated.ContainsKey('Source/ElasticBandManV2/EBMCoilAnim.cpp
     throw 'The private character trial is incomplete.'
 }
 if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
+$link=$Mode -in @('Connection','ConnectionTest')
+$combined=$validated.ContainsKey('Content/RailTrial/R48Transfer.path')
+if ($combined) {
+    if (!$coil -or !$receipt.private -or !$receipt.transfer.trial_only -or
+        $receipt.transfer.placement_authorised -or $receipt.transfer.accessible_walk_approved -or
+        $receipt.transfer.level -cnotmatch '^/Game/Maps/(?:[A-Za-z0-9_]+/)*AlpineSkiTrade[A-Za-z0-9_]*$' -or
+        $receipt.transfer.walk -cnotmatch '^[0-9a-f]{32}$' -or
+        $receipt.transfer.map_sha256 -cnotmatch '^[0-9a-f]{64}$' -or
+        !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Transfer.cpp')) {
+        throw 'Invalid private connection.'
+    }
+    $ridgeFile='Content/'+$receipt.transfer.level.Substring(6)+'.umap'
+    $levels=@($receipt.files | Where-Object { $_.path -like '*.umap' })
+    if ($levels.Count -ne 1 -or $levels[0].path -cne $ridgeFile -or
+        $levels[0].sha256 -cne $receipt.transfer.map_sha256) { throw 'Expected one matching private map.' }
+    $guide=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Content/RailTrial/R48Transfer.path')
+    $stamp="R48C1 $($receipt.transfer.level) $($receipt.transfer.map_sha256) $($receipt.transfer.walk)"
+    if ($guide.Count -ne 7+$receipt.transfer.points -or $guide[0] -cne $stamp -or
+        $receipt.transfer.length_cm -lt 1000 -or $receipt.transfer.length_cm -gt 24000) {
+        throw 'Measured route mismatch.'
+    }
+    Write-Host 'Verified a local High Ridge return path. The walk is steep. A direct transfer is available.'
+}
+if ($link -and (!$combined -or $Stock -ne 'Polaris')) {
+    throw 'Connection requires the private combined trial and POLARIS.'
+}
+if ($Approach -eq 'Direct' -and $Mode -ne 'ConnectionTest') {
+    throw 'Direct route selection is for ConnectionTest only. Choose either gate during play.'
+}
 $seatSource=$validated.ContainsKey('Pose/AN_Coil_R48Seat.fbx')
 if ($seatSource -ne $validated.ContainsKey('prepare_seat.py') -or
     ($seatSource -and (!$coil -or $receipt.seat -ne 'AN_Coil_R48Seat'))) {
@@ -162,9 +201,14 @@ if ($SeatScan) { $arguments+='-EBMRailSeatScan' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($forest) { $arguments+='-EBMRailForest' }
 $proofFolder=''
-if ($Mode -ne 'Ride') {
+if ($link) {
+    $arguments[1]=$receipt.transfer.level+'?game=/Script/ElasticBandManV2.R48TransferMode'
+    $arguments+=@('-EBMRailConnect','-NoP4','-NoAutoSave')
+    if ($Approach -eq 'Direct') { $arguments+='-EBMRailDirect' }
+}
+if ($Mode -notin @('Ride','Connection')) {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
-    if ($Mode -eq 'Smoke') { $arguments+='-EBMRailSmoke' }
+    if ($Mode -in @('Smoke','ConnectionTest')) { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
     elseif ($Mode -in @('Views','Profile')) {
         $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
@@ -181,14 +225,20 @@ if ($Mode -ne 'Ride') {
 }
 Write-Host "Launching $Mode. Engine log $log"
 $process=Start-Process -FilePath $editor -WorkingDirectory $PSScriptRoot -ArgumentList $arguments -PassThru
-if ($Mode -eq 'Ride') {
+if ($Mode -in @('Ride','Connection')) {
     Write-Host "Window started with PID $($process.Id). Native play has not yet been verified."
     return
 }
 $waitMs=if ($Mode -eq 'Timetable') {5100000} else {900000}
 if (!$process.WaitForExit($waitMs)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
+$linkArgs=@{}
+if ($link) {
+    $linkArgs=@{Approach=$Approach;RouteCm=$receipt.transfer.length_cm}
+    if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $ridgeFile) -Algorithm SHA256).Hash -ne
+        $receipt.transfer.map_sha256) { throw 'Trial map changed. Discard this run.' }
+}
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') @linkArgs -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
 if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
 if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

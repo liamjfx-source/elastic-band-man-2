@@ -1,4 +1,8 @@
 #include "EBMGornergratRail.h"
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+#include "R48Transfer.h"
+#include "R48LinkState.h"
+#endif
 
 #include "AlpineRun.h"
 #include "RailCoach.h"
@@ -445,6 +449,18 @@ void AEBMGornergratRail::BeginPlay()
     if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
     R.Purse.bPlayerWallet=!R.Scripted() && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
         FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet"));
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+    if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")))
+    {
+        auto* Link=UR48TransferInstance::Active(GetWorld());
+        if (!Link || R.Purse.bPlayerWallet || !Link->Arrive(R.Purse.TrialPounds))
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid High Ridge transfer"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
+    }
+#endif
     if (!R.Train.start(R.Track) || !MakeGeometry())
     {
         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL geometry or line rejected"));
@@ -688,6 +704,21 @@ void AEBMGornergratRail::Command(ER48Command Action)
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     auto* PC=Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
     if (!PC || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent()) return;
+    if (Action==ER48Command::HighRidge)
+    {
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        if (auto* Link=UR48TransferInstance::Active(GetWorld()))
+        {
+            if (!R.Scripted() && !R.Purse.bPlayerWallet && !Link->InTransit() &&
+                !Link->Return(R.Platform,T.riding() || HasRider(),Hero,R.Purse.TrialPounds))
+                R.Tell(TEXT("Return from Zermatt GGB after leaving the train."));
+        }
+#endif
+        return;
+    }
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+    if (auto* Link=UR48TransferInstance::Active(GetWorld()); Link && Link->InTransit())return;
+#endif
     const auto Reject=[&R](Result Code)
     {
         switch (Code)
@@ -846,6 +877,14 @@ void AEBMGornergratRail::Command(ER48Command Action)
     if (!R.Purse.Read(*Hero,Before)) {R.Tell(TEXT("Wallet unavailable."));return;}
     int32 After=Before;
     auto Trial=T;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+    if (UR48TransferInstance::Active(GetWorld()) && R.Selected!=0 &&
+        !R48Transfer::Session::affordable(R.Selected,Before))
+    {
+        R.Tell(TEXT("Keep GBP 2 for the return to Zermatt GGB."));
+        return;
+    }
+#endif
     const auto Status=Trial.board(R.Platform,R.Selected,After,true,bFit && !bCombat);
     if (Status!=Result::Accepted)
     {
@@ -1137,7 +1176,13 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #endif
         if (R.bMatrix) CheckJourneys(DeltaSeconds);
         else Smoke(DeltaSeconds);
-        if (R.bQaFinished) EndScript(GetWorld());
+        if (R.bQaFinished)
+        {
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+            if (auto* Link=UR48TransferInstance::Active(GetWorld()); Link && Link->InTransit())return;
+#endif
+            EndScript(GetWorld());
+        }
     }
     if (R.bReady) UpdateBoards();
 }
@@ -1246,6 +1291,12 @@ void AEBMGornergratRail::Smoke(float Seconds)
         Next(); break;
     case 4:
         if (HasRider() || R.Platform!=0) return;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        // Alighting can finish before movement refreshes CurrentFloor. Wait
+        // for actual ground contact before attempting the level change.
+        if (UR48TransferInstance::Active(GetWorld()) &&
+            !UR48TransferInstance::ReadyToReturn(UGameplayStatics::GetPlayerCharacter(this,0))) return;
+#endif
         if (T.arrivals()!=10 || T.way()!=1 || R.Purse.TrialPounds!=8) {Fail(TEXT("wrong return"));return;}
         if (auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0))
         {
@@ -1264,6 +1315,14 @@ void AEBMGornergratRail::Smoke(float Seconds)
         R.bQaFinished=true;
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PASS mode=%s stops=6 arrivals=10 paid=4 restored=1 seconds=%.2f"),
                R.Timetable.enabled?TEXT("timetable"):(R.bAutomatic?TEXT("accelerated"):TEXT("skip")),R.QaTime);
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        if (auto* Link=UR48TransferInstance::Active(GetWorld()))
+        {
+            if (!Link->Return(R.Platform,T.riding() || HasRider(),
+                              UGameplayStatics::GetPlayerCharacter(this,0),R.Purse.TrialPounds))
+                Fail(TEXT("connection return refused"));
+        }
+#endif
         break;
     default: Fail(TEXT("unknown step")); break;
     }
@@ -1381,6 +1440,13 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     auto* Rail=EBMNativeR48::Find(GetWorld());
     auto* Hero=Cast<ACharacter>(GetPawn());
     if (!Rail || !Hero || !IsLocalController() || UGameplayStatics::IsGamePaused(this)) return;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+    if (WasInputKeyJustPressed(EKeys::T) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right))
+    {
+        Rail->Command(ER48Command::HighRidge);
+        return;
+    }
+#endif
     if (WasInputKeyJustPressed(EKeys::Left) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left))
         Rail->Command(ER48Command::Previous);
     if (WasInputKeyJustPressed(EKeys::Right) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))
@@ -1541,6 +1607,10 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     if (Near && !On)
     {
         const double Top=Narrow?-108.:-64.;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        if (R.Platform==0 && UR48TransferInstance::Active(GetWorld()))
+            Button(0.,Top-40.,Width,TEXT("T / B    Transfer to High Ridge"),ER48Command::HighRidge,false);
+#endif
         Rect(0.,Top,Width,-Top,Ink);
         Rect(0.,Top,5.,-Top,Gold);
         for (int32 S=0; S<NumStations; ++S)

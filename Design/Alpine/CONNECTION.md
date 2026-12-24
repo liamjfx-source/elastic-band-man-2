@@ -1,0 +1,55 @@
+# High Ridge to Zermatt GGB and back
+
+Use this only in a new private copy on the authorised Windows QA machine. [Walk report #67](https://github.com/liamjfx-source/elastic-band-man-2/pull/67) establishes two existing paths that the native player can walk. Both are steep. No station site, continuous terrain join, accessible path, live launch or permanent placement has been approved. The ski area in this copy runs a walking and transfer GameMode. No working ski hire, shop, lift service or shared economy is implied.
+
+## Reproduce on UE 5.9
+
+Keep the original game, its shortcuts and all successful trials intact. Start in a clean checkout of the exact nominated railway source revision. Reuse the read-only Classic Coil donor `$source`, Passenger directory in `$work` and optional `$seatClip` from [the character trial](COIL_TRIAL.md). Reuse the five local `$argsSite` values from [the measurement](HIGH_RIDGE_SITE.md). The closed measurement copy must still contain the original runtime, dense access and two-way walk logs, seals, paths and adapters. Use the actual ID that passed on this copy.
+
+Below, `$walk` selects the 110-point, 40.10 m first approach. Its steepest measured step is 28.76%. The direct gate avoids this walk entirely. If the train pose has passed its own separate checks, use the commented pair of arguments together. The default uses the existing lift animation. Check exit codes before each next step. The first Python call reads and validates only. It reports the number of files and storage needed before the stage operation. Allow additional space for an Unreal build.
+
+```powershell
+$walk = 'd13d6082be214492b4cd08d91b0ccde7'
+$out = Join-Path $work 'CoilConnect'
+$job = @('Tools/Alpine/transfer_candidate.py', $source, "$work/Passenger", $out,
+    '--reference', $argsSite.Reference, '--copy', $argsSite.Copy, '--level', $argsSite.Level,
+    '--map-sha256', $argsSite.MapSha256, '--walk', $walk)
+$run = @{EngineRoot=$argsSite.EngineRoot}
+$pose = @{Pose='Original'}
+# $job += @('--seat', $seatClip)
+# $pose.Pose = 'Train'
+python @job
+python @job --stage
+Push-Location $out
+.\Run-R48.ps1 @run @pose -Mode Verify
+.\Run-R48.ps1 @run -Mode Materials
+.\Run-R48.ps1 @run @pose -Mode Verify
+.\Run-R48.ps1 @run @pose -Mode ConnectionTest -Approach Direct -Finish Snow
+.\Run-R48.ps1 @run @pose -Mode ConnectionTest -Approach Walk -Finish Snow
+.\Run-R48.ps1 @run @pose -Mode Verify
+Pop-Location
+```
+
+The transfer tool recomputes the walk receipt and its parents, checks the two map digests and copies one local map with its loose runtime packages in a fresh private trial. The reference, measurement and donor projects remain read-only. Existing saved games, launchers, raw art, unrelated private configuration, development collections and other levels are excluded. Only collision profiles, engine name redirects and the enabled flags of the three known editor plugins carry over from the measured game configuration. Use a short local drive path for the new project and PowerShell 7 for long asset names. Keep the resulting project, receipts, captures and all raw logs on the authorised machine. Do not put the folder in Git or upload it. If a package, class or map is missing, record the exact failing stage and stop this candidate. Do not save the map to fix a missing reference.
+
+## Acceptance
+
+Each script launches a separate process and must report both a train pass and a High Ridge return pass. In Direct, the character leaves from hire and returns there with zero walking recorded. In Walk, actual movement input must take the character to the exterior end and back. No intermediate placement or shortcut around a blocked segment is allowed. Both require the same six lift controls before departure and after return, a new supported character at each arrival, two £2 tickets, ten railway calls using the skip test, restored collision, camera and character, and a balance of £8 on return. A missing travel marker, a world fall, a load failure or a changed map invalidates the run. This does not test the full 33-minute journey time. Use the separate Timetable test for that.
+
+Record commit, map and walk IDs, launcher options, build results, walking distance, six travel markers, event counts, any warnings and unchanged source and destination digests. The expected original and candidate map SHA-256 for this measurement is `30af847d7994b50b3bddcbf5dcfcc7b361cfdfd12b9e2da1929739f13daf4b7f`. For the alternative approach use another fresh destination and the separate 146-point walk receipt `d505565767a54b20b620811aaec11e34`.
+
+## Play
+
+After passing the checks, run `.\Run-R48.ps1 @run @pose -Mode Connection -Finish Snow` in the new folder. Start at hire. Press **T** or gamepad **B** to go directly to Zermatt. Alternatively, follow the arrow to the outer entrance and use the same button there. Walk with WASD or left stick. Right mouse or right stick turns the camera. The wheel zooms. R or D-pad up reverses the route guide.
+
+At Zermatt choose a station with left/right, use Q to wait, E to board or leave at a stop, C for the cameras and K to skip. The last £2 is protected for a trip back to Zermatt. After stepping off at Zermatt, press **T** or **B**, or click the return button. You will load the same entrance you used. The transfer is free. The £12 starting purse stays in memory across level changes until the process exits. The real player's wallet and save slot are excluded.
+
+## Portable regression
+
+```sh
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -O2 -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/WalkTrial -ITools/Alpine/TransferTrial Tests/Alpine/test_rail_transfer.cpp -o /tmp/r48-transfer
+/tmp/r48-transfer
+python Tests/Alpine/test_rail_transfer.py ../Passenger --pwsh pwsh
+```
+
+The C++ tests use the actual railway fare and service logic. The Python checks use synthetic measurement and character files, a real public Passenger cache and PowerShell. They establish staging and evidence checks only. They cannot establish that Unreal has loaded the level or that manual controls work.
