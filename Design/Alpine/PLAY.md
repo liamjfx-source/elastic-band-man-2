@@ -23,6 +23,8 @@ Open **Blackwater V2 - High Ridge Railway Connection (Test)** from the desktop. 
 
 The standalone **Blackwater V2 - Elastic Band Man Fitted Railway (Test)** starts directly at Zermatt. Use that separate reference for the train alone. A physical controller and the combined manual journey need a playtest.
 
+**Camera check on the original shortcut**  A player reported that dragging in the village did not move the camera. The scripted transfer run did not test physical mouse movement. Keep the separate camera trial under review until drag and release have been verified.
+
 ## What this build contains
 
 The six stations are Zermatt GGB, Findelbach, Riffelalp, Riffelberg, Rotenboden and Gornergrat. Between the two termini the graded track measures 9.393 km, with about 1,484 m of ascent. Each direction takes 33 minutes from the start of closing to fully open doors. Allow an additional wait at either end.
@@ -30,5 +32,9 @@ The six stations are Zermatt GGB, Findelbach, Riffelalp, Riffelberg, Rotenboden 
 The [verified connected source](https://github.com/liamjfx-source/elastic-band-man-2/tree/5d2edb91a54ba9b09f1480e65b9371ab023a3118) loads the two separate areas inside a private test copy. [Windows acceptance](https://github.com/liamjfx-source/elastic-band-man-2/pull/71) covers both gate choices, the 79.416 m walk, two fares, ten calls with ride skips and return to hire. The [unaccelerated service check](SERVICE.md#portable-real-time-service-result-on-24-december-2026) ran on the portable C++ model. Continuous Win64 timing is a separate test.
 
 The trial has a temporary balance and does not use the main save, shop economy, full ski services or multiplayer. The High Ridge level remains unchanged. A permanent station and continuous physical approach remain open design decisions. Closing the game ends the session. Later camera, platform and map changes on the development branch have separate verification records. Check the source revision before expecting them in a shortcut.
+
+## Later development builds
+
+Board at **A** or **B** for that coach. **N** or D-pad up jumps to the next station, keeping the rest of your ticket. On a detailed build with prepared glass, try [Skip to Matterhorn](SERVICE.md#see-the-matterhorn-from-a-paid-seat) on a ticket across Riffelberg. **View Matterhorn** follows the summit without skipping time when you are already in range. **Back to my view** returns to your previous camera. The earlier connected desktop build does not include these changes.
 
 For developers, use [the connection recipe](CONNECTION.md) and the [native evidence index](NATIVE.md). Keep all private files, footage and raw logs local. The public source-only project omits the private map and character. See [data credits](SOURCES.md).

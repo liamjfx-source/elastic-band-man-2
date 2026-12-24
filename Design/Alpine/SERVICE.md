@@ -162,3 +162,18 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/Al
 ```
 
 The portable comparison covers 116,766 service positions, all 30 directed journeys, intermediate exits, four breaks on a final paid return, blocked doors and a rejected exit when the landing is unsafe. The updated Controls log expects 57 events on Light and 75 on a fitted Snow build without Signals. The older #73 report covers the earlier control sequence.
+
+## See the Matterhorn from a paid seat
+
+On an updated detailed trial with prepared glass, **Skip to Matterhorn** appears only if the current ticket crosses a viewing stretch ahead. At the stretch, **View Matterhorn** follows the summit through the passenger window at the current speed. The camera keeps the horizon level and the summit just above centre. **Back to my view** returns to the previous seat or cab. Moving the view manually, opening the map, selecting a different camera or leaving that stretch ends the follow. **H** still hides the panel for a clean view.
+
+| Stretch | From survey origin | Approximate duration | Uphill station pair |
+| --- | --- | --- | --- |
+| Lower | 5,340–5,520 m | 35.34 s | Riffelalp to Riffelberg |
+| Upper | 6,640–6,890 m | 49.08 s | Riffelberg to Rotenboden |
+
+Distances include 32.65 m before the first passenger stop. Both stretches work in reverse. For example, a trip from Gornergrat to Riffelberg can see the upper view but never jumps past Riffelberg to see the lower one. Skipping is explicit and optional. It advances the same service clock through any intervening stops, leaves the destination, return credit and wallet intact and does not buy a ticket. There is no automatic move to a different view on a normal journey. Use **N** instead when you want to call at each station.
+
+The C++ [view check](../../Tests/Alpine/test_rail_vista.cpp) uses the fitted terrain's actual summit vertex at local (−7030, 2745, 1677.06) m. This puts the sampled peak at 4,477.06 m above the survey datum. At one-metre intervals it checks the centre ray against the POLARIS triangles, the civil structures, a conservative treetop height and the intervening ground. It samples two near-window offsets in coach A and the shared opposite window in B. The 1,296 rays have at least 6.35° of separation from foreground terrain over the first 72% of the sightline. The clock check covers all 30 directed tickets, 34 viewing opportunities, a closing-door obstruction, re-opening, stale offers and both terminal reversals.
+
+Run `python3 Tests/Alpine/run_portable.py "$cache" --case vista` after preparing the [public cache](PORTABLE.md). These checks do not measure the rendered image. Check glass transparency, passenger clipping, exposure, sky and input in a native development build before accepting the view. The earlier desktop shortcuts predate it.

@@ -7,6 +7,7 @@
 #include "RailCoach.h"
 #include "RailData.h"
 #include "RailCamera.h"
+#include "RailVista.h"
 #include "RailBoards.h"
 #include "RailPlatforms.h"
 #include "RailEntrance.h"
@@ -195,6 +196,21 @@ struct FR48Runtime
     EBMRailCamera::Head Optics;
     EBMRailPlatforms::PassengerCar Car;
     int32 PressDoor=0;
+    int PeakIndex=-1;
+    bool bVistaReady=false;
+    EBMRailVista::Offer VisibleVista,PressVista;
+    EBMRailVista::Offer PeakAction() const
+    {
+        if(!bVistaReady || bRoute || Caution.warning || Caution.stopped)return {};
+        return EBMRailVista::offer(Train,Track,PeakIndex);
+    }
+    void EndPeak()
+    {
+        if(PeakIndex<0)return;
+        PeakIndex=-1;
+        Pressed.Reset();
+        Buttons.Reset();
+    }
     EBMRailProtection::Signal Caution;
     EBMRailTimetable::Audit Timetable;
     int32 ReturnStop=0,PassengerWay=1;
@@ -307,6 +323,7 @@ bool AEBMGornergratRail::MakeGeometry()
         R.Polaris=MakeShared<FR48Stock>();
         if (!R.Polaris->Install(*this,R.Track,R.Parts,*Cube,*Basic)) return false;
         R.bSignals=R.Polaris->HasSignals();
+        R.bVistaReady=R.Polaris->UsesGlass() && FParse::Param(FCommandLine::Get(),TEXT("EBMRailPBR"));
     }
 #endif
     // Only the prepared detailed trial uses translucent shelter panes.
@@ -932,6 +949,7 @@ void AEBMGornergratRail::RestorePassenger(const FVector& Exit)
     R.Passenger.Reset();
     R.View=0;
     R.bCab=false;
+    R.EndPeak();
     R.Optics.reset();
     R.bScenic=false;
     R.bRoute=false;
@@ -1000,6 +1018,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
     {
         if (!RoutePaper || (!R.bRoute && (R.Caution.warning || T.requestedExit() ||
             (!HasRider() && !Hero->GetCharacterMovement()->IsMovingOnGround()))))return;
+        R.EndPeak();
         R.bRoute=!R.bRoute;
         R.Pressed.Reset();
         R.Buttons.Reset();
@@ -1060,6 +1079,32 @@ void AEBMGornergratRail::Command(ER48Command Action)
             R.Buttons.Reset();
             return;
         }
+        if (Action==ER48Command::Matterhorn)
+        {
+            const auto Choice=R.PeakAction();
+            if (!EBMRailVista::apply(T,R.Track,R.PeakIndex,Choice))return;
+            R.Buttons.Reset();
+            R.Pressed.Reset();
+            if (Choice.action==EBMRailVista::Action::Return)
+            {
+                R.Tell(TEXT("Back to your view"),1.25);
+                return;
+            }
+            if (Choice.action==EBMRailVista::Action::Seek)
+            {
+                PlaceTrain();
+                if (!R.bReady)return;
+                MovePassenger();
+                UpdateBoards();
+            }
+            R.Tell(TEXT("Matterhorn    /    Look around to return"),2.);
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PANORAMA section=%d car=%s way=%d target=%d calls=%llu distance=%.1f"),
+                   R.PeakIndex,R.Car.second?TEXT("B"):TEXT("A"),T.way(),T.target(),
+                   static_cast<unsigned long long>(T.arrivals()),T.distance());
+            return;
+        }
+        if (Action==ER48Command::CentreView || Action==ER48Command::Camera || Action==ER48Command::Cab)
+            R.EndPeak();
         if (Action==ER48Command::CentreView)
         {
             R.Optics.reset();
@@ -1089,6 +1134,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
                 else Reject(Status);
                 return;
             }
+            R.EndPeak();
             R.bScenic=false;
             R.Buttons.Reset();
             R.Pressed.Reset();
@@ -1107,6 +1153,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
         {
             const auto Status=T.skip();
             if (Status!=Result::Accepted) {Reject(Status);return;}
+            R.EndPeak();
             PlaceTrain();
             MovePassenger();
             R.RetryTime=R.Now+.4;
@@ -1276,6 +1323,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
     T=Trial;
     R.Caution.reset();
     R.Passenger=Hero;
+    R.EndPeak();
     R.Car=ChosenCar;
     // The service reverses its scheduled direction when motion stops.
     // Retain the passenger's viewing end through the door opening.
@@ -1303,9 +1351,12 @@ void AEBMGornergratRail::Command(ER48Command Action)
 void AEBMGornergratRail::RiderInput(double MouseX,double MouseY,double Wheel,double StickX,
                                     double StickY,double ZoomAxis,double Seconds)
 {
-    if (HasRider())
-        Run->Optics.input(Run->bCab ? EBMRailCamera::Head::Aisle:Run->View,
-                          MouseX,MouseY,Wheel,StickX,StickY,ZoomAxis,Seconds);
+    if (!HasRider())return;
+    using Lens=EBMRailCamera::Head;
+    if (MouseX!=0. || MouseY!=0. || Wheel!=0. || Lens::axis(StickX)!=0. ||
+        Lens::axis(StickY)!=0. || Lens::axis(ZoomAxis)!=0.)Run->EndPeak();
+    Run->Optics.input(Run->bCab ? Lens::Aisle:Run->View,
+                       MouseX,MouseY,Wheel,StickX,StickY,ZoomAxis,Seconds);
 }
 
 void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResult)
@@ -1330,6 +1381,17 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
             OutResult.FOV=56.f;
             return;
         }
+    }
+    if (EBMRailVista::watching(R.Train,R.PeakIndex))
+    {
+        // A level horizon on both rack grades. Retain the previous cab,
+        // zoom and seat settings while this temporary view is in use.
+        const auto Eye=EBMRailVista::eye(R.Track,R.Train.distance(),R.Car,FR48Runtime::Views==5);
+        OutResult.Location=GetActorLocation()+Point(Eye);
+        OutResult.Rotation=Point(EBMRailVista::Summit-Eye).Rotation();
+        OutResult.Rotation.Pitch-=EBMRailVista::Dip;
+        OutResult.FOV=static_cast<float>(EBMRailVista::Field);
+        return;
     }
     if (R.bCab && R.bSignals)
     {
@@ -1458,6 +1520,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         R.Caution.reset();
         R.ReturnStop=0;
         R.Homeward.pausedAt=-1;
+        R.EndPeak();
         T.start(R.Track);
         PlaceTrain();
         R.Tell(TEXT("Service reset after player change."));
@@ -1566,6 +1629,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         }
     }
 #endif
+    if (!EBMRailVista::watching(T,R.PeakIndex))R.EndPeak();
     if (Before!=Phase::Open || T.phase()!=Phase::Open || Previous!=T.arrivals()) PlaceTrain();
     if (!R.bReady) return;
     if (R.bRoute && (R.Caution.warning || T.requestedExit() ||
@@ -2016,6 +2080,7 @@ void AEBMGornergratRail::PressPanel(float X,float Y)
     for (const auto& B:Run->Buttons)
     {
         if (!B.Bounds.IsInside(FVector2D(X,Y))) continue;
+        Run->PressVista=Run->VisibleVista;
         Run->PressDoor=BoardingSide(UGameplayStatics::GetPlayerCharacter(this,0));
         Run->Pressed=EBMRailTickets::Press{static_cast<unsigned>(B.Action),Run->Platform,
             Run->Selected,Run->Train.riding(),Run->Train.arrivals()};
@@ -2031,6 +2096,8 @@ void AEBMGornergratRail::ReleasePanel(float X,float Y)
     for (const auto& B:Run->Buttons)
     {
         if (B.Bounds.IsInside(FVector2D(X,Y)) &&
+            (B.Action!=ER48Command::Matterhorn || (Run->PressVista.matches(Run->VisibleVista) &&
+                Run->PressVista.matches(Run->PeakAction()))) &&
             (B.Action!=ER48Command::Use || Run->PressDoor==BoardingSide(UGameplayStatics::GetPlayerCharacter(this,0))) &&
             Previous.matches(static_cast<unsigned>(B.Action),Run->Platform,Run->Selected,Run->Train))
         {
@@ -2279,6 +2346,16 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     Label(18.,85.,Hint,16.,Mist,Width-32.);
     if (On)
     {
+        R.VisibleVista=R.PeakAction();
+        const auto Peak=R.VisibleVista.action;
+        const double Space=Width-(R.bSignals?204.:0.);
+        if (Peak!=EBMRailVista::Action::None && Space>=103.)
+        {
+            const TCHAR* Caption=Peak==EBMRailVista::Action::Return ? TEXT("Back to my view") :
+                Peak==EBMRailVista::Action::Watch ? TEXT("View Matterhorn") : TEXT("Skip to Matterhorn");
+            Button(0.,-40.,FMath::Min(244.,Space),Caption,ER48Command::Matterhorn,
+                   Peak==EBMRailVista::Action::Watch);
+        }
         if (R.bSignals)
             Button(Width-196.,-40.,196.,R.bCab ? TEXT("V   Passenger view") : TEXT("V   Front cab"),
                    ER48Command::Cab,false);
