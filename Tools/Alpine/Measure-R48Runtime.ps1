@@ -8,6 +8,9 @@ param(
     [string]$EngineRoot=$env:UE_5_9_ROOT,
     [string]$Python='python',
     [string]$AccessFrom='',
+    [string]$WalkFrom='',
+    [ValidateRange(1,3)][int]$Apron=1,
+    [switch]$DiagnosticGrade,
     [switch]$Capture
 )
 Set-StrictMode -Version Latest
@@ -33,6 +36,12 @@ $guard=Join-Path $PSScriptRoot 'runtime_site.py'
 $access=$AccessFrom.Length -gt 0
 if ($access -and $AccessFrom -cnotmatch '^[a-f0-9]{32}$') { throw 'Give the original runtime ID.' }
 if ($access) { $guard=Join-Path $PSScriptRoot 'access_site.py' }
+$walk=$WalkFrom.Length -gt 0
+if ($walk -and (!$access -or $WalkFrom -cnotmatch '^[a-f0-9]{32}$')) {
+    throw 'Give the original runtime ID and access ID.'
+}
+if ($DiagnosticGrade -and !$walk) { throw 'DiagnosticGrade is limited to the private pedestrian check.' }
+if ($walk) { $guard=Join-Path $PSScriptRoot 'walk_site.py' }
 $id=[guid]::NewGuid().ToString('N')
 $keys=@{EBM_R48_REFERENCE=$original; EBM_R48_COPY=$trial; EBM_R48_LEVEL=$Level;
         EBM_R48_HASH=$MapSha256.ToLowerInvariant(); EBM_R48_ID=$id}
@@ -40,6 +49,11 @@ $old=@{}
 if ($access) {
     $keys['EBM_R48_PARENT']=$AccessFrom
     $keys['EBM_R48_CONTROL']=''
+}
+if ($walk) {
+    $keys['EBM_R48_ACCESS']=$WalkFrom
+    $keys['EBM_R48_CHOICE']=[string]$Apron
+    $keys['EBM_R48_STEEP']=if ($DiagnosticGrade) {'1'} else {'0'}
 }
 try {
     foreach ($name in $keys.Keys) {
@@ -61,11 +75,11 @@ try {
     }
     Invoke-R48Phase 'stage'
     $folder=Join-Path $trial 'Saved/R48'
-    $prefix=if ($access) {'Access'} else {'Runtime'}
+    $prefix=if ($walk) {'Walk'} elseif ($access) {'Access'} else {'Runtime'}
     $log=Join-Path $folder "$prefix-$id.log"
     $out=Join-Path $folder "$prefix-$id.json"
     $buildLog=Join-Path $folder "$prefix-$id-build.txt"
-    if ($access) {
+    if ($access -and !$walk) {
         $seal=Get-Content -Raw -LiteralPath (Join-Path $folder "Access-$id.seal") | ConvertFrom-Json
         if ($seal.run -ne $id -or $seal.parent -ne $AccessFrom) { throw 'Access run mismatch.' }
         [Environment]::SetEnvironmentVariable('EBM_R48_CONTROL',[string]$seal.control,'Process')
@@ -85,6 +99,10 @@ try {
         $arguments[1]=$Level+'?game=/Script/ElasticBandManV2.R48AccessMode'
         $arguments[3]='-EBMR48AccessRuntime'
     }
+    if ($walk) {
+        $arguments[1]=$Level+'?game=/Script/ElasticBandManV2.R48WalkMode'
+        $arguments[3]='-EBMR48WalkRuntime'
+    }
     $process=Start-Process -FilePath $editor -WorkingDirectory $trial -ArgumentList $arguments -PassThru
     if (!$process.WaitForExit(1800000)) {
         throw "Check measurement PID $($process.Id) and $log. No process terminated."
@@ -98,7 +116,12 @@ try {
         !$receipt.copy_map_unchanged -or !$receipt.source_map_unchanged -or
         !$receipt.original_source_and_config_unchanged -or $receipt.placement_authorised -or
         $receipt.join_verified) { throw 'Invalid runtime measurement receipt.' }
-    if ($access -and ($receipt.parent_run -ne $AccessFrom -or !$receipt.scored)) {
+    if ($walk) {
+        if (!$receipt.walk_verified -or $receipt.access_run -ne $WalkFrom -or
+            $receipt.parent_run -ne $AccessFrom -or $receipt.accessible_route_approved) {
+            throw 'No verified diagnostic walk.'
+        }
+    } elseif ($access -and ($receipt.parent_run -ne $AccessFrom -or !$receipt.scored)) {
         throw "Access not established. Retain diagnostics $out, no placement."
     }
     Write-Host "R48 private inspection only. Keep local $out. No placement made."

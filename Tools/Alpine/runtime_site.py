@@ -47,10 +47,11 @@ def tree(path):
             yield p
 
 
-def fingerprint(root,additional_stage=None):
+def fingerprint(root,additional_stage=None,walk_stage=None):
     h=hashlib.sha256()
     for p in sorted([root/'ElasticBandManV2.uproject',*tree(root/'Config'),*tree(root/'Source')]):
         if root/STAGE in p.parents or (additional_stage and root/additional_stage in p.parents):continue
+        if walk_stage and root/walk_stage in p.parents:continue
         h.update(p.relative_to(root).as_posix().encode('utf8')+b'\0')
         h.update(bytes.fromhex(sha(p)))
     return h.hexdigest()

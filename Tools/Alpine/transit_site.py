@@ -121,30 +121,35 @@ def inspect(base,nodes):
     return result
 
 
-def read_prior():
-    root,source,_,base,seal,paths=access.preflight()
+def read_prior(walk_stage=None):
+    root,source,_,base,seal,paths=access.preflight(walk_stage)
     if not source.is_dir() or json.loads(regular(paths['seal']).read_bytes())!=seal:
         raise ValueError('Missing or changed local measurement')
-    verified,nodes=access.read_access(root,base,seal,paths)
+    verified,nodes=access.read_access(root,base,seal,paths,walk_stage)
     if json.loads(regular(paths['json']).read_bytes())!=verified:
         raise ValueError('Preserve the original access decision')
     return root,verified,base,nodes,paths
 
 
-def review():
-    root,old,base,nodes,paths=read_prior()
+def reproduce(walk_stage=None):
+    root,old,base,nodes,paths=read_prior(walk_stage)
     original={key:sha(regular(p)) for key,p in paths.items()}
     run=old['run_id']
     output=plain(root/'Saved/R48'/('Transit-'+run+'.json'))
-    if output.exists():raise ValueError('Review already exists. Preserve that receipt.')
     report=inspect(base,nodes)
     report.update(schema=1,scope='Existing pedestrian lift exit inspection only',
         access_run=run,parent_run=old['parent_run'],map_sha256=old['map_sha256'],
         atlas_sha256=old['atlas_sha256'],access_digests=original,protected_routes=old['protected_routes'],
         original_scored=old['scored'],unreal_units='centimetres',
         placement_authorised=False,join_verified=False,walk_verified=False)
-    if access.preflight()[4]!=json.loads(regular(paths['seal']).read_bytes()) or original!={k:sha(regular(p)) for k,p in paths.items()}:
+    if access.preflight(walk_stage)[4]!=json.loads(regular(paths['seal']).read_bytes()) or original!={k:sha(regular(p)) for k,p in paths.items()}:
         raise ValueError('Changed inputs')
+    return root,output,report,base
+
+
+def review():
+    _,output,report,_=reproduce()
+    if output.exists():raise ValueError('Review already exists. Preserve that receipt.')
     with output.open('x',encoding='ascii') as out:json.dump(report,out,allow_nan=False,indent=2)
     print('R48 existing pedestrian exit',report['ties'])
     for label in ('gentle_inspection','steeper_walk_diagnostic_only'):

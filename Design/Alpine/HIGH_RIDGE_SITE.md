@@ -106,3 +106,28 @@ python -I -B .\Tools\Alpine\transit_site.py -Reference $argsSite.Reference -Copy
 The review reconstructs the previous decision and checks it against the saved receipt. At the doorway, only exit from a lift reserve already surrounding the standing control is considered. No entrance onto a piste or ski link is allowed. The checks at each measured centre and halfway point reject entering a new zone or returning to a zone after leaving it. Only an exterior tie at matching height can continue on the original wider graph, which excludes all 21 corridors. Every construction cell still needs the original terrain and clearance checks, including the full ski-hire reservation. A successful inspection never grants permission to build or regrade.
 
 Report the control reservations, outside ties, smallest peak step, connected and clear counts, footprint counts and any best centre, grade, bearing, relief and walking distance privately. Inspect gentle routes first. A separate steeper result is for diagnosing a doorstep only. It may not be used as a verified route. Keep individual point data, logs and all private project content local. Next, test any shortlisted route in both directions with the actual walking character, check live lift clearances and sight lines, and verify the entire footprint and onward railway before proposing a join.
+
+## Check the existing walk both ways with the EBM character
+
+The [native follow-up in #65](https://github.com/liamjfx-source/elastic-band-man-2/pull/65) found 634 outside ties after leaving the Village lift reservation. Every path had at least one step over the 12% limit. No platform passed. Three possible transfer aprons can be inspected separately. This is a movement test of existing ground. Even a successful return walk cannot declare the route accessible or connect two maps.
+
+The same closed disposable site copy must still hold the two previous sets of verified QA files, sessions, and offline Transit result. Use the IDs and arguments above. No live build, save, map edit or external control input is needed. With the original reference closed, first verify the path and then run only in the free Windows UE 5.9 slot.
+
+```powershell
+.\Tools\Alpine\Measure-R48Runtime.ps1 @argsSite -AccessFrom $parentId -WalkFrom $accessId -Apron 1 -DiagnosticGrade
+.\Tools\Alpine\Measure-R48Runtime.ps1 @argsSite -AccessFrom $parentId -WalkFrom $accessId -Apron 1 -DiagnosticGrade -Capture
+```
+
+`-DiagnosticGrade` selects only the separate steep diagnostic list. It never broadens the original station graph. If additional scrutiny is needed, repeat using a different `-Apron` index present in that list. Omit the switch for a gentle inspection if one exists. All earlier receipts are rechecked and the Transit result reconstructed before selection. Only three new source files under R48WalkTrial are staged for this test. They stay in the private copy with the new Walk receipts.
+
+The transient GameMode verifies the six lift positions. It spawns the existing AEBMCharacter once at the measured control with an ordinary 2.15 cm walking gap. It checks collision, possession and the actual movement component. The only walking commands are normal analogue movement inputs. The character has to reach the measured point outside the proposed footprint, stop on the ground, turn back, retrace every segment and come to rest at the original control. A missing floor, input lock, unacceptable deviation, discontinuity or timeout fails the test. No jump, direct position correction, step setting, lift interaction, change in collision, world-fall reset or actor attachment is used.
+
+Record the exact SHA, build, number of points, measured length, out-and-back travel, peak horizontal drift and height error, duration and zero world-fall markers. On failure report the first reason, waypoint and direction along with the original map and source integrity checks. The route files and logs remain local. Use the outcome to inspect the existing access, never to authorise construction. The QA GameMode does not replace the normal game or simulate its complete live traffic.
+
+Portable verification exercises the controller at twelve update rates with injected faults, then replays the real guard against synthetic measurements.
+
+```sh
+g++ -std=c++17 -O2 -Werror -Wall -Wextra -Wpedantic -fno-rtti -fno-exceptions -ITools/Alpine/WalkTrial Tests/Alpine/test_rail_walk.cpp -o /tmp/r48-walk
+/tmp/r48-walk
+python Tests/Alpine/test_rail_walk.py --pwsh pwsh
+```

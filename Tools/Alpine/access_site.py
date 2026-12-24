@@ -160,7 +160,7 @@ def digest(files):
     return {n:hashlib.sha256(data).hexdigest() for n,data in files.items()}
 
 
-def preflight():
+def preflight(walk_stage=None):
     root,expected,run,old_files,_=primary.bind()
     parent=os.environ['EBM_R48_PARENT']
     if not re.fullmatch('[0-9a-f]{32}',parent) or parent==run:
@@ -173,7 +173,7 @@ def preflight():
         raise ValueError('Separate access folder required. Existing files are protected.')
     folder=root/'Saved/R48'
     prior={ext:plain(folder/('Runtime-'+parent+'.'+ext)) for ext in ('grid','log','seal')}
-    fileset=primary.fingerprint(root,FOLDER)
+    fileset=primary.fingerprint(root,FOLDER,walk_stage)
     old_seal=json.loads(regular(prior['seal']).read_bytes())
     if old_seal!=dict(run=parent,map=expected,original_source_and_config=fileset,
                        atlas=sha(site.ATLAS),adapter=digest(old_files)):
@@ -211,7 +211,7 @@ def perform(action):
     with paths['json'].open('x',encoding='ascii') as out:json.dump(result,out,indent=2,allow_nan=False)
 
 
-def read_access(root,base,seal,paths):
+def read_access(root,base,seal,paths,walk_stage=None):
     """Validate the two native runs and reconstruct the original decision."""
     run,parent,expected=seal['run'],seal['parent'],seal['map']
     grid=regular(paths['grid'])
@@ -229,7 +229,7 @@ def read_access(root,base,seal,paths):
     result=assess(base,nodes,diag,run,parent,expected)
     result.update(access_grid_sha256=sha(grid),site_grid_sha256=seal['prior']['grid'])
     inputs(root,os.environ['EBM_R48_REFERENCE'],os.environ['EBM_R48_LEVEL'],expected)
-    if preflight()[4]!=seal:raise ValueError('Session inputs changed before receipt')
+    if preflight(walk_stage)[4]!=seal:raise ValueError('Session inputs changed before receipt')
     return result,nodes
 
 
