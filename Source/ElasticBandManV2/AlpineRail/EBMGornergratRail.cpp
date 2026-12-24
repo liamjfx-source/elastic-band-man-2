@@ -8,6 +8,7 @@
 #include "RailData.h"
 #include "RailCamera.h"
 #include "RailBoards.h"
+#include "RailPlatforms.h"
 #include "RailTickets.h"
 #include "RailEntry.h"
 #include "RailProtection.h"
@@ -215,6 +216,9 @@ struct FR48Runtime
     TWeakObjectPtr<ACharacter> Passenger;
     TArray<EBMNativeR48::ActionBox> Buttons;
     TOptional<EBMRailTickets::Press> Pressed;
+    TWeakObjectPtr<UTextRenderComponent> Destination[EBMAlpine::NumStations];
+    TWeakObjectPtr<UTextRenderComponent> Departure[EBMAlpine::NumStations];
+    EBMRailPlatforms::Notice Notices[EBMAlpine::NumStations]{};
     TWeakObjectPtr<UTextRenderComponent> UphillBoard;
     TWeakObjectPtr<UTextRenderComponent> DownhillBoard;
     TWeakObjectPtr<UTextRenderComponent> InteriorStop[2],InteriorStatus[2];
@@ -309,6 +313,23 @@ bool AEBMGornergratRail::MakeGeometry()
         Add(-1,M,bSolid,RailPaint[M],Centre,OrientationInWorld,FVector(Box.length,Box.width,Height));
     }
     if (Walkable!=12) return false;
+    // Locate every marking on the same sloped plane as the two walkable
+    // deck meshes. New trim and paint have no collision or walkable faces.
+    for (int32 S=0;S<NumStations;++S)
+    {
+        namespace Stops=EBMRailPlatforms;
+        const auto Pose=R.Track.station(S);
+        const EBMRailMotion::Basis Local(Pose);
+        const auto Insert=[&](const Stops::Part& Item,double Along)
+        {
+            const int32 Tint=static_cast<int32>(Item.paint);
+            const auto Origin=Local.world({Item.x+Along,Item.y,Item.z});
+            Add(-1,30+Tint,false,Stops::Colour[Tint],Point(Origin)+FVector(0.,0.,58.),
+                Angles(Pose),FVector(Item.length,Item.width,Item.height));
+        };
+        for (const auto& Piece:Stops::Sign) Insert(Piece,Stops::platformCentre(S));
+        Stops::markings(Pose.pitch,[&](const Stops::Part& Piece){Insert(Piece,0.);});
+    }
     for (const auto& Box:Stock)
     {
         if (bArtist) break;
@@ -389,6 +410,32 @@ bool AEBMGornergratRail::MakeGeometry()
     for (int32 S=0;S<EBMAlpine::NumStations;++S)
     {
         const auto Pose=R.Track.station(S);
+        namespace Stops=EBMRailPlatforms;
+        const EBMRailMotion::Basis Local(Pose);
+        const auto Place=[&](double X,double Y,double Z)
+        {
+            return Point(Local.world({X,Y,Z}))+FVector(0.,0.,58.);
+        };
+        const FRotator Face(0.,Pose.yaw-90.,-Pose.pitch);
+        const auto Row=[&](double Height,float Size)
+        {
+            auto* Sign=Label(GetRootComponent(),Place(Stops::platformCentre(S),Stops::FaceY,Height),
+                             Face,TEXT("R48"),Size);
+            Sign->SetCullDistance(11500.f);
+            Sign->SetCastShadow(false);
+            return Sign;
+        };
+        R.Destination[S]=Row(Stops::NameZ,19.f);
+        R.Departure[S]=Row(Stops::ClockZ,17.f);
+        const auto Up=(Angles(Pose).Quaternion()*FRotator(90.,90.,0.).Quaternion()).Rotator();
+        for (int32 Side:{-1,1})
+        {
+            const double X=Side*Stops::Door/std::cos(Pose.pitch/DegPerRad);
+            auto* Mark=Label(GetRootComponent(),Place(X,Stops::LetterY,1.05),Up,
+                             Side>0?TEXT("A"):TEXT("B"),43.f);
+            Mark->SetCullDistance(4800.f);
+            Mark->SetCastShadow(false);
+        }
         for (double X:{-1690.,1690.})
         {
             const auto P=Pose.platform(X,600.,263.);
@@ -589,6 +636,43 @@ void AEBMGornergratRail::UpdateBoards()
         Info.state=EBMRailBoards::State::Hold;
         Info.seconds=0;
     }
+    const auto Put=[](UTextRenderComponent* Label,const FText& Text,double Width)
+    {
+        if (!Label) return;
+        Label->SetText(Text);
+        const double Length=FMath::Max(1.,FMath::Abs(static_cast<double>(Label->GetTextLocalSize().Y)));
+        Label->SetRelativeScale3D(FVector(1.,FMath::Min(1.,Width/Length),1.));
+    };
+    // The distant platforms have independent rounded arrival times.
+    // Refresh only changed labels, even when the onboard clock agrees.
+    for (int32 S=0;S<EBMAlpine::NumStations;++S)
+    {
+        using Stage=EBMRailPlatforms::State;
+        const auto Next=EBMRailPlatforms::departure(R.Train,S,R.Caution.warning);
+        if (Next==R.Notices[S]) continue;
+        auto* Upper=R.Destination[S].Get();
+        auto* Lower=R.Departure[S].Get();
+        if (!Upper || !Lower) continue;
+        if (Next.end!=R.Notices[S].end || R.Notices[S].state==Stage::Unknown)
+        {
+            const FString Terminus=Next.end<0 ? Station(S) : Station(Next.end);
+            Put(Upper,FText::FromString(FString(TEXT("R48    "))+Terminus.ToUpper()),268.);
+        }
+        FString Detail;
+        switch (Next.state)
+        {
+            case Stage::Due: Detail=FString(TEXT("ARRIVES   "))+Clock(Next.seconds); break;
+            case Stage::Boarding: Detail=FString(TEXT("CLOSES   "))+Clock(Next.seconds); break;
+            case Stage::Opening: Detail=TEXT("OPENING"); break;
+            case Stage::Closing: Detail=TEXT("STAND CLEAR"); break;
+            case Stage::Alighting: Detail=TEXT("LET RIDERS OFF"); break;
+            case Stage::Held: Detail=TEXT("ON HOLD"); break;
+            default: Detail=TEXT("IN SERVICE"); break;
+        }
+        Lower->SetTextRenderColor(Next.state==Stage::Boarding ? FColor(93,244,207):FColor(255,191,78));
+        Put(Lower,FText::FromString(Detail),268.);
+        R.Notices[S]=Next;
+    }
     if (Info==R.PreviousBoard) return;
     using Status=EBMRailBoards::State;
     const TCHAR* Caption=Info.state==Status::Hold ? TEXT("HOLDING") :
@@ -598,13 +682,6 @@ void AEBMGornergratRail::UpdateBoards()
     if (Info.state!=Status::Hold) Top+=FString(TEXT("   "))+Clock(Info.seconds);
     const FText Name=FText::FromString(Station(Info.station));
     const FText Display=FText::FromString(Top);
-    const auto Put=[](UTextRenderComponent* Label,const FText& Text,double Width)
-    {
-        if (!Label) return;
-        Label->SetText(Text);
-        const double Length=FMath::Max(1.,FMath::Abs(static_cast<double>(Label->GetTextLocalSize().Y)));
-        Label->SetRelativeScale3D(FVector(1.,FMath::Min(1.,Width/Length),1.));
-    };
     for (int32 P=0;P<2;++P)
     {
         if (Info.station!=R.PreviousBoard.station)
@@ -1191,11 +1268,8 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
             const FVector Local=FRotator(0.,Pose.yaw,0.).UnrotateVector(Feet-Point(Pose.point));
             if (FMath::Abs(Local.X)>2110. || FMath::Abs(Local.Y)>705.) continue;
             const double Dz=Local.Z-58.-Local.X*std::tan(Pose.pitch/DegPerRad);
-            if (S==T.station() && Local.Y>98. && Local.Y<206. &&
-                FMath::Abs(FMath::Abs(Local.X)-485.)<127. && FMath::Abs(Dz)<170.)
-                bObstructed=true;
-            if (Local.Y<225. || Local.Y>492. || FMath::Abs(Dz)>28. ||
-                FMath::Abs(FMath::Abs(Local.X)-485.)>260. ||
+            if (S==T.station() && EBMRailPlatforms::obstructs(Local.X,Local.Y,Dz)) bObstructed=true;
+            if (!EBMRailPlatforms::eligible(Local.X,Local.Y,Dz) ||
                 !Hero->GetCharacterMovement()->IsMovingOnGround()) continue;
             R.Platform=S;
             if (S!=R.LastPlatform || R.Selected==S)
@@ -1820,7 +1894,26 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     FString Hint;
     if (R.Caution.warning) Hint=TEXT("Train approaching. Step clear of the rails.");
     else if (R.MessageUntil>R.Now) Hint=R.Message;
-    else if (!On && !Near) Hint=TEXT("Walk to the door markers   /   WASD to move   /   right-drag to look");
+    else if (!On && !Near)
+    {
+        Hint=R.Homeward.enabled ? TEXT("Find a marked door   /   Home returns to the platform") :
+            TEXT("Walk to the marked doors   /   WASD to move   /   right-drag to look");
+        if (Hero && Hero->GetCapsuleComponent())
+        {
+            const FVector Feet=Hero->GetActorLocation()-GetActorLocation()-
+                FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+            const auto Goal=EBMRailPlatforms::nearest(R.Track,{Feet.X,Feet.Y,Feet.Z});
+            if (Goal.station>=0)
+            {
+                const double Relative=FRotator::NormalizeAxis(Point(Goal.delta).Rotation().Yaw-
+                    Hero->GetControlRotation().Yaw);
+                const TCHAR* Guide=FMath::Abs(Relative)<28.?TEXT("ahead"):
+                    FMath::Abs(Relative)>148.?TEXT("behind"):Relative>0.?TEXT("right"):TEXT("left");
+                Hint=FString::Printf(TEXT("%s   /   Door %s   %.1f m %s"),*Station(Goal.station),
+                    Goal.side>0?TEXT("A"):TEXT("B"),Goal.metres,Guide);
+            }
+        }
+    }
     else if (!On && Near)
     {
         if (Offer==EBMRailTickets::Offer::ReturnToStop)

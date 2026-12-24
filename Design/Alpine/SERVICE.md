@@ -116,3 +116,18 @@ The [continuous C++ run](portable_timetable_20261224.txt) returned to Zermatt in
 The highest recorded speed was 509.398 cm/s in both directions. Each call passed the stop order, zero speed, correct chainage, open door and direction checks. The final balance check passed. The largest rounded timing difference was 16 ms. Operating system scheduling affects these differences. The number of integration steps does not describe graphics performance.
 
 The command `/tmp/r48-clock --wall-clock` in [Normal-speed service audit](#normal-speed-service-audit) uses a steady clock with a 16 ms sleep target. This run used GCC 14.2.0 on Linux at `cefa16e39eff46f92400e6aaeb28ebaf24d8a45b` from 06:28 to 07:34 UTC. The timetable, track, movement, protection and test inputs remained byte-identical through `5ecacb1261d9bd82c1fad4f3828f7a8d5557590f`. Full text output SHA-256 `b406d329dfa4a9f71c29e24551a59b53ec46f357335512572fa21f723362736c` with LF endings. Use the separate Win64 Timetable mode for actual world collision, animation, camera and game frame timing.
+
+## Boarding at the station
+
+Each platform has two marked boarding areas. **A** is 4.85 m uphill of the train joint, **B** is 4.85 m downhill. Walk between the white corner marks, behind the unbroken yellow safety line. The green lanes leave a passage for other riders. When on the same platform outside the boarding areas, the HUD gives the nearer letter, approximate direction relative to the view and horizontal distance. It does not route across the track or over the valley. Select the destination, use Q to wait if necessary and E to board.
+
+The hanging panel occupies the empty second shelter bay. It points to the terminus served on the next departure, including the reversal at each end of the line. ARRIVES counts down to fully open doors, CLOSES to the start of closing. OPENING, STAND CLEAR, LET RIDERS OFF and ON HOLD supersede those times whenever necessary. The board reads IN SERVICE when a future arrival requires a passenger to get off safely first. It displays the station name during holds with no known departure. The sign cannot change the service clock or purchase a ticket.
+
+The paint lies on the same inclined deck as the passenger capsule. It adds no collision. The sign corners stay 2.19 m above that surface, behind the walking strip. The original clear landing checks, the two door controls and the yellow stripe remain active.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_platforms.cpp -o /tmp/r48-platforms
+/tmp/r48-platforms
+```
+
+The portable test checks all 324 markings, attachment to each actual canopy, the original threshold limits, 96,600 departures sampled at quarter-second intervals and the caller's actual door events. A native player still needs to walk between both doors and inspect tilt, clipping, text width and direction at all six stations.

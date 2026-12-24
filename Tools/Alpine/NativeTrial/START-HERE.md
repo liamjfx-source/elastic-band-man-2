@@ -121,3 +121,7 @@ The game makes a £2 test purchase, cuts between six locations on one uphill ser
 In the newly printed `Saved/R48/Views/<capture ID>` folder, review `Gornergrat-R48.avi` and compare it to the 576 original PNGs. Inspect the passage over the bridge, tunnel visibility, seat contact or side view, forest clearance, distant terrain, final camera direction, braking and door travel. A viewer with Motion JPEG support is sufficient. There is no audio. All files remain local. Keep the private candidate, raw logs, images and footage out of public repositories and shares.
 
 If only encoding fails after the launcher's log check passed, preserve the original directory and log. If no AVI exists, run `python -B ride_movie.py <capture ID>` at the project root using the exact 32 uppercase hex characters printed by the launcher. Use a new Film run if any frame or telemetry is incorrect or the output file already exists.
+
+## Finding your train
+
+Look for the white corners and **A** or **B** on the ground behind the yellow line. Both serve the same train. Off the boarding spots the panel gives your nearest letter, distance and direction while you are on the platform. The board below the shelter roof shows the next service and when its doors will open or shut. At either end the next destination changes as the train comes to a stop. Stand clear during closing, wait for riders to get off first and use Q if you missed the departure. No fare is charged until you board.
