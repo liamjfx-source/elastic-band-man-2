@@ -1,5 +1,7 @@
 # Elastic action • V2-018E
 
+> On the backpack branch, use the [current staging instructions](BACKPACK.md#native-handover-to-dot). The earlier steps below describe the original feature. A named #84 duplicate needs only the twelve source files in the new receipt.
+
 On 24 December 2026 Liam selected **C** for the main menu. The bright blue field, slanted wordmark, yellow focus bar and the original hero's red, yellow and blue bands identify this screen. This decision covers the title screen. It does not change the playable character, approved rig, six palettes, levels or the starter adventure. The 3D Classic Coil character retains its existing black mouth and materials.
 
 ## Artwork manifest • revision 1

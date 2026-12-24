@@ -1,6 +1,7 @@
 #include "EBMWoodlandGuide.h"
 
 #include "EBMProfileStore.h"
+#include "EBMBackpack.h"
 #include "EBMWorld.h"
 #include "EBMWoodlandRules.h"
 #include "Engine/World.h"
@@ -147,11 +148,13 @@ void FRuntime::Refresh(AEBMCharacter& Player, const FProgress& Progress, const E
                        bool bCanShow, bool bForce)
 {
     UWorld* World = Player.GetWorld();
-    if (!World) { View.bVisible = false; return; }
+    if (!World) { View.bVisible = View.bTracking = false; return; }
     const double Now = World->GetTimeSeconds();
     const bool Visible = Progress.bVisible && bCanShow;
     const auto Changes = (Progress.Earned ^ View.Book.Earned) & EBMAdventure::All;
-    if (!bForce && !bInitial && !Changes && Visible == bLastVisible && Now < NextUpdate) return;
+    if (!bForce && !bInitial && !Changes && Visible == bLastVisible &&
+        bCanShow == bLastCanShow && Now < NextUpdate) return;
+    bLastCanShow = bCanShow;
     NextUpdate = Now + .125;
     const auto NewBits = Changes & Progress.Earned;
     if (!bInitial && NewBits && Visible && bLastVisible)
@@ -169,15 +172,38 @@ void FRuntime::Refresh(AEBMCharacter& Player, const FProgress& Progress, const E
     View.Book.Earned = Progress.Earned;
     View.bVisible = Visible;
     bLastVisible = Visible;
+    // Observe the actual awards. A new pawn or a restored profile starts
+    // with a fresh baseline, even if it already has high levels.
+    bool HasXP = false;
+    if (Now > LevelUntil || !Visible) View.LevelUp.Reset();
+    for (int32 I = 0; I < EBMProgression::SkillCount; ++I)
+    {
+        const int64 XP = Player.XP.IsValidIndex(I) ? Player.XP[I] : 0;
+        const int32 Level = EBMProgression::LevelForXp(XP);
+        HasXP |= XP > 0;
+        if (!bInitial && Visible && LastLevels[I] > 0 && Level > LastLevels[I])
+        {
+            View.LevelUp = FString::Printf(TEXT("%s  %d   %s"), EBMBackpack::SkillName(I), Level,
+                *EBMBackpack::Benefit(I, Level));
+            LevelUntil = Now + 4.0;
+        }
+        LastLevels[I] = Level;
+    }
     bInitial = false;
-    if (!Visible && !bForce) return;
+    if (!Visible && !bForce && Training.Tracking == EBMBackpack::EPin::None)
+    {
+        View.bTracking = false;
+        return;
+    }
+    const auto Stock = EBMBackpack::ReadStock(Player);
+    Training.Observe(Stock.Bag);
+    View.PinLine = EBMBackpack::PlanLine(Stock, Training.Tracking);
+    View.bTracking = bCanShow && !View.PinLine.IsEmpty();
+    if (!Visible && !bForce) { ++View.Revision; return; }
 
     FSituation State;
     State.Book = View.Book;
-    State.Bag = {Player.Inventory.FindRef(TEXT("Logs")), Player.Inventory.FindRef(TEXT("Timber")),
-                 Player.Inventory.FindRef(TEXT("Scrap metal")), Player.Inventory.FindRef(TEXT("Basic axe")),
-                 Player.AdventureLoot > 0 || Player.AdventureBundles > 0,
-                 Player.Inventory.FindRef(TEXT("Healing bundle")) > 0 || Player.AdventureBundles > 0};
+    State.Bag = Stock.Bag;
     State.bHurt = Player.Bands > 0 && Player.Bands < Player.MaxBands();
     State.bInCombat = !Player.Aggro.IsEmpty();
     State.bFighting = IsValid(Player.Target.Get()) && Player.Target->Kind == EEBMKind::Enemy &&
@@ -187,6 +213,24 @@ void FRuntime::Refresh(AEBMCharacter& Player, const FProgress& Progress, const E
     State.bAtCamp = Camp.IsValid() && FVector::Dist(Player.GetActorLocation(), Camp->GetActorLocation()) <= 300.;
     State.bAtRest = AtRest(Player);
     View.Goal = NextGoal(State);
+    // A new exercise after Save should never lead straight into discarding it.
+    if (Training.Dirty() && (View.Goal.Hint == H::ReturnToCamp || View.Goal.Hint == H::Reload))
+    {
+        View.Goal = {Lesson::Save, !State.bWritable ? H::ReadOnly :
+            !State.bSupportedPack ? H::UnsupportedPack : !State.bAtRest ? H::Settle : H::Save};
+    }
+    // Consuming a recipe can leave zero-count keys in the native inventory.
+    // The suggestion must use the same positive stacks as the Items page.
+    bool HasStack = false;
+    for (const auto& Pair : Player.Inventory)
+    {
+        if (Pair.Value > 0) { HasStack = true; break; }
+    }
+    View.Practice = Training.Suggest(View.Book, HasStack, HasXP, State.Bag.AtRisk,
+        State.bInCombat || State.bFighting, View.Goal.Hint == H::Heal);
+    View.PackPrompt.Reset();
+    if (View.Practice != EBMBackpack::EDrill::Count)
+        View.PackPrompt = FString(TEXT("Backpack   /   ")) + EBMBackpack::DrillPrompt(View.Practice);
     if (View.Goal.Hint == H::Finished && (!View.bComplete || JustShown)) FinishedUntil = Now + 7.0;
     View.bComplete = View.Goal.Hint == H::Finished;
     if (View.bComplete && Now > FinishedUntil) View.bVisible = false;
@@ -250,22 +294,22 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
         break;
     case H::GatherLog:
         Say(TEXT("Get close to a fallen log and select it."),
-            TEXT("A fallen log is ready to gather. Click it, use X on the pad or tap Use. Keep still while you work. One log makes two timber."));
+            TEXT("Click the log, press X or tap Use. Keep still. Open Backpack, select Logs and check your stack. Each log makes two timber."));
         View.Status = FString::Printf(TEXT("Logs   %d"), Bag.Logs);
         break;
     case H::GatherScrap:
         Say(TEXT("Collect metal from the small scrap piles."),
-            TEXT("Gather three pieces of scrap metal for the axe head. Follow the marker to another pile when this one runs out."));
+            TEXT("Collect three scraps for the axe. In Backpack, open Skills and select Salvaging. Each scrap earns 12 XP."));
         View.Status = FString::Printf(TEXT("Scrap   %d / 3"), FMath::Min(Bag.Scrap, 3));
         break;
     case H::Process:
         Say(TEXT("Use the sawmill to turn logs into timber."),
-            TEXT("Stand by the mill and select it. The mill processes every log in your pack. Each one gives you two timber."));
+            TEXT("Check Recipes in Backpack, then use the mill. It turns every log into two timber. Check Crafting for the XP you earned."));
         View.Status = FString::Printf(TEXT("Logs   %d     Timber   %d"), Bag.Logs, Bag.Timber);
         break;
     case H::Craft:
         Say(TEXT("Use the workbench to make a basic axe."),
-            TEXT("Select the workbench. Two timber make a handle and three pieces of scrap make the head. The axe goes into your pack."));
+            TEXT("Track the basic axe under Backpack, Recipes. Use the workbench with two timber and three scrap metal. Find your new axe in Gear."));
         View.Status = FString::Printf(TEXT("Timber   %d / 2     Scrap   %d / 3"), FMath::Min(Bag.Timber, 2), FMath::Min(Bag.Scrap, 3));
         break;
     case H::Equip:
@@ -273,13 +317,13 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
             Say(TEXT("Put the axe away, then equip it again."),
                 TEXT("This save already has the axe equipped. Put it away first, then equip it to practise. It stays in your pack."));
         else
-            Say(TEXT("Use F9 or open Pause and choose Starter guide."),
-                TEXT("Choose Equip axe here or press F9 while playing. The axe speeds up gathering wood. It stays in your pack when you put it away."));
+            Say(TEXT("Backpack, Gear, Equip axe. Or press F9."),
+                TEXT("Open Backpack and pick Gear. Equip the basic axe to gather logs faster. Putting it away keeps it in your pack. F9 also works."));
         View.Status = Progress.bAxeEquipped ? TEXT("Axe equipped") : TEXT("Axe ready in your pack");
         break;
     case H::FirstHit:
         Say(State.bFighting ? TEXT("Stay in reach until a band hits.") : TEXT("Select the Failed Experiment to attack."),
-            TEXT("Stand in the open near the enemy. Select it once to keep pinging bands. A hit earns skill XP. Move away to cancel."));
+            TEXT("Choose Ready band ping under Gear. Select an enemy in reach. Pings repeat until you move away. Look under Skills for Elasticity and Band capacity XP."));
         break;
     case H::Defeat:
         Say(TEXT("Keep the enemy in reach to win the fight."),
@@ -298,12 +342,12 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
         break;
     case H::Sell:
         Say(TEXT("Take your winnings to the Woodland shop."),
-            TEXT("Use the shop to sell the valuables and keep the bundles safe. Going to hospital first costs you unsecured loot."));
+            TEXT("Open Backpack, then Loot. Compare what the shop protects with what hospital recovery costs. Leave combat and use the shop to secure your haul."));
         View.Status = FString::Printf(TEXT("At risk    £%d    /    %d bundles"), Player.AdventureLoot, Player.AdventureBundles);
         break;
     case H::Heal:
-        Say(TEXT("Press H or use a bundle in Pause under Starter guide."),
-            TEXT("Press H or choose Use bundle here. A bundle restores up to 25 bands. Loose adventure bundles are used first."));
+        Say(TEXT("Backpack, Gear, Use bundle. Or press H."),
+            TEXT("Open Gear to see how many bands you can restore. Use a bundle to heal up to 25. Loose bundles are spent first. H also works."));
         break;
     case H::KeepBundle:
         View.Title = TEXT("Keep a bundle handy");
@@ -326,7 +370,7 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
             TEXT("Finish gathering or fighting first. Leave your ride and wait until you are standing still before saving or loading."));
         break;
     case H::Save:
-        Say(TEXT("Open Pause and choose Save progress."),
+        Say(Training.Dirty() ? TEXT("Save your backpack practice from Pause.") : TEXT("Open Pause and choose Save progress."),
             TEXT("Press F6 or choose Save progress. Wait for confirmation. Save again before reloading if you earn anything else."));
         View.Status = TEXT("F6   /   Pause");
         break;
@@ -343,7 +387,8 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
     case H::Finished:
         Say(TEXT("The woods are yours to explore."),
             TEXT("You have finished all 13 lessons. The guide can be hidden at any time. Keep saving your progress as you explore."));
-        View.Status = TEXT("All 13 lessons complete");
+        View.Status = FString::Printf(TEXT("13 actions    Backpack %d / %d"),
+            Training.Completed(), EBMBackpack::DrillCount);
         break;
     }
 

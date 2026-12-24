@@ -116,13 +116,13 @@ public:
         SLATE_DEFAULT_SLOT(FArguments, Content)
         SLATE_ARGUMENT(TWeakPtr<SButton>, DefaultFocus)
         SLATE_ARGUMENT(TFunction<bool(const FKeyEvent&)>, Keys)
-        SLATE_ARGUMENT(TArray<TWeakPtr<SButton>>, TitleRows)
+        SLATE_ARGUMENT(TArray<TWeakPtr<SButton>>, PointerRows)
     SLATE_END_ARGS()
     void Construct(const FArguments& Args)
     {
         DefaultFocus = Args._DefaultFocus;
         Keys = Args._Keys;
-        TitleRows = Args._TitleRows;
+        PointerRows = Args._PointerRows;
         ChildSlot[Args._Content.Widget];
     }
     virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -138,7 +138,7 @@ public:
     {
         if (!Event.IsTouchEvent() && !Event.GetCursorDelta().IsNearlyZero())
         {
-            for (const auto& Row : TitleRows)
+            for (const auto& Row : PointerRows)
             {
                 const auto Button = Row.Pin();
                 if (Button && Button->IsEnabled() && Button->IsHovered() && !Button->HasAnyUserFocus().IsSet())
@@ -152,7 +152,7 @@ public:
         return Keys && Keys(Event) ? FReply::Handled() : FReply::Unhandled();
     }
 private:
-    TArray<TWeakPtr<SButton>> TitleRows;
+    TArray<TWeakPtr<SButton>> PointerRows;
     TWeakPtr<SButton> DefaultFocus;
     TFunction<bool(const FKeyEvent&)> Keys;
 };
@@ -169,6 +169,24 @@ bool UEBMStartMenu::Shortcut(const FKeyEvent& Event)
     const bool Confirm = Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom;
     if (Event.IsRepeat() && (BackKey || Confirm)) return true;
     if (BackKey) { Handle(EAction::Back); return true; }
+    if (Page == EPage::Backpack)
+    {
+        using namespace EBMBackpack;
+        const FKey Numbers[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five};
+        static_assert(UE_ARRAY_COUNT(Numbers) == TabCount);
+        for (int32 I = 0; I < TabCount; ++I)
+            if (Key == Numbers[I])
+            {
+                if (!Event.IsRepeat()) Handle(EAction::PackTab, I);
+                return true;
+            }
+        if (Key == EKeys::Gamepad_LeftShoulder || Key == EKeys::Gamepad_RightShoulder)
+        {
+            const int32 StepBy = Key == EKeys::Gamepad_LeftShoulder ? -1 : 1;
+            if (!Event.IsRepeat()) Handle(EAction::PackTab, (static_cast<int32>(Pack.Tab) + StepBy + TabCount) % TabCount);
+            return true;
+        }
+    }
     if (Page == EPage::Colours || Page == EPage::Slots)
     {
         const FKey Keys[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six};
@@ -185,6 +203,9 @@ bool UEBMStartMenu::Shortcut(const FKeyEvent& Event)
     const bool Up = Key == EKeys::Up || Key == EKeys::Gamepad_DPad_Up;
     const bool Down = Key == EKeys::Down || Key == EKeys::Gamepad_DPad_Down;
     if (!Left && !Right && !Up && !Down && Key != EKeys::Tab) return false;
+    // Let Slate follow the actual grid, including the final unpaired stack
+    // and disabled actions. Tab still cycles the deterministic reading order.
+    if (Page == EPage::Backpack && Key != EKeys::Tab) return false;
     int32 Index = 0;
     for (int32 I = 0; I < Choices.Num(); ++I)
     {
@@ -221,7 +242,7 @@ void UEBMStartMenu::Rebuild()
     const bool Modal = Page != EPage::Playing;
     // Retain the loaded PNG across the pre-game pages only.
     if (!Modal || Active.Readable()) TitleArt.Reset();
-    TSharedPtr<SWidget> TitlePage;
+    TSharedPtr<SWidget> CustomPage;
     int32 X = 0, Y = 0;
     Local->GetViewportSize(X, Y);
     const bool Tall = X < Y;
@@ -312,12 +333,22 @@ void UEBMStartMenu::Rebuild()
         const auto Overlay = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible);
         if (Guide)
             Overlay->AddSlot()[EBMWoodlandGuide::MakeTracker(Guide.ToSharedRef(), *Local)];
+        const auto Quick = SNew(SHorizontalBox);
+        Quick->AddSlot().AutoWidth()[Button(TEXT("II   Pause"), EAction::Pause)];
+        if (Guide)
+            Quick->AddSlot().AutoWidth().Padding(4.f, 0.f, 0.f, 0.f)
+                [SNew(SBox).Visibility_Lambda([Weak]()
+                {
+                    return Weak.IsValid() && IsValid(Weak->Local) && IsValid(Weak->Hero) &&
+                        (!Weak->Bridge.Busy || !Weak->Bridge.Busy(*Weak->Local, *Weak->Hero))
+                        ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
+                })[Button(TEXT("Backpack"), EAction::Backpack, INDEX_NONE, true)]];
         Overlay->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 12.f)
             [SNew(SBox).Visibility_Lambda([Weak]()
             {
                 return Weak.IsValid() && Weak->CanPause()
                     ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
-            })[Button(TEXT("II   Pause"), EAction::Pause)]];
+            })[Quick]];
         Layer->SetContent(Overlay);
         return;
     }
@@ -341,7 +372,7 @@ void UEBMStartMenu::Rebuild()
     switch (Page)
     {
     case EPage::Title:
-        TitlePage = MakeTitle(Focus, Tall);
+        CustomPage = MakeTitle(Focus, Tall);
         break;
     case EPage::Slots:
         Heading(TEXT("LOCAL SAVES    /    01 - 03"), TEXT("All adventures"));
@@ -398,8 +429,11 @@ void UEBMStartMenu::Rebuild()
                                 ColourName(Active.Colour)), TEXT("Paused"));
         if (!Active.Writable()) Paragraph(EBMProfiles::Problem(Active), Sun);
         else if (Active.bOlder) Paragraph(TEXT("Saving creates a separate copy. Your earlier save stays intact."), Ice);
+        else if (Guide && Guide->Training.Dirty())
+            Paragraph(TEXT("Your backpack practice has changed. Save before reloading."), Sun);
         else Paragraph(TEXT("Save while standing still. Reload at the tent."), Mist);
         Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 12.f);
+        if (Guide) Row(Button(TEXT("Backpack"), EAction::Backpack), 6.f);
         if (Active.Writable()) Row(Button(TEXT("Save progress"), EAction::Save), 6.f);
         Row(Button(TEXT("Reload at camp"), EAction::Reload), 6.f);
         GuideToggle();
@@ -431,10 +465,36 @@ void UEBMStartMenu::Rebuild()
             Row(Button(TEXT("Save progress"), EAction::Save), 6.f);
         else if (Hint == EHint::Reload)
             Row(Button(TEXT("Reload at camp"), EAction::Reload), 6.f);
+        if (!View.PackPrompt.IsEmpty()) Paragraph(View.PackPrompt, Sun, 7.f);
+        Row(Button(FString::Printf(TEXT("Backpack practice     %d / %d"),
+            Guide->Training.Completed(), EBMBackpack::DrillCount), EAction::Drills), 6.f);
         Row(Button(TEXT("Lessons and skills"), EAction::Checklist), 6.f);
         Row(Button(bGuideVisible ? TEXT("Show hints in play     On") : TEXT("Show hints in play     Off"),
                    EAction::Guide), 6.f);
         Row(Button(TEXT("Back"), EAction::Back), 6.f);
+        break;
+    }
+    case EPage::Backpack:
+        if (!Guide) return;
+        CustomPage = MakeBackpack(Focus, Tall);
+        break;
+    case EPage::Drills:
+    {
+        if (!Guide) return;
+        using namespace EBMBackpack;
+        Heading(FString::Printf(TEXT("WOODLAND    /    %d OF %d"), Guide->Training.Completed(), DrillCount),
+            TEXT("Backpack practice"));
+        Paragraph(TEXT("Pick a lesson to open its tab. Try the action to complete it."), Mist);
+        for (int32 I = 0; I < DrillCount; ++I)
+        {
+            const auto Drill = static_cast<EDrill>(I);
+            const bool Done = Guide->Training.Has(Drill);
+            const bool Next = Guide->View.Practice == Drill;
+            const FString Name = FString(Done ? TEXT("Done    ") : Next ? TEXT("Next    ") : TEXT("")) + DrillName(Drill);
+            Row(Button(Name, EAction::Backpack, static_cast<int32>(TabFor(Drill)), Next, true, DrillPrompt(Drill)), 7.f);
+        }
+        Paragraph(TEXT("Use Gear to equip your axe or heal. Use the shop to keep loose loot safe. Save from Pause."), Ice);
+        Row(Button(TEXT("Back to guide"), EAction::Back), 8.f);
         break;
     }
     case EPage::Checklist:
@@ -458,9 +518,6 @@ void UEBMStartMenu::Rebuild()
                     [Label(Done ? TEXT("Done") : Next ? TEXT("Next") : TEXT("Open"), 13, Tint, true)],
                 I == 0 || I == 2 || I == 7 || I == 11 ? 9.f : 2.f);
         }
-        static const TCHAR* const Skills[] = {TEXT("Elasticity"), TEXT("Band capacity"), TEXT("Gathering"),
-                                               TEXT("Salvaging"), TEXT("Crafting"), TEXT("Construction")};
-        static_assert(UE_ARRAY_COUNT(Skills) == EBMProgression::SkillCount);
         Row(Label(TEXT("SKILL LEVELS"), 12, Ice, true), 14.f);
         for (int32 I = 0; I < EBMProgression::SkillCount; I += 2)
         {
@@ -473,7 +530,7 @@ void UEBMStartMenu::Rebuild()
                 Pair->AddSlot().FillWidth(1.f).Padding(0.f, 0.f, 8.f, 0.f)
                     [SNew(SVerticalBox)
                      + SVerticalBox::Slot().AutoHeight()
-                        [Label(FString::Printf(TEXT("%s   %d"), Skills[J], Skill.Level), 12, Paper)]
+                        [Label(FString::Printf(TEXT("%s   %d"), EBMBackpack::SkillName(J), Skill.Level), 12, Paper)]
                      + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 3.f, 0.f, 0.f)
                         [SNew(SBox).WidthOverride(BarWidth).HeightOverride(4.f)
                          [SNew(SOverlay)
@@ -484,7 +541,8 @@ void UEBMStartMenu::Rebuild()
             }
             Row(Pair, 5.f);
         }
-        Row(Button(TEXT("Back to guide"), EAction::Back, INDEX_NONE, true), 11.f);
+        Row(Button(TEXT("Inspect skill rewards"), EAction::Backpack, static_cast<int32>(EBMBackpack::ETab::Skills)), 10.f);
+        Row(Button(TEXT("Back to guide"), EAction::Back, INDEX_NONE, true), 7.f);
         break;
     }
     case EPage::Help:
@@ -521,8 +579,8 @@ void UEBMStartMenu::Rebuild()
     }
     default: return;
     }
-    TSharedPtr<SWidget> Body = TitlePage;
-    if (!TitlePage)
+    TSharedPtr<SWidget> Body = CustomPage;
+    if (!CustomPage)
     {
         if (!Message.IsEmpty()) Paragraph(Message, Message.StartsWith(TEXT("Saved to")) ? Mint : Sun, 12.f);
         if (!Tall) Row(Label(TEXT("Arrows / D-pad   Move       Enter / A   Select       Esc / B   Back"), 11, Mist), 15.f);
@@ -536,7 +594,7 @@ void UEBMStartMenu::Rebuild()
     }
     const auto Surface = SNew(SMenuSurface)
         .DefaultFocus(TWeakPtr<SButton>(Focus))
-        .TitleRows(TitlePage ? Choices : TArray<TWeakPtr<SButton>>{})
+        .PointerRows(CustomPage ? Choices : TArray<TWeakPtr<SButton>>{})
         .Keys([Weak, Epoch](const FKeyEvent& Event)
         {
             return Weak.IsValid() && Weak->Generation == Epoch && Weak->Shortcut(Event);

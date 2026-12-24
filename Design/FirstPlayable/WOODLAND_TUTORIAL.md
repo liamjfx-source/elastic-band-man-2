@@ -1,5 +1,7 @@
 # Woodland tutorial • V2-019C
 
+> On the backpack branch, use the [current staging instructions](BACKPACK.md#native-handover-to-dot). The earlier steps below describe the original feature. A named #84 duplicate needs only the twelve source files in the new receipt.
+
 Liam's second task is the optional, hands-on introduction in the current expanded Woodland game. This change builds on the #25 event journal and the local adventures in [#78](START_MENU.md). It does not create a new map, add a second XP system or change player controls. Dot owns all staging, builds, testing and native evidence.
 
 ## What the player practises

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "EBMWoodlandGuideRules.h"
+#include "EBMBackpackRules.h"
 
 class AActor;
 class UWorld;
@@ -30,6 +31,11 @@ struct FView
     FString Status;
     FString Milestone;
     FString Direction;
+    EBMBackpack::EDrill Practice = EBMBackpack::EDrill::Count;
+    FString PackPrompt;
+    FString PinLine;
+    FString LevelUp;
+    bool bTracking = false;
     uint32 Revision = 0;
     bool bAxeEquipped = false;
     TWeakObjectPtr<AActor> Destination;
@@ -48,6 +54,7 @@ public:
     void Refresh(AEBMCharacter& Player, const FProgress& Progress, const EBMProfiles::FCard& Slot,
                  bool bCanShow, bool bForce = false);
     FLaunchWitness Launch;
+    EBMBackpack::FTraining Training;
     FView View;
 
 private:
@@ -64,6 +71,9 @@ private:
     bool bInitial = true;
     bool bWaitingForRespawn = false;
     bool bLastVisible = false;
+    bool bLastCanShow = false;
+    double LevelUntil = -1.0;
+    int32 LastLevels[EBMProgression::SkillCount]{};
 };
 
 const TCHAR* LessonTitle(Lesson Step);
