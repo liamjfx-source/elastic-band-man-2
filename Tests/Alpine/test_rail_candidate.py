@@ -124,13 +124,13 @@ def check(surface,pwsh,folder):
     for mode in ['Smoke','RoundTrip','Matrix']:
         log='TEST DATA ONLY | COIL active bones=47 clips=15 height=170.00\n'
         log+=delivery.matrix_fixture() if mode=='Matrix' else delivery.fixture(mode)
-        log=log.replace('cameras=3','cameras=4')
+        log=log.replace('cameras=4','cameras=5')
         log=log.replace('EBM_R48_BOARD','EBM_R48_SEAT coil=1 attached=1\nEBM_R48_BOARD')
         log=log.replace('EBM_R48_EXIT','EBM_R48_UNSEAT restored=1\nEBM_R48_EXIT')
         args=['-LogPath',str(fake),'-Mode',mode,'-Stock','Light','-Coil']
         fake.write_text(log)
         shell('Check-R48Log.ps1',args,True,'matches')
-        for key,value in [('cameras=4','cameras=3'),('attached=1','attached=0'),
+        for key,value in [('cameras=5','cameras=4'),('attached=1','attached=0'),
                           ('UNSEAT restored=1','UNSEAT restored=0'),('bones=47','bones=46')]:
             if key not in log:continue
             fake.write_text(log.replace(key,value))

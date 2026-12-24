@@ -52,6 +52,7 @@ private:
     bool SafeExit(int32 Stop,FVector& Out) const;
     void Smoke(float Seconds);
     void CheckJourneys(float Seconds);
+    void CheckViews(float Seconds);
 };
 
 // Opt-in test mode. The normal project game mode, HUD, controls and saves

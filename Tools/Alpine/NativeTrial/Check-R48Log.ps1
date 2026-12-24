@@ -3,9 +3,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Matrix')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Matrix','Views')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
+    [string]$ViewFolder='',
     [switch]$Glass,
     [switch]$Coil
 )
@@ -16,7 +17,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|FRAME|VIEWS_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -30,11 +31,30 @@ if ($Stock -eq 'Polaris') {
 } else {
     $required[0]='GEOMETRY fixed=\d+ train=1176 batches=\d+ walkable=12\b'
 }
-$views=if ($Coil) {4} else {3}
+$views=if ($Coil) {5} else {4}
 if ($Coil -and $record -notmatch 'COIL active bones=47 clips=15\b') {
     throw 'The approved 47-bone Classic Coil character did not load.'
 }
-if ($Mode -eq 'Matrix') {
+if ($Mode -eq 'Views') {
+    $stems=@('01-Zermatt','02-Aisle','03-Seat','04-Findelbach','05-Cover',
+             '06-Riffelalp','07-Riffelberg','08-Rotenboden','09-Ascent','10-Gornergrat')
+    $stations=@(0,0,0,1,1,2,3,4,4,5)
+    $angles=@(-1,3,1,0,3,1,2,2,0,-1)
+    if ($Coil) { $angles[2]=4 }
+    for ($j=0; $j -lt 10; $j++) {
+        if ($j -eq 1) {
+            if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+            $required+='BOARD start=0 target=5 money=10\b'
+        }
+        if ($j -eq 9) {
+            if ($Coil) { $required+='UNSEAT restored=1\b' }
+            $required+='EXIT stop=5 money=10 at='
+        }
+        $moving=if ($j -in @(4,8)) {1} else {0}
+        $required+="FRAME id=$($j+1) stop=$($stations[$j]) view=$($angles[$j]) moving=$moving file=$($stems[$j])\.png\b"
+    }
+    $required+='VIEWS_PASS frames=10 arrivals=5 paid=2 restored=1 seconds=\d+\.\d+\b'
+} elseif ($Mode -eq 'Matrix') {
     # Validate the complete ordered proof, not just the final summary.
     $tour=@(0,2,0,3,0,4,0,5,0,1,3,1,4,1,5,1,2,4,2,5,2,3,5,3,4,5,4,3,2,1,0)
     $previous=0
@@ -117,5 +137,35 @@ for ($i=0; $i -lt $required.Count; ++$i) {
     if ($events[$i].Value -cnotmatch $pattern) {
         throw "Failed R48 event $i. Expected $pattern. See $LogPath"
     }
+}
+if ($Mode -eq 'Views') {
+    if (!$ViewFolder -or !(Test-Path -LiteralPath $ViewFolder -PathType Container)) {
+        throw 'Views requires the fresh game screenshot folder.'
+    }
+    $items=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.png' -Force)
+    if ($items.Count -ne 10) { throw 'Expected exactly ten game screenshots.' }
+    $hashes=@{}
+    $dimensions=''
+    foreach ($stem in $stems) {
+        $path=Join-Path $ViewFolder "$stem.png"
+        $f=Get-Item -LiteralPath $path -Force
+        if ($f.Length -lt 2048 -or $f.Length -gt 128MB -or
+            ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Invalid capture $stem" }
+        $bytes=[IO.File]::ReadAllBytes($f.FullName)
+        if ([BitConverter]::ToString($bytes,0,16) -ne '89-50-4E-47-0D-0A-1A-0A-00-00-00-0D-49-48-44-52' -or
+            [BitConverter]::ToString($bytes,$bytes.Length-12,12) -ne '00-00-00-00-49-45-4E-44-AE-42-60-82') {
+            throw "Malformed PNG $stem"
+        }
+        $w=[Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes,16))
+        $h=[Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes,20))
+        if ($w -lt 640 -or $h -lt 360 -or $w -gt 8192 -or $h -gt 8192 -or
+            ($dimensions -and $dimensions -ne "$w x $h")) { throw "Unexpected resolution for $stem" }
+        $dimensions="$w x $h"
+        $digest=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        if ($hashes.ContainsKey($digest)) { throw "Duplicate image at $stem" }
+        $hashes.Add($digest,$stem)
+        Write-Host "$stem.png   $dimensions   $digest"
+    }
+    Write-Host 'Ten unique PNG containers found. Inspect exposure and composition manually.'
 }
 Write-Host "R48 $Mode log sequence matches all $($events.Count) expected events."

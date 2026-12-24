@@ -20,7 +20,7 @@ void rest(const Head& h)
 {
     test(close(h.pitch(),0.) && close(h.yaw(),0.),"angles at rest");
     test(close(h.fov(0),87.) && close(h.fov(1),87.) && close(h.fov(2),61.)
-          && close(h.fov(3),73.),"stock fields of view");
+          && close(h.fov(3),78.) && close(h.fov(4),73.),"stock fields of view");
     for (int d:{-1,1})
         test((h.offset(d)-Position{-2350.*d,-1560.,775.}).length()<1.e-7,"orbit at rest");
 }
@@ -45,18 +45,18 @@ void limits()
     for (int i=0;i<48;++i) other.advance(1./120.);
     test(close(h.yaw(),other.yaw()) && close(h.pitch(),other.pitch()) &&
          close(h.fov(0),other.fov(0)),"damping independent of sampling rate");
-    for (int view:{0,1,3})
+    for (int view:{0,1,3,4})
     for (int sign:{1,-1})
     {
         h.reset();
         h.input(view,sign*4800.,-sign*3800.,20.,0.,0.,0.,.02);
         h.advance(5.);
-        test(close(h.yaw(),sign*(view==3?12.:32.)),"yaw stops");
-        test(close(h.pitch(),view==3?sign*11.:sign>0?19.:-13.),"pitch stops");
-        test(close(h.fov(view),view==3?49.:32.),"zoom in");
+        test(close(h.yaw(),sign*(view==4?12.:32.)),"yaw stops");
+        test(close(h.pitch(),view==4?sign*11.:sign>0?19.:-13.),"pitch stops");
+        test(close(h.fov(view),view==4?49.:view==3?42.:32.),"zoom in");
         h.input(view,0.,0.,-100.,0.,0.,0.,.02);
         h.advance(5.);
-        test(close(h.fov(view),view==3?73.:87.),"zoom out");
+        test(close(h.fov(view),view==4?73.:view==3?78.:87.),"zoom out");
         h.reset();
         rest(h);
     }

@@ -80,6 +80,21 @@ class Camera(unittest.TestCase):
                 self.assertFalse(unobstructed(glass,start,ray),ray)
             print('Side',int(side),'clear swept directions through actual glass',len(sweep))
 
+    def test_towards_cab(self):
+        # First-person aisle view at the raised-floor transition.
+        start=np.array([545.,0.,217.])
+        solid=np.concatenate([v['point'][f].astype(float) for (g,_,kind),v,f
+                              in rail_vehicle.batches(rail_vehicle.GLB) if g==0 and kind!=1])
+        interior=solid[(solid[:,:,0].max(1)>510.) & (solid[:,:,0].min(1)<1466.) &
+                       (solid[:,:,1].max(1)>-35.) & (solid[:,:,1].min(1)<35.)]
+        for y in (-22.,0.,22.):
+            for z in (140.,154.,205.):
+                target=np.array([1458.,y,z])
+                self.assertTrue(unobstructed(interior,start,target-start),target)
+        for axis in np.eye(3):
+            for sign in (-1.,1.):
+                self.assertTrue(unobstructed(interior,start,axis*sign*16.))
+
     def test_character_seat_and_aisle_camera(self):
         # The aisle camera must see the intended shoulder, hip and head
         # positions through empty air. The seat pan should begin at 127.7 cm.

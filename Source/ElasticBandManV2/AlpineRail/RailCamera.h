@@ -16,7 +16,7 @@ struct Motion
 class Head
 {
 public:
-    static constexpr int Chase=2, Seat=3;
+    static constexpr int Chase=2, Aisle=3, Seat=4;
 
     // Mouse deltas and wheel notches have already been integrated. Only
     // analog inputs are rates, so a wheel notch is stable at low frame rates.
@@ -61,6 +61,7 @@ public:
     double fov(int view) const
     {
         return view==Chase ? 61.-current.zoom*16. :
+               view==Aisle ? 78.-current.zoom*36. :
                view==Seat ? 73.-current.zoom*24. : 87.-current.zoom*55.;
     }
     Position offset(int direction) const

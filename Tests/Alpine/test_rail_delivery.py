@@ -24,7 +24,7 @@ def fixture(mode):
     smoke=mode=='Smoke'
     for src,dst,cash,step,first in [(0,5,10,1,0),(5,0,8,3,5)]:
         lines.extend([f'BOARD start={src} target={dst} money={cash}',
-                      f'INTERLOCK moving=1 cameras=3 step={step}'])
+                      f'INTERLOCK moving=1 cameras=4 step={step}'])
         if smoke:
             lines.append(f'SKIP stop={dst} arrivals={first+5}')
         else:
@@ -59,6 +59,38 @@ def matrix_fixture():
               'EARLY stop=1 ticket=5 balance=2','BOARD start=1 target=0 money=0',
               'SKIP stop=0 arrivals=220','EXIT stop=0 money=0 at=(test)',
               'MATRIX_PASS pairs=30 refund=1 blocked=1 early=1 denied=1 paid=64 balance=0 restored=1 seconds=12.34']
+    return '\n'.join('SYNTHETIC FIXTURE | EBM_R48_'+line for line in lines)+'\n'
+
+
+def views_fixture(photos,coil=False):
+    """Local parser fixtures only. No output can be confused with game art."""
+    import struct
+    import zlib
+
+    def chunk(kind,body):
+        return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body))
+
+    frames=['Zermatt','Aisle','Seat','Findelbach','Cover','Riffelalp','Riffelberg',
+            'Rotenboden','Ascent','Gornergrat']
+    lines=['GEOMETRY fixed=33887 train=1176 batches=88 walkable=12',
+           'GROUND vertices=249966 faces=498922','READY stops=6 length_m=9393.29 trial=1']
+    if coil:lines.append('COIL active bones=47 clips=15')
+    for i,(name,station,angle) in enumerate(zip(frames,[0,0,0,1,1,2,3,4,4,5],
+                                             [-1,3,4 if coil else 1,0,3,1,2,2,0,-1]),1):
+        if i==2:
+            if coil:lines.append('SEAT coil=1 attached=1')
+            lines.append('BOARD start=0 target=5 money=10')
+        if i==10:
+            if coil:lines.append('UNSEAT restored=1')
+            lines.append('EXIT stop=5 money=10 at=(test)')
+        filename=f'{i:02d}-{name}.png'
+        lines.append(f'FRAME id={i} stop={station} view={angle} moving={int(i in (5,9))} file={filename}')
+        header=struct.pack('>2I5B',640,360,8,2,0,0,0)
+        pixels=b''.join(b'\0'+bytes((j%256,i,16))*640 for j in range(360))
+        file=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',header)+chunk(b'tEXt',b'Label\0SYNTHETIC TEST')
+        file+=chunk(b'IDAT',zlib.compress(pixels,1))+chunk(b'IEND',b'')
+        (photos/filename).write_bytes(file)
+    lines.append('VIEWS_PASS frames=10 arrivals=5 paid=2 restored=1 seconds=18.70')
     return '\n'.join('SYNTHETIC FIXTURE | EBM_R48_'+line for line in lines)+'\n'
 
 
@@ -134,7 +166,7 @@ def check(surface,pwsh,temp,polaris):
         run(text+'EBM_R48_FAIL\n',False,'Native failure')
         run(text+text,False,'Wrong event count')
         run(text.replace('money=10','money=12'),False,'Failed R48 event')
-        run(text.replace('cameras=3','cameras=2'),False,'Failed R48 event')
+        run(text.replace('cameras=4','cameras=2'),False,'Failed R48 event')
         if mode=='RoundTrip':
             run(text.replace('OPEN stop=3','OPEN stop=2'),False,'Failed R48 event')
             run(text.replace('speed=0.000','speed=0.550'),False,'Failed R48 event')
@@ -157,6 +189,23 @@ def check(surface,pwsh,temp,polaris):
                 launch('Check-R48Log.ps1',args,False,'Wrong event count')
     launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light','-Cabin','Original'],
            False,'Cabin comparison needs POLARIS')
+    photos=temp/'Views with spaces'
+    photos.mkdir()
+    args=['-LogPath',str(log),'-Mode','Views','-Stock','Light','-ViewFolder',str(photos)]
+    log.write_text(views_fixture(photos,True))
+    launch('Check-R48Log.ps1',args+['-Coil'],True,'Ten unique PNG')
+    series=views_fixture(photos)
+    log.write_text(series.replace('id=3 stop=0 view=1','id=3 stop=0 view=3'))
+    launch('Check-R48Log.ps1',args,False,'Failed R48 event')
+    log.write_text(series)
+    launch('Check-R48Log.ps1',args,True,'Ten unique PNG')
+    frame=photos/'05-Cover.png'
+    frame.write_bytes((photos/'02-Aisle.png').read_bytes())
+    launch('Check-R48Log.ps1',args,False,'Duplicate image')
+    frame.write_bytes(frame.read_bytes()[:-12])
+    launch('Check-R48Log.ps1',args,False,'Malformed PNG')
+    frame.unlink()
+    launch('Check-R48Log.ps1',args,False,'Expected exactly ten')
     matrix=matrix_fixture()
     args=['-LogPath',str(log),'-Mode','Matrix','-Stock','Light']
     log.write_text(matrix)

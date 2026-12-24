@@ -12,6 +12,11 @@
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
 #include "R48Ground.h"
 #include "R48Stock.h"
+#include "R48ViewTour.h"
+#include "HAL/FileManager.h"
+#include "Misc/Guid.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
 #endif
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
 #include "R48Coil.h"
@@ -65,7 +70,8 @@ void EndScript(const UWorld* World)
         FParse::Param(FCommandLine::Get(),TEXT("EBMRailExit")) &&
         (FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke")) ||
          FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull")) ||
-         FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"))))
+         FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("EBMRailViews"))))
         FPlatformMisc::RequestExit(false);
 }
 
@@ -154,12 +160,15 @@ struct FR48Runtime
     bool bScenic=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
+    FString ViewFolder,PendingFrame;
+    int32 SettledFrames=0;
+    bool bPrepared=false;
 #endif
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
     FR48CoilSeat Seat;
-    static constexpr int32 Views=4;
+    static constexpr int32 Views=5;
 #else
-    static constexpr int32 Views=3;
+    static constexpr int32 Views=4;
 #endif
     TWeakObjectPtr<USceneComponent> Parts[7];
     TWeakObjectPtr<ACharacter> Passenger;
@@ -173,7 +182,8 @@ struct FR48Runtime
     EMovementMode PreviousMode=MOVE_Walking;
     uint8 PreviousCustom=0;
     int32 Selected=5,Platform=-1,LastPlatform=-1,View=0,SignDirection=0;
-    bool bReady=false,bQa=false,bAutomatic=false,bMatrix=false,bQaFinished=false;
+    bool bReady=false,bQa=false,bAutomatic=false,bMatrix=false,bViews=false,bQaFinished=false;
+    bool Scripted() const {return bQa || bAutomatic || bMatrix || bViews;}
     int32 QaStep=0;
     double QaTime=0.,QaWait=0.,RetryTime=0.,Now=0.,MessageUntil=0.;
     FString Message;
@@ -349,8 +359,35 @@ void AEBMGornergratRail::BeginPlay()
     R.bQa=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke"));
     R.bAutomatic=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"));
     R.bMatrix=FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"));
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailViews")))
+    {
+        FString Token;
+        FGuid Id;
+        if (R.Scripted() || GetWorld()->WorldType!=EWorldType::Game ||
+            GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry") ||
+            !FParse::Param(FCommandLine::Get(),TEXT("EBMRailExit")) ||
+            !FParse::Value(FCommandLine::Get(),TEXT("EBMRailProof="),Token) ||
+            !FGuid::ParseExact(Token,EGuidFormats::Digits,Id) || !Id.IsValid())
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid isolated view request"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
+        R.ViewFolder=FPaths::ConvertRelativePathToFull(FPaths::Combine(
+            FPaths::ProjectSavedDir(),TEXT("R48"),TEXT("Views"),Id.ToString(EGuidFormats::Digits)));
+        if (IFileManager::Get().DirectoryExists(*R.ViewFolder) ||
+            !IFileManager::Get().MakeDirectory(*R.ViewFolder,true))
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL fresh view folder required"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
+        R.bViews=true;
+    }
+#endif
     if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
-    R.Purse.bPlayerWallet=!R.bQa && !R.bAutomatic && !R.bMatrix && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
+    R.Purse.bPlayerWallet=!R.Scripted() && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
         FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet"));
     if (!R.Train.start(R.Track) || !MakeGeometry())
     {
@@ -557,7 +594,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
         {
             R.View=(R.View+1)%FR48Runtime::Views;
             R.Optics.reset();
-            R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : R.View==3 ? TEXT("Passenger seat") : TEXT("Window seat"),1.8);
+            R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : R.View==3 ? TEXT("Aisle view") : R.View==4 ? TEXT("Passenger seat") : TEXT("Window seat"),1.8);
             return;
         }
         if (Action==ER48Command::Skip || Action==ER48Command::Use) R.bScenic=false;
@@ -706,8 +743,16 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     const FRotator Head(-2.+(bWindow?R.Optics.pitch():0.),Side*88.+(bWindow?R.Optics.yaw():0.),0.);
     OutResult.Rotation=(Body.Quaternion()*Head.Quaternion()).Rotator();
     OutResult.FOV=bWindow?static_cast<float>(R.Optics.fov(R.View)):87.f;
+    if (R.View==EBMRailCamera::Head::Aisle)
+    {
+        OutResult.Location=At(FVector(545.,0.,217.));
+        const FRotator AlongAisle(-4.+R.Optics.pitch(),R.Optics.yaw(),0.);
+        OutResult.Rotation=(Body.Quaternion()*AlongAisle.Quaternion()).Rotator();
+        OutResult.FOV=static_cast<float>(R.Optics.fov(R.View));
+        return;
+    }
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
-    if (R.View==3)
+    if (R.View==EBMRailCamera::Head::Seat)
     {
         OutResult.Location=At(FVector(859.,-6.,195.));
         OutResult.Rotation=(At(FVector(769.5,54.4,169.))-OutResult.Location).Rotation();
@@ -757,7 +802,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     if (HasRider()) R.Optics.advance(DeltaSeconds);
     if (!Hero || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent())
     {
-        if ((R.bQa || R.bAutomatic || R.bMatrix) && R.Now>15. && !R.bQaFinished)
+        if (R.Scripted() && R.Now>15. && !R.bQaFinished)
         {
             R.bQaFinished=true;
             UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL no possessed character"));
@@ -809,7 +854,9 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     const auto Before=T.phase();
     // Only explicit, isolated QA can accelerate the timetable.
     const double Rate=R.bAutomatic && T.riding() ? 60. : 1.;
-    T.advance(static_cast<double>(DeltaSeconds)*Rate);
+    // Views leaves the game rendering at full frame rate while the paid
+    // timetable is advanced to explicit, repeatable camera samples.
+    if (!R.bViews) T.advance(static_cast<double>(DeltaSeconds)*Rate);
     if (Before!=Phase::Open || T.phase()!=Phase::Open || Previous!=T.arrivals()) PlaceTrain();
     if (!R.bReady) return;
     if (T.arrivals()!=Previous)
@@ -823,14 +870,18 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     if (HasRider())
     {
         MovePassenger();
-        if (T.requestedExit() && R.Now>=R.RetryTime)
+        if (!R.bViews && T.requestedExit() && R.Now>=R.RetryTime)
         {
             R.RetryTime=R.Now+1.;
             Command(ER48Command::Use);
         }
     }
-    if ((R.bQa || R.bAutomatic || R.bMatrix) && !R.bQaFinished)
+    if (R.Scripted() && !R.bQaFinished)
     {
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        if (R.bViews) CheckViews(DeltaSeconds);
+        else
+#endif
         if (R.bMatrix) CheckJourneys(DeltaSeconds);
         else Smoke(DeltaSeconds);
         if (R.bQaFinished) EndScript(GetWorld());
@@ -838,6 +889,9 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 }
 
 #include "RailJourneys.inl"
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+#include "R48ViewTour.inl"
+#endif
 
 void AEBMGornergratRail::Smoke(float Seconds)
 {

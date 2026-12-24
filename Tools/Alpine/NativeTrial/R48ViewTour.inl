@@ -1,0 +1,103 @@
+// Included only in the isolated, opt-in trial. Screenshots are taken
+// from the game viewport, never the Windows desktop or the level editor.
+void AEBMGornergratRail::CheckViews(float Seconds)
+{
+    namespace Proof=EBMRailViews;
+    auto& R=*Run;
+    auto& T=R.Train;
+    R.QaTime+=Seconds;
+    R.QaWait+=Seconds;
+    const auto Fail=[&R](const TCHAR* Why)
+    {
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL view=%d reason=%s"),R.QaStep+1,Why);
+        R.bQaFinished=true;
+    };
+    if (R.QaTime>240. || R.QaWait>30.) {Fail(TEXT("view timeout"));return;}
+    if (R.Purse.bPlayerWallet || R.QaStep<0 || R.QaStep>=Proof::Count ||
+        (T.door()>.0001 && FMath::Abs(T.velocity())>.001))
+    {Fail(TEXT("invalid view state"));return;}
+    auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
+    auto* PC=Hero?Cast<APlayerController>(Hero->GetController()):nullptr;
+    if (!PC || (R.QaStep==0 && R.Platform!=0)) return;
+    const auto& Item=Proof::Sequence[R.QaStep];
+    const int32 Requested=Proof::camera(R.QaStep,FR48Runtime::Views==5);
+    if (!R.bPrepared)
+    {
+        if (!R.QaStep) Command(ER48Command::Wait);
+        if (R.QaStep==1) Command(ER48Command::Use);
+        if (R.QaStep>0)
+        {
+            if (!HasRider() || R.Purse.TrialPounds!=10 || !Proof::advance(T,R.QaStep))
+            {Fail(TEXT("failed view journey"));return;}
+            PlaceTrain();
+            if (!R.bReady) {Fail(TEXT("vehicle placement"));return;}
+            MovePassenger();
+            if (Requested<0)
+            {
+                if (!T.requestedExit()) {Fail(TEXT("summit not reached"));return;}
+                Command(ER48Command::Use);
+            }
+            else
+            {
+                for (int32 I=0;I<FR48Runtime::Views && R.View!=Requested;++I)
+                    Command(ER48Command::Camera);
+                if (R.View!=Requested) {Fail(TEXT("view unavailable"));return;}
+                Command(ER48Command::CentreView);
+                RiderInput(Item.yaw/.22,-Item.pitch/.22,0.,0.,0.,0.,1./60.);
+                R.Optics.advance(2.);
+                if (!R.bScenic) Command(ER48Command::Scenic);
+            }
+        }
+        R.bPrepared=true;
+        R.SettledFrames=0;
+        R.QaWait=0.;
+        return;
+    }
+
+    // Allow several rendered frames for the player camera, temporal history,
+    // new shadows and exposure to settle, including on slow QA machines.
+    ++R.SettledFrames;
+    if (R.SettledFrames<28 || R.QaWait<1.8) return;
+    if (T.station()!=Item.station || HasRider()!=(Requested>=0))
+    {Fail(TEXT("wrong view station"));return;}
+    if (Requested<0)
+    {
+        if (R.Platform!=Item.station || PC->GetViewTarget()!=Hero || !Hero->GetActorEnableCollision() ||
+            !Hero->IsActorTickEnabled() || !Hero->GetCharacterMovement()->IsMovingOnGround())
+        {Fail(TEXT("platform control"));return;}
+    }
+    else
+    {
+        if (PC->GetViewTarget()!=this || R.View!=Requested || !R.bScenic)
+        {Fail(TEXT("passenger control"));return;}
+        FMinimalViewInfo Sample;
+        CalcCamera(Seconds,Sample);
+        if (Sample.Location.ContainsNaN() || Sample.Rotation.ContainsNaN() ||
+            FMath::Abs(static_cast<double>(Sample.FOV)-R.Optics.fov(Requested))>.05)
+        {Fail(TEXT("view obstructed or invalid"));return;}
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+        if (!R.Seat.Active(R.Parts[0].Get())) {Fail(TEXT("seated mesh missing"));return;}
+#endif
+    }
+    if (FScreenshotRequest::IsScreenshotRequested()) return;
+    if (R.PendingFrame.IsEmpty())
+    {
+        const FString Stem(UTF8_TO_TCHAR(Item.name));
+        R.PendingFrame=FPaths::Combine(R.ViewFolder,Stem+TEXT(".png"));
+        if (IFileManager::Get().FileExists(*R.PendingFrame))
+        {Fail(TEXT("existing view file"));return;}
+        FScreenshotRequest::RequestScreenshot(R.PendingFrame,false,false,false);
+        return;
+    }
+    if (IFileManager::Get().FileSize(*R.PendingFrame)<=0) return;
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_FRAME id=%d stop=%d view=%d moving=%d file=%s.png"),
+           R.QaStep+1,T.station(),Requested,FMath::Abs(T.velocity())>1.?1:0,UTF8_TO_TCHAR(Item.name));
+    R.PendingFrame.Reset();
+    R.bPrepared=false;
+    R.QaWait=0.;
+    if (++R.QaStep<Proof::Count) return;
+    if (T.arrivals()!=5 || T.way()!=-1 || HasRider() || R.Purse.TrialPounds!=10)
+    {Fail(TEXT("summit state"));return;}
+    R.bQaFinished=true;
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_VIEWS_PASS frames=10 arrivals=5 paid=2 restored=1 seconds=%.2f"),R.QaTime);
+}

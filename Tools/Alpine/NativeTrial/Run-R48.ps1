@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Matrix')]
+    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Matrix','Views')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -109,10 +109,17 @@ $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandM
 if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
 if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
+$proofFolder=''
 if ($Mode -ne 'Ride') {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
     if ($Mode -eq 'Smoke') { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
+    elseif ($Mode -eq 'Views') {
+        $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
+        $proofFolder=Join-Path $PSScriptRoot "Saved\R48\Views\$proof"
+        if (Test-Path -LiteralPath $proofFolder) { throw 'Use a fresh view identifier.' }
+        $arguments+=@('-EBMRailViews',"-EBMRailProof=$proof")
+    }
     else { $arguments+='-EBMRailFull' }
 }
 Write-Host "Launching $Mode. Engine log $log"
@@ -123,5 +130,6 @@ if ($Mode -eq 'Ride') {
 }
 if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -Cabin $Cabin
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -Cabin $Cabin -ViewFolder $proofFolder
+if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."
