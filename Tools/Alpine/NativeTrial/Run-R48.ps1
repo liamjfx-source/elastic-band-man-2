@@ -4,6 +4,8 @@ param(
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
+    [ValidateSet('Aisle','Original')]
+    [string]$Cabin='Aisle',
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
 $ErrorActionPreference='Stop'
@@ -45,6 +47,7 @@ if ($Stock -eq 'Polaris' -and (!$hasModel -or !$validated.ContainsKey('prepare_f
     throw 'This source package has no POLARIS model. Use the detailed archive or select Light.'
 }
 if ($Mode -eq 'Materials' -and $Stock -ne 'Polaris') { throw 'Materials requires POLARIS.' }
+if ($Stock -ne 'Polaris' -and $Cabin -eq 'Original') { throw 'Cabin comparison needs POLARIS.' }
 Write-Host "R48 input verification passed on $($validated.Count) files. Stock $Stock."
 if ($Mode -eq 'Verify') { return }
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
@@ -104,6 +107,7 @@ $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandM
     '-game','-EBMRailBench','-windowed','-ResX=1440','-ResY=900','-NoSplash','-NoLiveCoding',
     ('-abslog="{0}"' -f $log))
 if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
+if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($Mode -ne 'Ride') {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
@@ -119,5 +123,5 @@ if ($Mode -eq 'Ride') {
 }
 if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -Cabin $Cabin
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

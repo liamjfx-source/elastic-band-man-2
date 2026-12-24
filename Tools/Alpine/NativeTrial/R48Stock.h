@@ -2,12 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "RailMotion.h"
+#include "R48Lighting.h"
 
 class AActor;
 class USceneComponent;
 class UProceduralMeshComponent;
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
+class USpotLightComponent;
 class UMaterialInterface;
 
 // The actor owns all registered components. Weak references let the rail
@@ -25,5 +27,9 @@ private:
     TWeakObjectPtr<UProceduralMeshComponent> Pieces[EBMRailMotion::Parts];
     TWeakObjectPtr<UInstancedStaticMeshComponent> Rack;
     double LastRack=-1.e9;
+    EBMRailLamps::Lighting Illumination;
+    TWeakObjectPtr<USpotLightComponent> Aisle[EBMRailLamps::Count];
+    float PreviousCandela[EBMRailLamps::Count]={};
+    bool bOriginalLights=false;
     bool bGlass=false;
 };

@@ -141,16 +141,22 @@ def check(surface,pwsh,temp,polaris):
         if polaris:
             for glass in (False,True):
                 expected='faces=329224 glass=1 paint=1' if glass else 'faces=322952 glass=0 paint=0'
-                events=f'SYNTHETIC FIXTURE | EBM_R48_STOCK unit=3091 groups=27 {expected}\n'
+                events='SYNTHETIC FIXTURE | EBM_R48_CABIN setup=Aisle lights=8 intervals=5\n'
+                events+=f'SYNTHETIC FIXTURE | EBM_R48_STOCK unit=3091 groups=27 {expected}\n'
                 events+=text.replace('train=1176','train=0')
                 args=['-LogPath',str(log),'-Mode',mode,'-Stock','Polaris']
                 if glass:args.append('-Glass')
                 log.write_text(events)
                 launch('Check-R48Log.ps1',args,True,'log sequence matches')
+                log.write_text(events.replace('Aisle lights=8','Original lights=6'))
+                launch('Check-R48Log.ps1',args,False,'Failed R48 event')
+                launch('Check-R48Log.ps1',args+['-Cabin','Original'],True,'log sequence matches')
                 log.write_text(events.replace('groups=27','groups=25'))
                 launch('Check-R48Log.ps1',args,False,'Failed R48 event')
                 log.write_text(text)
                 launch('Check-R48Log.ps1',args,False,'Wrong event count')
+    launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light','-Cabin','Original'],
+           False,'Cabin comparison needs POLARIS')
     matrix=matrix_fixture()
     args=['-LogPath',str(log),'-Mode','Matrix','-Stock','Light']
     log.write_text(matrix)

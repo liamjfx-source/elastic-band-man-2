@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory=$true)][string]$LogPath,
     [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Matrix')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
+    [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [switch]$Glass,
     [switch]$Coil
 )
@@ -15,7 +16,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|STOCK|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -24,7 +25,8 @@ $required=@(
 if ($Stock -eq 'Polaris') {
     $colour=if ($Glass) {'faces=329224 glass=1 paint=1'} else {'faces=322952 glass=0 paint=0'}
     $required[0]='GEOMETRY fixed=\d+ train=0 batches=\d+ walkable=12\b'
-    $required=@("STOCK unit=3091 groups=27 $colour\b")+$required
+    $count=if ($Cabin -eq 'Original') {6} else {8}
+    $required=@("CABIN setup=$Cabin lights=$count intervals=5\b","STOCK unit=3091 groups=27 $colour\b")+$required
 } else {
     $required[0]='GEOMETRY fixed=\d+ train=1176 batches=\d+ walkable=12\b'
 }

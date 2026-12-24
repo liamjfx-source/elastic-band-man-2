@@ -24,6 +24,8 @@ For a finished desktop test, run `.\Run-R48.ps1 -Mode Materials` once on a clean
 
 The detailed train includes two articulating cars, independently turning running gear, rolling wheels, driven and brake rack gears, roof contacts, cabin lighting and a moving buffer of rack teeth. A short window of individual teeth is drawn around the train. The underlying track is permanent. Check that the motion, glass, lighting and frame rate are acceptable at platform level and at both ends of the route. Verify the log says `unit=3091 groups=27` for the detailed train. With finishes it must also say `faces=329224 glass=1 paint=1`.
 
+For POLARIS the default Aisle lighting changes smoothly as each section enters or leaves a covered track. Add `-Cabin Original` for the former six-lamp interior. Use a separate launch at the same camera and finish settings for a meaningful comparison. Light stock has no onboard lamps.
+
 ## Take the train
 
 Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Press **E** to pay and board when doors are open. If the train has gone, press **Q** to wait for the train travelling in the right direction. **C** changes between window, opposite side and exterior views. **K** advances to your selected station. You can also ride continuously and use **E** at any intermediate stop to leave early. At the selected station the train waits until the landing is clear, then puts you back on the platform. The return destination defaults to where you boarded.

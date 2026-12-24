@@ -30,11 +30,23 @@ Check a continuous, ordinary-speed ride with real input. Q waits, E boards or le
 - The basic installation uses clear apertures, so its expected geometry log has `faces=322952 glass=0 paint=0`. With the material pass the expected count is `faces=329224 glass=1 paint=1`. The two generated finishes are an opaque tinted surface with an emissive control and a translucent Fresnel window material. The baked artist palette supplies the colours. Transparent sorting, low-light exposure, draw calls, memory and shader behaviour need inspection in the engine.
 - The lower-detail path uses the stock proxy with no extra mesh load, rack tooth buffer, glass shader or individual cabin lights. It is a comparison target. No mobile performance claim has been made. Both choices keep the same player collision envelopes and station logic.
 
+## Controlled interior-light comparison
+
+The detailed doorway looked too bright in [Dot's native report](NATIVE.md). The earlier six omnidirectional bulbs used 560 lumens in the vestibule and 385 elsewhere. The new Aisle preset aims eight local spotlights down from just below the physical ceiling strips. Each uses a 41° inner and 64° outer half-angle. At the bench's daylight setting the entrance uses 4 cd and the other three bays per car use 3.2 cd. The roof and luggage-shelf diffusers have separate emission values. Headlamps retain the prior gain. There is no global exposure adjustment or change to the live game.
+
+The lamp centres follow their rigid car. The same survey intervals as the civil mesh drive a smooth 11 m transition across each bore or gallery portal. Each source doubles its output under cover and returns to daylight at the far end. A position lookup handles a stop, reversal or skip without leaving lights at the wrong setting. The Light proxy has no dynamic interior fill. These shadowless spotlights are an approximation. Check for light leaks through the floor and measure the cost of the extra two sources on Windows.
+
+Use a **fresh** detailed trial with both finishes. Compare `-Mode Ride -Cabin Original` to `-Mode Ride -Cabin Aisle` in separate launches. The first preserves the previous six point lights and uniform emission gain. The engine log must identify the selected variant, light count and five covered stretches. Do not change the earlier test shortcut. Inspect the entrance, accessible seats, carriage glass and ceiling under identical camera settings. Check the aisle under cover as well as in open daylight. A geometric sweep of 2,921 aisle positions and 160 light transitions verifies input bounds only. The actual exposure and performance still require native images and frame measurements.
+
 ## Portable checks
 
 Run after building the passenger surface. The generated stock, overlays, staging ZIPs and logs belong outside the repository.
 
 ```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -fno-exceptions -fno-rtti \
+  -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/NativeTrial \
+  Tests/Alpine/test_rail_lighting.cpp -o /tmp/r48-lamps
+/tmp/r48-lamps
 python Tools/Alpine/rail_vehicle.py ../Passenger
 g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -fno-exceptions -fno-rtti \
   -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_camera.cpp -o /tmp/r48-camera

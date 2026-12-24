@@ -3,6 +3,9 @@
 #include "R48StockFormat.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Actor.h"
@@ -36,7 +39,8 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
                         UStaticMesh& Cube,UMaterialInterface& Basic)
 {
     using namespace EBMRailMotion;
-    if(!Guide.fit(Line))return false;
+    if(!Guide.fit(Line) || !Illumination.fit(Line))return false;
+    bOriginalLights=FParse::Param(FCommandLine::Get(),TEXT("EBMRailOriginalLights"));
     R48StockFormat::Data Model;
     const FString File=FPaths::Combine(FPaths::ProjectContentDir(),TEXT("RailTrial/POLARIS.r48v"));
     TArray<uint8> Buffer;
@@ -93,7 +97,10 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
             if(!Material)return false;
             Material->SetVectorParameterValue(TEXT("Color"),StockColour(Section.paint));
             if(Metal && Section.kind!=1)
-                Material->SetScalarParameterValue(TEXT("Glow"),Section.kind==2 ? 2.1f:0.f);
+            {
+                const float Gain=bOriginalLights ? 2.1f : EBMRailLamps::glow(Section.paint);
+                Material->SetScalarParameterValue(TEXT("Glow"),Section.kind==2 ? Gain:0.f);
+            }
         }
         Piece->SetMaterial(Slot,Material);
     }
@@ -103,24 +110,56 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
         if(!Piece || !Slots[I])return false;
         Piece->RegisterComponent();
     }
-    // Low, local cabin fill in the two vestibules and four seating bays.
-    // Keep it off the fallback/mobile path. The moving body casts shadows.
-    for(int32 Side=0;Side<2;++Side)
-    for(double Station:{210.,485.,1050.})
+    // The original 2844d83 light rig is available for a same-camera comparison.
+    if (bOriginalLights)
     {
-        auto* Light=NewObject<UPointLightComponent>(&Rail,NAME_None,RF_Transient);
-        Rail.AddInstanceComponent(Light);
-        Light->SetupAttachment(Parents[Side].Get());
-        Light->SetMobility(EComponentMobility::Movable);
-        Light->SetRelativeLocation(FVector((Side?-1.:1.)*Station,0.,282.));
-        Light->SetLightColor(FLinearColor(1.f,.86f,.69f));
-        Light->SetIntensityUnits(ELightUnits::Lumens);
-        Light->SetIntensity(Station==485. ? 560.f:385.f);
-        Light->SetAttenuationRadius(310.f);
-        Light->SetSourceRadius(12.f);
-        Light->SetCastShadows(false);
-        Light->RegisterComponent();
+        for(int32 Side=0;Side<2;++Side)
+        for(double Station:{210.,485.,1050.})
+        {
+            auto* Light=NewObject<UPointLightComponent>(&Rail,NAME_None,RF_Transient);
+            Rail.AddInstanceComponent(Light);
+            Light->SetupAttachment(Parents[Side].Get());
+            Light->SetMobility(EComponentMobility::Movable);
+            Light->SetRelativeLocation(FVector((Side?-1.:1.)*Station,0.,282.));
+            Light->SetLightColor(FLinearColor(1.f,.86f,.69f));
+            Light->SetIntensityUnits(ELightUnits::Lumens);
+            Light->SetIntensity(Station==485. ? 560.f:385.f);
+            Light->SetAttenuationRadius(310.f);
+            Light->SetSourceRadius(12.f);
+            Light->SetCastShadows(false);
+            Light->RegisterComponent();
+        }
     }
+    else
+    {
+        // One downward fill between each pair of physical strips. Floor
+        // and upholstery receive light without aiming it at the ceiling.
+        namespace Lamps=EBMRailLamps;
+        for(int32 I=0;I<Lamps::Count;++I)
+        {
+            auto* Light=NewObject<USpotLightComponent>(&Rail,NAME_None,RF_Transient);
+            Rail.AddInstanceComponent(Light);
+            Light->SetupAttachment(Parents[Lamps::frame(I)].Get());
+            Light->SetMobility(EComponentMobility::Movable);
+            Light->SetRelativeLocationAndRotation(FVector(Lamps::along(I),0.,Lamps::Height),
+                                                  FRotator(-90.,0.,0.));
+            Light->SetLightColor(FLinearColor(1.f,.89f,.77f));
+            Light->SetIntensityUnits(ELightUnits::Candelas);
+            Light->SetOuterConeAngle(static_cast<float>(Lamps::Outer));
+            Light->SetInnerConeAngle(static_cast<float>(Lamps::Inner));
+            Light->SetAttenuationRadius(static_cast<float>(Lamps::Radius));
+            Light->SetSourceRadius(3.f);
+            Light->SetSoftSourceRadius(13.f);
+            Light->SetCastShadows(false);
+            PreviousCandela[I]=static_cast<float>(Illumination.candela(I,Line.stop.front()));
+            Light->SetIntensity(PreviousCandela[I]);
+            Light->RegisterComponent();
+            Aisle[I]=Light;
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("EBM_R48_CABIN setup=%s lights=%d intervals=%d"),
+        bOriginalLights?TEXT("Original"):TEXT("Aisle"),bOriginalLights?6:EBMRailLamps::Count,
+        static_cast<int32>(Illumination.covers.size()));
     auto* Teeth=NewObject<UInstancedStaticMeshComponent>(&Rail,NAME_None,RF_Transient);
     Rail.AddInstanceComponent(Teeth);
     Teeth->SetupAttachment(Rail.GetRootComponent());
@@ -146,6 +185,20 @@ bool FR48Stock::Place(const EBMAlpine::Line& Line,double Distance,double Opening
 {
     using namespace EBMRailMotion;
     if(!Rig.set(Line,Guide,Distance,Opening))return false;
+    if (!bOriginalLights)
+    {
+        for(int32 I=0;I<EBMRailLamps::Count;++I)
+        {
+            auto* Light=Aisle[I].Get();
+            if(!Light)return false;
+            const float Output=static_cast<float>(Illumination.candela(I,Distance));
+            if (!FMath::IsNearlyEqual(PreviousCandela[I],Output,.001f))
+            {
+                PreviousCandela[I]=Output;
+                Light->SetIntensity(Output);
+            }
+        }
+    }
     // The first seven components inherit car and leaf transforms from the
     // same parents as the original proxy stock and passenger collision.
     for(int32 I=Trucks;I<Parts;++I)
