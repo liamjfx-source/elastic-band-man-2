@@ -1,0 +1,342 @@
+{
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom",
+  "approved_measured": true,
+  "placements": [
+    {
+      "id": "old_terrace_shop",
+      "support_label": "shop.fascia",
+      "expected_support_center_cm": [
+        17650.0,
+        535.0,
+        313.0
+      ],
+      "expected_support_extent_cm": [
+        410.0,
+        17.0,
+        40.0
+      ],
+      "scale": 0.9518987341772152,
+      "measured_support_width_cm": 820.0,
+      "measured_support_height_cm": 80.0,
+      "measured_clearance_cm": 276.4,
+      "replace_text_labels": [
+        "shop"
+      ],
+      "location_cm": [
+        17650.0,
+        517.9999999999999,
+        313.0
+      ],
+      "rotation_deg": [
+        0,
+        -90.00000000000001,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "old_terrace_services",
+      "support_label": "South Link | Painted storefront fascia",
+      "expected_support_center_cm": [
+        26083.0,
+        13490.0,
+        475.17277555208653
+      ],
+      "expected_support_extent_cm": [
+        6.5,
+        360.0,
+        21.5
+      ],
+      "scale": 0.38495238095238093,
+      "measured_support_width_cm": 720.0,
+      "measured_support_height_cm": 43.0,
+      "measured_clearance_cm": 284.78977555208655,
+      "replace_text_labels": [
+        "South Link | Store front sign"
+      ],
+      "location_cm": [
+        26076.5,
+        13490.0,
+        475.17277555208653
+      ],
+      "rotation_deg": [
+        0,
+        180.0,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "larch_bakery",
+      "support_label": "Larch Bakery original signboard",
+      "expected_support_center_cm": [
+        1355.0,
+        56525.0,
+        2517.0
+      ],
+      "expected_support_extent_cm": [
+        4.5,
+        107.5,
+        21.0
+      ],
+      "scale": 0.5194736842105263,
+      "measured_support_width_cm": 215.0,
+      "measured_support_height_cm": 42.0,
+      "measured_clearance_cm": 232.26000000000022,
+      "replace_text_labels": [
+        "Larch Bakery sign"
+      ],
+      "location_cm": [
+        1359.5,
+        56525.0,
+        2517.0
+      ],
+      "rotation_deg": [
+        0,
+        0.0,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "riverside_coffee",
+      "support_label": "Riverside Coffee sign housing",
+      "expected_support_center_cm": [
+        24700.0,
+        8609.0,
+        348.49057743406695
+      ],
+      "expected_support_extent_cm": [
+        321.90000000000146,
+        13.5,
+        26.0
+      ],
+      "scale": 0.6788888888888889,
+      "measured_support_width_cm": 643.8000000000029,
+      "measured_support_height_cm": 52.0,
+      "measured_clearance_cm": 246.05057743406695,
+      "replace_text_labels": [
+        "Riverside Coffee original storefront name",
+        "Riverside Coffee illuminated sign"
+      ],
+      "location_cm": [
+        24700.0,
+        8622.5,
+        348.49057743406695
+      ],
+      "rotation_deg": [
+        0,
+        89.99999999999999,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "north_ridge_outfitters",
+      "support_label": "North Ridge Outfitters original signboard",
+      "expected_support_center_cm": [
+        2680.0,
+        56725.0,
+        2509.0
+      ],
+      "expected_support_extent_cm": [
+        4.5,
+        107.5,
+        21.0
+      ],
+      "scale": 0.4486363636363636,
+      "measured_support_width_cm": 215.0,
+      "measured_support_height_cm": 42.0,
+      "measured_clearance_cm": 232.26000000000022,
+      "replace_text_labels": [
+        "North Ridge Outfitters sign"
+      ],
+      "location_cm": [
+        2675.5,
+        56725.0,
+        2509.0
+      ],
+      "rotation_deg": [
+        0,
+        180.0,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "matterhorn_view_inn",
+      "support_label": "Matterhorn View Inn original signboard",
+      "expected_support_center_cm": [
+        1472.5,
+        57870.0,
+        2562.0
+      ],
+      "expected_support_extent_cm": [
+        4.5,
+        107.5,
+        21.0
+      ],
+      "scale": 0.3948,
+      "measured_support_width_cm": 215.0,
+      "measured_support_height_cm": 42.0,
+      "measured_clearance_cm": 232.26000000000022,
+      "replace_text_labels": [
+        "Matterhorn View Inn sign"
+      ],
+      "location_cm": [
+        1477.0,
+        57870.0,
+        2562.0
+      ],
+      "rotation_deg": [
+        0,
+        0.0,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "high_ridge_ski_hire",
+      "support_label": "Hire entry header",
+      "expected_support_center_cm": [
+        4500.0,
+        58907.0,
+        2373.591483561198
+      ],
+      "expected_support_extent_cm": [
+        102.5,
+        14.5,
+        45.0
+      ],
+      "scale": 0.5505714285714286,
+      "measured_support_width_cm": 205.0,
+      "measured_support_height_cm": 90.0,
+      "measured_clearance_cm": 249.47091213262638,
+      "replace_text_labels": [
+        "Hire shop sign"
+      ],
+      "location_cm": [
+        4500.0,
+        58892.5,
+        2373.591483561198
+      ],
+      "rotation_deg": [
+        0,
+        -90.00000000000001,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "high_ridge_ski_lodge",
+      "support_label": "High Ridge Ski Lodge continuous lintel",
+      "expected_support_center_cm": [
+        700.0,
+        60764.0,
+        2689.382287597656
+      ],
+      "expected_support_extent_cm": [
+        410.0,
+        11.5,
+        18.0
+      ],
+      "scale": 0.3384,
+      "measured_support_width_cm": 820.0,
+      "measured_support_height_cm": 36.0,
+      "measured_clearance_cm": 250.07928759765628,
+      "replace_text_labels": [
+        "High Ridge Ski Lodge doorway header"
+      ],
+      "location_cm": [
+        700.0,
+        60752.5,
+        2689.382287597656
+      ],
+      "rotation_deg": [
+        0,
+        -90.00000000000001,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "meadow_golf_clubhouse",
+      "support_label": "Meadow Golf Clubhouse continuous lintel",
+      "expected_support_center_cm": [
+        54900.0,
+        21029.0,
+        1195.0191375732422
+      ],
+      "expected_support_extent_cm": [
+        370.0,
+        11.5,
+        18.0
+      ],
+      "scale": 0.3562105263157895,
+      "measured_support_width_cm": 740.0,
+      "measured_support_height_cm": 36.0,
+      "measured_clearance_cm": 250.07913757324218,
+      "replace_text_labels": [
+        "Meadow Golf Clubhouse doorway header"
+      ],
+      "location_cm": [
+        54900.0,
+        21017.5,
+        1195.0191375732422
+      ],
+      "rotation_deg": [
+        0,
+        -90.00000000000001,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    },
+    {
+      "id": "rivercrest_arcade",
+      "support_label": "Arcade marquee lightbox",
+      "expected_support_center_cm": [
+        22500.0,
+        52602.0,
+        1631.6368103027344
+      ],
+      "expected_support_extent_cm": [
+        710.0,
+        47.0,
+        73.5
+      ],
+      "scale": 1.2015652173913045,
+      "measured_support_width_cm": 1420.0,
+      "measured_support_height_cm": 147.0,
+      "measured_clearance_cm": 425.9098103027345,
+      "replace_text_labels": [
+        "Rivercrest Arcade marquee",
+        "Rivercrest Arcade subline"
+      ],
+      "location_cm": [
+        22500.0,
+        52649.0,
+        1631.6368103027344
+      ],
+      "rotation_deg": [
+        0,
+        89.99999999999999,
+        0
+      ],
+      "measured_lights": [],
+      "mount_proof": "measured_building_support_and_floor_bounds"
+    }
+  ],
+  "hold": [
+    "cedar_tea_house (low roof lintel)",
+    "stonewatch_lantern_inn (projecting bracket not validated)"
+  ]
+}

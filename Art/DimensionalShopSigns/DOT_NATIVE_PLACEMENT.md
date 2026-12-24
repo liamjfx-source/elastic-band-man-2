@@ -1,0 +1,3 @@
+# Native measured sign checkpoint
+
+12 FBX static meshes imported with expected width, depth, height and Base/Letters roles. Ten physical signs placed and saved on surveyed supports in isolated native candidate. Placement receipt records actor labels and old lettering hidden. No collision on signage; retained existing supports. Clearances conservatively measured against adjacent floor/threshold geometry (not a live player sweep); native visual and walking QA still pending. Cedar Tea House and Stonewatch Lantern Inn await suitable mount; both imported, not placed. Run the mount and placement tooling on an isolated candidate only. Never claim full release based on this receipt. No map or licensed asset uploaded.

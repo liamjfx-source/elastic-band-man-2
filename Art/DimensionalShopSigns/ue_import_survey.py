@@ -4,7 +4,7 @@ Dot resolves the survey and reviews actual fitted orientations and supports.
 Environment: EBM_SIGN_STAGE=<directory of catalog and Ready>, EBM_SIGN_MAP=<UE object path>,
 EBM_SIGN_MODE=survey or import (default survey).
 """
-import os, json, pathlib, unreal, traceback
+import os, json, pathlib, unreal, traceback, math
 stage=pathlib.Path(os.environ["EBM_SIGN_STAGE"]).resolve()
 catalog=json.loads((stage/"catalog.json").read_text())
 target=os.environ["EBM_SIGN_MAP"]
@@ -33,7 +33,7 @@ def material(name,colour,emissive=0,metal=0):
         e=ed.create_material_expression(mat,unreal.MaterialExpressionConstant3Vector,-320,-100)
         c0=linear(colour);e.set_editor_property("constant",unreal.LinearColor(c0.r*emissive,c0.g*emissive,c0.b*emissive,1))
         ed.connect_material_property(e,"",unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    ed.recompile_material(mat);lib.save_loaded_asset(mat)
+    lib.save_loaded_asset(mat)
     return mat
 def import_mesh(d):
     name="SM_Sign_"+d["id"];path=dest+"/"+name
@@ -73,7 +73,7 @@ def record(a):
     return {"label":a.get_actor_label(),"class":a.get_class().get_name(),"loc":vec(a.get_actor_location()),"rot":rot(a.get_actor_rotation()),"origin":vec(o),"extent":vec(e),"text":text_components(a)}
 try:
     assert mode in ("survey","import")
-    if not level.load_level(target):raise RuntimeError("cannot load expected map")
+    if not unreal.EditorLoadingAndSavingUtils.load_map(target):raise RuntimeError("cannot load expected map")
     world=editor.get_editor_world()
     if not world or target.split("/")[-1] not in world.get_path_name():raise RuntimeError("unexpected world")
     allactors=actors.get_all_level_actors()
@@ -86,7 +86,7 @@ try:
         # Floor anchors are only survey origins, never mounting transforms.
         if exact:
             center=exact[0].get_actor_location()
-            candidates.extend(a for a in signlike if (a.get_actor_location()-center).size()<1500)
+            candidates.extend(a for a in signlike if math.dist(vec(a.get_actor_location()), vec(center))<1500)
         seen=set();rows=[]
         for a in candidates:
             if a.get_path_name() not in seen:
