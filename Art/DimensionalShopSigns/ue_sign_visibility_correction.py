@@ -37,6 +37,7 @@ a.set_actor_location(loc,False,False);a.set_actor_scale3d(unreal.Vector(scale,sc
 lamp=exact("Dimensional Sign | high_ridge_ski_hire | local spill")
 p,ext=a.get_actor_bounds(False,False);lamp.set_actor_location(p+unreal.Vector(0,-80,35),False,False)
 rows.append({"id":"high_ridge_ski_hire","position":coords(loc),"clearance":2373.59148-100*scale/2-2096.592})
-assert unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True,False)
+world=unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+assert unreal.EditorLoadingAndSavingUtils.save_map(world,target)
 (stage/"NativeSignVisibilityCorrectionReceipt.json").write_text(json.dumps(rows,indent=2))
 unreal.log("EBM_SIGN_VISIBILITY_CORRECTION_PASS count=2")

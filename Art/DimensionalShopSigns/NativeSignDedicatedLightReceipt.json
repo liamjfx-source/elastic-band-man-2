@@ -1,0 +1,134 @@
+[
+  {
+    "id": "old_terrace_shop",
+    "slot": "Icon_old_terrace_shop",
+    "old": "/Game/Generated/DimensionalShopSigns/M_old_terrace_shop_Icon.M_old_terrace_shop_Icon",
+    "new": "/Game/Generated/DimensionalShopSigns/M_old_terrace_shop_Icon_IlluminatedFinal.M_old_terrace_shop_Icon_IlluminatedFinal",
+    "emissive": [
+      47.20290610676625,
+      33.91935714517768,
+      15.324639508961907
+    ]
+  },
+  {
+    "id": "old_terrace_shop",
+    "slot": "Letters_old_terrace_shop",
+    "old": "/Game/Generated/DimensionalShopSigns/M_old_terrace_shop_Letters.M_old_terrace_shop_Letters",
+    "new": "/Game/Generated/DimensionalShopSigns/M_old_terrace_shop_Letters_IlluminatedFinal.M_old_terrace_shop_Letters_IlluminatedFinal",
+    "emissive": [
+      174.27342383975943,
+      138.77435225839798,
+      85.73809932278132
+    ]
+  },
+  {
+    "id": "larch_bakery",
+    "slot": "Letters_larch_bakery",
+    "old": "/Game/Generated/DimensionalShopSigns/M_larch_bakery_Letters.M_larch_bakery_Letters",
+    "new": "/Game/Generated/DimensionalShopSigns/M_larch_bakery_Letters_IlluminatedFinal.M_larch_bakery_Letters_IlluminatedFinal",
+    "emissive": [
+      182.61973035868385,
+      127.51937479880652,
+      64.62864182259015
+    ]
+  },
+  {
+    "id": "matterhorn_view_inn",
+    "slot": "Letters_matterhorn_view_inn",
+    "old": "/Game/Generated/DimensionalShopSigns/M_matterhorn_view_inn_Letters.M_matterhorn_view_inn_Letters",
+    "new": "/Game/Generated/DimensionalShopSigns/M_matterhorn_view_inn_Letters_IlluminatedFinal.M_matterhorn_view_inn_Letters_IlluminatedFinal",
+    "emissive": [
+      162.96931444322024,
+      110.40228030240003,
+      44.6455914633617
+    ]
+  },
+  {
+    "id": "high_ridge_ski_hire",
+    "slot": "Letters_high_ridge_ski_hire",
+    "old": "/Game/Generated/DimensionalShopSigns/M_high_ridge_ski_hire_Letters.M_high_ridge_ski_hire_Letters",
+    "new": "/Game/Generated/DimensionalShopSigns/M_high_ridge_ski_hire_Letters_IlluminatedFinal.M_high_ridge_ski_hire_Letters_IlluminatedFinal",
+    "emissive": [
+      200.0,
+      155.16444366348472,
+      89.04023890324557
+    ]
+  },
+  {
+    "id": "high_ridge_ski_hire",
+    "slot": "Icon_high_ridge_ski_hire",
+    "old": "/Game/Generated/DimensionalShopSigns/M_high_ridge_ski_hire_Icon.M_high_ridge_ski_hire_Icon",
+    "new": "/Game/Generated/DimensionalShopSigns/M_high_ridge_ski_hire_Icon_IlluminatedFinal.M_high_ridge_ski_hire_Icon_IlluminatedFinal",
+    "emissive": [
+      96.13594374094389,
+      60.01666952594693,
+      17.841275260990642
+    ]
+  },
+  {
+    "id": "meadow_golf_clubhouse",
+    "slot": "Letters_meadow_golf_clubhouse",
+    "old": "/Game/Generated/DimensionalShopSigns/M_meadow_golf_clubhouse_Letters.M_meadow_golf_clubhouse_Letters",
+    "new": "/Game/Generated/DimensionalShopSigns/M_meadow_golf_clubhouse_Letters_IlluminatedFinal.M_meadow_golf_clubhouse_Letters_IlluminatedFinal",
+    "emissive": [
+      172.63144269082048,
+      138.77435225839798,
+      83.57701416962749
+    ]
+  },
+  {
+    "id": "stonewatch_lantern_inn",
+    "slot": "Icon_stonewatch_lantern_inn",
+    "old": "/Game/Generated/DimensionalShopSigns/M_stonewatch_lantern_inn_Icon.M_stonewatch_lantern_inn_Icon",
+    "new": "/Game/Generated/DimensionalShopSigns/M_stonewatch_lantern_inn_Icon_IlluminatedFinal.M_stonewatch_lantern_inn_Icon_IlluminatedFinal",
+    "emissive": [
+      66.29440946072134,
+      36.71509205415747,
+      9.850413397523422
+    ]
+  },
+  {
+    "id": "stonewatch_lantern_inn",
+    "slot": "Letters_stonewatch_lantern_inn",
+    "old": "/Game/Generated/DimensionalShopSigns/M_stonewatch_lantern_inn_Letters.M_stonewatch_lantern_inn_Letters",
+    "new": "/Game/Generated/DimensionalShopSigns/M_stonewatch_lantern_inn_Letters_IlluminatedFinal.M_stonewatch_lantern_inn_Letters_IlluminatedFinal",
+    "emissive": [
+      164.5571508792567,
+      119.44035767275267,
+      45.39317470201967
+    ]
+  },
+  {
+    "id": "rivercrest_arcade",
+    "slot": "Icon_rivercrest_arcade",
+    "old": "/Game/Generated/DimensionalShopSigns/M_rivercrest_arcade_Icon.M_rivercrest_arcade_Icon",
+    "new": "/Game/Generated/DimensionalShopSigns/M_rivercrest_arcade_Icon_IlluminatedFinal.M_rivercrest_arcade_Icon_IlluminatedFinal",
+    "emissive": [
+      4.625055032094925,
+      178.9233751266202,
+      250.0
+    ]
+  },
+  {
+    "id": "rivercrest_arcade",
+    "slot": "Letters_rivercrest_arcade",
+    "old": "/Game/Generated/DimensionalShopSigns/M_rivercrest_arcade_Letters.M_rivercrest_arcade_Letters",
+    "new": "/Game/Generated/DimensionalShopSigns/M_rivercrest_arcade_Letters_IlluminatedFinal.M_rivercrest_arcade_Letters_IlluminatedFinal",
+    "emissive": [
+      234.671432114472,
+      14.8778095407453,
+      141.1778764262323
+    ]
+  },
+  {
+    "id": "high_ridge_ski_lodge",
+    "slot": "Base_high_ridge_ski_lodge",
+    "old": "/Game/Generated/DimensionalShopSigns/M_high_ridge_ski_lodge_Base.M_high_ridge_ski_lodge_Base",
+    "new": "/Game/Generated/DimensionalShopSigns/M_high_ridge_ski_lodge_Base_IlluminatedFinal.M_high_ridge_ski_lodge_Base_IlluminatedFinal",
+    "emissive": [
+      51.67802090116181,
+      23.494259467671093,
+      8.880677863584554
+    ]
+  }
+]
