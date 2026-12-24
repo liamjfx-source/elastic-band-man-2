@@ -1,0 +1,7 @@
+# 24 Dec 2026 – actual native playtest handoff
+
+The seventh isolated native D3D12 game test exited normally at 03:51:49 UTC. Runtime logs: EBM_COIL_SMOKE_PASS mesh=1 clips=1 palette=1 movement=1; EBM_SIGN_NATIVE_CAMERA_PASS count=13. Runtime confirmed corrected Stonewatch centre (157734.951,97240,3071), Hire centre (4500,58887.353,2373.591) and actual screenshots show both complete lettering panels unobstructed. All twelve unique building sign identities are placed, and one additional matching road-facing petrol forecourt sign. Screenshots also confirm some shaded traditional signs and ski lodge remain too dark for final visual polish. No blanket exposure changes. This is a playable candidate, not final visual, traversal, animation or collision acceptance.
+
+Classic Coil: 47 bones, three LODs, all 15 same-skeleton clips imported, six colour variants, first-run picker and smoke-only palette persistence verified, actual neon-red/yellow/blue movement screenshot. Roof/aimed stretch, face/mouth, chairlift/coaster and skiing animation pose tests are still pending. Two existing fire extinguisher Blueprints report unresolved Hint on BPC_Interactor; not introduced by sign work.
+
+Desktop shortcut: Blackwater V2 - Classic Coil and Shop Signs (Test). Native target and launch arguments verified; old playable fallback preserved. User asked to leave the game closed. Private assets, artwork and binary UE map are deliberately excluded from GitHub.
