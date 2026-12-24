@@ -1,0 +1,4 @@
+# Player display names
+The opt-in Woodland menu now accepts an optional 18-character display name when creating an adventure. Empty or legacy names display as Player 1, Player 2, or Player 3. Names are filtered to letters, digits, spaces, underscore and hyphen. The optional reflected metadata stays in the existing profile archive and is checked during the existing write/readback; old save files are not edited by loading. Name tags are local, camera-facing world text above the hero, hidden in menus and other overlays. No multiplayer session or remote replication is implemented.
+
+For a private candidate that already passed the #81 overlay and #82 native compile fixes, back up the following files and copy only their equivalents from this branch: EBMProfileStore.h/.cpp, EBMStartMenu.h/.cpp, EBMStartMenuView.cpp and EBMStartMenuTitle.cpp. Do not replace the private controller, map, hero assets or saved data. Verify the new and legacy slots before publishing.

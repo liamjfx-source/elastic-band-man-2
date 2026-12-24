@@ -11,6 +11,8 @@ class AEBMController;
 struct FKeyEvent;
 class SBox;
 class SButton;
+class SEditableTextBox;
+class UTextRenderComponent;
 class SWidget;
 class UGameViewportClient;
 namespace EBMWoodlandGuide { class FRuntime; }
@@ -54,11 +56,12 @@ private:
     };
     enum class EAction : uint8
     {
-        Pause, Resume, NewGame, Continue, Slots, Slot, Colour, Create, Save, Reload,
+        Pause, Resume, NewGame, Continue, Slots, Slot, Colour, EditName, Create, Save, Reload,
         Return, Guide, Journal, Checklist, Practise, Help, Quit, Accept, SaveAndLeave, Back
     };
 
     UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
+    UPROPERTY(Transient) TObjectPtr<UTextRenderComponent> PlayerNameTag;
     UPROPERTY(Transient) TObjectPtr<AEBMController> Local;
     UPROPERTY(Transient) TObjectPtr<UGameViewportClient> Viewport;
     FEBMMenuHooks Bridge;
@@ -81,12 +84,15 @@ private:
     bool bHandling = false;
     uint32 Generation = 0;
     FString Message;
+    FString DraftPlayerName;
+    TSharedPtr<SEditableTextBox> NameField;
     TSharedPtr<SBox> Layer;
     TSharedPtr<EBMElasticAction::FArtwork> TitleArt;
     bool bTitlePadHints = true;
     TArray<TWeakPtr<SButton>> Choices;
 
     bool Step();
+    void UpdatePlayerNameTag();
     void UpdateGuide(bool bForce);
     void Practise(int32 Hint);
     bool CanPause() const;
