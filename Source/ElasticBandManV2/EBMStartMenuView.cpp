@@ -115,11 +115,13 @@ public:
         SLATE_DEFAULT_SLOT(FArguments, Content)
         SLATE_ARGUMENT(TWeakPtr<SButton>, DefaultFocus)
         SLATE_ARGUMENT(TFunction<bool(const FKeyEvent&)>, Keys)
+        SLATE_ARGUMENT(TArray<TWeakPtr<SButton>>, TitleRows)
     SLATE_END_ARGS()
     void Construct(const FArguments& Args)
     {
         DefaultFocus = Args._DefaultFocus;
         Keys = Args._Keys;
+        TitleRows = Args._TitleRows;
         ChildSlot[Args._Content.Widget];
     }
     virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -130,11 +132,26 @@ public:
         if (Fallback) return FReply::Handled().SetUserFocus(Fallback.ToSharedRef(), EFocusCause::Mouse);
         return FReply::Handled();
     }
+    // A stationary cursor must not reclaim the yellow bar after D-pad navigation.
+    virtual FReply OnMouseMove(const FGeometry&, const FPointerEvent& Event) override
+    {
+        if (!Event.IsTouchEvent() && !Event.GetCursorDelta().IsNearlyZero())
+        {
+            for (const auto& Row : TitleRows)
+            {
+                const auto Button = Row.Pin();
+                if (Button && Button->IsEnabled() && Button->IsHovered() && !Button->HasAnyUserFocus().IsSet())
+                    return FReply::Handled().SetUserFocus(Button.ToSharedRef(), EFocusCause::Mouse);
+            }
+        }
+        return FReply::Unhandled();
+    }
     virtual FReply OnPreviewKeyDown(const FGeometry&, const FKeyEvent& Event) override
     {
         return Keys && Keys(Event) ? FReply::Handled() : FReply::Unhandled();
     }
 private:
+    TArray<TWeakPtr<SButton>> TitleRows;
     TWeakPtr<SButton> DefaultFocus;
     TFunction<bool(const FKeyEvent&)> Keys;
 };
@@ -144,6 +161,7 @@ bool UEBMStartMenu::Shortcut(const FKeyEvent& Event)
 {
     if (!bOwnsPause || !Layer || Choices.IsEmpty()) return false;
     const FKey Key = Event.GetKey();
+    bTitlePadHints = Key.IsGamepadKey();
     const bool BackKey = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right ||
                          Key == EKeys::Gamepad_Special_Right || Key == EKeys::Android_Back;
     const bool Confirm = Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom;
@@ -198,6 +216,9 @@ void UEBMStartMenu::Rebuild()
     Choices.Reset();
     TSharedPtr<SButton> Focus;
     const bool Modal = Page != EPage::Playing;
+    // Retain the loaded PNG across the pre-game pages only.
+    if (!Modal || Active.Readable()) TitleArt.Reset();
+    TSharedPtr<SWidget> TitlePage;
     int32 X = 0, Y = 0;
     Local->GetViewportSize(X, Y);
     const bool Tall = X < Y;
@@ -317,26 +338,8 @@ void UEBMStartMenu::Rebuild()
     switch (Page)
     {
     case EPage::Title:
-    {
-        Heading(TEXT("WOODLAND    /    BASE CAMP"), TEXT("Elastic Band Man"));
-        const int32 LatestSlot = Latest();
-        const int32 EmptySlot = FirstFree();
-        if (LatestSlot != INDEX_NONE)
-            Row(Button(FString::Printf(TEXT("Continue   /   Adventure %d"), LatestSlot + 1),
-                       EAction::Continue, LatestSlot, true, true, Summary(Cards[LatestSlot])), 14.f);
-        else
-            Paragraph(TEXT("Wake up at the tent. Gather your first log, craft an axe and bring your loot home."), Mist);
-        if (EmptySlot != INDEX_NONE)
-            Row(Button(TEXT("New game"), EAction::NewGame, EmptySlot, LatestSlot == INDEX_NONE, true,
-                       FString::Printf(TEXT("Choose your colours for adventure %d"), EmptySlot + 1)), 9.f);
-        else Paragraph(TEXT("No empty slots. Choose a saved adventure to continue."), Sun);
-        Row(Button(TEXT("All adventures"), EAction::Slots), 6.f);
-        Row(Button(TEXT("How saves work"), EAction::Help), 6.f);
-#if PLATFORM_DESKTOP
-        Row(Button(TEXT("Quit game"), EAction::Quit), 6.f);
-#endif
+        TitlePage = MakeTitle(Focus, Tall);
         break;
-    }
     case EPage::Slots:
         Heading(TEXT("LOCAL SAVES    /    01 - 03"), TEXT("All adventures"));
         Paragraph(TEXT("Choose a save to continue or an empty space to begin."), Mist);
@@ -503,22 +506,27 @@ void UEBMStartMenu::Rebuild()
     }
     default: return;
     }
-    if (!Message.IsEmpty()) Paragraph(Message, Message.StartsWith(TEXT("Saved to")) ? Mint : Sun, 12.f);
-    if (!Tall) Row(Label(TEXT("Arrows / D-pad   Move       Enter / A   Select       Esc / B   Back"), 11, Mist), 15.f);
-
-    const auto Surface = SNew(SMenuSurface)
-        .DefaultFocus(TWeakPtr<SButton>(Focus))
-        .Keys([Weak, Epoch](const FKeyEvent& Event)
-        {
-            return Weak.IsValid() && Weak->Generation == Epoch && Weak->Shortcut(Event);
-        })
-        [SNew(SBorder)
+    TSharedPtr<SWidget> Body = TitlePage;
+    if (!TitlePage)
+    {
+        if (!Message.IsEmpty()) Paragraph(Message, Message.StartsWith(TEXT("Saved to")) ? Mint : Sun, 12.f);
+        if (!Tall) Row(Label(TEXT("Arrows / D-pad   Move       Enter / A   Select       Esc / B   Back"), 11, Mist), 15.f);
+        Body = SNew(SBorder)
             .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
             .BorderBackgroundColor(Midnight).Padding(16.f)
             [SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
                [SNew(SBox).WidthOverride(Width)
                    [SNew(SBorder).BorderImage(Round()).BorderBackgroundColor(Panel)
-                      .Padding(24.f)[Stack]]]]];
+                      .Padding(24.f)[Stack]]]];
+    }
+    const auto Surface = SNew(SMenuSurface)
+        .DefaultFocus(TWeakPtr<SButton>(Focus))
+        .TitleRows(TitlePage ? Choices : TArray<TWeakPtr<SButton>>{})
+        .Keys([Weak, Epoch](const FKeyEvent& Event)
+        {
+            return Weak.IsValid() && Weak->Generation == Epoch && Weak->Shortcut(Event);
+        })
+        [Body.ToSharedRef()];
     Layer->SetContent(Surface);
     FInputModeUIOnly UI;
     UI.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);

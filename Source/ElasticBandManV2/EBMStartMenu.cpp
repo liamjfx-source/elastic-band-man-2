@@ -176,6 +176,7 @@ void UEBMStartMenu::Detach()
     if (bOwnsPause && GetWorld() && !GetWorld()->bIsTearingDown) Leave();
     if (IsValid(Viewport) && Layer) Viewport->RemoveViewportWidgetContent(Layer.ToSharedRef());
     Layer.Reset();
+    TitleArt.Reset();
     Choices.Reset();
     Guide.Reset();
     Page = EPage::Off;

@@ -14,6 +14,7 @@ class SButton;
 class SWidget;
 class UGameViewportClient;
 namespace EBMWoodlandGuide { class FRuntime; }
+namespace EBMElasticAction { struct FArtwork; }
 
 // The Windows game also has a tutorial, equipment, map and ride controllers.
 // Its adapter supplies non-capturing callbacks without copying its private world.
@@ -81,6 +82,8 @@ private:
     uint32 Generation = 0;
     FString Message;
     TSharedPtr<SBox> Layer;
+    TSharedPtr<EBMElasticAction::FArtwork> TitleArt;
+    bool bTitlePadHints = true;
     TArray<TWeakPtr<SButton>> Choices;
 
     bool Step();
@@ -100,6 +103,7 @@ private:
     int32 FirstFree() const;
     int32 Latest() const;
     void Rebuild();
+    TSharedRef<SWidget> MakeTitle(TSharedPtr<SButton>& Focus, bool bPortrait);
     bool Shortcut(const FKeyEvent& Event);
     static const TCHAR* ColourName(int32 Index);
 };
