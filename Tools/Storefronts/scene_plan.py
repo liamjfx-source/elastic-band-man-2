@@ -8,6 +8,7 @@ from displays import BAY_BASES
 from departments import departments
 from fit import along, discover, envelopes, plan
 from geometry import require
+from finishes import selected
 from high_street import PROBES, dress_terrace, focus, furniture, recognise
 from level_survey import ceiling
 from shopfront import measured
@@ -72,6 +73,7 @@ class Proposal:
     probes: list
     issues: list
     deck_errors: dict
+    finishes: dict
 
     def additions(self):
         for row in self.placements:
@@ -83,7 +85,7 @@ class Proposal:
         return canonical(asdict(self))
 
 
-def compile_scene(survey, stock, mobile=False, allow_windows=False):
+def compile_scene(survey, stock, mobile=False, allow_windows=False, finishes=False):
     bodies = survey.bodies
     inherited = recognise(bodies, stock)
     rooms, rejected = discover(bodies)
@@ -92,6 +94,7 @@ def compile_scene(survey, stock, mobile=False, allow_windows=False):
     rooms = [r for r in rooms if r.name in {"OldTerrace", "CornerMarket", "SouthLink"}]
     surfaces = SurfaceDB(survey.mesh, {r.floor.key for r in inherited+rooms}, survey.floor)
     rows, lights, notes, panes, original = [], [], [], [], {}
+    treatments = {}
     points = [point for group in PROBES.values() for point in group]
     for room in inherited+rooms:
         nearby = [b for b in bodies if b.kind not in ("light", "ignore") and
@@ -147,6 +150,11 @@ def compile_scene(survey, stock, mobile=False, allow_windows=False):
         planned.extend(extra)
         notes.extend(issues)
         if room.name == "OldTerrace":
+            if finishes:
+                matches = selected(room, nearby, survey.original_finish)
+                treatments.update(matches)
+                if len(matches) != 7:
+                    notes.append((room.name, "Surfaces", "Preserve unverified or changed material sets"))
             planned.extend(ends(room, nearby, stock, surfaces, planned))
             planned.extend(surrounds(room, nearby, stock, surfaces, planned, windows))
             aisles, extra_points, messages = departments(
@@ -164,7 +172,7 @@ def compile_scene(survey, stock, mobile=False, allow_windows=False):
         if name in {"OldTerrace", "CornerMarket", "SouthLink"}:
             notes.append((name, "Skipped", message))
     proposal = Proposal("reduced" if mobile else "desktop", rows, lights, panes,
-                        original, points, notes, surfaces.skipped)
+                        original, points, notes, surfaces.skipped, treatments)
     labels = [item["label"] for item in proposal.additions()]
     require(len(set(labels)) == len(labels) and not set(labels).intersection(b.label for b in bodies),
             "Ambiguous or repeated shop addition")

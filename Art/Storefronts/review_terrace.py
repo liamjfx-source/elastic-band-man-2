@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from review_rooms import (ORIGINAL, FRESH, _BLOCKS, assets, capture, paint, place,
                           plaster, read_groups, settings, softbox, stage_box)
 from fit import project
+from finishes import BRICK, FLOOR, PERIOD, coordinates, validate
 from rehearsal import mock_survey
 from scene_plan import compile_scene
 
@@ -70,9 +71,56 @@ def glazing():
     return mat
 
 
-def rehearsal(stock):
+def scan_materials():
+    """Use the exact Poly Haven bytes that are staged in the private material."""
+    result = {}
+    for name, files in validate().items():
+        mat = paint("Scanned "+name, (.5, .5, .5))
+        tree = mat.node_tree
+        bs = tree.nodes.get("Principled BSDF")
+        tex = {}
+        for role, path in files.items():
+            image = bpy.data.images.load(str(path))
+            image.colorspace_settings.name = "sRGB" if role == "Diffuse" else "Non-Color"
+            sample = tree.nodes.new("ShaderNodeTexImage")
+            sample.image = image
+            sample.extension = "REPEAT"
+            tex[role] = sample.outputs["Color"]
+        separate = tree.nodes.new("ShaderNodeSeparateColor")
+        normal = tree.nodes.new("ShaderNodeNormalMap")
+        tree.links.new(tex["Diffuse"], bs.inputs["Base Color"])
+        tree.links.new(tex["arm"], separate.inputs[0])
+        tree.links.new(separate.outputs[1], bs.inputs["Roughness"])
+        tree.links.new(separate.outputs[2], bs.inputs["Metallic"])
+        tree.links.new(tex["nor_gl"], normal.inputs["Color"])
+        tree.links.new(normal.outputs[0], bs.inputs["Normal"])
+        result[name] = mat
+    return result
+
+
+def map_face(ob, origin, pitch):
+    # Map each quad in the same UE world space as its neighbours instead
+    # of repeating once per slab. The small bevel inherits its closest face.
+    ob.data = ob.data.copy()
+    mesh = ob.data
+    layer = mesh.uv_layers.new(name="Centimetres")
+    for poly in mesh.polygons:
+        strongest = max(range(3), key=lambda i: abs(poly.normal[i]))
+        face = tuple(float(strongest == i) for i in range(3))
+        for loop in poly.loop_indices:
+            vertex = mesh.vertices[mesh.loops[loop].vertex_index]
+            x, y, z = ((ob.location+vertex.co)*100.)
+            ue = origin[0]-x, origin[1]+y, origin[2]+z
+            u, v = coordinates(ue, face, pitch)
+            layer.data[loop].uv = (u, -v)
+    mesh.update()
+
+
+def rehearsal(stock, finishes=False):
     model = mock_survey(stock)
-    result = compile_scene(model, stock, allow_windows=True)
+    result = compile_scene(model, stock, allow_windows=True, finishes=finishes)
+    if finishes and len(result.finishes) != 7:
+        raise ValueError("Original 013D finishes no longer eligible")
     if len(result.panes) != 2:
         raise ValueError("No proven Old Terrace bays in rehearsal")
     old = {b.key: b for b in model.bodies if b.key.startswith("shop.")}
@@ -89,9 +137,14 @@ def rehearsal(stock):
     ceiling = paint("Review roof", (.17, .19, .23), .78)
     wall, side = masonry(False), masonry(True)
     glass = glazing()
+    if finishes:
+        scanned = scan_materials()
+        floor, wall, side = scanned[FLOOR], scanned[BRICK], scanned[BRICK]
 
     def draw(b, mat):
-        stage_box(relative(b.center), tuple(2*v for v in b.extent), mat, .12)
+        ob = stage_box(relative(b.center), tuple(2*v for v in b.extent), mat, .12)
+        if finishes and mat in (floor, wall):
+            map_face(ob, origin, PERIOD[FLOOR if mat == floor else BRICK])
 
     materials = {"floor": floor, "roof": ceiling, "rear": wall, "left": side, "right": side,
                  "counter": green, "fascia": green, "lintel": wall, "shelf": oak,
@@ -114,12 +167,12 @@ def rehearsal(stock):
                                                   if p.room == "OldTerrace"])
 
 
-def shoot(view, output, width, samples):
+def shoot(view, output, width, samples, finishes=False):
     groups = ORIGINAL+FRESH
     stock, _ = read_groups(groups)
     assets(groups)
     _BLOCKS.clear()
-    rehearsal(stock)
+    rehearsal(stock, finishes)
     sc = settings(width, samples)
     sc.view_settings.exposure = -1.79
     sc.world.color = (.59, .69, .84)
@@ -139,5 +192,6 @@ if __name__ == "__main__":
     cli.add_argument("--view", choices=VIEWS, default="bread")
     cli.add_argument("--width", type=int, default=1280)
     cli.add_argument("--samples", type=int, default=48)
+    cli.add_argument("--finishes", action="store_true", help="Review the optional scanned brick and tile")
     args = cli.parse_args(sys.argv[sys.argv.index("--")+1:])
-    shoot(args.view, args.output, args.width, args.samples)
+    shoot(args.view, args.output, args.width, args.samples, args.finishes)

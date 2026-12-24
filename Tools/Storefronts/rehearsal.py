@@ -85,4 +85,5 @@ def mock_survey(stock):
     from types import SimpleNamespace as NS
     bodies = handover(stock)+old_terrace()
     return NS(bodies=bodies, actors={b.key: b for b in bodies}, mesh=lambda b: desk_triangles(b, stock),
-              floor=lambda b, a: True, clear=lambda pt: True, window_eligible=lambda a, b: True)
+              floor=lambda b, a: True, clear=lambda pt: True, window_eligible=lambda a, b: True,
+              original_finish=lambda actor, material: True)

@@ -41,6 +41,7 @@ def stage_box(at, size, mat, bevel=.25):
     ob = bpy.data.objects.new("Review / "+mat.name, _BLOCKS[key])
     ob.location = Vector(at)*.01
     bpy.context.collection.objects.link(ob)
+    return ob
 
 
 def plaster(mat, amount):

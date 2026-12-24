@@ -158,19 +158,19 @@ class Survey:
             u.Name("Pawn"), False, [], u.DrawDebugTrace.NONE, True)
         return not hit
 
-    def window_eligible(self, wall, pane):
+    def original_finish(self, ob, name):
         # Do not touch blended glass, authored structures, interactive actors or
         # manually changed finishes on a more recent private level.
-        for ob, name in [(pane, "M_window"), (wall, "M_brick")]:
-            if ob.kind != "solid" or not any(t.startswith("EBM_VISUAL_VERSION=") for t in ob.tags):
-                return False
-            actor = self.actors[ob.key]
-            comp = actor.get_component_by_class(self.u.StaticMeshComponent)
-            if not comp or not comp.get_editor_property("visible") or actor.get_editor_property("hidden"):
-                return False
-            mat = comp.get_material(0)
-            if not mat or mat.get_name() != name or not isinstance(mat, self.u.Material):
-                return False
-            if mat.get_editor_property("blend_mode") != self.u.BlendMode.BLEND_OPAQUE:
-                return False
-        return True
+        if (not ob.cube or ob.kind != "solid" or
+                not any(t.startswith("EBM_VISUAL_VERSION=") for t in ob.tags)):
+            return False
+        actor = self.actors[ob.key]
+        comp = actor.get_component_by_class(self.u.StaticMeshComponent)
+        if not comp or not comp.get_editor_property("visible") or actor.get_editor_property("hidden"):
+            return False
+        mat = comp.get_material(0)
+        return (isinstance(mat, self.u.Material) and mat.get_name() == name
+                and mat.get_editor_property("blend_mode") == self.u.BlendMode.BLEND_OPAQUE)
+
+    def window_eligible(self, wall, pane):
+        return self.original_finish(pane, "M_window") and self.original_finish(wall, "M_brick")

@@ -360,3 +360,25 @@ blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export
 blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_chiller.py
 python Tests/Storefronts/test_departments.py -v
 ```
+
+## Optional masonry and marble
+
+Rob Tuytel's [Floor Tiles 06](https://polyhaven.com/a/floor_tiles_06)
+and [Red Bricks 04](https://polyhaven.com/a/red_bricks_04) are
+[CC0](https://polyhaven.com/license). [The manifest](../../Art/Storefronts/finishes.json)
+records six unmodified 2048² JPEGs, their URLs, byte counts, publisher
+MD5 and local SHA-256. Only base colour is sRGB. The ARM map supplies
+occlusion, roughness and metallic. The OpenGL normal receives a single
+green flip in Unreal. The studio uses the original OpenGL values.
+
+Use `--finishes` in the terrace review and in each private staging step.
+The world-aligned periods are 300 cm for tile and 250 cm for brick.
+All six original cube walls and headers must match together. The
+kerb-finish floor qualifies independently. Preserve any other finish.
+The test records the chosen axes and material channel connections on
+all six cube faces. A native shader compile and visual check remain due.
+
+```sh
+python Tests/Storefronts/test_finishes.py -v
+python Art/Storefronts/review_terrace.py -- ../Marble.png --view shop --finishes --width 1280 --samples 40
+```

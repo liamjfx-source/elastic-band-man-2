@@ -38,12 +38,13 @@ def arguments(project, engine, action, target):
     return base + [target, *PREVIEW, "-ExecCmds=t.MaxFPS 42,BugItGo "+VIEWS[action]+",Walk"]
 
 
-def verified(project, folder, target, lower, windows):
+def verified(project, folder, target, lower, windows, finishes=False):
     proof = json.loads((folder/"verify.json").read_bytes())
     build = json.loads((folder/"build.json").read_bytes())
     require(proof["build_sha256"] == sha(folder/"build.json") and proof["spec"] == build["spec"]
             and proof["spec"]["destination"] == target and proof["spec"]["inputs"] == inputs()
             and proof["spec"]["reduced"] == lower and proof["spec"]["windows"] == windows
+            and proof["spec"].get("finishes", False) == finishes
             and proof["readback"] is True and proof["checks"] == build["pre"] == build["post"]
             and proof["checks"] >= 10 and proof["pieces"] == len(build["items"]) > 0
             and map_hash(project, target) == proof["map_sha256"] == build["map_sha256"],
@@ -59,6 +60,7 @@ def main():
     cli.add_argument("--run", required=True, help="Unique name for this candidate")
     cli.add_argument("--reduced", action="store_true")
     cli.add_argument("--windows", action="store_true", help="Opt in to the original opaque shopfront treatment")
+    cli.add_argument("--finishes", action="store_true", help="Opt in to measured Old Terrace brick and floor")
     args = cli.parse_args()
     require(os.name == "nt", "Only for the private Windows UE 5.9 host")
     project, engine = args.copy.resolve(), args.engine.resolve()
@@ -71,13 +73,13 @@ def main():
     require(Path(cmd[0]).is_file(), "Editor executable missing")
     exclusive()
     if action in VIEWS:
-        verified(project, folder, target, args.reduced, args.windows)
+        verified(project, folder, target, args.reduced, args.windows, args.finishes)
         subprocess.Popen(cmd, cwd=project)
         print("Preview requested. Wait for the level, then use the Unreal Shot console command.")
         return 0
     env = dict(os.environ, EBM_SHOP_RUN=args.run, EBM_SHOP_ACTION=action,
                EBM_SHOP_COPY=str(project), EBM_SHOP_REDUCED=str(int(args.reduced)),
-               EBM_SHOP_WINDOWS=str(int(args.windows)))
+               EBM_SHOP_WINDOWS=str(int(args.windows)), EBM_SHOP_FINISHES=str(int(args.finishes)))
     receipt = folder/(action+".json")
     require(not receipt.exists(), "Existing receipt, use a fresh run name")
     if action != "survey":

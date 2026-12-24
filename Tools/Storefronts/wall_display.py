@@ -47,7 +47,8 @@ def wall_print(room, origin, nearby, occupied, stock, surfaces):
             continue
         if room.name != "OldTerrace" and face > 420.:
             continue
-        preferred = (-300., 300., 0.) if room.name == "OldTerrace" else (168., -170., 0.)
+        # Leave a clear approach sight line around the drinks case and pantry.
+        preferred = (-366., 342., -640.) if room.name == "OldTerrace" else (168., -170., 0.)
         for rank, desired in enumerate(preferred):
             r = min(x+(span-w)/2-6, max(x-(span-w)/2+6, desired))
             for z in (202., 222., 174.):

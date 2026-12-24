@@ -79,6 +79,12 @@ and clearance to existing signs and NPCs. Verify that pot collision ends
 at the rim and never catches a player on the outer fronds.
 Adding `--reduced` selects less stock, no new dynamic lighting, no floor
 plants and no newsstand.
+With `--finishes`, eligible original Old Terrace floor and wall materials
+are overridden only on the duplicate. The retained window slabs stay
+unchanged when the glass pass is on. Inspect all four window returns,
+the brick courses, corner seams, material usage, normal direction and
+texture streaming in D3D12. This material graph requires native shader
+compilation. Leave the option off to preserve the original palette.
 Use a fresh run name and copy for alternate profiles or interrupted builds.
 
 ## Player views and evidence

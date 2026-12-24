@@ -131,6 +131,8 @@ class PrivateCopyTests(unittest.TestCase):
         self.assertEqual(verified(self.p, self.folder, self.target, False, False), verify)
         with self.assertRaises(ValueError):
             verified(self.p, self.folder, self.target, False, True)
+        with self.assertRaises(ValueError):
+            verified(self.p, self.folder, self.target, False, False, True)
         self.map.write_bytes(b"level changed")
         with self.assertRaises(ValueError):
             verified(self.p, self.folder, self.target, False, False)

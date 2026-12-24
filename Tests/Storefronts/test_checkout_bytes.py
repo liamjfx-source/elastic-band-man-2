@@ -9,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools" / "Storefronts"))
 import geometry
+import finishes
 
 
 @unittest.skipUnless(shutil.which("git"), "Git is needed to exercise Windows checkout conversion")
@@ -19,6 +20,8 @@ class CatalogueCheckout(unittest.TestCase):
             dest = Path(temp, "consumer")
             sub = geometry.READY.relative_to(ROOT)
             shutil.copytree(geometry.READY, repo / sub)
+            shutil.copytree(finishes.ROOT, repo/sub.parent/"Finishes")
+            shutil.copy2(finishes.PINS, repo/sub.parent/"finishes.json")
             shutil.copy2(ROOT / ".gitattributes", repo)
             (repo / "control.txt").write_bytes(b"first\nsecond\n")
 
@@ -31,6 +34,7 @@ class CatalogueCheckout(unittest.TestCase):
             git("add", "--force", ".")
             git("checkout-index", "--all", "--prefix=" + dest.as_posix() + "/")
             self.assertEqual((dest / "control.txt").read_bytes(), b"first\r\nsecond\r\n")
+            finishes.validate(dest/sub.parent/"finishes.json", dest/sub.parent/"Finishes")
             catalogues = sorted((dest / sub).glob("*.gltf"))
             self.assertTrue({"Fittings", "Stock", "Service"} <= {p.stem for p in catalogues})
             for path in catalogues:

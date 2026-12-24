@@ -11,12 +11,14 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from fit import CUBE, turn
+from finishes import PINS, ORIGINAL as BASE_FINISH, validate as validate_finishes
 from geometry import READY, read_groups, require
 from high_street import NEW, TAG as TAG_OLD
 from level_survey import Survey, transform
 from native_assets import ORIGINAL, FRESH, Library, material_flags, prepare, sha
 from scene_plan import collision_box, compile_scene, signature
 from shopfront import make_glass
+from ue_finishes import install
 
 SOURCE = json.loads((HERE/"native_source.json").read_bytes())
 ROOT = SOURCE["map"]
@@ -41,7 +43,7 @@ def map_hash(project, level):
 
 def inputs():
     """Reject a proposal made with different tools or mesh receipts."""
-    files = [*HERE.glob("*.py"), HERE/"native_source.json", *READY.glob("*.json")]
+    files = [*HERE.glob("*.py"), HERE/"native_source.json", PINS, *READY.glob("*.json")]
     digest = hashlib.sha256()
     for file in sorted(files):
         digest.update(file.name.encode())
@@ -110,10 +112,13 @@ def simple_probe(survey, points):
 
 
 class Stage:
-    def __init__(self, u, project, run, action, copy, lower, windows):
+    def __init__(self, u, project, run, action, copy, lower, windows, finishes=False):
         self.u = u
         self.project, self.run, self.action = project, run, action
         self.lower, self.windows = lower, windows
+        self.finishes = finishes
+        if finishes:
+            validate_finishes()
         self.root, self.target, self.folder = check_paths(run, action, project, copy)
         self.assets = u.get_editor_subsystem(u.EditorAssetSubsystem)
         self.actors = u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -121,12 +126,14 @@ class Stage:
         self.editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
         self.stock, _ = read_groups(ORIGINAL+FRESH)
         self.spec = dict(run=run, source=ROOT, source_sha256=SOURCE["map_sha256"],
-                         destination=self.target, reduced=lower, windows=windows, inputs=inputs())
+                         destination=self.target, reduced=lower, windows=windows, finishes=finishes,
+                         inputs=inputs())
         self.added = {}
         self.active = None
         self.boxes = []
         self.lamps = []
         self.reveals = []
+        self.treatments = []
         self.seen_finishes = {}
 
     def load(self, path):
@@ -221,6 +228,29 @@ class Stage:
             self.reveals.append(dict(wall=window.wall, pane=window.pane, glass=glass.get_path_name(),
                                      old_collision=str(wall.get_collision_profile_name())))
 
+    def surface_work(self, source, proposal):
+        """Change only verified cube material slots on the duplicated map."""
+        require(self.active == self.target, "Refuse surface overrides on the original")
+        finishes = install(self.u, self.lib, proposal.finishes.values())
+        revealed = {w.wall: w for w in proposal.panes}
+        for key, family in sorted(proposal.finishes.items()):
+            if key in revealed:
+                # The old slab stays intact and hidden. Match each new return.
+                actors = [self.added["Shop_"+p.key] for p in revealed[key].pieces]
+            else:
+                require(source.original_finish(source.by_id[key], BASE_FINISH[family]),
+                        "Existing surface changed "+key)
+                actors = [source.actors[key]]
+            for actor in actors:
+                comp = actor.get_component_by_class(self.u.StaticMeshComponent)
+                old = comp.get_material(0)
+                require(old and old.get_name() == BASE_FINISH[family], "Unexpected source finish")
+                material = finishes[family]
+                row = dict(actor=actor.get_name(), original=old.get_path_name(),
+                           applied=material.get_path_name(), collision=str(comp.get_collision_profile_name()))
+                comp.set_material(0, material)
+                self.treatments.append(row)
+
     def check(self, survey, receipt):
         u = self.u
         by_label = {b.label: b for b in survey.bodies if NEW in b.tags}
@@ -265,6 +295,14 @@ class Stage:
             require(comp and abs(comp.get_editor_property("intensity")-settings["lumens"]) < 1
                     and abs(comp.get_editor_property("temperature")-settings["kelvin"]) < 1,
                     "Missing light settings")
+        for treatment in receipt["treatments"]:
+            comp = survey.actors[treatment["actor"]].get_component_by_class(u.StaticMeshComponent)
+            material = comp.get_material(0)
+            require(material and material.get_path_name() == treatment["applied"]
+                    and material.get_path_name().startswith(self.root+"/Surface/")
+                    and str(comp.get_collision_profile_name()) == treatment["collision"]
+                    and not material.get_editor_property("tangent_space_normal")
+                    and material_flags(material), "Changed wall/floor finish or collision")
         check_map(self.project)
         return simple_probe(survey, receipt["probes"])
 
@@ -294,7 +332,7 @@ class Stage:
 
         require(not self.assets.does_asset_exist(self.target)
                 and not self.assets.does_directory_exist(self.root), "Use a fresh version name")
-        proposal = compile_scene(base, self.stock, self.lower, self.windows)
+        proposal = compile_scene(base, self.stock, self.lower, self.windows, self.finishes)
         pre = simple_probe(base, proposal.probes)
         items = list(proposal.additions())
         if self.action == "survey":
@@ -314,7 +352,7 @@ class Stage:
         require(duplicate and self.assets.save_loaded_asset(duplicate, False), "Could not duplicate map")
         source = self.load(self.target)
         preserve(original, map_state(source.actors.values()))
-        second = compile_scene(source, self.stock, self.lower, self.windows)
+        second = compile_scene(source, self.stock, self.lower, self.windows, self.finishes)
         require(second.payload() == proposal.payload(), "Duplicated level changed measured fit")
         require(simple_probe(source, proposal.probes) == pre, "Clearance changed on duplication")
         self.lib = Library(self.u, self.root, local, self.stock, manifest)
@@ -324,6 +362,8 @@ class Stage:
             comp = source.actors[key].get_component_by_class(self.u.StaticMeshComponent)
             self.lib.apply_finish(comp, name)
         self.glaze(source, proposal.panes)
+        if self.finishes:
+            self.surface_work(source, proposal)
         for item in items:
             self.place(item)
         for spec in proposal.lights:
@@ -331,6 +371,7 @@ class Stage:
         receipt = dict(spec=self.spec, added={k: a.get_name() for k, a in self.added.items()},
                        original=proposal.original, items=items, blocks=self.boxes, before=state_hash,
                        windows=self.reveals, lights=self.lamps, issues=proposal.issues,
+                       treatments=self.treatments,
                        probes=proposal.probes, pre=pre, import_files=manifest, packages=self.lib.created,
                        meshes={k: v.get_path_name() for k, v in self.lib.meshes.items()},
                        finishes={k: v.get_path_name() for k, v in self.lib.materials.items()})
@@ -349,7 +390,8 @@ def run():
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
     stage = Stage(u, project, os.environ["EBM_SHOP_RUN"], os.environ.get("EBM_SHOP_ACTION", "survey"),
                   Path(os.environ["EBM_SHOP_COPY"]), os.environ.get("EBM_SHOP_REDUCED") == "1",
-                  os.environ.get("EBM_SHOP_WINDOWS") == "1")
+                  os.environ.get("EBM_SHOP_WINDOWS") == "1",
+                  os.environ.get("EBM_SHOP_FINISHES") == "1")
     stage.execute()
 
 
