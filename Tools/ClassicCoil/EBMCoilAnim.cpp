@@ -238,19 +238,22 @@ void UEBMCoilAnim::Drive(AEBMCharacter& Hero,float Dt,bool bSki)
     const float ClosePulse=FMath::Clamp((FMath::Cos(Seconds*1.38f+PI)-.89f)/.088f,0.f,1.f);
     const bool Surprise=Air || Hook || Roof==Phase::Approach || (Riding && bOnCoaster);
     const float Impact=Current==TEXT("Land")?FMath::Sin(PI*Cycle):0;
-    // Keep opposing face keys exclusive. Closure can reach 1.0 between breaths.
+    // The black-hole mouth is the hero's permanent silhouette, not a blink.
+    // Full Close collapses the aperture on all three LODs. Keep elastic
+    // expression movement without ever sealing it, including on impact.
+    constexpr float MaxFace[]={.30f,.91f,.20f,.12f,.28f,.75f};
     float Target[]={
-        Idle?.55f*Breath*(1-ClosePulse):Riding&&!bOnCoaster?.65f:Stride(Current)?.32f:0.f,
+        Idle?.30f*Breath*(1-ClosePulse):Riding&&!bOnCoaster?.30f:Stride(Current)?.24f:0.f,
         Surprise&&!Aiming?.91f:0.f,
-        Aiming?.8f*Cycle:Roof==Phase::Hang?.58f:0.f,
-        Idle?ClosePulse:Impact*.85f,
-        Aiming?Cycle*.72f:Impact,
-        Air&&!Aiming?FMath::Clamp(float(FMath::Abs(Velocity.Z))/720.f,.18f,1.f):Hook?.48f:0.f
+        Aiming?.20f*Cycle:Roof==Phase::Hang?.16f:0.f,
+        Idle?ClosePulse*.12f:Impact*.12f,
+        Aiming?Cycle*.28f:Impact*.28f,
+        Air&&!Aiming?FMath::Clamp(float(FMath::Abs(Velocity.Z))/720.f,.18f,.75f):Hook?.48f:0.f
     };
     auto* Mesh=Riding?Rider.Get():Hero.GetMesh();
     for(int32 I=0;I<6;++I)
     {
-        Face[I]=FMath::FInterpTo(Face[I],Target[I],Dt,I==3?32.f:15.f);
+        Face[I]=FMath::Clamp(FMath::FInterpTo(Face[I],FMath::Clamp(Target[I],0.f,MaxFace[I]),Dt,I==3?32.f:15.f),0.f,MaxFace[I]);
         Mesh->SetMorphTarget(FaceKeys[I],Face[I]);
     }
 }
