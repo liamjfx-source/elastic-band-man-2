@@ -46,3 +46,24 @@ The tests use artificial floors, a gully, a low obstruction, missing controls, d
 Dot ran the independent UE 5.9 copy with map SHA-256 `30af847d7994b50b3bddcbf5dcfcc7b361cfdfd12b9e2da1929739f13daf4b7f`. The long drive paths required extended local I/O. The map and all six lift controls loaded. None of the 14 short traces or seven deep traces detected the known ski-hire floor despite collision-enabled geometry. The screening stopped at its control. **This is an inconclusive survey. It says nothing about how many sites are free.** Both map hashes remained unchanged. Use a standalone game-world probe for the next measurement. Keep the commandlet for diagnosis only.
 
 [PR #57](https://github.com/liamjfx-source/elastic-band-man-2/pull/57) contributed the Windows I/O and the diagnostic trace set in `cf48633d0fce0a7519f9212058582242b7d98b4e`. Integration commit `b848d493faf49e8255cda2e44cb597f82a50705a` targets the railway branch only. The automated no-hit case now checks every diagnostic and the mandatory refusal. Drive-local paths above 300 characters, repeated prefixing, missing drive, relative and network forms are covered.
+
+## Standalone game measurement
+
+After the failed editor control, use this route on the independent Windows QA copy. Run in a clean railway **source checkout** with UE 5.9 and Python 3.11 or later. Use the same `$argsSite` dictionary defined above with the current private receipt. Pass `-Python 'D:\Python311\python.exe'` if needed. The first command launches no engine and writes no files. Check the selected paths, hash and free editor slot before the second command.
+
+```powershell
+.\Tools\Alpine\Measure-R48Runtime.ps1 @argsSite
+.\Tools\Alpine\Measure-R48Runtime.ps1 @argsSite -Capture
+```
+
+- The reference is read only for identity and hash comparisons. Use the independent copy containing the matching Content, Config, two native targets, module source and a working editor build. Keep the original project closed. Neither folder may be linked or nested inside the other. Keep the independent copy out of Git and free of save files. If a different measurement adapter already exists, use a fresh independent copy.
+- Capture adds only the three review files in `Source/ElasticBandManV2/R48SiteTrial` to the test copy's Source. It refuses to overwrite anything. Build output, UE caches, logs and receipts stay in the private QA environment. No checkout changes, game bindings, donor module edits or level writes are required. A digest covers the original module, targets, config and descriptor before and after. Both independent map hashes must match throughout.
+- The launcher builds only the test target and runs UnrealEditor with the real map, `-game`, an isolated GameMode override, D3D12 and a fresh ID. The mode creates no gameplay pawn. After two seconds and at least 25 post-physics ticks, it checks the six lift controls, known hire floor, deliberate supporting capsule contact and clear standing space. It measures five rows per tick with simple ECC_Pawn collision, a 46 × 96 cm capsule (radius and half-height) and a minimum support normal Z of 0.95. It repeats the floor, contact and endpoint checks before writing results. Movable or unidentified objects cannot be construction ground. The two broad traces on a failed control are diagnostic only. The mode requests a clean exit from its own opted-in process. A timeout never terminates another session.
+- Keep `Saved/R48/Runtime-<id>.*` on that machine. The private grid records numeric heights, flags and six lift positions. It contains no names, meshes or game packages. The local reader requires the complete array, edge consistency, terrain classification, query totals, one matching start and finish marker, a successful process exit and unchanged input hashes. Reused reports and mixed IDs fail. The resulting JSON uses the same twenty-one reserved routes and approach criteria as the editor probe.
+- Report the exact railway SHA, Win64 build result, route count, hire support height, standing, connected and clear counts, platform and apron counts, short failure reason if any, and whether the source, config and map hashes stayed unchanged. If placement leads exist, provide the best centre, bearing, walk length and relief privately to the current railway owner for follow-up. Do not upload the private grid, game content, log or config. A survey lead still needs a walk-through and a full connection design. No shortcut points at this survey.
+
+The portable suite compiles the production row sampler in C++17, injects missing hits, inconsistent clearance, steep steps, an obstruction and a 10 cm slot, then exercises the actual private file checks, launcher preflight and receipt reader. The synthetic coordinates have no placement value.
+
+```sh
+python Tests/Alpine/test_rail_site_runtime.py --pwsh pwsh --cxx g++
+```
