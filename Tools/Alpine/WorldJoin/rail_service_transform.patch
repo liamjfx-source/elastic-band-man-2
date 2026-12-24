@@ -1,0 +1,214 @@
+--- a/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp
++++ b/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp
+@@ -79,11 +79,17 @@
+ #endif
+ FVector TrialOrigin(){return FVector(0.,0.,EBMRailEntry::height(PrivateTrial));}
+ 
++bool Integrated(const UWorld* World)
++{
++    return World&&World->GetNetMode()==NM_Standalone&&World->WorldType==EWorldType::Game&&
++        World->GetPackage()->GetName().Contains(TEXT("/WoodlandScenery/"))&&
++        FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRailService"))&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticRuntime"))&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRebuildCollision"));
++}
+ bool Allowed(const UWorld* World)
+ {
+     if (!World || World->GetNetMode()!=NM_Standalone) return false;
+     const FString Name=World->GetPackage()->GetName();
+-    return (!PrivateTrial && Name==TEXT("/Game/Alpine/Survey/L_R48_Passenger_01")) ||
++    return Integrated(World) || (!PrivateTrial && Name==TEXT("/Game/Alpine/Survey/L_R48_Passenger_01")) ||
+         (Name==TEXT("/Engine/Maps/Entry") && FParse::Param(FCommandLine::Get(),TEXT("EBMRailBench")));
+ }
+ 
+@@ -419,7 +425,8 @@
+ void AEBMGornergratRail::BeginPlay()
+ {
+     Super::BeginPlay();
+-    if (!EBMNativeR48::Allowed(GetWorld()) || !GetWorld()->GetAuthGameMode<AEBMGornergratMode>()) return;
++    const bool Integrated=EBMNativeR48::Integrated(GetWorld());
++    if (!EBMNativeR48::Allowed(GetWorld()) || (!Integrated&&!GetWorld()->GetAuthGameMode<AEBMGornergratMode>())) return;
+     Run=MakeShared<FR48Runtime>();
+     auto& R=*Run;
+     R.Track=EBMRailData::makeLine();
+@@ -484,8 +491,11 @@
+     }
+ #endif
+     if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
+-    R.Purse.bPlayerWallet=!R.Scripted() && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
+-        FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet"));
++    R.Purse.bPlayerWallet=Integrated||(!R.Scripted() && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
++        FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet")));
++#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
++    if(Integrated)R.Entry.state=EBMRailEntry::Status::Ready;
++#endif
+ #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+     R.Homeward.enabled=!R.Purse.bPlayerWallet &&
+         GetWorld()->GetPackage()->GetName()==TEXT("/Engine/Maps/Entry");
+@@ -509,7 +519,7 @@
+         return;
+     }
+ #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+-    if (!R48Ground::Install(*this))
++    if (!Integrated&&!R48Ground::Install(*this))
+     {
+         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL trial surface missing or rejected"));
+         EBMNativeR48::EndScript(GetWorld());
+@@ -600,11 +610,27 @@
+     return Run && Run->bReady && Run->Train.riding() && Run->Passenger.IsValid();
+ }
+ 
++bool AEBMGornergratRail::ServiceReady() const{return Run&&Run->bReady;}
++bool AEBMGornergratRail::AtUsablePlatform() const{return ServiceReady()&&Run->Platform>=0;}
++int32 AEBMGornergratRail::PlatformIndex() const{return ServiceReady()?Run->Platform:-1;}
++bool AEBMGornergratRail::DoorsAtDestination() const{return HasRider()&&Run->Train.doorsOpen()&&Run->Train.station()==Run->Train.target();}
++bool AEBMGornergratRail::PanelHit(float X,float Y) const
++{
++    if(!ServiceReady()||(!HasRider()&&!AtUsablePlatform()))return false;
++    for(const auto& B:Run->Buttons)if(B.Bounds.IsInside(FVector2D(X,Y)))return true;
++    return false;
++}
++AEBMGornergratRail* AEBMGornergratRail::IntegratedRail(UWorld* World)
++{
++    if(!EBMNativeR48::Integrated(World))return nullptr;
++    for(TActorIterator<AEBMGornergratRail> It(World);It;++It)if(It->ServiceReady())return *It;
++    return nullptr;
++}
+ bool AEBMGornergratRail::PlatformSpawn(FVector& Centre,FRotator& Facing) const
+ {
+     if (!Run || !Run->bReady) return false;
+-    Centre=GetActorLocation()+EBMNativeR48::WalkOffset(Run->Track,0)+FVector(0.,0.,110.);
+-    Facing=FRotator(0.,Run->Track.station(0).yaw-90.,0.);
++    Centre=GetActorTransform().TransformPosition(EBMNativeR48::WalkOffset(Run->Track,0))+FVector(0.,0.,110.);
++    Facing=FRotator(0.,Run->Track.station(0).yaw-90.+GetActorRotation().Yaw,0.);
+     return true;
+ }
+ 
+@@ -625,7 +651,7 @@
+     for (double X:{485.,-485.})
+     for (double Y:{360.,425.,310.})
+     {
+-        const FVector Foot=GetActorLocation()+WalkOffset(Run->Track,Stop,X,Y);
++        const FVector Foot=GetActorTransform().TransformPosition(WalkOffset(Run->Track,Stop,X,Y));
+         FHitResult Hit;
+         if (!GetWorld()->LineTraceSingleByChannel(Hit,Foot+FVector(0.,0.,64.),Foot-FVector(0.,0.,46.),
+                                                    ECC_Pawn,Query) ||
+@@ -658,7 +684,7 @@
+     if(!Move || !Move->IsActive() || (!Move->IsMovingOnGround() && !Move->IsFalling()))return;
+     FVector Target;
+     if(!SafeExit(0,Target,static_cast<float>(EBMRailEntry::platformGap)))return;
+-    const auto Facing=FRotator(0.,Run->Track.station(0).yaw-90.,0.);
++    const auto Facing=FRotator(0.,Run->Track.station(0).yaw-90.+GetActorRotation().Yaw,0.);
+     Move->StopMovementImmediately();
+     Move->ClearAccumulatedForces();
+     if (!Hero->SetActorLocationAndRotation(Target,Facing,false,nullptr,ETeleportType::TeleportPhysics) &&
+@@ -679,11 +705,11 @@
+     auto* Hero=R.Passenger.Get();
+     const auto Pose=R.Track.coach(R.Train.distance(),true);
+     const auto Facing=EBMNativeR48::Angles(Pose);
+-    const FVector Deck=GetActorLocation()+EBMNativeR48::Point(Pose.point)+Facing.RotateVector(FVector(485.,12.,58.));
++    const FVector Deck=GetActorTransform().TransformPosition(EBMNativeR48::Point(Pose.point)+Facing.RotateVector(FVector(485.,12.,58.)));
+     const double HH=Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+     // Keep the original hero upright in the accessible vestibule. Its capsule
+     // also carries the streaming source through the full route.
+-    Hero->SetActorLocationAndRotation(Deck+FVector(0.,0.,HH),FRotator(0.,Pose.yaw+90.,0.),
++    Hero->SetActorLocationAndRotation(Deck+FVector(0.,0.,HH),FRotator(0.,Pose.yaw+90.+GetActorRotation().Yaw,0.),
+                                      false,nullptr,ETeleportType::TeleportPhysics);
+ }
+ 
+@@ -696,7 +722,7 @@
+ #endif
+     if (auto* Hero=R.Passenger.Get())
+     {
+-        const double Yaw=R.Track.station(R.Train.station()).yaw+90.;
++        const double Yaw=R.Track.station(R.Train.station()).yaw+90.+GetActorRotation().Yaw;
+         Hero->SetActorLocationAndRotation(Exit,FRotator(0.,Yaw,0.),false,nullptr,ETeleportType::TeleportPhysics);
+         Hero->SetActorHiddenInGame(R.bPreviousHidden);
+         Hero->SetActorEnableCollision(R.bPreviousCollision);
+@@ -1017,8 +1043,8 @@
+             const bool bUpper=Code==EBMRailViews::Uphill;
+             const double Sign=bUpper?1.:-1.;
+             const auto End=R.Track.coach(R.Train.distance(),bUpper);
+-            const auto Frame=Angles(End);
+-            const FVector Origin=GetActorLocation()+Point(End.point);
++            const auto Frame=GetActorTransform().TransformRotation(Angles(End).Quaternion()).Rotator();
++            const FVector Origin=GetActorTransform().TransformPosition(Point(End.point));
+             OutResult.Location=Origin+Frame.RotateVector(FVector(2320.*Sign,225.*Sign,184.));
+             const FVector Centre=Origin+Frame.RotateVector(FVector(1665.*Sign,0.,182.));
+             OutResult.Rotation=(Centre-OutResult.Location).Rotation();
+@@ -1030,20 +1056,20 @@
+     {
+         const int32 Way=R.Train.way();
+         const auto Lead=R.Track.coach(R.Train.distance(),Way>0);
+-        const auto Frame=Angles(Lead);
++        const auto Frame=GetActorTransform().TransformRotation(Angles(Lead).Quaternion()).Rotator();
+         const FRotator Sight(R48Cab::pitch(R.Optics.pitch()),
+             (Way>0?0.:180.)+R48Cab::yaw(R.Optics.yaw()),0.);
+-        OutResult.Location=GetActorLocation()+Point(Lead.point)+Frame.RotateVector(Point(R48Cab::eye(Way)));
++        OutResult.Location=GetActorTransform().TransformPosition(Point(Lead.point))+Frame.RotateVector(Point(R48Cab::eye(Way)));
+         OutResult.Rotation=(Frame.Quaternion()*Sight.Quaternion()).Rotator();
+         OutResult.FOV=static_cast<float>(R.Optics.fov(EBMRailCamera::Head::Aisle));
+         return;
+     }
+ #endif
+     const auto Pose=R.Track.coach(R.Train.distance(),true);
+-    const auto Body=Angles(Pose);
++    const auto Body=GetActorTransform().TransformRotation(Angles(Pose).Quaternion()).Rotator();
+     const auto At=[&](const FVector& Local)
+     {
+-        return GetActorLocation()+Point(Pose.point)+Body.RotateVector(Local);
++        return GetActorTransform().TransformPosition(Point(Pose.point))+Body.RotateVector(Local);
+     };
+     const double Side=R.View==1?-1.:1.;
+     OutResult.Location=At(Point(EBMRailCamera::Head::window(Side,FR48Runtime::Views==5)));
+@@ -1079,8 +1105,8 @@
+ #endif
+     if (R.View!=2) return;
+     const auto Mid=R.Track.centre(R.Train.distance());
+-    const FVector Focus=GetActorLocation()+Point(Mid.point)+FVector(0.,0.,200.);
+-    const FVector Wish=Focus+Angles(Mid).RotateVector(Point(R.Optics.offset(R.Train.way())));
++    const FVector Focus=GetActorTransform().TransformPosition(Point(Mid.point))+FVector(0.,0.,200.);
++    const FVector Wish=Focus+GetActorTransform().TransformRotation(Angles(Mid).Quaternion()).RotateVector(Point(R.Optics.offset(R.Train.way())));
+     FCollisionQueryParams Q(SCENE_QUERY_STAT(R48View),false,R.Passenger.Get());
+     FHitResult Hit;
+     FVector Camera=Wish;
+@@ -1094,7 +1120,7 @@
+         for (bool bFront:{false,true})
+         {
+             const auto Car=R.Track.coach(R.Train.distance(),bFront);
+-            const auto Local=Angles(Car).UnrotateVector(Camera-GetActorLocation()-Point(Car.point));
++            const auto Local=Angles(Car).UnrotateVector(GetActorTransform().InverseTransformPosition(Camera)-Point(Car.point));
+             const double Along=Local.X*(bFront?1.:-1.);
+             if (Along>=-70. && Along<=1810. && FMath::Abs(Local.Y)<184. &&
+                 Local.Z>-60. && Local.Z<542.) return;
+@@ -1148,7 +1174,7 @@
+     bool bObstructed=false;
+     if (!T.riding())
+     {
+-        const FVector Feet=Hero->GetActorLocation()-GetActorLocation()-FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
++        const FVector Feet=GetActorTransform().InverseTransformPosition(Hero->GetActorLocation()-FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+         for (int32 S=0;S<NumStations;++S)
+         {
+             const auto Pose=R.Track.station(S);
+@@ -1218,7 +1244,7 @@
+ #endif
+     if (!R.bViews)
+     {
+-        const auto Where=Hero->GetActorLocation()-GetActorLocation();
++        const auto Where=GetActorTransform().InverseTransformPosition(Hero->GetActorLocation());
+         const auto* Capsule=Hero->GetCapsuleComponent();
+         const EBMRailProtection::Walker Person{{Where.X,Where.Y,Where.Z},
+             Capsule->GetScaledCapsuleRadius(),Capsule->GetScaledCapsuleHalfHeight()};
+--- a/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.h
++++ b/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.h
+@@ -43,6 +43,12 @@
+     void PressPanel(float X,float Y);
+     void ReleasePanel(float X,float Y);
+     bool PlatformSpawn(FVector& Centre, FRotator& Facing) const;
++    bool ServiceReady() const;
++    bool AtUsablePlatform() const;
++    int32 PlatformIndex() const;
++    bool DoorsAtDestination() const;
++    bool PanelHit(float X,float Y) const;
++    static AEBMGornergratRail* IntegratedRail(UWorld* World);
+ 
+ private:
+     TSharedPtr<FR48Runtime> Run;

@@ -1,5 +1,11 @@
 #include "EBMWoodlandGameMode.h"
 #include "EBMWoodlandRules.h"
+#include "EBMZermattRegion.h"
+#include "EBMZermattStaticRuntime.h"
+#include "EBMZermattCivil.h"
+#include "AlpineRail/EBMGornergratRail.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "EBMWorld.h"
 #include "Engine/TargetPoint.h"
 #include "Engine/World.h"
@@ -48,6 +54,16 @@ void AEBMWoodlandGameMode::StartPlay() {
     Super::StartPlay();
     UWorld* W=GetWorld();
     if (!W) return;
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticRuntime"))) { const bool Installed=EBMZermatt::InstallStaticTiles(*W,FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTownPreview"))); if(Installed&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRailService")))
+        {
+            const double C=FMath::Cos(FMath::DegreesToRadians(35.)),S=FMath::Sin(FMath::DegreesToRadians(35.));
+            const FVector Origin(45500.-31752.251453488374*C-302000.*S,126600.-31752.251453488374*S+302000.*C,121144.66);
+            auto* Rail=W->SpawnActor<AEBMGornergratRail>(Origin,FRotator(0,35.,0));
+            if(Rail)Rail->Tags.Add(TEXT("EBM_ZERMATT_RAIL_SERVICE_PREVIEW"));
+            UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_RAIL_SERVICE ready=%d origin=%s"),Rail&&Rail->ServiceReady()?1:0,*Origin.ToString());
+        }else if(Installed&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattCivilPreview"))) EBMZermatt::InstallRailCivil(*W,true); }
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticSmoke"))) EBMZermatt::VerifyStaticPreview(*W);
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainPreview")) && !EBMZermatt::InstallRegionPreview(*W)) UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_TERRAIN_PREVIEW rejected"));
     auto Fail=[W](const TCHAR* Reason) {
         UE_LOG(LogTemp,Error,TEXT("Woodland runtime binding failed: %s"),Reason);
         if (auto* PC=W->GetFirstPlayerController())
