@@ -1,5 +1,6 @@
 #include "EBMSaveGame.h"
-#include "EBMSaveCodec.h"
+#include "EBMSaveInternal.h"
+#include "EBMProfileStore.h"
 #include "EBMWorld.h"
 #include "EBMWoodlandGameMode.h"
 #include "Engine/World.h"
@@ -27,6 +28,8 @@ bool Encode(UEBMSaveGame& Snapshot, TArray<uint8>& Bytes)
 {
     Bytes.Reset();
     if (Snapshot.Schema != EBMSaveRules::Version || !Snapshot.IsValidSnapshot()) return false;
+    if (const auto* Profile = Cast<UEBMProfileSave>(&Snapshot))
+        if (!Profile->ValidProfile()) return false;
     TArray<uint8> Payload;
     if (!UGameplayStatics::SaveGameToMemory(&Snapshot, Payload) || Payload.IsEmpty() ||
         Payload.Num() > MAX_int32 - EBMSaveRules::HeaderSize) return false;
@@ -37,10 +40,11 @@ bool Encode(UEBMSaveGame& Snapshot, TArray<uint8>& Bytes)
     return true;
 }
 
-FRead Decode(TArray<uint8> Bytes, bool bLegacy)
+FRead Decode(TArray<uint8> Bytes, bool bLegacy, bool bProfile)
 {
     FRead Result;
     using EBMSaveRules::Status;
+    if (bProfile && bLegacy) { Result.Info.State = Status::Unsupported; return Result; }
     int32 Expected = EBMSaveRules::LegacyVersion;
     if (!bLegacy)
     {
@@ -56,11 +60,16 @@ FRead Decode(TArray<uint8> Bytes, bool bLegacy)
     USaveGame* Raw = UGameplayStatics::LoadGameFromMemory(Bytes);
     if (!Raw) return Result;
     Result.Info.State = Status::Unsupported;
-    if (Raw->GetClass() != UEBMSaveGame::StaticClass()) return Result;
+    if (Raw->GetClass() != (bProfile ? UEBMProfileSave::StaticClass() : UEBMSaveGame::StaticClass()))
+        return Result;
+    if (bProfile && CastChecked<UEBMProfileSave>(Raw)->ProfileFormat != EBMProfiles::Format)
+        return Result;
     auto* Snapshot = CastChecked<UEBMSaveGame>(Raw);
     if (Snapshot->Schema != Expected || !KnownKeys(*Snapshot)) return Result;
     Result.Info.State = Status::Damaged;
-    if (!Snapshot->IsValidSnapshot()) return Result;
+    if (!Snapshot->IsValidSnapshot() || (bProfile && !CastChecked<UEBMProfileSave>(Snapshot)->ValidProfile()))
+        return Result;
+    Result.PayloadCRC = Checksum(Bytes.GetData(), Bytes.Num());
     Result.Info = {Status::Valid, Snapshot->Sequence};
     Result.Data.Reset(Snapshot);
     return Result;
@@ -69,7 +78,8 @@ FRead Decode(TArray<uint8> Bytes, bool bLegacy)
 
 bool UEBMSaveGame::IsValidSnapshot() const
 {
-    if (XP.Num() != EBMProgression::SkillCount) return false;
+    if (XP.Num() != EBMProgression::SkillCount || HeroPaletteIndex < -1 ||
+        HeroPaletteIndex >= EBMProfiles::Colours) return false;
     EBMProgression::Xp Values[EBMProgression::SkillCount]{};
     for (int32 Index = 0; Index < XP.Num(); ++Index) Values[Index] = XP[Index];
     if (!EBMSaveRules::ValidFields(Schema, Sequence, Values, XP.Num(), Bands, Money,
@@ -89,7 +99,7 @@ bool UEBMSaveGame::Matches(const UEBMSaveGame& Other) const
         AdventureBundles != Other.AdventureBundles || Special != Other.Special ||
         bAxeEquipped != Other.bAxeEquipped || TutorialMilestones != Other.TutorialMilestones ||
         bTutorialEnabled != Other.bTutorialEnabled || CameraZoom != Other.CameraZoom ||
-        Inventory.Num() != Other.Inventory.Num()) return false;
+        HeroPaletteIndex != Other.HeroPaletteIndex || Inventory.Num() != Other.Inventory.Num()) return false;
     for (const auto& Pair : Inventory)
         if (Other.Inventory.FindRef(Pair.Key) != Pair.Value) return false;
     return true;
@@ -97,7 +107,6 @@ bool UEBMSaveGame::Matches(const UEBMSaveGame& Other) const
 
 namespace EBMLocalSave
 {
-using EBMSaveCodec::FRead;
 using EBMSaveRules::Issue;
 using EBMSaveRules::Status;
 static constexpr int32 UserIndex = 0;
@@ -105,25 +114,18 @@ static constexpr int32 UserIndex = 0;
 static const TCHAR* const Slots[] = {TEXT("EBMV2_Woodland_Local_v2_A"), TEXT("EBMV2_Woodland_Local_v2_B")};
 static const TCHAR* const LegacySlots[] = {TEXT("EBMV2_Woodland_Local_A"), TEXT("EBMV2_Woodland_Local_B")};
 
-static FRead Read(const TCHAR* SlotName, bool bLegacy)
+FRead Read(const TCHAR* SlotName, bool bLegacy, bool bProfile)
 {
     FRead Result;
     if (!UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex)) return Result;
     TArray<uint8> Bytes;
     if (UGameplayStatics::LoadDataFromSlot(Bytes, SlotName, UserIndex))
-        return EBMSaveCodec::Decode(MoveTemp(Bytes), bLegacy);
+        return EBMSaveCodec::Decode(MoveTemp(Bytes), bLegacy, bProfile);
     Result.Info.State = Status::Unreadable;
     return Result;
 }
 
-struct FHistory
-{
-    FRead Copies[2];
-    EBMSaveRules::Selection Choice;
-    bool bLegacy = false;
-};
-
-static FHistory History()
+FHistory History()
 {
     FHistory Result;
     auto& A = Result.Copies[0];
@@ -141,7 +143,7 @@ static FHistory History()
     return Result;
 }
 
-static bool CheckPlayer(AEBMCharacter& Player, bool bLoading)
+bool CheckPlayer(AEBMCharacter& Player, bool bLoading)
 {
     UWorld* World = Player.GetWorld();
     if (!World) return false;
@@ -203,6 +205,43 @@ static bool Refuse(AEBMCharacter& Player, Issue Problem)
     return false;
 }
 
+void Capture(UEBMSaveGame& Data, const AEBMCharacter& Player, const FPreferences& State)
+{
+    Data.XP = Player.XP;
+    Data.Inventory = Player.Inventory;
+    Data.Bands = Player.Bands;
+    Data.Money = Player.Money;
+    Data.AdventureLoot = Player.AdventureLoot;
+    Data.AdventureBundles = Player.AdventureBundles;
+    Data.Special = Player.Special;
+    Data.bAxeEquipped = State.bAxeEquipped;
+    Data.TutorialMilestones = State.TutorialMilestones;
+    Data.bTutorialEnabled = State.bTutorialEnabled;
+    Data.CameraZoom = State.CameraZoom;
+}
+
+void Restore(AEBMCharacter& Player, const UEBMSaveGame& Data, FPreferences& OutState)
+{
+    // No mutation before the complete snapshot has passed validation.
+    Player.XP = Data.XP;
+    Player.Inventory = Data.Inventory;
+    Player.Bands = Data.Bands;
+    Player.Money = Data.Money;
+    Player.AdventureLoot = Data.AdventureLoot;
+    Player.AdventureBundles = Data.AdventureBundles;
+    Player.Special = Data.Special;
+    Player.Target = nullptr;
+    Player.PendingSpecial.Reset();
+    Player.Mode = TEXT("Move");
+    Player.bRunning = false;
+    Player.Charge = 0;
+    Player.Anchor = FVector::ZeroVector;
+    Player.NextAction = 0;
+    Player.NextCombatAt = Player.GetWorld()->GetTimeSeconds() + 1.0;
+    Player.GetCharacterMovement()->StopMovementImmediately();
+    OutState = {Data.bAxeEquipped, Data.TutorialMilestones, Data.bTutorialEnabled, Data.CameraZoom};
+}
+
 bool HasSave()
 {
     return History().Choice.LoadIndex >= 0;
@@ -216,17 +255,7 @@ bool Save(AEBMCharacter& Player, const FPreferences& State)
     TStrongObjectPtr<UEBMSaveGame> Data(NewObject<UEBMSaveGame>());
     Data->Schema = EBMSaveRules::Version;
     Data->Sequence = Current.Choice.NextSequence;
-    Data->XP = Player.XP;
-    Data->Inventory = Player.Inventory;
-    Data->Bands = Player.Bands;
-    Data->Money = Player.Money;
-    Data->AdventureLoot = Player.AdventureLoot;
-    Data->AdventureBundles = Player.AdventureBundles;
-    Data->Special = Player.Special;
-    Data->bAxeEquipped = State.bAxeEquipped;
-    Data->TutorialMilestones = State.TutorialMilestones;
-    Data->bTutorialEnabled = State.bTutorialEnabled;
-    Data->CameraZoom = State.CameraZoom;
+    Capture(*Data, Player, State);
     TArray<uint8> Bytes;
     if (!EBMSaveCodec::Encode(*Data, Bytes))
     {
@@ -256,24 +285,7 @@ bool Load(AEBMCharacter& Player, FPreferences& OutState)
     if (Current.Choice.LoadIndex < 0) return Refuse(Player, Current.Choice.Problem);
     const auto& Data = *Current.Copies[Current.Choice.LoadIndex].Data;
 
-    // No mutation before the complete snapshot has passed validation.
-    Player.XP = Data.XP;
-    Player.Inventory = Data.Inventory;
-    Player.Bands = Data.Bands;
-    Player.Money = Data.Money;
-    Player.AdventureLoot = Data.AdventureLoot;
-    Player.AdventureBundles = Data.AdventureBundles;
-    Player.Special = Data.Special;
-    Player.Target = nullptr;
-    Player.PendingSpecial.Reset();
-    Player.Mode = TEXT("Move");
-    Player.bRunning = false;
-    Player.Charge = 0;
-    Player.Anchor = FVector::ZeroVector;
-    Player.NextAction = 0;
-    Player.NextCombatAt = Player.GetWorld()->GetTimeSeconds() + 1.0;
-    Player.GetCharacterMovement()->StopMovementImmediately();
-    OutState = {Data.bAxeEquipped, Data.TutorialMilestones, Data.bTutorialEnabled, Data.CameraZoom};
+    Restore(Player, Data, OutState);
     if (Current.Choice.Problem == Issue::Recovery)
         Player.Notify(TEXT("Backup loaded. Repair the other copy before saving"));
     else if (Data.Schema != EBMSaveRules::Version)
