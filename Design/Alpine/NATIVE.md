@@ -70,3 +70,18 @@ The operator has added the following Windows UE 5.9 reports to main. These sourc
 - [Cab and controls #70](https://github.com/liamjfx-source/elastic-band-man-2/pull/70) at `b6b562a2ece185f393810713fec9f521b2cd18b7` verified 175 inputs before and after. Controls 70/70 included 16 keyboard and 9 gamepad dispatches inside the running game, 6 panel targets, 2 clock changes and a protected final return. CabViews 27/27, Smoke 25/25 and accelerated RoundTrip 33/33 used Signals. Matrix 210/210 without Signals exercised all 30 station pairs. The tester reported a normal exit and no fall in all five processes. Of ten actual cab images the two ends showed the proper colours and destinations. Frame 05 in the tunnel looked washed out. A separate change at `5ecacb1261d9bd82c1fad4f3828f7a8d5557590f` needs a matched comparison.
 
 The [66-minute 48-second return](SERVICE.md#portable-real-time-service-result-on-24-december-2026) used a portable host clock. Native Timetable, physical devices and private game footage from Film have separate acceptance criteria. No private map, character, screenshot or launcher is included.
+
+## 24 December 2026, 07:50 UTC
+
+[Dot’s Windows report #71](https://github.com/liamjfx-source/elastic-band-man-2/blob/8089a44e6bd43586a8520e9ae704bcd05dd88150/Design/Alpine/DOT_NATIVE_TRANSFER_ACCEPTANCE_20261224.md) supersedes the first cold start refusal for the connected copy at `5d2edb91a54ba9b09f1480e65b9371ab023a3118`. Win64 UE 5.9 passed 49/49 build actions in 171.25 s. The three materials and fitted seat animation imported. The operator verified 5,521 input files, 11,076,805,851 bytes, before and after. Original High Ridge, measurement copy and new candidate retained the same map digest.
+
+| Observed in UE | Direct from hire | Walk to the outer gate |
+| --- | ---: | ---: |
+| Initial time to possession | 91.67 s | 21.91 s |
+| Confirmed support on departure and return | 5 frames each | 5 frames each |
+| Time to possession on return | 4.32 s | 4.14 s |
+| Character walking distance | 0 m | 79.416 m |
+| Railway and transfer checks | 24 + 6 | 24 + 6 |
+| After two £2 fares | £8 at hire | £8 at hire |
+
+Both scripted processes loaded Zermatt and returned to the original gate. Each reported ten railway calls using skips, ground support, camera, collision and character tick restoration, no world fall and exit code zero. Use [the player guide](PLAY.md) for the separate desktop shortcut. The running game, player wallet and production world are unchanged. Newer branch revisions need fresh Windows tests.

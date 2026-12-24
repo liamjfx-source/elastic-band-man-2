@@ -1,5 +1,7 @@
 # V2-023A | Gornergrat passenger railway
 
+**[Play the connected railway](PLAY.md)** on the owner’s Windows PC. The [accepted build](https://github.com/liamjfx-source/elastic-band-man-2/pull/71) uses a separate High Ridge test copy. It supports a direct gate and a measured outside walk, six R48 stations and the trip home. The public source project includes no private character or game level.
+
 For the articulated desktop train, use the [operating model](OPERATING_STOCK.md) and [editable Blender scene](POLARIS.md). Start with the [passenger trial and validation guide](PASSENGER.md) for a working-service candidate. The first survey below is a separate geography reference.
 
 See [native test evidence](NATIVE.md), the optional [Classic Coil test in a private copy](COIL_TRIAL.md) and the [High Ridge survey](HIGH_RIDGE_SITE.md). The latter only measures a separately staged project.
