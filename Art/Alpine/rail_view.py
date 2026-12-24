@@ -1,0 +1,276 @@
+"""Render track placement and dispatch from native R48 CSV exports in Blender.
+
+UE centimetres (+Y south) to Blender metres (+Y north). On the authored
+vehicle, starboard is the station side. No photographic ground plates.
+"""
+import argparse
+from collections import defaultdict
+import math
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Euler, Vector
+import numpy as np
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import polaris
+import terrain_view
+
+CIVIL=('939d9e','685a4c','4c392e','645c55','424b4c','343d3e','a09b90',
+       '635f5b','173441','75442d','50707e','e9b332','f6fbff')
+TRAIN=('cf4919','dbe1e0','686f70','151c22','374e59','a9b9be','22272b',
+       'f7f6ee','bc3021','22445a','e8ece8','4a5154','ffe8c0')
+BASIS=np.array([.01,-.01,.01])
+CORNERS=np.array([[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+                  [-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],float)/200
+FACES=np.array([[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])
+
+
+def paint(code):
+    name='R48 / '+code
+    if name in bpy.data.materials:return bpy.data.materials[name]
+    mat=bpy.data.materials.new(name)
+    mat.use_nodes=True
+    values=tuple((int(code[k:k+2],16)/255.)**2.2 for k in (0,2,4))+(1.,)
+    mat.diffuse_color=values
+    nodes=mat.node_tree.nodes
+    bs=nodes.get('Principled BSDF')
+    bs.inputs['Base Color'].default_value=values
+    metal=code in ('939d9e','685a4c','424b4c','343d3e','a9b9be')
+    bs.inputs['Roughness'].default_value=.32 if metal else .66
+    bs.inputs['Metallic'].default_value=.64 if metal else .08
+    if code in ('645c55','a09b90','635f5b','4c392e','75442d'):
+        noise=nodes.new('ShaderNodeTexNoise')
+        noise.inputs['Scale'].default_value=42 if code=='645c55' else 8
+        noise.inputs['Detail'].default_value=5
+        tc=nodes.new('ShaderNodeTexCoord')
+        mat.node_tree.links.new(tc.outputs['Object'],noise.inputs['Vector'])
+        bump=nodes.new('ShaderNodeBump')
+        bump.inputs['Distance'].default_value=.06 if code=='645c55' else .012
+        bump.inputs['Strength'].default_value=.56
+        mat.node_tree.links.new(noise.outputs['Fac'],bump.inputs['Height'])
+        mat.node_tree.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
+    return mat
+
+
+def batches(rows,zero,limit=300.):
+    groups=defaultdict(list)
+    for part,style,x,y,z,l,w,h,yaw,pitch,roll in rows:
+        origin=(np.array([x,y,z])-zero)*BASIS
+        if np.dot(origin,origin)>limit**2: continue
+        rotation=Euler(tuple(math.radians(u) for u in (roll,-pitch,-yaw))).to_matrix()
+        coords=(CORNERS*[l,w,h])@np.array(rotation).T+origin
+        groups[int(part),int(style)].append(coords)
+    objects=defaultdict(list)
+    for (part,style),rows in groups.items():
+        label=f"{'Station' if part<0 else 'Train'} / {part} / {style}"
+        mesh=bpy.data.meshes.new(label)
+        faces=(FACES+np.arange(len(rows))[:,None,None]*8).reshape(-1,4)
+        mesh.from_pydata(np.array(rows).reshape(-1,3).tolist(),[],faces.tolist())
+        mesh.update()
+        obj=bpy.data.objects.new(label,mesh)
+        bpy.context.collection.objects.link(obj)
+        mesh.materials.append(paint((CIVIL if part<0 else TRAIN)[style]))
+        objects[part].append(obj)
+    return objects
+
+
+def terrain(png,origin,stride):
+    dem=terrain_view.heightmap(png)
+    terrain_view.CENTRE=(2624080.+origin[0]/100.,1094420.-origin[1]/100.,0.)
+    middle=((origin[:2]+1008000.)/500.).astype(int)
+    a,b=map(int,middle//stride*stride)
+    n=stride*max(10,int(88/stride))
+    # Dense station patch with stitched perimeter, coarser landscape beyond.
+    for axis,c,lo,hi in ((0,b,a-n,a+n),(1,a,b-n,b+n)):
+        for i in (c-n,c+n):
+            index=(i,slice(lo,hi+1)) if axis==0 else (slice(lo,hi+1),i)
+            values=dem[index]
+            values[:]=np.interp(np.arange(len(values)),np.arange(0,len(values),stride),values[::stride])
+    for region,spacing in [((a-n,b-n,a+n,b+n),1),((0,0,4032,b-n),stride),
+                           ((0,b+n,4032,4032),stride),((0,b-n,a-n,b+n),stride),
+                           ((a+n,b-n,4032,b+n),stride)]:
+        ob=terrain_view.mesh_from_dem(dem,spacing,region)
+        ob.scale=(1000,1000,1000)
+        ob.location.z=-(2800.+origin[2]/100.)
+        for node in ob.data.materials[0].node_tree.nodes:
+            if node.type=='TEX_NOISE':node.inputs['Scale'].default_value/=1000.
+            if node.type=='BUMP':node.inputs['Distance'].default_value=.26
+
+
+def model(table):
+    frames=[polaris.empty('R48 pose '+str(i)) for i in range(3)]
+    if table:
+        packed=batches(np.loadtxt(table),np.zeros(3))
+        moving=[]
+        for part,objects in packed.items():
+            for obj in objects:
+                obj.parent=frames[2 if part==6 else 1 if part in (1,4,5) else 0]
+                if part in (2,3,4,5):
+                    obj['slide_m']=-.9 if part%2==0 else .9
+                    obj['side_y']=-1
+                    moving.append(obj)
+        return frames,moving
+    for obj in frames:bpy.data.objects.remove(obj,do_unlink=True)
+    _,frames,objects=polaris.make()
+    return frames,objects
+
+
+def set_pose(rig,row,initial):
+    frames,parts=rig
+    for axis,i in enumerate((9,11,13)):
+        frames[axis].location=(row[6:9]-initial[6:9])*BASIS
+        frames[axis].rotation_euler=(0.,-math.radians(row[i+1]),-math.radians(row[i]))
+    for obj in parts:
+        radius=obj.get('rolling_radius_m',obj.get('pitch_radius_m',0))
+        if radius:
+            obj.rotation_euler.y=(row[1]-initial[1])*.01/radius
+        if 'slide_m' in obj and obj['side_y']==-1:
+            obj.location.x=row[3]*obj['slide_m']
+
+
+def camera(scene,where,aim,lens):
+    bpy.ops.object.camera_add(location=where)
+    cam=scene.camera=bpy.context.object
+    cam.rotation_euler=(Vector(aim)-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.data.lens=lens
+    cam.data.clip_start=.045
+    cam.data.clip_end=48000.
+    return cam
+
+
+def boards(rig,initial,runtime):
+    def label(body,colour,size,position,attitude,parent):
+        curve=bpy.data.curves.new(body,'FONT')
+        curve.body=body
+        curve.align_x='CENTER'
+        curve.align_y='CENTER'
+        curve.size=size
+        curve.extrude=.0003
+        curve.materials.append(paint(colour))
+        obj=bpy.data.objects.new(body,curve)
+        bpy.context.collection.objects.link(obj)
+        obj.parent=parent
+        obj.location=position
+        obj.rotation_euler=attitude
+        return obj
+    frames=rig[0]
+    for side in (1.,-1.):
+        end=16.828 if runtime else 16.803
+        label('R48  GORNERGRAT','ffdf94',.124,(side*end,0.,3.226),
+              (math.pi/2.,0.,side*math.pi/2.),frames[0 if side>0 else 1])
+    # The stand-alone actor uses separate text labels on the same boards.
+    stop=polaris.empty('Rotenboden / platform datum')
+    pitch=math.radians(initial[14])
+    stop.rotation_euler=(0.,-pitch,-math.radians(initial[13]))
+    for side in (1.,-1.):
+        x=(side*16.9+2.63*math.cos(pitch)*math.sin(pitch))/math.cos(pitch)
+        label('Rotenboden','fbfaf0',.325,(x,-5.99,2.63*math.cos(pitch)),
+              (math.pi/2.,0.,math.pi),stop)
+    if not runtime:
+        # A pair of warm vestibule downlights travels with each vehicle.
+        for side in (-1.,1.):
+            lamp=bpy.data.lights.new('Vestibule strip','AREA')
+            lamp.shape='RECTANGLE'
+            lamp.size=1.24
+            lamp.size_y=.35
+            lamp.energy=44.
+            lamp.color=(1.,.89,.78)
+            light=bpy.data.objects.new('Entrance light',lamp)
+            bpy.context.collection.objects.link(light)
+            light.parent=frames[0 if side>0 else 1]
+            light.location=(side*4.85,0.,3.03)
+
+
+def direct(row,initial):
+    """Three camera moves over one real-time 24 Hz service export.
+
+    Only the cameras are directed here. Both halves, the door strokes,
+    wheel motion and the centre pivot use the actual service state.
+    """
+    t=row[0]
+    shift=Vector((row[6:9]-initial[6:9])*BASIS)
+    if t<4.25:
+        return Vector((.12+.22*t,-5.82-.17*t,2.87)),Vector((3.45,-3.77,2.54)),23.5
+    if t<11.:
+        u=(t-4.25)/6.75
+        return (Vector((26.4+2*u,-4.+4.1*u,3.27+1.65*u))+shift*.88,
+                Vector((8.,-4.45,2.88+.46*u))+shift,30.5)
+    u=min(1.,(t-11.)/7.)
+    return (Vector((10.+4.*u,28.+3.5*u,13.5+4.1*u))+shift*.84,
+            Vector((.4,-.6,2.62))+shift,24.5)
+
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('replay',type=Path)
+    cli.add_argument('height',type=Path)
+    cli.add_argument('output',type=Path)
+    cli.add_argument('--sequence',default='departure')
+    cli.add_argument('--frame',type=int,default=99)
+    cli.add_argument('--stride',type=int,choices=(3,4,6,7,8,12,14,16,21,24),default=8)
+    cli.add_argument('--width',type=int,default=1440)
+    cli.add_argument('--samples',type=int,default=8)
+    cli.add_argument('--runtime',action='store_true')
+    cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
+    cli.add_argument('--camera',choices=('arrival','station','door','car','side'),default='arrival')
+    args=cli.parse_args(sys.argv[sys.argv.index('--')+1:])
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene=bpy.context.scene
+    terrain_view.environment(scene,args.width,args.samples)
+    scene.cycles.max_bounces=5
+    scene.cycles.transmission_bounces=4
+    scene.render.resolution_y=round(args.width*.59)
+    sun=next(o for o in scene.objects if o.type=='LIGHT')
+    sun.rotation_euler=Vector((-.79,-.23,-.64)).to_track_quat('-Z','Y').to_euler()
+    sun.data.energy=5.3
+    sun.data.angle=.035
+    track=np.loadtxt(args.replay/(args.sequence+'.tsv'))
+    initial=track[0]
+    rig=model(args.replay/'coach.tsv' if args.runtime else None)
+    if args.sequence=='departure': boards(rig,initial,args.runtime)
+    set_pose(rig,track[args.frame],initial)
+    batches(np.loadtxt(args.replay/'civil.tsv'),initial[6:9],340.)
+    terrain(args.height,initial[6:9],args.stride)
+    settings={
+        'arrival':((26.4,-4.,3.2),(8.,-4.45,2.95),34.),
+        'station':((30.,-1.4,9.4),(5.7,-3.3,2.33),33.),
+        'door':((1.7,-8.95,2.20),(5.,-3.,2.3),30.),
+        'car':((7.60,-3.36,3.02),(8.6,-2.62,2.98),21.),
+        'side':((14.,21.,6.),(2.,.1,2.55),28.)}
+    cam=camera(scene,*settings[args.camera])
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    scene.render.image_settings.file_format='PNG'
+    if args.takes:
+        if args.sequence!='departure' or abs(track[1,0]-1/24.)>1.e-5 or track[0,4]!=4:
+            raise ValueError('Export frames 4 5 24 32 for the Rotenboden departure')
+        first,last,step=map(int,args.takes.split(':'))
+        if first<0 or first>=last or last>len(track) or step<1:
+            raise ValueError('Expected a nonempty range in the source data')
+        out=args.output.resolve()
+        out.mkdir(parents=True,exist_ok=True)
+        scene.render.resolution_y=round(args.width*9/16)
+        scene.render.use_persistent_data=True
+        scene.cycles.max_bounces=4
+        scene.render.fps=24
+        for i in range(first,last,step):
+            row=track[i]
+            scene.view_settings.exposure=.14 if row[0]<4.25 else -.50
+            where,aim,lens=direct(row,initial)
+            cam.location=where
+            cam.rotation_euler=(aim-where).to_track_quat('-Z','Y').to_euler()
+            cam.data.lens=lens
+            set_pose(rig,row,initial)
+            bpy.context.view_layer.update()
+            scene.render.filepath=str(out/f'{i:05d}.png')
+            print('frame',i,'seconds',row[0],'metres',(row[1]-initial[1])*.01,
+                  'speed km/h',row[2]*.036,'door opening',row[3],flush=True)
+            bpy.ops.render.render(write_still=True)
+        return
+    scene.render.filepath=str(args.output.resolve())
+    print('service',args.sequence,track[args.frame],'geometry',len(scene.objects),flush=True)
+    bpy.ops.render.render(write_still=True)
+
+
+if __name__=='__main__':main()
