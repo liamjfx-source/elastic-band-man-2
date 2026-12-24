@@ -38,7 +38,19 @@ bool AEBMNode::WithinHome(const FVector& Point) const {return !bHasHome||EBMWood
 void AEBMNode::ReturnHome(){if(bHasHome){SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);NextAttack=0;}}
 void AEBMNode::Configure(EEBMKind K,const FString& Name,const FVector& Size,const FLinearColor& Color,int32 Difficulty){Kind=K;Label=Name;Level=Difficulty;MaxHP=HP=K==EEBMKind::Enemy?50+Difficulty*12:3;SetActorScale3D(Size/100.f);Tint(Shape,Color);}
 AEBMCharacter::AEBMCharacter(){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
-void AEBMCharacter::BeginPlay(){Super::BeginPlay();Tint(Proxy,FLinearColor(1,.7,.05));if(auto* Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/EBM/EBM_Character.EBM_Character"))){GetMesh()->SetSkeletalMesh(Skin);Proxy->SetVisibility(false);WalkClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Walk.EBM_Walk"));RunClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Run.EBM_Run"));}}
+void AEBMCharacter::BeginPlay(){Super::BeginPlay();Tint(Proxy,FLinearColor(1,.7,.05));
+    if (GetWorld()->GetAuthGameMode<AEBMWoodlandGameMode>())
+    {
+        Camera->PostProcessSettings.bOverride_AutoExposureBias = true;
+        Camera->PostProcessSettings.AutoExposureBias = -9.0f;
+        Camera->PostProcessBlendWeight = 1.0f;
+    }
+    if(auto* Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/EBM/EBM_Character.EBM_Character"))){GetMesh()->SetSkeletalMesh(Skin);
+    // The pinned Meshy FBX uses metres. Keep centimetre-scale imports unchanged.
+    const double Height = 2.0 * Skin->GetBounds().BoxExtent.Z;
+    if (Height > 0.0 && Height < 10.0)
+        GetMesh()->SetRelativeScale3D(FVector(170.0 / Height));
+    Proxy->SetVisibility(false);WalkClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Walk.EBM_Walk"));RunClip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/EBM/EBM_Run.EBM_Run"));}}
 int32 AEBMCharacter::Level(EEBMSkill S) const
 {
     const int32 Index = static_cast<int32>(S);
