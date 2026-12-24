@@ -23,11 +23,11 @@ class TerraceTest(unittest.TestCase):
             from mathutils.bvhtree import BVHTree
         except ImportError as exc:
             raise unittest.SkipTest("Run in Blender") from exc
-        sys.path[:0] = [str(ROOT / "Art" / "Storefronts"), str(Path(__file__).resolve().parent)]
+        sys.path[:0] = [str(ROOT / "Art" / "Storefronts"), str(ROOT / "Tools" / "Storefronts")]
         import terrace
         import kit
         import export_stock
-        from test_fit import old_terrace
+        from rehearsal import old_terrace
         from fit import discover
 
         cls.groups = terrace.build()

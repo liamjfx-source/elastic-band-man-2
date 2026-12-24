@@ -1,6 +1,5 @@
 """Offline integration and refusal cases. These fixtures cannot certify an Unreal map."""
 from pathlib import Path
-from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 import json
 import random
@@ -11,17 +10,10 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Tools" / "Storefronts"))
 from geometry import read_groups
 from native_assets import ORIGINAL, FRESH, sha
-from rehearsal import handover, desk_triangles
+from rehearsal import mock_survey
 from scene_plan import compile_scene, signature
 from shop_copy import arguments, verified
 import ue_stage as stage
-from test_fit import old_terrace
-
-
-def mock_survey(stock):
-    bodies = handover(stock)+old_terrace()
-    return NS(bodies=bodies, actors={b.key: b for b in bodies}, mesh=lambda b: desk_triangles(b, stock),
-              floor=lambda b, a: True, clear=lambda pt: True, window_eligible=lambda a, b: True)
 
 
 class RehearsalTests(unittest.TestCase):
@@ -40,8 +32,8 @@ class RehearsalTests(unittest.TestCase):
         self.assertEqual(len(first.panes), 2)
         self.assertEqual(len(first.lights), 3)
         self.assertEqual(len(first.probes), 14)
-        self.assertEqual(len(items), 68)
-        self.assertEqual(sum(a["solid"] for a in items), 9)
+        self.assertEqual(len(items), 76)
+        self.assertEqual(sum(a["solid"] for a in items), 12)
         self.assertTrue(all(a["room"] in {"Larch", "Riverside", "OldTerrace"} for a in items))
         self.assertEqual({a["asset"] for a in items if self.stock[a["asset"]].family in FRESH},
                          {n for n, g in self.stock.items() if g.family in FRESH})
@@ -50,7 +42,7 @@ class RehearsalTests(unittest.TestCase):
         plan = compile_scene(mock_survey(self.stock), self.stock, mobile=True)
         self.assertEqual(plan.panes, [])
         self.assertEqual(plan.lights, [])
-        self.assertEqual(len(list(plan.additions())), 37)
+        self.assertEqual(len(list(plan.additions())), 40)
         self.assertNotIn("BistroChair", [a["asset"] for a in plan.additions()])
 
     def test_no_retrofit_on_blocked_route(self):
@@ -162,7 +154,7 @@ class PrivateCopyTests(unittest.TestCase):
             scan = stage.Stage(editor, self.p, "Check", "survey", self.p, False, True)
             scan.execute()
             receipt = json.loads((self.folder/"survey.json").read_bytes())
-            self.assertEqual(len(receipt["items"]), 68)
+            self.assertEqual(len(receipt["items"]), 76)
             self.assertEqual(receipt["pre"], 14)
             api.duplicate_asset.assert_not_called()
             api.save_loaded_asset.assert_not_called()

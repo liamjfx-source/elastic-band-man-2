@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import math
 import re
 
-from displays import dimensions, pieces
+from displays import BAY_PRESETS, dimensions, pieces
 from geometry import require
 
 CUBE = "/Engine/BasicShapes/Cube"
@@ -306,19 +306,24 @@ def positions(room, name, stock, lane, near, windows):
         r, b = project(obj.center, pivot, room.yaw)
         if abs(b+d*.5) < 60 and obj.top-room.floor.top > 145:
             panes.append(r)
-    for r in sorted(panes, reverse=bool(lane % 2)):
-        # The central mullion should not hide the printed fascia or till.
-        for offset in (-1, 1):
-            yield along(pivot, room.yaw, r+offset*wi*.045, -d*.5+di*.5+55.), room.yaw
+    if panes:
+        facade = BAY_PRESETS.get(name, name) if room.name == "OldTerrace" else name
+        fw, fd, _ = dimensions(facade, stock)
+        for r in sorted(panes, reverse=bool(lane % 2)):
+            # Put the mullion between the two fruit crates, or between
+            # the bread and pastry trays. Allow either end of the bay.
+            offsets = {"RaisedBread": (27., -18.), "RaisedHarvest": (0.,)}
+            for dx in offsets.get(facade, (-fw*.045, fw*.045)):
+                yield facade, along(pivot, room.yaw, r+dx, -d*.5+fd*.5+55.), room.yaw
     for side in ((-1, 1) if lane % 2 == 0 else (1, -1)):
         for delta in (0., 44., 95., 160.):
             x = side*(w*.5 - wi*.5 - 54. - delta)
             y = -d*.5 + di*.5 + 55.
-            yield along(pivot, room.yaw, x, y), turn(room.yaw+180)
+            yield name, along(pivot, room.yaw, x, y), turn(room.yaw+180)
         # Against the perimeter, facing into the shop.
         yaw = turn(room.yaw + side*90)
         for t in (.32, .48, .66, .82):
-            yield along(pivot, room.yaw, side*(w*.5-di*.5-42.), d*(t-.5)), yaw
+            yield name, along(pivot, room.yaw, side*(w*.5-di*.5-42.), d*(t-.5)), yaw
 
 
 def plan(rooms, obstacles, stock, surfaces, mobile=False, windows=()):
@@ -356,13 +361,13 @@ def plan(rooms, obstacles, stock, surfaces, mobile=False, windows=()):
         for i, name in enumerate(choose_display(room)):
             if installed >= max_floor:
                 break
-            for center, yaw in positions(room, name, stock, i, near, windows):
-                area = envelopes(name, stock, center, yaw)
+            for actual, center, yaw in positions(room, name, stock, i, near, windows):
+                area = envelopes(actual, stock, center, yaw)
                 if not fits(area, room.floor, room, near, occupied):
                     continue
                 if not surfaces.supports(room.floor, area):
                     continue
-                results.append(Placement(room.name, "Display%02d" % i, name, room.floor.key, center, yaw))
+                results.append(Placement(room.name, "Display%02d" % i, actual, room.floor.key, center, yaw))
                 installed += 1
                 occupied.append(area)
                 break

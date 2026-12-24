@@ -8,8 +8,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "Tools" / "Storefronts
 from fit import Body, discover, envelopes
 from geometry import READY, read_groups
 from high_street import (NEW, PROBES, dress_terrace, focus, furniture, recognise)
-from rehearsal import handover, rehearsal_surfaces
-from test_fit import old_terrace
+from rehearsal import handover, old_terrace, rehearsal_surfaces
 
 
 class StreetTests(unittest.TestCase):

@@ -32,7 +32,9 @@ class DisplayTests(unittest.TestCase):
     def test_shelf_contact(self):
         for key, parts in displays.ORDER.items():
             rack = placed(self.stock[parts[0].asset], parts[0])
-            for item in parts[1:]:
+            for i, item in enumerate(parts[1:], 1):
+                if i == 2 and parts[0].asset in displays.BAY_BASES:
+                    rack = placed(self.stock[parts[1].asset], parts[1])
                 geo = self.stock[item.asset]
                 with self.subTest(group=key, stock=item):
                     # Move 0.2 mm either side of contact. A missing shelf or
@@ -46,7 +48,8 @@ class DisplayTests(unittest.TestCase):
 
     def test_separation(self):
         for key, parts in displays.ORDER.items():
-            geos = [(p, placed(self.stock[p.asset], p)) for p in parts[1:]]
+            first_product = 2 if parts[0].asset in displays.BAY_BASES else 1
+            geos = [(p, placed(self.stock[p.asset], p)) for p in parts[first_product:]]
             for (p, a), (q, b) in combinations(geos, 2):
                 self.assertFalse(a.overlap(b), (key, p, q))
 

@@ -9,7 +9,7 @@ from geometry import READY, read_groups, require
 from pack_native import pack
 
 ORIGINAL = ("Fittings", "Service", "Stock")
-FRESH = ("Interior", "Lamps", "Millwork")
+FRESH = ("Interior", "Lamps", "Millwork", "Posters", "Neighbourhood")
 OLD_ROOTS = ("/Game/Generated/AstraStorefrontsB", "/Game/Generated/AstraStorefrontsShowroom")
 USAGE = ("used_with_nanite", "used_with_instanced_static_meshes")
 

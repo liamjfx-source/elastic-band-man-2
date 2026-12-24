@@ -248,8 +248,8 @@ python Tools/Storefronts/native_assets.py ../ShopReviewGLB
 The unchanged [#35 packer](../../Tools/Storefronts/pack_native.py) from
 `f8e6af22cda09cd059641876fad9fbc1d86859a3` emits one embedded GLB per
 model for Interchange. Every position, normal, UV, triangle, material and
-texture reference is checked after conversion. The 14 new models contain
-90,048 triangles. Reuse the first 31 from the two private Generated roots
+texture reference is checked after conversion. The 22 new models contain
+136,872 triangles. Reuse the first 31 from the two private Generated roots
 on the #36 descendant. GLBs are temporary inputs. Keep the separate
 source meshes, manifests, PBR textures and recipes on GitHub.
 
@@ -275,3 +275,40 @@ or native screenshot is included in this art checkout.
 Use the [private staging and rollback guide](STAGE_SHOPS.md) for the guarded
 UE 5.9 workflow. Run `python Tests/Storefronts/test_stage.py -v` for the
 offline guard and profile checks.
+
+## Local artwork, newspapers and windows
+
+The [Posters catalogue](../../Art/Storefronts/Ready/Posters.json) contains
+three original 76 × 4 × 100 cm travel prints in timber frames. A 2048 × 1024
+set includes all three at 624 × 842 pixels each. Each frame uses 196
+triangles. A picture needs a continuous 76 × 100 cm wall contact patch.
+On a combined wall mesh the check clips the front triangles to the
+whole frame, including its corners. Doors, windows and shutters are skipped.
+
+The [Neighbourhood catalogue](../../Art/Storefronts/Ready/Neighbourhood.json)
+uses three 1024² maps and contains 46,236 triangles across five models.
+The Old Terrace newsstand holds 48 copies including the *Terrace Post*,
+a walking map, weekly and monthly publications. The café has a rubber
+plant with three new red shoots. A fern spills over its glazed pot in the
+bakery. Both keep their full crowns clear of neighbours, with collision
+only at the pot. The reduced profile omits the plants and newsstand.
+
+Old Terrace's ground floor is at −1 cm in the local generator. Its sills
+reach 106.5 cm. The 36 cm plinths lift the lowest fruit to 124 cm and
+bread to 132 cm above the floor. Only a confirmed, enabled bay uses these
+bases. Their blockers reach the counter tops. The cabinet, stock and
+interior versions still use the original meshes. All eight additions are
+original project work. No paid or private art is part of these catalogues.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Posters
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Neighbourhood
+python Tests/Storefronts/test_accents.py -v
+python Art/Storefronts/review_terrace.py -- ../Window.png --view bread --width 1280 --samples 48
+```
+
+Run the Blender tests for `prints`, `newsstand`, `planters`, `risers` and
+`displays` as above. The terrace review also accepts `fruit`, `till`,
+`news`, `rack` and `aisle`. It uses only the tracked 013D generator, the
+new proposal, studio materials and lights. All trace responses in this
+review are synthetic. Use the private workflow for real contact and glass.

@@ -16,6 +16,8 @@ from geometry import read_groups
 from fit import project
 from high_street import NATIVE, focus, foot, furniture, recognise
 from rehearsal import handover, rehearsal_surfaces
+from wall_display import accents
+from native_assets import ORIGINAL, FRESH
 
 
 _BLOCKS = {}
@@ -75,9 +77,9 @@ def room_set(bakery):
         for j in range(-17, 6):
             stage_box((i*38, j*38, -.51), (37.75, 37.75, 1.02),
                       rand.choice(tile if (i+j) % 2 else slate), .075)
-    stage_box((0, 187, 160), (1430, 5, 320), plasterwork, 0.)
+    stage_box((0, 188.5, 160), (1430, 5, 320), plasterwork, 0.)
     stage_box((0, 0, 322.5), (1430, 1450, 5), plasterwork, 0.)
-    stage_box((0, 183.5, 55), (1400, 2, 110), inset)
+    stage_box((0, 184.25, 55), (1400, 3.5, 110), inset)
     for i in range(-13, 14):
         stage_box((i*50, 181, 55), (46, 3, 87), green)
         for d in (-1, 1):
@@ -115,6 +117,9 @@ def replay(name, stock):
                 ox, oy = project(a.center, offset, room.yaw)
                 place(room.previous[a.key], ox, oy, a.bottom-offset[2], turn=room.yaw-a.yaw)
     rows, notes = furniture(room, source, stock, db, False)
+    extra, issues = accents(room, source, stock, db, rows, False)
+    rows.extend(extra)
+    notes.extend(issues)
     if notes:
         raise ValueError(notes)
     ceiling = next(a for a in source if a.key == data[0]+" ceiling")
@@ -131,14 +136,7 @@ def replay(name, stock):
     print(name, "checked rehearsal", [r.preset for r in rows])
 
 
-def shoot(view, output, width, samples):
-    families = ("Fittings", "Stock", "Service", "Lamps", "Interior", "Millwork")
-    stock, _ = read_groups(families)
-    assets(families)
-    _BLOCKS.clear()
-    bakery = view in {"larch", "flowers", "pastries"}
-    room_set(bakery)
-    replay("Larch" if bakery else "Riverside", stock)
+def settings(width, samples):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = samples
@@ -159,6 +157,29 @@ def shoot(view, output, width, samples):
     sc.render.resolution_x = width
     sc.render.resolution_y = round(width*.625)
     sc.render.resolution_percentage = 100
+    return sc
+
+
+def capture(sc, output, camera, target, lens):
+    bpy.ops.object.camera_add(location=Vector(camera)*.01)
+    sc.camera = bpy.context.object
+    aim(sc.camera, target)
+    sc.camera.data.lens = lens
+    sc.camera.data.clip_start = .025
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.filepath = str(output.resolve())
+    bpy.ops.render.render(write_still=True)
+
+
+def shoot(view, output, width, samples):
+    families = ORIGINAL+FRESH
+    stock, _ = read_groups(families)
+    assets(families)
+    _BLOCKS.clear()
+    bakery = view in {"larch", "flowers", "pastries"}
+    room_set(bakery)
+    replay("Larch" if bakery else "Riverside", stock)
+    sc = settings(width, samples)
     softbox((-419, -162, 220), (0, 27, 115), 1050, 367, (1., .881, .749), height=240)
     softbox((230, -110, 256), (61, 20, 126), 404, 220, (1., .846, .67))
     softbox((-20, -400, 174), (-30, 0, 120), 413, 300, (.78, .87, 1.))
@@ -171,14 +192,7 @@ def shoot(view, output, width, samples):
         "pastries": ((-91, -246, 143), (-7, 10, 125), 42.),
         "coffee": ((-103, -255, 151), (2, 34, 142), 49.),
     }[view]
-    bpy.ops.object.camera_add(location=Vector(camera)*.01)
-    sc.camera = bpy.context.object
-    aim(sc.camera, target)
-    sc.camera.data.lens = lens
-    sc.camera.data.clip_start = .025
-    sc.render.image_settings.file_format = "PNG"
-    sc.render.filepath = str(output.resolve())
-    bpy.ops.render.render(write_still=True)
+    capture(sc, output, camera, target, lens)
 
 
 if __name__ == "__main__":

@@ -14,8 +14,8 @@ from fit import CUBE, turn
 from geometry import READY, read_groups, require
 from high_street import NEW, TAG as TAG_OLD
 from level_survey import Survey, transform
-from native_assets import ORIGINAL, FRESH, Library, material_flags, prepare, sha, xyz
-from scene_plan import compile_scene, signature
+from native_assets import ORIGINAL, FRESH, Library, material_flags, prepare, sha
+from scene_plan import collision_box, compile_scene, signature
 from shopfront import make_glass
 
 SOURCE = json.loads((HERE/"native_source.json").read_bytes())
@@ -177,12 +177,11 @@ class Stage:
             display_range = (1450 if self.lower else 2600) if not item["solid"] else (2200 if self.lower else 3600)
             properties(comp, ld_max_draw_distance=float(display_range))
         if item["solid"]:
-            bounds = mesh.get_bounding_box()
-            a, b, c = xyz(bounds.max - bounds.min)
-            centre = (*pos[:2], pos[2]+c*.5)
+            centre, size = collision_box(item, self.stock)
             key = item["label"]+"_Block"
-            self.static(centre, yaw, key, item["room"], self.cube, (a, b, c), True)
-            self.boxes.append(dict(label=key, point=(*pos[:2], pos[2]+c)))
+            self.static(centre, yaw, key, item["room"], self.cube, size, True)
+            self.boxes.append(dict(label=key, point=(*centre[:2], pos[2]+size[2]),
+                                   centre=centre, size=size, yaw=yaw))
 
     def light(self, spec):
         u = self.u
@@ -245,6 +244,12 @@ class Stage:
             require(mat.get_path_name() == receipt["finishes"][self.stock[asset].family] and
                     material_flags(mat.get_base_material()), "Material usage missing for "+asset)
         for entry in receipt["blocks"]:
+            body = by_label[entry["label"]]
+            comp = survey.actors[body.key].get_component_by_class(u.StaticMeshComponent)
+            require(body.cube and math.dist(body.center, entry["centre"]) < .5 and
+                    math.dist((*body.size(entry["yaw"]), 2*body.extent[2]), entry["size"]) < .5
+                    and str(comp.get_collision_profile_name()) == "BlockAll" and
+                    not comp.get_editor_property("visible"), "Simple collision changed "+body.key)
             hit = survey.trace(*entry["point"])
             require(hit and hit[1] == by_label[entry["label"]].key and
                     abs(hit[0]-entry["point"][2]) < 1., "Simple collider failed "+entry["label"])

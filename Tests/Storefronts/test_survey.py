@@ -15,7 +15,8 @@ from level_survey import Survey, category, ceiling, floor_points, world_triangle
 from native_assets import FRESH, ORIGINAL, prepare, validate_glb
 from shopfront import measured
 from surfaces import SurfaceDB
-from test_fit import old_terrace, deck
+from test_fit import deck
+from rehearsal import old_terrace
 
 
 def permit(wall, pane):
@@ -119,8 +120,8 @@ class TransferTests(unittest.TestCase):
             dest = Path(root, "Ready")
             receipt = prepare(dest, stock, stock)
             self.assertEqual(set(receipt), {n for n, ob in stock.items() if ob.family in FRESH})
-            self.assertEqual(len(receipt), 14)
-            self.assertEqual(sum(entry["triangles"] for entry in receipt.values()), 90048)
+            self.assertEqual(len(receipt), 22)
+            self.assertEqual(sum(entry["triangles"] for entry in receipt.values()), 136872)
             with self.assertRaises(ValueError):
                 prepare(dest, stock, stock)
             file = dest/"ShopPendant.glb"

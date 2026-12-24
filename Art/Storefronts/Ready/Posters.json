@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "catalogue": "Posters",
+  "assets": {
+    "RiverPrint": {
+      "size_cm": [
+        76.0,
+        4.0,
+        100.0
+      ],
+      "triangles": 196,
+      "vertices": 360,
+      "role": "print",
+      "source": "prints.py"
+    },
+    "AlpinePrint": {
+      "size_cm": [
+        76.0,
+        4.0,
+        100.0
+      ],
+      "triangles": 196,
+      "vertices": 360,
+      "role": "print",
+      "source": "prints.py"
+    },
+    "TerracePrint": {
+      "size_cm": [
+        76.0,
+        4.0,
+        100.0
+      ],
+      "triangles": 196,
+      "vertices": 360,
+      "role": "print",
+      "source": "prints.py"
+    }
+  },
+  "sha256": {
+    "Posters.gltf": "3b45c60d167c4c9776ab1827b0db9d32091af1e99e9985bd0fcc551266d51402",
+    "Posters.bin": "152c8ffe06fd6f9bf2ea98285e9d5bd921af3e84b3fe8a283c3eab7fb4cb35f3",
+    "Posters_BaseColor.png": "86df2ffbd5466c2eadfb12cf978e3ff6c1113a66946696cb7cb54d81296391e4",
+    "Posters_ARM.png": "a0edc6a1baa99481b260f59acaa41a176b62a1829edd793c3b5110ff66ff4cb8",
+    "Posters_NormalGL.png": "c50f630aee0ef38a12f85306405500622490a78a170fdbfa76776b923b70b69a"
+  }
+}

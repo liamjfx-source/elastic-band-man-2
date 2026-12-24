@@ -38,6 +38,12 @@ def measured(room, bodies, old_finish):
         x, back = project(pane.center, wall.center, yaw)
         if (abs(depth-24) > .05 or abs(w-330) > .05 or abs(d-5) > .05 or
                 abs(h-134) > .05 or abs(height-365) > .05 or abs(back+14.) > .05
+                or abs(width-({"left": 547.5, "right": 807.5}[side])) > .05
+                or abs(pane.bottom-room.floor.top-108) > .05
+                or any(abs(v-m) > .05 for ob, dims in ((sill, (364., 30., 13., -18.)),
+                                                       (jamb, (9., 5., 134., -19.)))
+                       for v, m in zip((*ob.size(yaw), 2*ob.extent[2],
+                                        project(ob.center, wall.center, yaw)[1]), dims))
                 or abs(wall.bottom-room.floor.top-.5) > .05
                 or abs(pane.bottom-sill.top-.5) > .05
                 or abs(jamb.center[2]-pane.center[2]) > .05 or abs(x) > .05

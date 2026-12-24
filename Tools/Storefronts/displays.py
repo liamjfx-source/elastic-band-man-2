@@ -3,7 +3,7 @@
 Right is customer's right, back points away from customer. All distances are
 centimetres and angles are anti-clockwise as seen from above the display.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 
 
@@ -133,6 +133,15 @@ ORDER = {
 
 # Keep the six-piece native CoffeeBar layout stable for the #35 receipt.
 ORDER["Takeaway"] = ORDER["CoffeeBar"] + (Piece("CafeTent", 16, -26, 94, -6),)
+
+# Old Terrace's opaque sill reaches 107.5 cm above the floor. Keep the
+# existing floor counters intact and lift the stock only in a verified bay.
+BAY_PRESETS = {"BreadWindow": "RaisedBread", "Harvest": "RaisedHarvest"}
+BAY_BASES = {"BreadPlinth": "BakeCounter", "HarvestPlinth": "OrchardStep"}
+for _layout, _preset in BAY_PRESETS.items():
+    _base = next(n for n, top in BAY_BASES.items() if top == ORDER[_layout][0].asset)
+    ORDER[_preset] = (Piece(_base),) + tuple(replace(item, up=item.up+36.)
+                                           for item in ORDER[_layout])
 
 # Matching bentwood seats are floor objects, separately checked for clearance.
 SEATS = (Piece("BistroChair", -60, 0, 0, 90), Piece("BistroChair", 60, 0, 0, -90))

@@ -71,8 +71,14 @@ window assemblies alone. Adding `--windows` opts into the original two
 opaque Old Terrace cube bays only. The script hides the two wall visuals
 on the copy, retains their collision, rebuilds eight reveals and overrides
 the matching two panes with translucent glass. A changed finish, window,
-unverified opening or blocked entrance retains the original front.
-Adding `--reduced` selects less stock and no new dynamic lighting.
+unverified opening or blocked entrance retains the original front. Only
+matching bays get raised merchandise. Check both views through the glass
+from pavement height and check the shop-side face of each counter.
+The wall prints require an unbroken solid backing. Check good sight lines
+and clearance to existing signs and NPCs. Verify that pot collision ends
+at the rim and never catches a player on the outer fronds.
+Adding `--reduced` selects less stock, no new dynamic lighting, no floor
+plants and no newsstand.
 Use a fresh run name and copy for alternate profiles or interrupted builds.
 
 ## Player views and evidence

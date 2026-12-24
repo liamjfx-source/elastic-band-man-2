@@ -2,33 +2,16 @@
 import math
 from dataclasses import replace
 from pathlib import Path
-import runpy
 import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "Tools" / "Storefronts"), str(ROOT / "Content" / "Python")]
-from woodland_013c.geometry import Anchor, LAYOUT_DIR
-from woodland_013d.visuals import MESHES, plan as visual_plan
+sys.path.insert(0, str(ROOT / "Tools" / "Storefronts"))
+from rehearsal import old_terrace
 from fit import Body, INSTALLED, discover, envelopes, plan
 from surfaces import SurfaceDB, Tri, covered
 from geometry import read_groups
 from displays import RACK
-
-
-def old_terrace(x=0., y=0., z=0., yaw=0.):
-    layout = runpy.run_path(str(LAYOUT_DIR / "validate_layout.py"))
-    data = layout["read"](LAYOUT_DIR / "starter_layout.json")
-    props = visual_plan(data, layout["validate"], Anchor((x, y, z), yaw)).props
-    out = []
-    for p in props:
-        if not p.key.startswith("shop."):
-            continue
-        a, b, c = (k*.5 for k in p.size)
-        dims = (b, a, c) if round(p.yaw/90) % 2 else (a, b, c)
-        out.append(Body(p.key, p.key, p.pos, dims, ("EBM_VISUAL="+p.key,),
-                        MESHES[p.mesh], p.yaw, p.roll == 0))
-    return out
 
 
 def deck(x, y, z, w, d):
@@ -39,7 +22,7 @@ def deck(x, y, z, w, d):
 class SurveyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.stock, _ = read_groups(("Fittings", "Stock", "Service"))
+        cls.stock, _ = read_groups(("Fittings", "Stock", "Service", "Neighbourhood"))
         cls.bodies = old_terrace()
         cls.room = discover(cls.bodies)[0][0]
 
@@ -124,8 +107,15 @@ class SurveyTests(unittest.TestCase):
         rows, _ = plan([self.room], self.bodies, self.stock, db, windows=panes)
         windows = [p for p in rows if p.support == "shop.floor"]
         self.assertEqual([p.yaw for p in windows], [0, 0])
-        for pane in panes.values():
-            self.assertEqual(sum(abs(p.pos[0]-pane.center[0]) < 12 for p in windows), 1)
+        self.assertEqual([p.preset for p in windows], ["RaisedBread", "RaisedHarvest"])
+        for p, side, shift in zip(windows, ("right", "left"), (27., 0.)):
+            pane = panes["shop.pane_"+side]
+            self.assertAlmostEqual(pane.center[0]-p.pos[0], shift, places=3)
+            for _, asset, pos, yaw in list(p.actors())[2:]:
+                area = envelopes(asset, self.stock, pos, yaw)
+                self.assertGreater(area.bottom, pane.bottom+15)
+                self.assertLess(area.top, pane.top-15)
+                self.assertLess(abs(area.center[0]-pane.center[0])+area.extent[0], 155)
 
     def test_mobile_and_missing_collision(self):
         stock_only = self.solve(self.bodies, check=lambda *a: False)

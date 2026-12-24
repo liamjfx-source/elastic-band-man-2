@@ -4,16 +4,44 @@ from hashlib import sha256
 import json
 import math
 
+from displays import BAY_BASES
 from fit import along, discover, envelopes, plan
 from geometry import require
 from high_street import PROBES, dress_terrace, focus, furniture, recognise
 from level_survey import ceiling
 from shopfront import measured
 from surfaces import SurfaceDB
+from wall_display import accents
 
 FLOOR_ASSETS = {"LarchDresser", "RiverDresser", "BistroTable", "BistroChair", "FloristBench",
                 "OrchardStep", "BakeCounter", "CafeCounter", "Checkout", "MarketRack",
-                "PineCubby", "MarketBoard", "BakeBoard"}
+                "PineCubby", "MarketBoard", "BakeBoard", "MorningStand", "WindowFern",
+                "CafeFicus", "BreadPlinth", "HarvestPlinth"}
+
+# Only the planter body is solid. The bounding box of a low trailing fern
+# includes leaves well outside its rim, even below the top of the pot.
+POT_RIMS = {"WindowFern": (29.2, 22.), "CafeFicus": (42.4, 36.)}
+
+
+def collision_box(item, stock):
+    """Return a centre and a local size for one floor-supported fixture."""
+    name, pos, yaw = item["asset"], item["pos"], item["yaw"]
+    require(item["solid"] and name in FLOOR_ASSETS and abs(yaw/90-round(yaw/90)) < 1e-5,
+            "No simple collision recipe for "+name)
+    geometry = stock[name]
+    w, d, h = geometry.size
+    if name in BAY_BASES:
+        # Include the cabinet above this plinth without blocking the goods.
+        h += stock[BAY_BASES[name]].size[2]
+    if name in POT_RIMS:
+        w, h = POT_RIMS[name]
+        d = w
+        bottom = [v for v in geometry.vertices if v[2] <= .01]
+        require(len(bottom) >= 8, "Planter base missing "+name)
+        x, y = ((max(a)+min(a))/2. for a in tuple(zip(*bottom))[:2])
+        # Unreal local X points to the customer's left.
+        pos = along(pos, yaw, -x, y)
+    return (*pos[:2], pos[2]+h*.5), (w, d, h)
 
 
 def canonical(data):
@@ -113,6 +141,9 @@ def compile_scene(survey, stock, mobile=False, allow_windows=False):
                 notes.append((room.name, "Pendant", "No unobstructed ceiling mount at safe height"))
             if pool:
                 lights.append(pool)
+        extra, issues = accents(room, nearby, stock, surfaces, planned, mobile)
+        planned.extend(extra)
+        notes.extend(issues)
         if room in inherited and not any(p.preset != "ShopPendant" for p in planned):
             notes.append((room.name, "NoFit", "All furniture blocked, retain previous layout"))
         points.extend(area_probes)
