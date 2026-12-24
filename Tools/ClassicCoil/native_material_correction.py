@@ -25,6 +25,7 @@ for palette in ["Classic","Candy","Ocean","Galaxy","Sunset","Forest"]:
         except Exception as ex:before[str(prop)]=str(ex)
     ed.delete_all_material_expressions(m)
     m.set_editor_property("used_with_skeletal_mesh",True)
+    m.set_editor_property("used_with_morph_targets",True)
     color=texture(m,"T_"+palette,unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,-500,-200)
     rough=texture(m,"T_Rubber_R",unreal.MaterialSamplerType.SAMPLERTYPE_MASKS,-500,150)
     normal=texture(m,"T_Rubber_N",unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL,-500,450)

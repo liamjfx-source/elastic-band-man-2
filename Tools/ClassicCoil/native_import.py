@@ -39,6 +39,7 @@ def material(n,t,r,normal):
     m=tools.create_asset("M_"+n,dest,unreal.Material,unreal.MaterialFactoryNew())
     ed=unreal.MaterialEditingLibrary
     m.set_editor_property("used_with_skeletal_mesh",True)
+    m.set_editor_property("used_with_morph_targets",True)
     for x,y,text,stype in [(-350,-180,t,unreal.MaterialSamplerType.SAMPLERTYPE_COLOR),(-350,160,r,unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),(-350,420,normal,unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)]:
         expr=ed.create_material_expression(m,unreal.MaterialExpressionTextureSample,x,y)
         expr.set_editor_property("texture",text);expr.set_editor_property("sampler_type",stype)
