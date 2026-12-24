@@ -42,15 +42,15 @@ class Camera(unittest.TestCase):
             if group!=0:continue
             tris=p['point'][f].astype(float)
             mask=((tris[:,:,0].min(1)<975.) & (tris[:,:,0].max(1)>635.) &
-                  (tris[:,:,2].min(1)<300.) & (tris[:,:,2].max(1)>120.))
+                  (tris[:,:,2].min(1)<300.) & (tris[:,:,2].max(1)>78.))
             (panes if kind==1 else opaque).append(tris[mask])
         cls.solid=np.concatenate(opaque)
         cls.glass=np.concatenate(panes)
         if len(cls.glass)<8 or len(cls.solid)<100:raise ValueError('Incorrect camera region')
 
     def test_both_windows(self):
-        for side in (-1.,1.):
-            start=np.array([805.,side*57.,202.])
+        for side,y in [(-1.,-57.),(1.,57.),(1.,92.)]:
+            start=np.array([805.,y,202.])
             main=np.array([4.,side*123.,-4.])
             self.assertTrue(unobstructed(self.solid,start,main))
             self.assertFalse(unobstructed(self.glass,start,main))
@@ -66,8 +66,8 @@ class Camera(unittest.TestCase):
     def test_interactive_windows(self):
         rays=np.loadtxt(os.environ['R48_CAMERA_RAYS'])
         self.assertEqual(rays.shape,(578,4))
-        for side in (-1.,1.):
-            start=np.array([805.,side*57.,202.])
+        for side,y in [(-1.,-57.),(1.,57.),(1.,92.)]:
+            start=np.array([805.,y,202.])
             sweep=rays[rays[:,0]==side,1:]
             self.assertEqual(len(np.unique(sweep,axis=0)),289)
             def near(tris):
@@ -78,7 +78,7 @@ class Camera(unittest.TestCase):
             for ray in sweep:
                 self.assertTrue(unobstructed(solid,start,ray),ray)
                 self.assertFalse(unobstructed(glass,start,ray),ray)
-            print('Side',int(side),'clear swept directions through actual glass',len(sweep))
+            print('Window y',int(y),'clear swept directions through actual glass',len(sweep))
 
     def test_towards_cab(self):
         # First-person aisle view at the raised-floor transition.
@@ -98,10 +98,11 @@ class Camera(unittest.TestCase):
     def test_character_seat_and_aisle_camera(self):
         # The aisle camera must see the intended shoulder, hip and head
         # positions through empty air. The seat pan should begin at 127.7 cm.
-        start=np.array([859.,-6.,195.])
+        start=np.array([793.,-112.,207.])
         for target in ([769.5,54.4,169.],[769.5,54.4,198.],[760.,54.4,187.],
                        [781.,75.,175.],[781.,32.,175.],[793.,54.4,142.],
-                       [769.5,54.4,127.9]):
+                       [766.,54.,228.],[809.,66.,132.],[815.,66.,101.7],
+                       [815.,42.,101.7]):
             self.assertTrue(unobstructed(self.solid,start,np.array(target)-start),target)
         hip=np.array([769.5,54.4,141.7])
         self.assertTrue(unobstructed(self.solid,hip,np.array([0.,0.,-13.9])))

@@ -60,3 +60,21 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror -ISource/ElasticBandManV2/AlpineRail -I
   Tests/Alpine/test_rail_entry.cpp -o /tmp/r48-entry
 /tmp/r48-entry "$CACHE/R48Ground.r48"
 ```
+
+## Native result and revised passenger framing
+
+Dot's [#59 native receipt](https://github.com/liamjfx-source/elastic-band-man-2/pull/59) covers the isolated private project at `80cab9e5b2e653eccc091fd3db5c8939ebc3af7c` with [the altitude correction](https://github.com/liamjfx-source/elastic-band-man-2/pull/58) integrated at `4a49504dc8a0dfefa9f359a21acaf5fc90a379c9`. The operator reports 47/47 Win64 build steps, Materials 2/2, Smoke 20/20, accelerated RoundTrip 28/28, two Matrix runs at 206/206 each and Views 22/22. All five starts had three grounded frames and no world-fall wait. The separate Elastic Band Man Railway (Test) shortcut keeps that build. The personal game, original shortcut and saved progress remain separate.
+
+Frame 03 cropped the top ring and lower legs, while frame 09 contained a partial mouth and head on the right. The new seat camera looks from (793, −112, 207) cm across the opposite seating bay. At rest, it aims at (790, 54.4, 168) cm with an 84° field at 16:10 and maintains vertical framing across aspect ratios. Zoom progressively reframes towards the face. The direction rotates with the coach on a gradient. The occupied-side window moves 35 cm towards the glass. The opposite window and the unoccupied train keep their existing positions.
+
+Use a clean background Blender with NumPy and Git LFS train files. Export the nine optical settings directly from the C++ implementation. The posture test uses the existing Classic Coil rig and Lift pose recipes, without the private master, animation FBX or skin. It tests the 72 intervals and loop seam, padded joint projection, sightlines through the actual POLARIS interior, all zoom levels and coach rotations. Feet remain in frame even where a far toe is naturally obscured by an opposite cushion. A bone-based pass cannot prove the rendered silhouette. Repeat private Views and compare 03, 04, 06 and 09 with the original, then manually pan, zoom, reset and inspect the moving train.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -ISource/ElasticBandManV2/AlpineRail \
+  Tests/Alpine/test_rail_camera.cpp -o /tmp/r48-optics
+/tmp/r48-optics
+/tmp/r48-optics --rays > /tmp/r48-rays.tsv
+/tmp/r48-optics --framing > /tmp/r48-framing.tsv
+R48_CAMERA_RAYS=/tmp/r48-rays.tsv python Tests/Alpine/test_rail_sightlines.py
+blender -b --factory-startup --python-exit-code 1 --python Tests/Alpine/test_rail_posture.py -- /tmp/r48-framing.tsv
+```

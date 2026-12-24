@@ -889,7 +889,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
         return GetActorLocation()+Point(Pose.point)+Body.RotateVector(Local);
     };
     const double Side=R.View==1?-1.:1.;
-    OutResult.Location=At(FVector(805.,Side*57.,202.));
+    OutResult.Location=At(Point(EBMRailCamera::Head::window(Side,FR48Runtime::Views==5)));
     // If a tunnel prevents an external view, use a neutral window camera.
     // Never apply chase orbit angles or distance to an interior fallback.
     const bool bWindow=R.View<EBMRailCamera::Head::Chase;
@@ -907,10 +907,14 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
     if (R.View==EBMRailCamera::Head::Seat)
     {
-        OutResult.Location=At(FVector(859.,-6.,195.));
-        OutResult.Rotation=(At(FVector(769.5,54.4,169.))-OutResult.Location).Rotation();
-        OutResult.Rotation.Yaw+=R.Optics.yaw();
-        OutResult.Rotation.Pitch+=R.Optics.pitch();
+        const auto Eye=EBMRailCamera::Head::seatEye();
+        OutResult.Location=At(Point(Eye));
+        FRotator Look=Point(R.Optics.seatFocus()-Eye).Rotation();
+        Look.Yaw+=R.Optics.yaw();
+        Look.Pitch+=R.Optics.pitch();
+        OutResult.Rotation=(Body.Quaternion()*Look.Quaternion()).Rotator();
+        OutResult.AspectRatio=static_cast<float>(EBMRailCamera::Head::seatAspect);
+        OutResult.AspectRatioAxisConstraint=EAspectRatioAxisConstraint::AspectRatio_MaintainYFOV;
         OutResult.FOV=static_cast<float>(R.Optics.fov(R.View));
         return;
     }

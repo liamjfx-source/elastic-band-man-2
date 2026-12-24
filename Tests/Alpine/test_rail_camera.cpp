@@ -20,7 +20,7 @@ void rest(const Head& h)
 {
     test(close(h.pitch(),0.) && close(h.yaw(),0.),"angles at rest");
     test(close(h.fov(0),87.) && close(h.fov(1),87.) && close(h.fov(2),61.)
-          && close(h.fov(3),78.) && close(h.fov(4),73.),"stock fields of view");
+          && close(h.fov(3),78.) && close(h.fov(4),84.),"stock fields of view");
     for (int d:{-1,1})
         test((h.offset(d)-Position{-2350.*d,-1560.,775.}).length()<1.e-7,"orbit at rest");
 }
@@ -56,7 +56,7 @@ void limits()
         test(close(h.fov(view),view==4?49.:view==3?42.:32.),"zoom in");
         h.input(view,0.,0.,-100.,0.,0.,0.,.02);
         h.advance(5.);
-        test(close(h.fov(view),view==4?73.:view==3?78.:87.),"zoom out");
+        test(close(h.fov(view),view==4?84.:view==3?78.:87.),"zoom out");
         h.reset();
         rest(h);
     }
@@ -97,6 +97,28 @@ void orbit()
         }
     }
 }
+void composition(bool write)
+{
+    const Position eye=Head::seatEye(),window=Head::window(1.,true);
+    test((Head::window(-1.,true)-Head::window(-1.,false)).length()==0.,"opposite window unchanged");
+    test(close(window.y-Head::window(1.,false).y,35.),"occupied window clears passenger");
+    for (int k=0;k<=8;++k)
+    {
+        Head h;
+        h.input(Head::Seat,0.,0.,k,0.,0.,0.,1./60.);
+        h.advance(4.);
+        const Position focus=h.seatFocus();
+        test((focus-eye).length()>165. && (focus-eye).length()<180.,"eye spacing");
+        test(close(focus.x,790.-23.*k/8.) && close(focus.z,168.+31.*k/8.),
+             "lift focus with zoom");
+        if (write)
+            std::printf("%.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
+                eye.x,eye.y,eye.z,focus.x,focus.y,focus.z,h.fov(Head::Seat),Head::seatAspect,
+                window.x,window.y,window.z);
+        h.reset();
+        test(close(h.seatFocus().z,168.) && close(h.fov(Head::Seat),84.),"composed reset");
+    }
+}
 void rays()
 {
     for (int side:{-1,1})
@@ -114,7 +136,9 @@ void rays()
 int main(int argc,char** argv)
 {
     if (argc==2 && std::string_view(argv[1])=="--rays") {rays();return 0;}
+    if (argc==2 && std::string_view(argv[1])=="--framing") {composition(true);return 0;}
     limits();
+    composition(false);
     orbit();
     std::printf("Camera passed %ld checks over 72002 bidirectional poses\n",checks);
 }

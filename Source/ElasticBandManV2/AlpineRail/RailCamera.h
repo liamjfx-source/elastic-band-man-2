@@ -17,6 +17,20 @@ class Head
 {
 public:
     static constexpr int Chase=2, Aisle=3, Seat=4;
+    // Optical centres in the leading coach frame. Only the occupied side
+    // needs to clear the seated actor's head during a window pan.
+    static constexpr Position window(double side,bool occupied)
+    {
+        return {805.,side*(occupied && side>0.?92.:57.),202.};
+    }
+    static constexpr Position seatEye() {return {793.,-112.,207.};}
+    static constexpr double seatAspect=1.60;
+    Position seatFocus() const
+    {
+        // Begin with head and boots in frame. A deliberate zoom favours
+        // the face instead of progressively cropping the top of the head.
+        return {790.-23.*current.zoom,54.4,168.+31.*current.zoom};
+    }
 
     // Mouse deltas and wheel notches have already been integrated. Only
     // analog inputs are rates, so a wheel notch is stable at low frame rates.
@@ -62,7 +76,7 @@ public:
     {
         return view==Chase ? 61.-current.zoom*16. :
                view==Aisle ? 78.-current.zoom*36. :
-               view==Seat ? 73.-current.zoom*24. : 87.-current.zoom*55.;
+               view==Seat ? 84.-current.zoom*35. : 87.-current.zoom*55.;
     }
     Position offset(int direction) const
     {
