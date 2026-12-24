@@ -7,23 +7,28 @@
  #include "Components/StaticMeshComponent.h"
  #include "Components/TextRenderComponent.h"
  #include "Engine/StaticMesh.h"
-@@ -55,6 +57,27 @@
+@@ -55,6 +57,32 @@
      E.Corners[0]=A+Side;E.Corners[1]=B+Side;E.Corners[2]=B-Side;E.Corners[3]=A-Side;
  }
  
 +#include "EBMZermattMapBuildings.inl"
 +#include "EBMZermattWalkRoutes.inl"
++#include "EBMZermattValleyMapLines.inl"
 +void ZermattIndex(UWorld& World)
 +{
 +    if(!EBMZermattMap::Active(&World))return;
-+    bool Town=false,Rail=false,Streets=false;for(TActorIterator<AActor> It(&World);It;++It){
-+        Town|=It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TOWN"));Streets|=It->ActorHasTag(TEXT("EBM_ZERMATT_STREETS_PREVIEW"));
++    bool Town=false,Rail=false,Streets=false,Valley=false,ME1=false;for(TActorIterator<AActor> It(&World);It;++It){
++        Town|=It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TOWN"));Valley|=It->ActorHasTag(TEXT("EBM_ZERMATT_VALLEY_VISUAL"));Streets|=It->ActorHasTag(TEXT("EBM_ZERMATT_STREETS_PREVIEW"));
 +        Rail|=It->ActorHasTag(TEXT("EBM_ZERMATT_RAIL_CIVIL_PREVIEW"))||It->ActorHasTag(TEXT("EBM_ZERMATT_RAIL_SERVICE_PREVIEW"));
++        if(It->ActorHasTag(TEXT("EBM_ZERMATT_ME1_BASE"))){ME1=true;Pin(TEXT("Matterhorn Express Zermatt"),TEXT("Transport"),It->GetActorLocation());}
++        if(It->ActorHasTag(TEXT("EBM_ZERMATT_ME1_FURI"))){ME1=true;Pin(TEXT("Matterhorn Express Furi"),TEXT("Transport"),It->GetActorLocation());}
 +        if(It->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_MAP")))Pin(TEXT("Zermatt ski hire"),TEXT("Shop"),It->GetActorLocation());
 +        if(It->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_FLOOR")))if(const auto* M=It->FindComponentByClass<UStaticMeshComponent>())Outline(*M,Kind::Building,TEXT("Zermatt ski hire"),TEXT("ZermattHire"));
 +    }
 +    if(Town)for(const auto& Row:ZermattMapBuildings){auto& E=Entries.AddDefaulted_GetRef();E.Kind=Kind::Building;E.Category=TEXT("ZermattSurvey");E.Label=TEXT("Zermatt building");E.Center=FVector::ZeroVector;for(int I=0;I<4;++I){E.Corners[I]=FVector(Row.Corners[I],Row.Z);E.Center+=E.Corners[I]*.25;}}
-+    if(Streets){const FVector2D* R[]={ZWalkRoute0,ZWalkRoute1};const int32 N[]={UE_ARRAY_COUNT(ZWalkRoute0),UE_ARRAY_COUNT(ZWalkRoute1)};for(int K=0;K<2;++K)for(int I=1;I<N[K];++I)Ribbon(FVector(R[K][I-1],0),FVector(R[K][I],0),180.,Kind::Footpath,TEXT("Zermatt street"),TEXT("ZermattWalk"));}
++    if(Valley)for(const auto& L:ZValleyMapLines)Ribbon(FVector(L.A,0),FVector(L.B,0),L.Half,L.Type==0?Kind::Road:Kind::Footpath,L.Type==2?TEXT("Zermatt water"):L.Type==0?TEXT("Zermatt road"):TEXT("Zermatt footpath"),L.Type==2?TEXT("WaterChannel"):L.Type==0?TEXT("ZermattValleyRoad"):TEXT("ZermattWalk"));
++    if(ME1){const FVector Stops[]={{-109941.38,200323.17,0.}, {-113545.36,202058.50,0.}, {-116978.56,203711.60,0.}, {-118951.81,204660.48,0.}, {-122555.87,206395.63,0.}, {-126159.93,208130.78,0.}, {-129763.99,209865.93,0.}, {-133368.05,211601.08,0.}, {-136071.20,212902.22,0.}, {-139675.43,214637.02,0.}, {-143279.66,216371.81,0.}, {-146883.90,218106.60,0.}, {-150488.13,219841.40,0.}, {-153191.28,221142.54,0.}, {-156795.48,222877.40,0.}, {-160399.68,224612.26,0.}, {-164003.88,226347.11,0.}, {-167608.09,228081.97,0.}, {-170311.22,229383.15,0.}, {-173915.39,231118.08,0.}, {-177519.55,232853.01,0.}, {-181123.72,234587.94,0.}, {-184727.89,236322.87,0.}, {-187431.05,237624.00,0.}, {-191035.38,239358.59,0.}, {-194639.71,241093.17,0.}, {-198244.04,242827.76,0.}, {-200947.28,244128.72,0.}, {-204551.55,245863.43,0.}, {-208155.83,247598.14,0.}, {-211760.10,249332.84,0.}, {-215364.38,251067.55,0.}, {-218968.65,252802.26,0.}, {-222572.93,254536.96,0.}, {-225276.16,255837.93,0.}, {-228880.58,257572.33,0.}, {-232485.00,259306.74,0.}, {-236089.42,261041.14,0.}, {-238792.69,262342.03,0.}, {-242396.95,264076.77,0.}, {-246001.21,265811.51,0.}, {-249605.47,267546.26,0.}, {-253209.72,269281.00,0.}, {-255913.04,270581.79,0.}, {-259276.15,272200.05,0.}};for(int I=1;I<UE_ARRAY_COUNT(Stops);++I)Ribbon(Stops[I-1],Stops[I],80.,Kind::Rail,TEXT("Matterhorn Express"),TEXT("SkiLift"));}
++    if(!Valley && Streets){const FVector2D* R[]={ZWalkRoute0,ZWalkRoute1};const int32 N[]={UE_ARRAY_COUNT(ZWalkRoute0),UE_ARRAY_COUNT(ZWalkRoute1)};for(int K=0;K<2;++K)for(int I=1;I<N[K];++I)Ribbon(FVector(R[K][I-1],0),FVector(R[K][I],0),180.,Kind::Footpath,TEXT("Zermatt street"),TEXT("ZermattWalk"));}
 +    if(Rail){
 +        const double C=FMath::Cos(FMath::DegreesToRadians(35.)),S=FMath::Sin(FMath::DegreesToRadians(35.));
 +        auto W=[&](double X,double Y,double Z){X-=31752.251453488374;Y+=302000.;return FVector(45500.+X*C-Y*S,126600.+X*S+Y*C,Z+121144.66);};
@@ -35,7 +40,7 @@
  template<int32 N>
  void EastRoad(const AActor& Actor,const FVector (&Nodes)[N],double Half,Kind Type,const TCHAR* Label)
  {
-@@ -468,6 +491,7 @@
+@@ -468,6 +496,7 @@
      }
      if(bSouth)SouthLink(W);
      FinishRegionalIndex(W,RegionalIndexState);
