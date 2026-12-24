@@ -1,0 +1,80 @@
+{
+  "status": "PASS_IMPORT_ONLY_AND_FIRST_MOVEMENT_PALETTE_SMOKE",
+  "mesh": "/Game/Characters/ClassicCoil/SK_Coil.SK_Coil",
+  "skeleton": "/Game/Characters/ClassicCoil/SK_Coil_Skeleton.SK_Coil_Skeleton",
+  "clip_count": 15,
+  "clips": {
+    "AN_Coil_Climb": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Climb.AN_Coil_Climb",
+      "length": 0.5
+    },
+    "AN_Coil_Coaster": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Coaster.AN_Coil_Coaster",
+      "length": 1.2000000476837158
+    },
+    "AN_Coil_Fall": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Fall.AN_Coil_Fall",
+      "length": 0.8999999761581421
+    },
+    "AN_Coil_Grab": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Grab.AN_Coil_Grab",
+      "length": 0.2666666805744171
+    },
+    "AN_Coil_Grapple": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Grapple.AN_Coil_Grapple",
+      "length": 0.800000011920929
+    },
+    "AN_Coil_Hang": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Hang.AN_Coil_Hang",
+      "length": 1.600000023841858
+    },
+    "AN_Coil_Idle": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Idle.AN_Coil_Idle",
+      "length": 3.0
+    },
+    "AN_Coil_Jump": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Jump.AN_Coil_Jump",
+      "length": 0.4000000059604645
+    },
+    "AN_Coil_Land": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Land.AN_Coil_Land",
+      "length": 0.3333333432674408
+    },
+    "AN_Coil_Lift": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Lift.AN_Coil_Lift",
+      "length": 2.4000000953674316
+    },
+    "AN_Coil_Release": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Release.AN_Coil_Release",
+      "length": 0.3333333432674408
+    },
+    "AN_Coil_Run": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Run.AN_Coil_Run",
+      "length": 0.6000000238418579
+    },
+    "AN_Coil_Ski": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Ski.AN_Coil_Ski",
+      "length": 1.600000023841858
+    },
+    "AN_Coil_Stretch": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Stretch.AN_Coil_Stretch",
+      "length": 1.2666666507720947
+    },
+    "AN_Coil_Walk": {
+      "path": "/Game/Characters/ClassicCoil/AN_Coil_Walk.AN_Coil_Walk",
+      "length": 0.800000011920929
+    }
+  },
+  "lod_count": 3,
+  "materials": [
+    "/Game/Characters/ClassicCoil/M_Classic.M_Classic",
+    "/Game/Characters/ClassicCoil/M_Candy.M_Candy",
+    "/Game/Characters/ClassicCoil/M_Ocean.M_Ocean",
+    "/Game/Characters/ClassicCoil/M_Galaxy.M_Galaxy",
+    "/Game/Characters/ClassicCoil/M_Sunset.M_Sunset",
+    "/Game/Characters/ClassicCoil/M_Forest.M_Forest"
+  ],
+  "material_slot_count": 1,
+  "warnings": [],
+  "native_playtest": "PASS_FIRST_SMOKE_VISUAL_REVIEW_PENDING"
+}
