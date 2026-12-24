@@ -3,6 +3,7 @@
 #include "EBMZermattValley.h"
 #include "EBMZermattGondolaSurvey.h"
 #include "EBMZermattGondolas.h"
+#include "EBMZermattPistes.h"
 #include "AlpineRail/R48SurfaceFormat.h"
 #include "AlpineRail/R48Scree.h"
 #include "AlpineRail/R48Forest.h"
@@ -658,6 +659,10 @@ void VerifyStaticPreview(UWorld& World)
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaSurvey")))SurveyGondolaClearance(World);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaPreview")))InstallGondolas(World);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaSmoke")))BeginGondolaSmoke(World);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaConnectionSmoke")))BeginGondolaConnectionSmoke(World);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaPhoto")))PreviewGondolaPhotos(World);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPistePreview")))InstallPistes(World);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPisteSmoke")))BeginPisteSmoke(World);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPhoto")))PreviewPhoto(World);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattWalkSmoke")))BeginSeamWalkSmoke(World);
         else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRailJourneySmoke")))BeginRailJourneySmoke(World);
