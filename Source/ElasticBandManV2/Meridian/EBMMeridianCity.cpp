@@ -96,6 +96,30 @@ bool AEBMMeridianCity::ReadServicePlan()
         Sites.Emplace(FRotator(0,Yaw+GetActorRotation().Yaw,0),GetActorTransform().TransformPosition(Centre));
     }
 
+    const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
+    if(!Plan->TryGetArrayField(TEXT("navigation"),Rows)||Rows->IsEmpty()||Rows->Num()>25000)
+        return false;
+    StreetNetwork=MakeShared<TArray<FMeridianRoadNode>>();
+    StreetNetwork->Reserve(Rows->Num());
+    for(const auto& Value:*Rows)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Values=nullptr;
+        if(!Value||!Value->TryGetArray(Values)||Values->Num()!=8) return false;
+        double X=0,Y=0;
+        if(!(*Values)[0]->TryGetNumber(X)||!(*Values)[1]->TryGetNumber(Y)||
+           !FMath::IsFinite(X)||!FMath::IsFinite(Y)||X<0||X>2640||FMath::Abs(Y)>1040) return false;
+        FMeridianRoadNode Node;
+        Node.Point=GetActorTransform().TransformPosition(FVector(X*100.,Y*100.,0));
+        for(int32 K=0;K<6;++K)
+        {
+            double Next=-1;
+            if(!(*Values)[K+2]->TryGetNumber(Next)||!FMath::IsFinite(Next)||
+               Next<-1||Next>=Rows->Num()||FMath::FloorToDouble(Next)!=Next) return false;
+            Node.Next[K]=int32(Next);
+        }
+        StreetNetwork->Add(Node);
+    }
+
     for(const auto& Data:*Air)
     {
         const TSharedPtr<FJsonObject>* Obj=nullptr;
@@ -165,7 +189,7 @@ void AEBMMeridianCity::OpenGarage()
             UE_LOG(LogTemp,Warning,TEXT("Meridian garage bay %d obstructed."),I);
             continue;
         }
-        Car->SetFleet(I==1,I==1?SkylarkMesh.Get():SwiftMesh.Get(),RotorMesh,Stops,GetActorLocation().Z+46000);
+        Car->SetFleet(I==1,I==1?SkylarkMesh.Get():SwiftMesh.Get(),RotorMesh,Stops,GetActorLocation().Z+46000,StreetNetwork);
         Cars.Add(Car);
     }
 }

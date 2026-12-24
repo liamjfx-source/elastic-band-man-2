@@ -12,6 +12,7 @@ from civil import approach_rows, approach, city_cells
 from architecture import cells, public_rooms
 from forms import PAINT,GLOW
 from fleet import models
+from wayfinding import guidance
 
 MATERIAL={
     'Structure':('Opaque',True),'Detail':('Opaque',False),'Glass':('Glass',True),
@@ -73,6 +74,7 @@ def bake(data,work,compact,preview):
                   yaw=proposal['yaw'],revision=site['revision'],compact=compact,preview=preview,
                   palette=PAINT,light=GLOW,meshes=[],service={k:data[k] for k in ('schema','hubs','air')},
                   labels=[],lights=[],landmarks=[],roads=[],districts=[])
+    manifest['service']['navigation']=guidance(data)['nodes']
     def emit(name,layer,centre,mesh):
         if not mesh.faces:return
         surface,collision=MATERIAL[layer]

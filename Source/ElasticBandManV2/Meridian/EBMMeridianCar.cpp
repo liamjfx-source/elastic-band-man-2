@@ -93,8 +93,10 @@ AEBMMeridianCar::AEBMMeridianCar()
 }
 
 void AEBMMeridianCar::SetFleet(bool bCanFly,UStaticMesh* BodyMesh,UStaticMesh* WheelMesh,
-                               const TArray<FMeridianStop>& Stations,double CeilingZ)
+                               const TArray<FMeridianStop>& Stations,double CeilingZ,
+                               TSharedPtr<const TArray<FMeridianRoadNode>> Network)
 {
+    Roads=MoveTemp(Network);
     bFlightKit=bCanFly;
     Body->SetStaticMesh(BodyMesh);
     for(const auto& Wheel:Wheels) Wheel->SetStaticMesh(WheelMesh);
@@ -382,6 +384,56 @@ FVector AEBMMeridianCar::Goal() const
     return bFlightKit&&Stop.bHasRoof?Stop.Roof:Stop.Street;
 }
 
+FVector AEBMMeridianCar::StreetAim(double& Metres) const
+{
+    const FVector From=GetActorLocation(),End=Goal();
+    Metres=FVector::Dist2D(From,End)*.01;
+    // The flight course goes straight to the labelled roof. The road route
+    // follows the carriageways and can recover after a missed turn.
+    if(bFlightKit||!Roads.IsValid()||Roads->IsEmpty()||Metres<=20.) return End;
+    const int32 Stop=Route.IsValidIndex(Destination)?Route[Destination]:0;
+    if(Stop<0||Stop>=6) return End;
+    const auto& Nodes=*Roads;
+    int32 Index=INDEX_NONE;
+    double Best=TNumericLimits<double>::Max();
+    for(int32 I=0;I<Nodes.Num();++I)
+    {
+        if(Nodes[I].Next[Stop]<0) continue;
+        const double D=FVector::DistSquared2D(From,Nodes[I].Point);
+        if(D<Best) { Index=I; Best=D; }
+    }
+    if(Index==INDEX_NONE) return End;
+    double Distance=FMath::Sqrt(Best);
+    // Show the left-hand lane. This is a visual direction, never steering.
+    const double LookAhead=FMath::Clamp(1040.+FMath::Abs(Speed)*.62,1040.,3000.);
+    FVector Aim=End;
+    bool bPinned=false;
+    for(int32 Hop=0;Hop<Nodes.Num();++Hop)
+    {
+        const int32 Next=Nodes[Index].Next[Stop];
+        if(!Nodes.IsValidIndex(Next)) return End;
+        const FVector P=Nodes[Index].Point;
+        if(Next==Index)
+        {
+            Metres=(Distance+FVector::Dist2D(P,End))*.01;
+            return Aim;
+        }
+        const FVector Q=Nodes[Next].Point;
+        const double Length=FVector::Dist2D(Q,P);
+        if(!bPinned&&Distance+Length>=LookAhead)
+        {
+            const FVector Dir=(Q-P).GetSafeNormal2D();
+            const FVector Left(Dir.Y,-Dir.X,0.);
+            Aim=P+Dir*FMath::Clamp(LookAhead-Distance,0.,Length)+Left*165.;
+            bPinned=true;
+        }
+        Distance+=Length;
+        Index=Next;
+    }
+    // A malformed cycle cannot keep the player tick in the loop.
+    return End;
+}
+
 void AEBMMeridianCar::UpdateCourier(double Dt,bool bUse)
 {
     using namespace MeridianDrive;
@@ -443,21 +495,26 @@ void AEBMMeridianCar::Display()
     if(Stops.IsEmpty()) return;
     const FVector From=GetActorLocation();
     const FVector Delta=Goal()+FVector(0,0,MeridianDrive::Ride)-From;
-    const double Turn=FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw,Delta.Rotation().Yaw);
+    double Metres=0;
+    const FVector Aim=StreetAim(Metres);
+    const double Turn=FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw,(Aim-From).Rotation().Yaw);
+    const TCHAR* Direction=FMath::Abs(Turn)>135?TEXT("turn back"):
+        (FMath::Abs(Turn)<12?TEXT("ahead"):(Turn>0?TEXT("right"):TEXT("left")));
     FString Prompt;
     const bool bActive=Route.IsValidIndex(Destination);
     if(GetWorld()->GetTimeSeconds()<MessageUntil) Prompt=Message;
     else if(Delta.Size2D()<MeridianDrive::ServiceRadius&&FMath::Abs(Delta.Z)<75&&!bFlying)
         Prompt=bActive?TEXT("Brake then E   |   Transfer cargo"):TEXT("E   |   Start a delivery   F   |   Exit");
     else if(!bActive)
-        Prompt=FString::Printf(TEXT("F exit   |   Relay Works %.0f m %s"),Delta.Size()*.01,
-            FMath::Abs(Turn)<8?TEXT("ahead"):(Turn>0?TEXT("right"):TEXT("left")));
+        Prompt=FString::Printf(TEXT("F exit   |   Relay Works %.0f m %s"),Metres,Direction);
     else
     {
         const auto& Stop=Stops[Route[Destination]];
-        const TCHAR* Direction=FMath::Abs(Turn)<8?TEXT("ahead"):(Turn>0?TEXT("right"):TEXT("left"));
-        Prompt=FString::Printf(TEXT("%s%s   %.0f m %s   %+.0f m height"),
-            *Stop.Name,bFlightKit&&Stop.bHasRoof?TEXT(" roof"):TEXT(""),Delta.Size2D()*.01,Direction,Delta.Z*.01);
+        if(bFlightKit)
+            Prompt=FString::Printf(TEXT("%s%s   %.0f m %s   %+.0f m height"),
+                *Stop.Name,Stop.bHasRoof?TEXT(" roof"):TEXT(""),Metres,Direction,Delta.Z*.01);
+        else
+            Prompt=FString::Printf(TEXT("%s   |   %s   %.0f m by road"),Direction,*Stop.Name,Metres);
     }
     const TCHAR* Mode=bFlying?TEXT("AIR"):(bFlightKit?TEXT("SKYLARK"):TEXT("SWIFT"));
     const FString Panel=FString::Printf(TEXT("%s    %.0f km/h    %.0f%% %s\n%s"),Mode,

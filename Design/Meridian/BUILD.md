@@ -66,7 +66,18 @@ The staged output is `$Work\pack_P01` for revision P01. The preparation and mesh
 | Look around, return to chase | Right drag and release, wheel to zoom | Right stick and release |
 | Start or hand over a parcel while parked | E | Face left |
 
-Start on the marked Relay Works court. The Swift takes street deliveries through Rain Market, Lumen Clinic, Pearl Exchange, Kite Harbour and Helios before returning. The Skylark supplies the four roof berths and returns to the same street garage. Slow down, hold descend and settle on a clear road or pad. The five support points must agree. Charging is automatic while parked on a service mark. Low battery reserves limited movement so the player can return. Delivery time, best and run count belong to that vehicle's current session. They do not change the wallet, XP, save format or property ownership. Stepping out abandons an unfinished run.
+Start on the marked Relay Works court. The Swift follows a six-leg street circuit of about 8.32 km, plus forecourt approaches. It uses a 5,960-node guide derived from the same road centreline intersections. The windscreen points along the left lane, recalculates when you miss a junction and shows the remaining road distance. It never drives the car for you.
+
+| Street leg | Centreline distance |
+| --- | ---: |
+| Relay Works to Rain Market | 871 m |
+| Rain Market to Lumen Clinic | 1,275 m |
+| Lumen Clinic to Pearl Exchange | 1,440 m |
+| Pearl Exchange to Kite Harbour | 648 m |
+| Kite Harbour to Helios Observatory | 1,375 m |
+| Helios Observatory to Relay Works | 2,708 m |
+
+These are plan distances, pending in-engine drives. The Skylark supplies the four roof berths and returns to the same street garage. Slow down, hold descend and settle on a clear road or pad. The five support points must agree. Charging is automatic while parked on a service mark. Low battery reserves limited movement so the player can return. Delivery time, best and run count belong to that vehicle's current session. They do not change the wallet, XP, save format or property ownership. Stepping out abandons an unfinished run.
 
 The upper commuter lanes are visual traffic. The player drives and flies independently of them. Existing map integration receives six placed pins. Full atlas roads still need the private atlas to consume the transformed polylines in the pack. No autonomous street traffic, rail service, shop transactions, multiplayer driving or production release is claimed.
 

@@ -22,6 +22,12 @@ struct FMeridianStop
     bool bHasRoof=false;
 };
 
+struct FMeridianRoadNode
+{
+    FVector Point=FVector::ZeroVector;
+    int32 Next[6]={-1,-1,-1,-1,-1,-1};
+};
+
 // The player keeps one possessed character for the entire trip. Only the
 // camera, seat and active input context change while piloting.
 UCLASS()
@@ -34,7 +40,8 @@ public:
     static bool Drives(const APlayerController& PC);
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     void SetFleet(bool bCanFly,UStaticMesh* BodyMesh,UStaticMesh* WheelMesh,
-                  const TArray<FMeridianStop>& Stations,double CeilingZ);
+                  const TArray<FMeridianStop>& Stations,double CeilingZ,
+                  TSharedPtr<const TArray<FMeridianRoadNode>> Network);
     bool Board(AEBMCharacter& Player,APlayerController& PC);
     bool Available() const { return !Driver&&!bFlying; }
     bool CanFly() const { return bFlightKit; }
@@ -62,6 +69,7 @@ private:
     FString Message;
     TArray<FMeridianStop> Stops;
     TArray<int32> Route;
+    TSharedPtr<const TArray<FMeridianRoadNode>> Roads;
     int32 Destination=INDEX_NONE;
     double DispatchTime=0;
     double PersonalBest=0;
@@ -81,4 +89,5 @@ private:
     void Display();
     void Note(const FString& Text,double ForSeconds=2.4);
     FVector Goal() const;
+    FVector StreetAim(double& Metres) const;
 };

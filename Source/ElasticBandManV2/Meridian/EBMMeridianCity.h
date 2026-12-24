@@ -56,6 +56,7 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<AEBMMeridianCar>> Cars;
     UPROPERTY(Transient) TArray<TObjectPtr<UBoxComponent>> LiftDecks;
     TArray<FMeridianStop> Stops;
+    TSharedPtr<TArray<FMeridianRoadNode>> StreetNetwork;
     TArray<FTransform> Sites;
     TArray<FMeridianAirRoute> Routes;
     TArray<FMeridianLift> Lifts;
