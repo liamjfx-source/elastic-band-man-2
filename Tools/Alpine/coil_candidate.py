@@ -60,7 +60,7 @@ def normal(path):
     return path.read_text(encoding='utf-8-sig').replace('\r\n','\n').strip()
 
 
-def alter_rules(raw):
+def alter_rules(raw,scenic=False):
     # Keep every existing native dependency and change only this copy.
     pattern=r'public\s+ElasticBandManV2\s*\(\s*ReadOnlyTargetRules\s+(\w+)\s*\)\s*:\s*base\s*\(\s*\1\s*\)\s*{'
     match=list(re.finditer(pattern,raw))
@@ -69,6 +69,11 @@ def alter_rules(raw):
             'PrivateDefinitions.Add("EBM_RAIL_COIL=1");']
     if '"ProceduralMeshComponent"' not in raw:
         blocks.append('PrivateDependencyModuleNames.Add("ProceduralMeshComponent");')
+    if scenic:
+        blocks.append('PrivateDefinitions.Add("EBM_RAIL_FOREST=1");')
+        for dep in ('MeshDescription','StaticMeshDescription'):
+            if '"'+dep+'"' not in raw:
+                blocks.append('PrivateDependencyModuleNames.Add("'+dep+'");')
     pos=match[0].end()
     return (raw[:pos]+'\n        '+'\n        '.join(blocks)+'\n'+raw[pos:]+'\n').encode('utf8')
 
@@ -115,7 +120,7 @@ def digest(p):
         return hashlib.file_digest(stream,'sha256').hexdigest()
 
 
-def derive(source,surface,destination,stage=False):
+def derive(source,surface,destination,stage=False,scenic=False):
     src,terrain,dst=map(local,(source,surface,destination))
     if dst.exists():raise ValueError('Destination must be new')
     if any(dst.is_relative_to(p) for p in (src,ROOT,terrain)):
@@ -127,8 +132,8 @@ def derive(source,surface,destination,stage=False):
         raise ValueError('Never nest a trial in an existing game project')
     private=inspect(src)
     rules=(MODULE/'ElasticBandManV2.Build.cs').as_posix()
-    updated=alter_rules(normal(private.pop(rules)))
-    public=trial.gather(terrain,polaris=True)
+    updated=alter_rules(normal(private.pop(rules)),scenic)
+    public=trial.gather(terrain,polaris=True,scenic=scenic)
     public.pop('R48-FILES.json')
     # The public project supplies the trial configuration, mesh loader,
     # guarded launch scripts and game mode. Only the donor supplies the game
@@ -158,6 +163,7 @@ def derive(source,surface,destination,stage=False):
     if shutil.disk_usage(dst.parent).free<measure+64*1024*1024:
         raise ValueError('Not enough space for the source trial')
     result=dict(schema=1,build=trial.FOLDER,engine='5.9',private=True,files=receipt)
+    if scenic:result['scenic']=True
     if stage:
         dst.mkdir(mode=0o700,exist_ok=False)
         for item in receipt:
@@ -182,5 +188,7 @@ if __name__=='__main__':
     cli.add_argument('surface',type=Path,help='Derived Passenger terrain directory')
     cli.add_argument('destination',type=Path,help='A new private local scratch directory')
     cli.add_argument('--stage',action='store_true',help='Create a new extracted local test folder')
+    cli.add_argument('--scenic',action='store_true',
+                     help='Include the independent woodland option and terrain finish')
     args=cli.parse_args()
-    derive(args.source,args.surface,args.destination,args.stage)
+    derive(args.source,args.surface,args.destination,args.stage,args.scenic)

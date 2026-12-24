@@ -20,3 +20,14 @@ Use `-EngineRoot` as described in START-HERE.md for a nonstandard install. This 
 At startup expect INITIAL with root_cm=280000 and gap_cm=2.15 followed by GROUNDED at stop 0 after three stable frames. Each run starts fresh. Report any EBM_R48_FAIL entry and any EBM_WORLD_FALL waiting event, even if the rest looks good. Never override the manual fall safeguard. The return journey uses the original timetable. Only this private test uses an elevated scene origin.
 
 The parser requires 47 bones, 15 clips, two successful seat attachments, five cameras in each direction and two successful walking mesh restorations. It rejects a fallback character. Native mesh deformation and absence of clipping still need visual evidence. Close the isolated window to return to the original test environment. Do not promote or merge changes into a working map from this folder.
+
+## Optional combined scenic candidate
+
+Only a copy staged with `coil_candidate.py --scenic` includes this option. Verify should report Woodland. Materials should generate three local finishes. Verify again before Smoke. The appearance can be compared in the same project and animation using the two commands below.
+
+```powershell
+.\Run-R48.ps1 -Mode Views -Scenery Open
+.\Run-R48.ps1 -Mode Views -Scenery Woodland
+```
+
+Each run must capture ten different frames and restore the hero. In 03 compare head and feet, then check the 09 right window, 02 and 05 in the aisle, 01 and 10 on foot. The animation should remain seated on the blue cushion. In Woodland require the tree and slope events. Open must still pass without those two events. Inspect tree contact, mountain shadows, terrain, seat exposure, framing and timing. Earlier standalone shortcuts stay separate.

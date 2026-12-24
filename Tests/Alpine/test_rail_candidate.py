@@ -146,16 +146,57 @@ def check(surface,pwsh,folder):
     assert len(candidate.STATES)==15 and len(candidate.PALETTES)==6
     assert (out/CHAR/'AN_Coil_Lift.uasset').read_bytes()==previous
 
-    def shell(script,args,ok,phrase):
+    def shell(script,args,ok,phrase,base=out):
         nonlocal checks
-        proc=subprocess.run([pwsh,'-NoProfile','-NonInteractive','-File',str(out/script),*args],
+        proc=subprocess.run([pwsh,'-NoProfile','-NonInteractive','-File',str(base/script),*args],
                             capture_output=True,text=True,timeout=45)
         if (proc.returncode==0)!=ok or phrase not in proc.stdout+proc.stderr:
             raise AssertionError(proc.stdout+proc.stderr)
         checks+=1
 
     shell('Run-R48.ps1',['-Mode','Verify'],True,'Stock Polaris')
+    scene=folder/'fresh optional woodland'
+    preview=candidate.derive(src,surface,scene,scenic=True)
+    assert preview['private'] and preview['scenic'] and not scene.exists()
+    assert candidate.derive(src,surface,scene,stage=True,scenic=True)==preview
+    assert snapshot(src)==original and snapshot(out)==saved
+    scenic=snapshot(scene)
+    assert all(scenic[r['path']]==r['sha256'] for r in preview['files'])
+    assert not (scene/'Content/Maps').exists() and not (scene/'Saved').exists()
+    assert set(scenic)-set(saved)=={'Content/RailTrial/R48Forest.r48f','Provenance/rail_stand.json',
+         'Provenance/rail_woodland.json',*((MODULE/'AlpineRail'/n).as_posix() for n in
+         ('R48Forest.h','R48Forest.cpp','R48Canopy.h','R48ForestFormat.h','R48Scree.h'))}
+    for name in saved:
+        if name not in ('R48-FILES.json',(MODULE/'ElasticBandManV2.Build.cs').as_posix()):
+            assert scenic[name]==saved[name],name
+    rules=(scene/MODULE/'ElasticBandManV2.Build.cs').read_text()
+    for token in ['"EBM_RAIL_FOREST=1"','"MeshDescription"','"StaticMeshDescription"',
+                  '"EBM_RAIL_COIL=1"','"EBM_RAIL_TRIAL=1"','"ProceduralMeshComponent"']:
+        assert rules.count(token)==1,token
+    assert 'EBM_RAIL_FOREST' not in module
+    shell('Run-R48.ps1',['-Mode','Verify'],True,'Scenery Woodland',scene)
+    shell('Run-R48.ps1',['-Mode','Verify','-Scenery','Open'],True,'Scenery Open',scene)
+    shell('Run-R48.ps1',['-Mode','Verify','-Scenery','Woodland','-Stock','Light'],False,
+          'Woodland requires',scene)
     fake=folder/'synthetic-fixtures-only.log'
+
+    def scenic_events(raw):
+        leading=('EBM_R48_CABIN setup=Aisle lights=8 intervals=5\n'
+                 'EBM_R48_STOCK unit=3091 groups=27 faces=329224 glass=1 paint=1\n')
+        terrain=('EBM_R48_FOREST instances=13313 variants=6 proxies=13313\n'
+                 'EBM_R48_SLOPE blend=1 vertices=249966 skylights=1 gain=142\n')
+        return leading+raw.replace('train=1176','train=0').replace('EBM_R48_GROUND vertices',
+                                                              terrain+'EBM_R48_GROUND vertices')
+
+    capture=folder/'synthetic frame labels'
+    capture.mkdir()
+    full=scenic_events(delivery.views_fixture(capture,True))
+    photoargs=['-LogPath',str(fake),'-Mode','Views','-ViewFolder',str(capture),'-Stock','Polaris',
+               '-Glass','-Forest','-Coil']
+    fake.write_text(full)
+    shell('Check-R48Log.ps1',photoargs,True,'matches',scene)
+    fake.write_text(full.replace('view=4','view=1'))
+    shell('Check-R48Log.ps1',photoargs,False,'Failed R48 event',scene)
     for mode in ['Smoke','RoundTrip','Matrix']:
         log='TEST DATA ONLY | COIL active bones=47 clips=15 height=170.00\n'
         log+=delivery.matrix_fixture() if mode=='Matrix' else delivery.fixture(mode)
@@ -167,6 +208,14 @@ def check(surface,pwsh,folder):
         args=['-LogPath',str(fake),'-Mode',mode,'-Stock','Light','-Coil']
         fake.write_text(log)
         shell('Check-R48Log.ps1',args,True,'matches')
+        rendered=scenic_events(log)
+        use=['-LogPath',str(fake),'-Mode',mode,'-Stock','Polaris','-Glass','-Coil','-Forest']
+        fake.write_text(rendered)
+        shell('Check-R48Log.ps1',use,True,'matches',scene)
+        for key,value in [('instances=13313','instances=13312'),('SLOPE blend=1','SLOPE blend=0'),
+                          ('attached=1','attached=0'),('stable=3','stable=0')]:
+            fake.write_text(rendered.replace(key,value))
+            shell('Check-R48Log.ps1',use,False,'Failed R48 event',scene)
         fake.write_text('EBM_WORLD_FALL waiting; no automatic respawn\n'+log)
         shell('Check-R48Log.ps1',args,False,'world fall guard')
         for key,value in [('stable=3','stable=1'),('root_cm=280000','root_cm=0'),

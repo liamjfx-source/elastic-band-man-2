@@ -78,3 +78,23 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror -ISource/ElasticBandManV2/AlpineRail \
 R48_CAMERA_RAYS=/tmp/r48-rays.tsv python Tests/Alpine/test_rail_sightlines.py
 blender -b --factory-startup --python-exit-code 1 --python Tests/Alpine/test_rail_posture.py -- /tmp/r48-framing.tsv
 ```
+
+## One passenger project with both landscapes
+
+The optional `--scenic` argument includes the [woodland](WOODLAND.md) and slope modules in a new private candidate. The private build keeps its existing game sources and only gains the scoped rail definitions and dependencies in the staged module. It uses the public landscape and train payloads without repacking the character. Leave the earlier validated project closed. Start from the railway checkout with the `$source` and `$work/Passenger` prepared above and an unused output path.
+
+```powershell
+python Tools/Alpine/coil_candidate.py "$source" "$work/Passenger" "$work/CoilScenic" --scenic
+python Tools/Alpine/coil_candidate.py "$source" "$work/Passenger" "$work/CoilScenic" --scenic --stage
+Set-Location "$work/CoilScenic"
+.\Run-R48.ps1 -Mode Verify
+.\Run-R48.ps1 -Mode Materials
+.\Run-R48.ps1 -Mode Verify
+.\Run-R48.ps1 -Mode Smoke
+.\Run-R48.ps1 -Mode RoundTrip
+.\Run-R48.ps1 -Mode Matrix
+.\Run-R48.ps1 -Mode Views -Scenery Open
+.\Run-R48.ps1 -Mode Views -Scenery Woodland
+```
+
+Use the same clean candidate to compare lighting, slope material and woodland. Verify checks every staged input again after the three finishes are generated. If a configuration file changes, stop and keep the redacted error, without sharing the file contents. The two scenery modes use the same 3091 mesh, five views and approved rig. The scene option adds eight public inputs, including the hashed tree distribution. The Open mode uses the original surface palette. Check both against the original #59 frames and note any repeated world fall, detached mesh, lost colour, obscured window, foot or head clipping and any frame rate loss. `-Mode Ride` defaults to Woodland with this build. Using `-Scenery Open` reverts the presentation for that launch only.
