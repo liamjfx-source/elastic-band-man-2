@@ -12,6 +12,7 @@ from level_survey import ceiling
 from shopfront import measured
 from surfaces import SurfaceDB
 from wall_display import accents
+from trade_trim import ends, line_walls, surrounds
 
 FLOOR_ASSETS = {"LarchDresser", "RiverDresser", "BistroTable", "BistroChair", "FloristBench",
                 "OrchardStep", "BakeCounter", "CafeCounter", "Checkout", "MarketRack",
@@ -144,6 +145,10 @@ def compile_scene(survey, stock, mobile=False, allow_windows=False):
         extra, issues = accents(room, nearby, stock, surfaces, planned, mobile)
         planned.extend(extra)
         notes.extend(issues)
+        if room.name == "OldTerrace":
+            planned.extend(ends(room, nearby, stock, surfaces, planned))
+            planned.extend(surrounds(room, nearby, stock, surfaces, planned, windows))
+        planned.extend(line_walls(room, nearby, stock, surfaces, planned, mobile))
         if room in inherited and not any(p.preset != "ShopPendant" for p in planned):
             notes.append((room.name, "NoFit", "All furniture blocked, retain previous layout"))
         points.extend(area_probes)

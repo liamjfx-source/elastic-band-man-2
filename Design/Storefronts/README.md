@@ -248,8 +248,8 @@ python Tools/Storefronts/native_assets.py ../ShopReviewGLB
 The unchanged [#35 packer](../../Tools/Storefronts/pack_native.py) from
 `f8e6af22cda09cd059641876fad9fbc1d86859a3` emits one embedded GLB per
 model for Interchange. Every position, normal, UV, triangle, material and
-texture reference is checked after conversion. The 22 new models contain
-136,872 triangles. Reuse the first 31 from the two private Generated roots
+texture reference is checked after conversion. The 29 new models contain
+168,124 triangles. Reuse the first 31 from the two private Generated roots
 on the #36 descendant. GLBs are temporary inputs. Keep the separate
 source meshes, manifests, PBR textures and recipes on GitHub.
 
@@ -312,3 +312,26 @@ Run the Blender tests for `prints`, `newsstand`, `planters`, `risers` and
 `news`, `rack` and `aisle`. It uses only the tracked 013D generator, the
 new proposal, studio materials and lights. All trace responses in this
 review are synthetic. Use the private workflow for real contact and glass.
+
+## Fitted joinery
+
+The seven [Trim models](../../Art/Storefronts/Ready/Trim.json) share one
+2048 × 1024 set and use 31,252 triangles combined. Three 216 cm wall
+modules use claret, teal or green paint and brass rails. They sit on the
+floor against solid backing, project 28 mm and stop at protected equipment.
+The reduced pass omits them. Both ends of the original 206 × 405 × 98 cm
+counter have independent clearance checks. The street end carries the
+hand-painted delivery bicycle, the rear gets six storage drawers.
+
+The two 356 cm sashes are individual static meshes with open centres.
+Neither can be installed without the corresponding raised display in
+an approved bay. Both feet touch the original sill, with a 320 × 135.5 cm
+clear aperture around the centre bar. All of these designs are original.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Trim
+python Tests/Storefronts/test_trade_trim.py -v
+```
+
+Use the Blender tests for `linings`, `sash` and `till_ends` to check the
+contact faces, clear opening, paint UVs, hardware and silhouette.

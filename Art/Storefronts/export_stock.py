@@ -20,7 +20,8 @@ FAMILIES = {"Stock": {"bakery": "bread", "orchard": "produce", "pantry": "grocer
             "Interior": {"menus": "signage", "bistro": "seating", "florist": "flowers"},
             "Millwork": {"dressers": "dresser", "terrace": "surround"},
             "Posters": {"prints": "print"},
-            "Neighbourhood": {"newsstand": "press", "planters": "plant", "risers": "plinth"}}
+            "Neighbourhood": {"newsstand": "press", "planters": "plant", "risers": "plinth"},
+            "Trim": {"linings": "wall", "sash": "surround", "till_ends": "surround"}}
 PADDING = 8
 SIZE = 2048
 
@@ -136,7 +137,7 @@ def export(group, output):
                 raise ValueError("Duplicate or empty model " + name)
             assets[name] = (module, role, pieces)
     bpy.context.view_layer.update()
-    atlas_height = 1024 if group in ("Interior", "Millwork", "Posters", "Neighbourhood") else SIZE
+    atlas_height = SIZE if group in ("Stock", "Service") else 1024
     atlas_width = 1024 if group in {"Millwork", "Neighbourhood"} else SIZE
     pages, boxes = package(kit.PAINTS, atlas_height, atlas_width)
     catalogue = Catalogue(group, output)

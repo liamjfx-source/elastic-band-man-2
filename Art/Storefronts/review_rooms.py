@@ -17,6 +17,7 @@ from fit import project
 from high_street import NATIVE, focus, foot, furniture, recognise
 from rehearsal import handover, rehearsal_surfaces
 from wall_display import accents
+from trade_trim import line_walls
 from native_assets import ORIGINAL, FRESH
 
 
@@ -61,7 +62,6 @@ def room_set(bakery):
     """Backdrop & lighting for review only. No private architecture is reconstructed."""
     tint = (.155, .033, .032) if bakery else (.017, .085, .081)
     green = paint("Lacquer", tint)
-    inset = paint("Shadow", tuple(.65*c for c in tint))
     brass = paint("Champagne", (.73, .4, .121), .29, .78)
     plasterwork = paint("Lime", (.69, .565, .385) if bakery else (.62, .583, .491), .78)
     plaster(plasterwork, .31)
@@ -79,17 +79,10 @@ def room_set(bakery):
                       rand.choice(tile if (i+j) % 2 else slate), .075)
     stage_box((0, 188.5, 160), (1430, 5, 320), plasterwork, 0.)
     stage_box((0, 0, 322.5), (1430, 1450, 5), plasterwork, 0.)
-    stage_box((0, 184.25, 55), (1400, 3.5, 110), inset)
-    for i in range(-13, 14):
-        stage_box((i*50, 181, 55), (46, 3, 87), green)
-        for d in (-1, 1):
-            stage_box((i*50+d*21, 179, 55), (1, 1.25, 82), inset, .1)
-            stage_box((i*50, 179, 55+d*41), (43, 1.25, 1), inset, .1)
-    for z, width, h, mat in [(6, 8, 12, green), (106, 6, 8, green), (111, 8, 2, brass),
-                             (314, 15, 12, green), (305, 11, 6, green), (301, 7, 2, brass)]:
+    for z, width, h, mat in [(314, 15, 12, green), (305, 11, 6, green), (301, 7, 2, brass)]:
         stage_box((0, 184-width*.5, z), (1420, width, h), mat)
     for x in (-374, -237, -110, 110, 232, 392, 550):
-        stage_box((x, 175, 159), (12, 11, 318), green, .48)
+        stage_box((x, 176.2, 159), (12, 14, 318), green, .48)
         for z in (15, 112, 282, 298):
             stage_box((x, 174, z), (14, 14, 5), brass if z == 112 else green)
     # Glazed light opening to camera left.
@@ -120,6 +113,7 @@ def replay(name, stock):
     extra, issues = accents(room, source, stock, db, rows, False)
     rows.extend(extra)
     notes.extend(issues)
+    rows.extend(line_walls(room, source, stock, db, rows))
     if notes:
         raise ValueError(notes)
     ceiling = next(a for a in source if a.key == data[0]+" ceiling")

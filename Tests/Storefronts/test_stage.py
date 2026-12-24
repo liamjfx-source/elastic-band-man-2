@@ -32,7 +32,7 @@ class RehearsalTests(unittest.TestCase):
         self.assertEqual(len(first.panes), 2)
         self.assertEqual(len(first.lights), 3)
         self.assertEqual(len(first.probes), 14)
-        self.assertEqual(len(items), 76)
+        self.assertEqual(len(items), 107)
         self.assertEqual(sum(a["solid"] for a in items), 12)
         self.assertTrue(all(a["room"] in {"Larch", "Riverside", "OldTerrace"} for a in items))
         self.assertEqual({a["asset"] for a in items if self.stock[a["asset"]].family in FRESH},
@@ -42,7 +42,7 @@ class RehearsalTests(unittest.TestCase):
         plan = compile_scene(mock_survey(self.stock), self.stock, mobile=True)
         self.assertEqual(plan.panes, [])
         self.assertEqual(plan.lights, [])
-        self.assertEqual(len(list(plan.additions())), 40)
+        self.assertEqual(len(list(plan.additions())), 42)
         self.assertNotIn("BistroChair", [a["asset"] for a in plan.additions()])
 
     def test_no_retrofit_on_blocked_route(self):
@@ -154,7 +154,7 @@ class PrivateCopyTests(unittest.TestCase):
             scan = stage.Stage(editor, self.p, "Check", "survey", self.p, False, True)
             scan.execute()
             receipt = json.loads((self.folder/"survey.json").read_bytes())
-            self.assertEqual(len(receipt["items"]), 76)
+            self.assertEqual(len(receipt["items"]), 107)
             self.assertEqual(receipt["pre"], 14)
             api.duplicate_asset.assert_not_called()
             api.save_loaded_asset.assert_not_called()
