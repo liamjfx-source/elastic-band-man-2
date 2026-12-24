@@ -1,5 +1,7 @@
 #include "R48Transfer.h"
 #include "Components/InputComponent.h"
+#include "GameFramework/PlayerInput.h"
+#include "Engine/GameViewportClient.h"
 
 #include "R48LinkState.h"
 #include "R48Coil.h"
@@ -373,6 +375,8 @@ void AR48TransferController::BeginPlay()
     FInputModeGameAndUI Mode;
     Mode.SetHideCursorDuringCapture(false);
     SetInputMode(Mode);
+    if(auto* Viewport=GetWorld()->GetGameViewport())
+        Viewport->SetMouseCaptureMode(EMouseCaptureMode::CaptureDuringMouseDown);
 }
 
 void AR48TransferController::SetupInputComponent()
@@ -401,21 +405,32 @@ void AR48TransferController::PlayerTick(float DeltaTime)
         Link->Transit->Walk.Sign*=-1;
 
     float DX=0.f,DY=0.f;
-    const bool bDrag=IsInputKeyDown(EKeys::RightMouseButton)||IsInputKeyDown(EKeys::MiddleMouseButton)||IsInputKeyDown(EKeys::LeftMouseButton);
+    const bool bDrag=IsInputKeyDown(EKeys::LeftMouseButton)||IsInputKeyDown(EKeys::RightMouseButton)||IsInputKeyDown(EKeys::MiddleMouseButton);
     float OrbitX=0.f,OrbitY=0.f;
     const bool bPosition=GetMousePosition(OrbitX,OrbitY);
     const FVector2D OrbitNow(OrbitX,OrbitY);
-    if(bDrag && bOrbitHeld)
+    if(bDrag)
     {
-        GetInputMouseDelta(DX,DY);
-        if(FMath::IsNearlyZero(DX) && FMath::IsNearlyZero(DY) && bPosition && bOrbitPointer)
+        float ScaledX=0.f,ScaledY=0.f;
+        GetInputMouseDelta(ScaledX,ScaledY);
+        // GetInputMouseDelta is processed by UE's default 0.07 sensitivity.
+        // Use raw movement in pixels; if unavailable, undo only that axis gain.
+        if(PlayerInput)
+        {
+            DX=PlayerInput->GetRawKeyValue(EKeys::MouseX);
+            DY=PlayerInput->GetRawKeyValue(EKeys::MouseY);
+            if(FMath::IsNearlyZero(DX) && !FMath::IsNearlyZero(ScaledX)) DX=ScaledX/FMath::Max(FMath::Abs(PlayerInput->GetMouseSensitivityX()),.01f);
+            if(FMath::IsNearlyZero(DY) && !FMath::IsNearlyZero(ScaledY)) DY=ScaledY/FMath::Max(FMath::Abs(PlayerInput->GetMouseSensitivityY()),.01f);
+        }
+        if((FMath::IsNearlyZero(DX)&&FMath::IsNearlyZero(DY)) && bOrbitHeld && bPosition && bOrbitPointer)
         {
             const FVector2D Diff=OrbitNow-OrbitPrev;
             if(Diff.SizeSquared()<=22500.){DX=static_cast<float>(Diff.X);DY=static_cast<float>(Diff.Y);}
         }
+        DX=FMath::Clamp(DX,-240.f,240.f);DY=FMath::Clamp(DY,-240.f,240.f);
         if(!bOrbitReported && (!FMath::IsNearlyZero(DX)||!FMath::IsNearlyZero(DY)))
         {
-            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT mode=R48Transfer dx=%.2f dy=%.2f"),DX,DY);
+            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT_V2 mode=R48Transfer left=%d dx=%.2f dy=%.2f scaledx=%.2f scaledy=%.2f"),IsInputKeyDown(EKeys::LeftMouseButton)?1:0,DX,DY,ScaledX,ScaledY);
             bOrbitReported=true;
         }
     }
@@ -426,8 +441,8 @@ void AR48TransferController::PlayerTick(float DeltaTime)
     DX+=static_cast<float>((IsInputKeyDown(EKeys::Right)?1.f:0.f)-(IsInputKeyDown(EKeys::Left)?1.f:0.f))*520.f*DeltaTime;
     DY+=static_cast<float>((IsInputKeyDown(EKeys::Down)?1.f:0.f)-(IsInputKeyDown(EKeys::Up)?1.f:0.f))*400.f*DeltaTime;
     FRotator View=GetControlRotation();
-    View.Yaw+=DX*.23+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaTime;
-    View.Pitch=FMath::Clamp(FRotator::NormalizeAxis(View.Pitch)-DY*.23+
+    View.Yaw+=DX*.35+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaTime;
+    View.Pitch=FMath::Clamp(FRotator::NormalizeAxis(View.Pitch)-DY*.35+
         95.*GetInputAnalogKeyState(EKeys::Gamepad_RightY)*DeltaTime,-75.,60.);
     SetControlRotation(View);
     if(auto* Boom=PlayerCharacter->FindComponentByClass<USpringArmComponent>())

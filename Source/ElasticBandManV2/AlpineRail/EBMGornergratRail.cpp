@@ -1,5 +1,7 @@
 #include "EBMGornergratRail.h"
 #include "Components/InputComponent.h"
+#include "GameFramework/PlayerInput.h"
+#include "Engine/GameViewportClient.h"
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
 #include "R48Transfer.h"
 #endif
@@ -1531,6 +1533,8 @@ void AEBMGornergratController::BeginPlay()
     FInputModeGameAndUI Mode;
     Mode.SetHideCursorDuringCapture(false);
     SetInputMode(Mode);
+    if(auto* Viewport=GetWorld()->GetGameViewport())
+        Viewport->SetMouseCaptureMode(EMouseCaptureMode::CaptureDuringMouseDown);
 }
 
 void AEBMGornergratController::SetupInputComponent()
@@ -1587,26 +1591,48 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     else if (bWasTouching) Rail->ReleasePanel(static_cast<float>(LastContact.X),static_cast<float>(LastContact.Y));
     else if (GetMousePosition(MX,MY))
     {
-        if (WasInputKeyJustPressed(EKeys::LeftMouseButton)) Rail->PressPanel(MX,MY);
-        if (WasInputKeyJustReleased(EKeys::LeftMouseButton)) Rail->ReleasePanel(MX,MY);
+        if (WasInputKeyJustPressed(EKeys::LeftMouseButton))
+        {
+            Rail->PressPanel(MX,MY);
+            bLeftPanelGesture=Rail->Run && Rail->Run->Pressed.IsSet();
+            LeftPanelStart=FVector2D(MX,MY);
+        }
+        if(bLeftPanelGesture && Rail->Run && FVector2D::DistSquared(FVector2D(MX,MY),LeftPanelStart)>100.)
+            Rail->Run->Pressed.Reset();
+        if (WasInputKeyJustReleased(EKeys::LeftMouseButton))
+        {
+            Rail->ReleasePanel(MX,MY);
+            bLeftPanelGesture=false;
+        }
     }
     bWasTouching=bTouching;
     float DX=0.f,DY=0.f;
-    const bool bDrag=IsInputKeyDown(EKeys::RightMouseButton)||IsInputKeyDown(EKeys::MiddleMouseButton);
+    const bool bDrag=(IsInputKeyDown(EKeys::LeftMouseButton)&&!bLeftPanelGesture&&!bTouching)||IsInputKeyDown(EKeys::RightMouseButton)||IsInputKeyDown(EKeys::MiddleMouseButton);
     float OrbitX=0.f,OrbitY=0.f;
     const bool bPosition=GetMousePosition(OrbitX,OrbitY);
     const FVector2D OrbitNow(OrbitX,OrbitY);
-    if(bDrag && bOrbitHeld)
+    if(bDrag)
     {
-        GetInputMouseDelta(DX,DY);
-        if(FMath::IsNearlyZero(DX) && FMath::IsNearlyZero(DY) && bPosition && bOrbitPointer)
+        float ScaledX=0.f,ScaledY=0.f;
+        GetInputMouseDelta(ScaledX,ScaledY);
+        // GetInputMouseDelta is processed by UE's default 0.07 sensitivity.
+        // Use raw movement in pixels; if unavailable, undo only that axis gain.
+        if(PlayerInput)
+        {
+            DX=PlayerInput->GetRawKeyValue(EKeys::MouseX);
+            DY=PlayerInput->GetRawKeyValue(EKeys::MouseY);
+            if(FMath::IsNearlyZero(DX) && !FMath::IsNearlyZero(ScaledX)) DX=ScaledX/FMath::Max(FMath::Abs(PlayerInput->GetMouseSensitivityX()),.01f);
+            if(FMath::IsNearlyZero(DY) && !FMath::IsNearlyZero(ScaledY)) DY=ScaledY/FMath::Max(FMath::Abs(PlayerInput->GetMouseSensitivityY()),.01f);
+        }
+        if((FMath::IsNearlyZero(DX)&&FMath::IsNearlyZero(DY)) && bOrbitHeld && bPosition && bOrbitPointer)
         {
             const FVector2D Diff=OrbitNow-OrbitPrev;
             if(Diff.SizeSquared()<=22500.){DX=static_cast<float>(Diff.X);DY=static_cast<float>(Diff.Y);}
         }
+        DX=FMath::Clamp(DX,-240.f,240.f);DY=FMath::Clamp(DY,-240.f,240.f);
         if(!bOrbitReported && (!FMath::IsNearlyZero(DX)||!FMath::IsNearlyZero(DY)))
         {
-            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT mode=EBMGornergratRail dx=%.2f dy=%.2f"),DX,DY);
+            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT_V2 mode=EBMGornergratRail left=%d dx=%.2f dy=%.2f scaledx=%.2f scaledy=%.2f"),IsInputKeyDown(EKeys::LeftMouseButton)?1:0,DX,DY,ScaledX,ScaledY);
             bOrbitReported=true;
         }
     }
@@ -1625,7 +1651,7 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
         if (WasInputKeyJustPressed(EKeys::F) || WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick))
             Rail->Command(ER48Command::CentreView);
         else
-            Rail->RiderInput(DX,DY,GetInputAnalogKeyState(EKeys::MouseWheelAxis),
+            Rail->RiderInput(DX*1.6,DY*1.6,GetInputAnalogKeyState(EKeys::MouseWheelAxis),
                 GetInputAnalogKeyState(EKeys::Gamepad_RightX),GetInputAnalogKeyState(EKeys::Gamepad_RightY),
                 GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)-
                     GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis),DeltaSeconds);
@@ -1637,8 +1663,8 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
 #endif
     // Scoped rail-trial locomotion only. Existing EBM controller is untouched.
     FRotator View=GetControlRotation();
-    View.Yaw+=DX*.23+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds;
-    View.Pitch=FMath::Clamp(FRotator::NormalizeAxis(View.Pitch)-DY*.23+
+    View.Yaw+=DX*.35+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds;
+    View.Pitch=FMath::Clamp(FRotator::NormalizeAxis(View.Pitch)-DY*.35+
                              95.*GetInputAnalogKeyState(EKeys::Gamepad_RightY)*DeltaSeconds,-75.,60.);
     SetControlRotation(View);
     if (auto* Arm=Hero->FindComponentByClass<USpringArmComponent>())

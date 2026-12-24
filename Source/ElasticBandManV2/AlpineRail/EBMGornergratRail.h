@@ -90,6 +90,8 @@ private:
 private:
     FVector2D OrbitPrev=FVector2D::ZeroVector;
     bool bOrbitPointer=false, bOrbitHeld=false, bOrbitReported=false;
+    bool bLeftPanelGesture=false;
+    FVector2D LeftPanelStart=FVector2D::ZeroVector;
 };
 
 UCLASS()
