@@ -1,0 +1,3 @@
+# Explicit save and dedicated lighting
+
+Sixth native run again passed actual 13 camera targets and Coil movement/palettes, but reported the old two actor transforms. The editor transform-only operation did not dirty the map. Updated correction recipe to explicit save_map; map write timestamp verified 03:48:22 UTC. Recompiled 41 original material graphs, but screenshots still appeared too dark for several traditional signs. Created and applied 12 dedicated unlit emissive material slots to eight native sign meshes, successful native verified assignment and save, EBM_SIGN_DEDICATED_LIGHT_PASS 12 exit 0. Original mesh/letter materials retained for reversible comparison. Seventh actual gameplay visual smoke running. No packaged/live release claim.
