@@ -1,0 +1,2083 @@
+{
+  "schema_version": "1.0.0",
+  "pass_id": "V2-HOSTILE-FREIGHT-YARD-ART-PASS-01",
+  "target_level": "/Game/Generated/HostileCity/L_HostileCity_FreightYard",
+  "source_blockout_layout": "Design/HostileCity/freight_yard_layout.json",
+  "source_blockout_commit": "c6af92c16a3d44be2258e5865a7eeac927043cb4",
+  "non_destructive_policy": {
+    "modifies_blockout_geometry": false,
+    "touches_bridge_join": false,
+    "touches_d3_flooded_works": false,
+    "touches_friendly_city": false,
+    "touches_woodland": false,
+    "touches_hospital_shop_morning_build": false,
+    "touches_v1_or_live_build": false,
+    "owned_outliner_folders": [
+      "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "HostileCity_FreightYard/13_ArtPass_Gantries"
+    ],
+    "forbidden_outliner_folders": [
+      "HostileCity_FreightYard/00_UNCONFIRMED_JOIN_ANCHORS",
+      "HostileCity_FreightYard/06_Connecting_Roads_Configured",
+      "HostileCity_FreightYard/07_D3_Flooded_Works_Configured"
+    ]
+  },
+  "art_intake_audit": {
+    "checked_contract": "Design/Art/intake_contract.json",
+    "checked_reference_branch": "origin/ai/dot/v2-013f-woodland-art",
+    "approved_industrial_meshes_in_repo": 0,
+    "summary": "Design/Art/intake_contract.json currently defines only character rig/animation slots and five Woodland scenery slots (oak, pine, tent, brick_texture, wood_texture). Zero Hostile City industrial meshes or rusted PBR texture maps are approved in the repo yet. All art-pass meshes therefore use built-in Unreal Engine /Engine/BasicShapes/* fallbacks paired with project-original procedural rusted materials under /Game/Generated/HostileCity/Materials/, with every required private/CC0 replacement slot recorded explicitly under PENDING_ART_INTAKE."
+  },
+  "materials": [
+    {
+      "id": "M_HC_Rusted_Corrugated_Steel",
+      "package_path": "/Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+      "display_name": "Rusted Corrugated Industrial Steel",
+      "license": "project-original",
+      "approval_status": "PROJECT_ORIGINAL_PROCEDURAL",
+      "base_color_hex": "6E3E26",
+      "metallic": 0.55,
+      "roughness": 0.78,
+      "specular": 0.35,
+      "weathering_notes": "Heavy iron-oxide rust wash over dark corrugated siding for roller shutters, bay canopies, and blast doors.",
+      "pending_pbr_intake_slot": "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Textures/T_HC_RustedCorrugated_BaseColor_Normal_ORM (CC0/private industrial PBR)"
+    },
+    {
+      "id": "M_HC_Rusted_Girder_Iron",
+      "package_path": "/Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+      "display_name": "Rusted Structural Girder Iron",
+      "license": "project-original",
+      "approval_status": "PROJECT_ORIGINAL_PROCEDURAL",
+      "base_color_hex": "4A352A",
+      "metallic": 0.72,
+      "roughness": 0.68,
+      "specular": 0.42,
+      "weathering_notes": "Corroded dark riveted iron for crane trusses, hoist trolleys, caged ladders, door headers, and gate leaves.",
+      "pending_pbr_intake_slot": "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Textures/T_HC_RustedGirder_BaseColor_Normal_ORM (CC0/private industrial PBR)"
+    },
+    {
+      "id": "M_HC_OilStained_Concrete",
+      "package_path": "/Game/Generated/HostileCity/Materials/M_HC_OilStained_Concrete",
+      "display_name": "Oil-Stained Industrial Concrete",
+      "license": "project-original",
+      "approval_status": "PROJECT_ORIGINAL_PROCEDURAL",
+      "base_color_hex": "4F504C",
+      "metallic": 0.02,
+      "roughness": 0.88,
+      "specular": 0.22,
+      "weathering_notes": "Grime-darkened loading apron concrete for weighbridge curbs, plinths, and sleeper bases.",
+      "pending_pbr_intake_slot": "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Textures/T_HC_OilStainedConcrete_BaseColor_Normal_ORM (CC0/private industrial PBR)"
+    },
+    {
+      "id": "M_HC_Weathered_Rail_Steel",
+      "package_path": "/Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+      "display_name": "Weathered Freight Rail Steel",
+      "license": "project-original",
+      "approval_status": "PROJECT_ORIGINAL_PROCEDURAL",
+      "base_color_hex": "59463B",
+      "metallic": 0.82,
+      "roughness": 0.58,
+      "specular": 0.5,
+      "weathering_notes": "Oxidized rail web and worn steel for buffer stops, switch levers, runway rails, levellers, and loading ramps.",
+      "pending_pbr_intake_slot": "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Textures/T_HC_WeatheredRail_BaseColor_Normal_ORM (CC0/private industrial PBR)"
+    },
+    {
+      "id": "M_HC_Faded_Hazard_Paint",
+      "package_path": "/Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+      "display_name": "Faded Industrial Hazard Ochre",
+      "license": "project-original",
+      "approval_status": "PROJECT_ORIGINAL_PROCEDURAL",
+      "base_color_hex": "A67B28",
+      "metallic": 0.15,
+      "roughness": 0.72,
+      "specular": 0.3,
+      "weathering_notes": "Chipped ochre-amber industrial safety paint for warning beacons, wheel guides, wheel chocks, signal heads, and clearance arches.",
+      "pending_pbr_intake_slot": "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Textures/T_HC_FadedHazard_BaseColor_Normal_ORM (CC0/private industrial PBR)"
+    },
+    {
+      "id": "M_HC_Industrial_Rubber_Trim",
+      "package_path": "/Game/Generated/HostileCity/Materials/M_HC_Industrial_Rubber_Trim",
+      "display_name": "Scuffed Heavy Dock Rubber",
+      "license": "project-original",
+      "approval_status": "PROJECT_ORIGINAL_PROCEDURAL",
+      "base_color_hex": "232426",
+      "metallic": 0,
+      "roughness": 0.92,
+      "specular": 0.18,
+      "weathering_notes": "Matte black scuffed vulcanized rubber for loading dock bumpers and cable/hose shrouds.",
+      "pending_pbr_intake_slot": "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Textures/T_HC_RubberBumper_BaseColor_Normal_ORM (CC0/private industrial PBR)"
+    }
+  ],
+  "placements": [
+    {
+      "placement_id": "door_gatehouse_b2_east_blast",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "Gatehouse B2 East Yard Blast Door",
+      "route_anchor": "bldg_06_bridgehead_gatehouse_b2",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 8920,
+        "y": 11000,
+        "z": 180
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.25,
+        "y": 3.2,
+        "z": 3.6
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 25,
+          "y": 320,
+          "z": 360
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: bldg_06_bridgehead_gatehouse_b2 in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_BlastDoor_Heavy"
+      ]
+    },
+    {
+      "placement_id": "door_quay_shed_b3_roller",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "Quay Repair Shed B3 Corrugated Roller Shutter",
+      "route_anchor": "bldg_05_quay_repair_shed_b3",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 9830,
+        "y": 24200,
+        "z": 210
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.22,
+        "y": 4.4,
+        "z": 4.2
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 22,
+          "y": 440,
+          "z": 420
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: bldg_05_quay_repair_shed_b3 in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_RollerShutter_Wide"
+      ]
+    },
+    {
+      "placement_id": "door_dispatch_c3_main_steel",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "Freight Dispatch C3 Recessed Steel Entry Door",
+      "route_anchor": "bldg_03_freight_dispatch_c3",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 22300,
+        "y": 25620,
+        "z": 135
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2,
+        "y": 0.22,
+        "z": 2.7
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 200,
+          "y": 22,
+          "z": 270
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: bldg_03_freight_dispatch_c3 in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_PersonnelDoor_Steel"
+      ]
+    },
+    {
+      "placement_id": "door_dispatch_c3_lintel_header",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "Freight Dispatch C3 Steel Door Canopy & Header",
+      "route_anchor": "bldg_03_freight_dispatch_c3",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 22300,
+        "y": 25740,
+        "z": 295
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.8,
+        "y": 0.9,
+        "z": 0.28
+      },
+      "collision": {
+        "profile": "NoCollision",
+        "type": "NoCollision_VisualTrim",
+        "bounds_cm": {
+          "x": 280,
+          "y": 90,
+          "z": 28
+        },
+        "nav_affecting": false
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: bldg_03_freight_dispatch_c3 in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_DoorCanopy_Rusted"
+      ]
+    },
+    {
+      "placement_id": "door_fy_main_gate_leaf_north",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "B5 Main Gate Sliding Steel Leaf (North)",
+      "route_anchor": "fy_main_gate",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 23580,
+        "y": 27220,
+        "z": 260
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.3,
+        "y": 2.6,
+        "z": 5.2
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 30,
+          "y": 260,
+          "z": 520
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_main_gate in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_SlidingGateLeaf_Steel"
+      ]
+    },
+    {
+      "placement_id": "door_fy_main_gate_leaf_south",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "B5 Main Gate Sliding Steel Leaf (South)",
+      "route_anchor": "fy_main_gate",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 23580,
+        "y": 28380,
+        "z": 260
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.3,
+        "y": 2.6,
+        "z": 5.2
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 30,
+          "y": 260,
+          "z": 520
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_main_gate in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_SlidingGateLeaf_Steel"
+      ]
+    },
+    {
+      "placement_id": "door_fy_main_gate_warning_beacon",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "B5 Main Gate Hazard Warning Strobe Housing",
+      "route_anchor": "fy_main_gate",
+      "asset_ref": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 23600,
+        "y": 27800,
+        "z": 615
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.45,
+        "y": 0.45,
+        "z": 0.55
+      },
+      "collision": {
+        "profile": "NoCollision",
+        "type": "NoCollision_VisualTrim",
+        "bounds_cm": {
+          "x": 45,
+          "y": 45,
+          "z": 55
+        },
+        "nav_affecting": false
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_main_gate in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_WarningBeacon_Industrial"
+      ]
+    },
+    {
+      "placement_id": "door_shed_north_bay01_shutter",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "North Freight Shed Bay 01 Roller Shutter",
+      "route_anchor": "fy_shed_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25800,
+        "y": 28110,
+        "z": 310
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 4,
+        "y": 0.22,
+        "z": 3.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 400,
+          "y": 22,
+          "z": 380
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_shed_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_RollerShutter_Dock"
+      ]
+    },
+    {
+      "placement_id": "door_shed_north_bay02_shutter",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "North Freight Shed Bay 02 Roller Shutter",
+      "route_anchor": "fy_shed_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 27200,
+        "y": 28110,
+        "z": 310
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 4,
+        "y": 0.22,
+        "z": 3.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 400,
+          "y": 22,
+          "z": 380
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_shed_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_RollerShutter_Dock"
+      ]
+    },
+    {
+      "placement_id": "door_shed_north_bay03_shutter",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "North Freight Shed Bay 03 Roller Shutter",
+      "route_anchor": "fy_shed_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 28600,
+        "y": 28110,
+        "z": 310
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 4,
+        "y": 0.22,
+        "z": 3.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 400,
+          "y": 22,
+          "z": 380
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_shed_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_RollerShutter_Dock"
+      ]
+    },
+    {
+      "placement_id": "door_shed_south_bay04_shutter",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "South Freight Shed Bay 04 Roller Shutter",
+      "route_anchor": "fy_shed_south",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 24800,
+        "y": 33090,
+        "z": 310
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 4,
+        "y": 0.22,
+        "z": 3.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 400,
+          "y": 22,
+          "z": 380
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_shed_south in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_RollerShutter_Dock"
+      ]
+    },
+    {
+      "placement_id": "door_shed_south_bay05_shutter",
+      "category": "industrial_door",
+      "outliner_folder": "HostileCity_FreightYard/10_ArtPass_IndustrialDoors",
+      "label": "South Freight Shed Bay 05 Roller Shutter",
+      "route_anchor": "fy_shed_south",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 26400,
+        "y": 33090,
+        "z": 310
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 4,
+        "y": 0.22,
+        "z": 3.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 400,
+          "y": 22,
+          "z": 380
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_shed_south in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Doors/SM_HC_RollerShutter_Dock"
+      ]
+    },
+    {
+      "placement_id": "bay_north_01_leveller",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Bay 01 Steel Leveller Plate",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25800,
+        "y": 28410,
+        "z": 124
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 3.2,
+        "y": 1.4,
+        "z": 0.12
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 320,
+          "y": 140,
+          "z": 12
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockLeveller_Steel"
+      ]
+    },
+    {
+      "placement_id": "bay_north_02_leveller",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Bay 02 Steel Leveller Plate",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 27200,
+        "y": 28410,
+        "z": 124
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 3.2,
+        "y": 1.4,
+        "z": 0.12
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 320,
+          "y": 140,
+          "z": 12
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockLeveller_Steel"
+      ]
+    },
+    {
+      "placement_id": "bay_north_03_leveller",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Bay 03 Steel Leveller Plate",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 28600,
+        "y": 28410,
+        "z": 124
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 3.2,
+        "y": 1.4,
+        "z": 0.12
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 320,
+          "y": 140,
+          "z": 12
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockLeveller_Steel"
+      ]
+    },
+    {
+      "placement_id": "bay_north_rubber_bumpers_w",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Heavy Rubber Bumper Pair (West)",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 26150,
+        "y": 28465,
+        "z": 95
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 1.8,
+        "y": 0.28,
+        "z": 0.55
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 180,
+          "y": 28,
+          "z": 55
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Industrial_Rubber_Trim",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Industrial_Rubber_Trim",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockBumper_Rubber"
+      ]
+    },
+    {
+      "placement_id": "bay_north_rubber_bumpers_e",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Heavy Rubber Bumper Pair (East)",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 28250,
+        "y": 28465,
+        "z": 95
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 1.8,
+        "y": 0.28,
+        "z": 0.55
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 180,
+          "y": 28,
+          "z": 55
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Industrial_Rubber_Trim",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Industrial_Rubber_Trim",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockBumper_Rubber"
+      ]
+    },
+    {
+      "placement_id": "bay_north_steel_canopy",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Cantilevered Corrugated Canopy",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 27200,
+        "y": 28350,
+        "z": 520
+      },
+      "rotation_deg": {
+        "pitch": 6,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 38,
+        "y": 4.6,
+        "z": 0.35
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 3800,
+          "y": 460,
+          "z": 35
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_LoadingCanopy_Wide"
+      ]
+    },
+    {
+      "placement_id": "bay_north_wheel_guides",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Truck Wheel Guide Rails",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 27200,
+        "y": 28680,
+        "z": 18
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 4.4,
+        "y": 2.2,
+        "z": 0.36
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 440,
+          "y": 220,
+          "z": 36
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_WheelGuide_Steel"
+      ]
+    },
+    {
+      "placement_id": "bay_north_cargo_pallet_stack",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "North Dock Banded Freight Crate & Pallet Stack",
+      "route_anchor": "fy_dock_north",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 26500,
+        "y": 28260,
+        "z": 185
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 8,
+        "roll": 0
+      },
+      "scale": {
+        "x": 1.8,
+        "y": 1.5,
+        "z": 1.3
+      },
+      "collision": {
+        "profile": "BlockAllDynamic",
+        "type": "BlockAllDynamic",
+        "bounds_cm": {
+          "x": 180,
+          "y": 150,
+          "z": 130
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_OilStained_Concrete",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_north in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_OilStained_Concrete",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_CargoCrate_PalletStack"
+      ]
+    },
+    {
+      "placement_id": "bay_south_04_leveller",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "South Dock Bay 04 Steel Leveller Plate",
+      "route_anchor": "fy_dock_south",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 24800,
+        "y": 32790,
+        "z": 124
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 3.2,
+        "y": 1.4,
+        "z": 0.12
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 320,
+          "y": 140,
+          "z": 12
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_south in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockLeveller_Steel"
+      ]
+    },
+    {
+      "placement_id": "bay_south_05_leveller",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "South Dock Bay 05 Steel Leveller Plate",
+      "route_anchor": "fy_dock_south",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 26400,
+        "y": 32790,
+        "z": 124
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 3.2,
+        "y": 1.4,
+        "z": 0.12
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 320,
+          "y": 140,
+          "z": 12
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_south in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockLeveller_Steel"
+      ]
+    },
+    {
+      "placement_id": "bay_south_rubber_bumpers",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "South Dock Heavy Rubber Bumper Pair",
+      "route_anchor": "fy_dock_south",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25600,
+        "y": 32735,
+        "z": 95
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.2,
+        "y": 0.28,
+        "z": 0.55
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 220,
+          "y": 28,
+          "z": 55
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Industrial_Rubber_Trim",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_south in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Industrial_Rubber_Trim",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_DockBumper_Rubber"
+      ]
+    },
+    {
+      "placement_id": "bay_south_steel_canopy",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "South Dock Cantilevered Corrugated Canopy",
+      "route_anchor": "fy_dock_south",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25600,
+        "y": 32850,
+        "z": 500
+      },
+      "rotation_deg": {
+        "pitch": -6,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 32,
+        "y": 4.4,
+        "z": 0.35
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 3200,
+          "y": 440,
+          "z": 35
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_dock_south in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_LoadingCanopy_Wide"
+      ]
+    },
+    {
+      "placement_id": "bay_weighbridge_deck_curb",
+      "category": "loading_bay",
+      "outliner_folder": "HostileCity_FreightYard/11_ArtPass_LoadingBays",
+      "label": "Weighbridge Steel Deck Curb & Plinth",
+      "route_anchor": "fy_weighbridge_canopy",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 24200,
+        "y": 28600,
+        "z": 16
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 10.5,
+        "y": 4.2,
+        "z": 0.32
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 1050,
+          "y": 420,
+          "z": 32
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_OilStained_Concrete",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_weighbridge_canopy in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_OilStained_Concrete",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/LoadingBays/SM_HC_Weighbridge_Deck"
+      ]
+    },
+    {
+      "placement_id": "rail_buffer_stop_track_a_south",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Siding Track A Heavy Steel Buffer Stop (South)",
+      "route_anchor": "fy_siding_track_a",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 33200,
+        "y": 34360,
+        "z": 75
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.4,
+        "y": 1.5,
+        "z": 1.3
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 240,
+          "y": 150,
+          "z": 130
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_a in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailBufferStop_Heavy"
+      ]
+    },
+    {
+      "placement_id": "rail_buffer_stop_track_b_south",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Siding Track B Heavy Steel Buffer Stop (South)",
+      "route_anchor": "fy_siding_track_b",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32200,
+        "y": 34160,
+        "z": 75
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.4,
+        "y": 1.5,
+        "z": 1.3
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 240,
+          "y": 150,
+          "z": 130
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_b in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailBufferStop_Heavy"
+      ]
+    },
+    {
+      "placement_id": "rail_buffer_stop_track_c_west",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Siding Track C Heavy Steel Buffer Stop (West)",
+      "route_anchor": "fy_siding_track_c",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 24840,
+        "y": 34600,
+        "z": 75
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.4,
+        "y": 1.5,
+        "z": 1.3
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 240,
+          "y": 150,
+          "z": 130
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_c in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailBufferStop_Heavy"
+      ]
+    },
+    {
+      "placement_id": "rail_switch_lever_box_ab",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Track A/B Manual Point Switch Lever Box",
+      "route_anchor": "fy_siding_track_a",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32700,
+        "y": 28000,
+        "z": 55
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.8,
+        "y": 0.9,
+        "z": 1.1
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 80,
+          "y": 90,
+          "z": 110
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_a in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_SwitchLeverBox"
+      ]
+    },
+    {
+      "placement_id": "rail_switch_lever_box_c",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Track C Turnout Point Switch Lever Box",
+      "route_anchor": "fy_siding_track_c",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32500,
+        "y": 34300,
+        "z": 55
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.8,
+        "y": 0.9,
+        "z": 1.1
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 80,
+          "y": 90,
+          "z": 110
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_c in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_SwitchLeverBox"
+      ]
+    },
+    {
+      "placement_id": "rail_signal_post_siding_north",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Track A North Siding Industrial Signal Post",
+      "route_anchor": "fy_siding_track_a",
+      "asset_ref": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32880,
+        "y": 27450,
+        "z": 220
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.35,
+        "y": 0.35,
+        "z": 4.4
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 35,
+          "y": 35,
+          "z": 440
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_a in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailSignalPost"
+      ]
+    },
+    {
+      "placement_id": "rail_signal_post_siding_south",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Track C East Junction Industrial Signal Post",
+      "route_anchor": "fy_siding_track_c",
+      "asset_ref": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32850,
+        "y": 34350,
+        "z": 220
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.35,
+        "y": 0.35,
+        "z": 4.4
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 35,
+          "y": 35,
+          "z": 440
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_c in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailSignalPost"
+      ]
+    },
+    {
+      "placement_id": "rail_sleeper_trim_track_a",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Track A Weathered Sleeper & Tie-Plate Trim",
+      "route_anchor": "fy_siding_track_a",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 33200,
+        "y": 31200,
+        "z": 14
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.6,
+        "y": 18,
+        "z": 0.14
+      },
+      "collision": {
+        "profile": "NoCollision",
+        "type": "NoCollision_VisualTrim",
+        "bounds_cm": {
+          "x": 260,
+          "y": 1800,
+          "z": 14
+        },
+        "nav_affecting": false
+      },
+      "material_id": "M_HC_OilStained_Concrete",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_a in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_OilStained_Concrete",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailSleeperSection"
+      ]
+    },
+    {
+      "placement_id": "rail_sleeper_trim_track_b",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Track B Weathered Sleeper & Tie-Plate Trim",
+      "route_anchor": "fy_siding_track_b",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32200,
+        "y": 30200,
+        "z": 14
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.6,
+        "y": 16,
+        "z": 0.14
+      },
+      "collision": {
+        "profile": "NoCollision",
+        "type": "NoCollision_VisualTrim",
+        "bounds_cm": {
+          "x": 260,
+          "y": 1600,
+          "z": 14
+        },
+        "nav_affecting": false
+      },
+      "material_id": "M_HC_OilStained_Concrete",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_siding_track_b in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_OilStained_Concrete",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailSleeperSection"
+      ]
+    },
+    {
+      "placement_id": "rail_loading_ramp_flatcar_01",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Flatcar 01 Portable Steel Rail-to-Apron Ramp",
+      "route_anchor": "fy_flatcar_01",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32860,
+        "y": 29000,
+        "z": 65
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": -16
+      },
+      "scale": {
+        "x": 3.4,
+        "y": 2.6,
+        "z": 0.25
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 340,
+          "y": 260,
+          "z": 25
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_flatcar_01 in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailLoadingRamp_Steel"
+      ]
+    },
+    {
+      "placement_id": "rail_wheel_chock_boxcar_01",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Boxcar 01 Hazard Wheel Chock & Coupler Assembly",
+      "route_anchor": "fy_boxcar_01",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32200,
+        "y": 31920,
+        "z": 35
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 1.6,
+        "y": 0.8,
+        "z": 0.55
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 160,
+          "y": 80,
+          "z": 55
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_boxcar_01 in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_RailWheelChock"
+      ]
+    },
+    {
+      "placement_id": "rail_hose_manifold_tankcar_01",
+      "category": "rail_prop",
+      "outliner_folder": "HostileCity_FreightYard/12_ArtPass_RailProps",
+      "label": "Tankcar 01 Trackside Pipe & Hose Manifold",
+      "route_anchor": "fy_tankcar_01",
+      "asset_ref": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 28600,
+        "y": 34280,
+        "z": 90
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.9,
+        "y": 0.9,
+        "z": 1.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 90,
+          "y": 90,
+          "z": 180
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_tankcar_01 in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/RailProps/SM_HC_TracksideManifold"
+      ]
+    },
+    {
+      "placement_id": "gantry_west_bridge_truss",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "West Freight Gantry Box-Girder Bridge Truss",
+      "route_anchor": "fy_gantry_west",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25200,
+        "y": 30400,
+        "z": 1140
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 22.4,
+        "y": 1.8,
+        "z": 1.6
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 2240,
+          "y": 180,
+          "z": 160
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_west in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_GantryTruss_Span22m"
+      ]
+    },
+    {
+      "placement_id": "gantry_west_hoist_trolley",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "West Freight Gantry Overhead Hoist Trolley",
+      "route_anchor": "fy_gantry_west",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25200,
+        "y": 30150,
+        "z": 980
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 2.8,
+        "y": 2.2,
+        "z": 1.5
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 280,
+          "y": 220,
+          "z": 150
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_west in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_CraneHoistTrolley"
+      ]
+    },
+    {
+      "placement_id": "gantry_west_caged_ladder",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "West Freight Gantry Caged Access Ladder",
+      "route_anchor": "fy_gantry_west",
+      "asset_ref": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25200,
+        "y": 29320,
+        "z": 550
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.85,
+        "y": 0.85,
+        "z": 10.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 85,
+          "y": 85,
+          "z": 1080
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_west in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_CagedLadder_11m"
+      ]
+    },
+    {
+      "placement_id": "gantry_west_rail_beam",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "West Freight Gantry Ground Runway Rail Beam",
+      "route_anchor": "fy_gantry_west",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 25200,
+        "y": 30400,
+        "z": 18
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 24,
+        "y": 0.65,
+        "z": 0.36
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 2400,
+          "y": 65,
+          "z": 36
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_west in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_CraneRunwayRail"
+      ]
+    },
+    {
+      "placement_id": "gantry_east_bridge_truss",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "East Rail-Siding Gantry Box-Girder Bridge Truss",
+      "route_anchor": "fy_gantry_east",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32600,
+        "y": 30600,
+        "z": 1140
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 22.4,
+        "y": 1.8,
+        "z": 1.6
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 2240,
+          "y": 180,
+          "z": 160
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_east in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_GantryTruss_Span22m"
+      ]
+    },
+    {
+      "placement_id": "gantry_east_hoist_trolley",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "East Rail-Siding Gantry Container Spreader & Hoist",
+      "route_anchor": "fy_gantry_east",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32600,
+        "y": 30900,
+        "z": 980
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 3.2,
+        "y": 2.4,
+        "z": 1.6
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 320,
+          "y": 240,
+          "z": 160
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_east in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_CraneHoistTrolley"
+      ]
+    },
+    {
+      "placement_id": "gantry_east_caged_ladder",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "East Rail-Siding Gantry Caged Access Ladder",
+      "route_anchor": "fy_gantry_east",
+      "asset_ref": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32600,
+        "y": 31680,
+        "z": 550
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 0,
+        "roll": 0
+      },
+      "scale": {
+        "x": 0.85,
+        "y": 0.85,
+        "z": 10.8
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 85,
+          "y": 85,
+          "z": 1080
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Rusted_Girder_Iron",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_east in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Girder_Iron",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_CagedLadder_11m"
+      ]
+    },
+    {
+      "placement_id": "gantry_east_rail_beam",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "East Rail-Siding Gantry Ground Runway Rail Beam",
+      "route_anchor": "fy_gantry_east",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 32600,
+        "y": 30600,
+        "z": 18
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 90,
+        "roll": 0
+      },
+      "scale": {
+        "x": 24,
+        "y": 0.65,
+        "z": 0.36
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 2400,
+          "y": 65,
+          "z": 36
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Weathered_Rail_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_gantry_east in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Weathered_Rail_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_CraneRunwayRail"
+      ]
+    },
+    {
+      "placement_id": "gantry_approach_overhead_sign_arch",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "Freight Approach Steel Clearance Gantry Arch",
+      "route_anchor": "int_street_freight_approach",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 22700,
+        "y": 26000,
+        "z": 620
+      },
+      "rotation_deg": {
+        "pitch": 0,
+        "yaw": 63,
+        "roll": 0
+      },
+      "scale": {
+        "x": 1.1,
+        "y": 9.6,
+        "z": 1.2
+      },
+      "collision": {
+        "profile": "BlockAll",
+        "type": "BlockAll",
+        "bounds_cm": {
+          "x": 110,
+          "y": 960,
+          "z": 120
+        },
+        "nav_affecting": true
+      },
+      "material_id": "M_HC_Faded_Hazard_Paint",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: int_street_freight_approach in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Faded_Hazard_Paint",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_OverheadClearanceArch"
+      ]
+    },
+    {
+      "placement_id": "gantry_floodlight_nw_head",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "NW Yard Floodlight Mast Twin Lamp Array",
+      "route_anchor": "fy_floodlight_nw",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 26200,
+        "y": 28800,
+        "z": 1020
+      },
+      "rotation_deg": {
+        "pitch": 20,
+        "yaw": -35,
+        "roll": 0
+      },
+      "scale": {
+        "x": 1.6,
+        "y": 0.6,
+        "z": 0.7
+      },
+      "collision": {
+        "profile": "NoCollision",
+        "type": "NoCollision_VisualTrim",
+        "bounds_cm": {
+          "x": 160,
+          "y": 60,
+          "z": 70
+        },
+        "nav_affecting": false
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_floodlight_nw in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_FloodlightHead_Industrial"
+      ]
+    },
+    {
+      "placement_id": "gantry_floodlight_se_head",
+      "category": "gantry",
+      "outliner_folder": "HostileCity_FreightYard/13_ArtPass_Gantries",
+      "label": "SE Yard Floodlight Mast Twin Lamp Array",
+      "route_anchor": "fy_floodlight_se",
+      "asset_ref": "/Engine/BasicShapes/Cube.Cube",
+      "approval_status": "UE_ENGINE_FALLBACK_PENDING_INTAKE",
+      "location_cm": {
+        "x": 31400,
+        "y": 33600,
+        "z": 1020
+      },
+      "rotation_deg": {
+        "pitch": 20,
+        "yaw": 145,
+        "roll": 0
+      },
+      "scale": {
+        "x": 1.6,
+        "y": 0.6,
+        "z": 0.7
+      },
+      "collision": {
+        "profile": "NoCollision",
+        "type": "NoCollision_VisualTrim",
+        "bounds_cm": {
+          "x": 160,
+          "y": 60,
+          "z": 70
+        },
+        "nav_affecting": false
+      },
+      "material_id": "M_HC_Rusted_Corrugated_Steel",
+      "dependencies": [
+        "LEVEL: /Game/Generated/HostileCity/L_HostileCity_FreightYard (from PR #15 blockout)",
+        "ANCHOR: fy_floodlight_se in Design/HostileCity/freight_yard_layout.json",
+        "MATERIAL: /Game/Generated/HostileCity/Materials/M_HC_Rusted_Corrugated_Steel",
+        "PENDING_ART_INTAKE: /Game/ArtApproved/HostileCity/Gantries/SM_HC_FloodlightHead_Industrial"
+      ]
+    }
+  ]
+}
