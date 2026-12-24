@@ -53,6 +53,35 @@ void testPurse(const EBMAlpine::Line& Line,Gate GateName)
     assert(Travel.land(GateName,true));
 }
 
+void testLanding()
+{
+    Landing L;
+    using Status=Support;
+    assert(L.sample(0.,.01,true,0.,true)==Status::Failed);
+    // Cold spawn at 95 s. A further long first tick still supplies just
+    // one sample and cannot complete the gate by elapsed time alone.
+    L.begin(95.);
+    assert(L.sample(135.,40.,true,0.,true)==Status::Waiting);
+    assert(L.Samples==1 && L.Settled==1 && L.Active==.25);
+    for(int n=0;n<3;++n)assert(L.sample(135.1+.1*n,.1,true,0.,true)==Status::Waiting);
+    assert(L.sample(135.4,.1,false,0.,true)==Status::Waiting && !L.Settled);
+    assert(L.sample(135.5,.1,true,2.01,true)==Status::Waiting && !L.Settled);
+    assert(L.sample(135.6,.1,true,0.,false)==Status::Waiting && !L.Settled);
+    assert(L.sample(135.7,0.,true,0.,true)==Status::Waiting && !L.Settled);
+    for(int n=0;n<4;++n)assert(L.sample(136.+.1*n,.1,true,2.,true)==Status::Waiting);
+    assert(L.sample(136.4,.1,true,0.,true)==Status::Grounded && L.Settled==5);
+    L.begin(300.);
+    assert(!L.Settled && !L.Active && !L.Samples);
+    for(int i=0;i<60;++i)assert(L.sample(300.+i*.25,.25,false,0.,true)==Status::Waiting);
+    assert(L.sample(315.1,.1,true,0.,true)==Status::Failed);
+    L.begin(400.);
+    assert(L.sample(550.01,1.,true,0.,true)==Status::Failed);
+    L.begin(650.);
+    assert(L.sample(649.,.01,true,0.,true)==Status::Failed);
+    assert(L.sample(651.,.01,true,std::numeric_limits<double>::quiet_NaN(),true)==Status::Failed);
+    assert(L.sample(652.,-.1,true,0.,true)==Status::Failed);
+}
+
 void testGates()
 {
     Route Q;
@@ -84,11 +113,12 @@ int main()
     testPurse(Track,Gate::Hire);
     testPurse(Track,Gate::Outside);
     testGates();
+    testLanding();
     const EBMRailTickets::HomeTicket Ticket{true,-1};
     for(int cash=-4;cash<=16;++cash)
         for(int dest=-1;dest<=6;++dest)
             assert((R48Transfer::Session::validBalance(cash) &&
                     Ticket.offer(dest==0 ? 5:0,dest,cash)==EBMRailTickets::Offer::Buy)==
                 (cash>=2 && cash<=12 && !(cash%2) && dest>=0 && dest<=5 && (!dest || cash>=4)));
-    std::puts("Transfer passed 2 entrances, 6 real fare returns, 168 cash choices, bent route and gate height.");
+    std::puts("Transfer passed 2 entrances, 6 real fare returns, 168 cash choices, bent route, gate height and cold-load support clock.");
 }

@@ -89,6 +89,7 @@ static const TCHAR* label(Gate Place)
 struct FR48TransferRuntime
 {
     R48Transfer::Session Trip;
+    R48Transfer::Landing Arrival;
     R48Transfer::Route Walk;
     TArray<FVector> Lifts;
     FString Village;
@@ -248,6 +249,7 @@ void AR48TransferMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if(bDone)return;
     const double Age=FPlatformTime::Seconds()-Start;
+    if(!bPossessed && Age>Landing::StartupLimit)return Stop(TEXT("startup_timeout"));
     if(++Frames<25 || Age<2.)return;
     UWorld* World=GetWorld();
     auto* Link=UR48TransferInstance::Active(World);
@@ -259,7 +261,7 @@ void AR48TransferMode::Tick(float DeltaSeconds)
     if(!PC)return Stop(TEXT("controller"));
     auto& Q=R.Walk;
     const bool bOutside=bReturning && R.Trip.From==Gate::Outside;
-    if(!Walker.IsValid() && !bGrounded)
+    if(!bPossessed)
     {
         if((!Q.Ready && !R.Read(World)) || !R.Stable(World) || PC->GetPawn())
             return Stop(TEXT("route_or_pawn"));
@@ -279,7 +281,13 @@ void AR48TransferMode::Tick(float DeltaSeconds)
            !FMath::IsNearlyEqual(Pawn->GetCapsuleComponent()->GetScaledCapsuleRadius(),38.f) ||
            !FMath::IsNearlyEqual(Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),90.f))
             return Stop(TEXT("unexpected_character"));
+        const double Spawned=FPlatformTime::Seconds();
+        if(Spawned-Start>Landing::StartupLimit)return Stop(TEXT("spawn_timeout"));
         Walker=Pawn;
+        bPossessed=true;
+        R.Arrival.begin(Spawned);
+        UE_LOG(LogR48Link,Display,TEXT("EBM_R48_POSSESSED gate=%s startup=%.2f frame=%d"),
+               label(bOutside?Gate::Outside:Gate::Hire),Spawned-Start,Frames);
         return;
     }
     auto* Hero=Walker.Get();
@@ -289,10 +297,27 @@ void AR48TransferMode::Tick(float DeltaSeconds)
     if(!bGrounded)
     {
         const Gate Required=bOutside?Gate::Outside:Gate::Hire;
-        if(!Solid || Hero->GetVelocity().Size2D()>2. || location(Q,Here)!=Required)Settled=0;
-        else ++Settled;
-        if(Age>15.)return Stop(TEXT("unsupported_landing"));
-        if(Settled<5)return;
+        const double Now=FPlatformTime::Seconds();
+        const Gate Actual=location(Q,Here);
+        const double Speed=Hero->GetVelocity().Size2D();
+        const auto Result=R.Arrival.sample(Now,DeltaSeconds,Solid,Speed,Actual==Required);
+        if(R.Arrival.Samples==1 || Result!=Support::Waiting)
+        {
+            const auto* Motion=Hero->GetCharacterMovement();
+            const auto* Body=Hero->GetCapsuleComponent();
+            UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LANDING gate=%s actual=%s age=%.2f wall=%.2f active=%.2f samples=%d stable=%d solid=%d speed=%.2f feet=%.2f,%.2f,%.2f mode=%d floor=%d penetration=%d view=%d collision=%d tick=%d attached=%d coil=%d"),
+                label(Required),label(Actual),Now-Start,Now-R.Arrival.Began,R.Arrival.Active,
+                R.Arrival.Samples,R.Arrival.Settled,Solid?1:0,Speed,Here.X,Here.Y,Here.Z,
+                Motion?static_cast<int32>(Motion->MovementMode):-1,
+                Motion && Motion->CurrentFloor.IsWalkableFloor()?1:0,
+                Motion && Motion->CurrentFloor.HitResult.bStartPenetrating?1:0,
+                PC->GetViewTarget()==Hero?1:0,
+                Hero->GetActorEnableCollision() && Body && Body->IsQueryCollisionEnabled()?1:0,
+                Hero->IsActorTickEnabled()?1:0,Hero->GetAttachParentActor()?1:0,
+                FR48CoilSeat::Ready(*Hero)?1:0);
+        }
+        if(Result==Support::Failed)return Stop(TEXT("unsupported_landing"));
+        if(Result!=Support::Grounded)return;
         if(!R.Trip.land(Required,true))return Stop(TEXT("unexpected_gate"));
         bGrounded=true;
         UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK LAND gate=%s returns=%d money=%d grounded=1"),

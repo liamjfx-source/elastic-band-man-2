@@ -14,6 +14,37 @@ constexpr const char* name(Gate Place)
     return Place==Gate::Hire?"hire":Place==Gate::Outside?"outside":"none";
 }
 
+// Game-thread startup, possession and support are different events. Shader
+// or skinned-mesh compilation during SpawnActor cannot consume a landing
+// timeout before the first post-possession movement tick has happened.
+enum class Support { Waiting, Grounded, Failed };
+struct Landing
+{
+    double Began=-1.,Active=0.,Last=-1.;
+    int Samples=0,Settled=0;
+    static constexpr double StartupLimit=240.;
+    static constexpr double ActiveLimit=15.,WallLimit=150.;
+    void begin(double now)
+    {
+        *this=Landing{};
+        Began=Last=now;
+    }
+    Support sample(double now,double dt,bool solid,double speed,bool atGate)
+    {
+        if(!std::isfinite(Began) || !std::isfinite(now) || !std::isfinite(dt) ||
+           !std::isfinite(speed) || speed<0. || Began<0. || now<Last || dt<0.)
+            return Support::Failed;
+        if(now-Began>WallLimit || Active>=ActiveLimit)return Support::Failed;
+        if(dt==0.)return Support::Waiting;
+        Last=now;
+        Active+=std::min(dt,.25);
+        ++Samples;
+        if(solid && speed<=2. && atGate)++Settled;
+        else Settled=0;
+        return Settled>=5 ? Support::Grounded : Support::Waiting;
+    }
+};
+
 struct Session
 {
     Phase Stage=Phase::New;

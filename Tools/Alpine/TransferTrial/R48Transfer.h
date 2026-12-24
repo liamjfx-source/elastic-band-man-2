@@ -39,7 +39,8 @@ public:
 private:
     TWeakObjectPtr<ACharacter> Walker;
     double Start=0.;
-    int32 Frames=0,Settled=0;
+    int32 Frames=0;
+    bool bPossessed=false;
     bool bReturning=false,bGrounded=false,bDone=false;
 };
 

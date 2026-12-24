@@ -53,3 +53,9 @@ python Tests/Alpine/test_rail_transfer.py ../Passenger --pwsh pwsh
 ```
 
 The C++ tests use the actual railway fare and service logic. The Python checks use synthetic measurement and character files, a real public Passenger cache and PowerShell. They establish staging and evidence checks only. They cannot establish that Unreal has loaded the level or that manual controls work.
+
+## Cold start retest
+
+On revision `dfbaa077ec5fd007aeb0f9b08fcfea9ccdcf6829` Dot's first Direct attempt compiled 49 of 49 actions and passed the staging and material checks. It stopped at the first landing, frame 26. The previous wall timer began before loading the pawn. The first post-spawn sample had already exceeded its 15 seconds. Neither transfer nor a fare was exercised. The result is inconclusive for the floor. Preserve that log and the independent working builds.
+
+Use the same original receipts, a new short output directory and the exact revised source. Check the memory headroom and use a free slot with no concurrent Unreal asset work. Direct goes first. Record the `EBM_R48_POSSESSED` startup seconds and the new `EBM_R48_LANDING` records on each side. Startup and possession have a separate 240 second wall limit. After possession the floor check allows 15 seconds of active ticks, each counted up to 0.25 seconds, with a 150 second hard wall bound. It requires the same five consecutive grounded frames, possession, camera, collision, tick, walkable non-penetrating floor, visible Coil, correct gate and speed no higher than 2 cm/s. A failed possession or missing character cannot trigger a second spawn. On failure retain the first and last diagnostic. Never force the character into a floor or remove any support check.
