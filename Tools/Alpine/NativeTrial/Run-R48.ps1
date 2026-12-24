@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','ConnectionLoop','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -62,7 +62,7 @@ if ($coil -and (!$validated.ContainsKey('Source/ElasticBandManV2/EBMCoilAnim.cpp
     throw 'The private character trial is incomplete.'
 }
 if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
-$link=$Mode -in @('Connection','ConnectionTest','ConnectionLoop')
+$link=$Mode -in @('Connection','ConnectionTest','ConnectionLoop','ConnectionMap')
 $combined=$validated.ContainsKey('Content/RailTrial/R48Transfer.path')
 if ($combined) {
     if (!$coil -or !$receipt.private -or !$receipt.transfer.trial_only -or
@@ -90,6 +90,7 @@ if ($combined) {
     if ($atlas) {
         $guideCode=$receipt.files | Where-Object { $_.path -ceq 'Source/ElasticBandManV2/AlpineRail/R48VillageAtlas.inl' }
         if (!$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48GateGuide.h') -or
+            !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48VillageReview.inl') -or
             !$validated.ContainsKey('Source/ElasticBandManV2/EBMUnifiedAtlas.h') -or
             !$validated.ContainsKey('Source/ElasticBandManV2/EBMUnifiedAtlas.cpp') -or
             $receipt.transfer.atlas.source -cne '4958fb0d2f37279d66b9b61790e2f483eb1e662b' -or
@@ -103,8 +104,9 @@ if ($combined) {
 if ($link -and (!$combined -or $Stock -ne 'Polaris')) {
     throw 'Connection requires the private combined trial and POLARIS.'
 }
-if ($Mode -eq 'ConnectionLoop') { $Approach='Direct' }
-if ($Approach -eq 'Direct' -and $Mode -notin @('ConnectionTest','ConnectionLoop')) {
+if ($Mode -in @('ConnectionLoop','ConnectionMap')) { $Approach='Direct' }
+if ($Mode -eq 'ConnectionMap' -and !$atlas) { throw 'ConnectionMap requires the --atlas variant.' }
+if ($Approach -eq 'Direct' -and $Mode -notin @('ConnectionTest','ConnectionLoop','ConnectionMap')) {
     throw 'Direct route selection is for connection tests. Choose either gate during play.'
 }
 $seatSource=$validated.ContainsKey('Pose/AN_Coil_R48Seat.fbx')
@@ -242,10 +244,16 @@ if ($link) {
     $arguments+=@('-EBMRailConnect','-NoP4','-NoAutoSave')
     if ($Approach -eq 'Direct') { $arguments+='-EBMRailDirect' }
     if ($Mode -eq 'ConnectionLoop') { $arguments+='-EBMRailLoop' }
+    if ($Mode -eq 'ConnectionMap') {
+        $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
+        $proofFolder=Join-Path $PSScriptRoot "Saved\R48\Views\$proof"
+        if (Test-Path -LiteralPath $proofFolder) { throw 'Use a fresh atlas identifier.' }
+        $arguments+=@('-EBMRailGateStudy',"-EBMRailProof=$proof")
+    }
 }
 if ($Mode -notin @('Ride','Connection')) {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
-    if ($Mode -in @('Smoke','ConnectionTest','ConnectionLoop')) { $arguments+='-EBMRailSmoke' }
+    if ($Mode -in @('Smoke','ConnectionTest','ConnectionLoop','ConnectionMap')) { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Controls') { $arguments+='-EBMRailControls' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
     elseif ($Mode -in @('Views','CabViews','RouteMap','Platforms','Film','Profile')) {
@@ -275,7 +283,7 @@ if (!$process.WaitForExit($waitMs)) { throw "Timed out. Inspect PID $($process.I
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
 $linkArgs=@{}
 if ($link) {
-    $linkArgs=@{Approach=$Approach;RouteCm=$receipt.transfer.length_cm}
+    $linkArgs=@{Approach=$Approach;RouteCm=$receipt.transfer.length_cm;RoutePoints=$receipt.transfer.points}
     if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $ridgeFile) -Algorithm SHA256).Hash -ne
         $receipt.transfer.map_sha256) { throw 'Trial map changed. Discard this run.' }
 }

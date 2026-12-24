@@ -3,13 +3,14 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionLoop','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
     [string]$ViewFolder='',
     [ValidateSet('Walk','Direct')][string]$Approach='Walk',
     [double]$RouteCm=0,
+    [int]$RoutePoints=0,
     [switch]$Glass,
     [switch]$Forest,
     [ValidateSet('Original','Train')][string]$Pose='Original',
@@ -27,7 +28,8 @@ if ($cabStudy) {
     $Signals=$true
 }
 $loop=$Mode -eq 'ConnectionLoop'
-$link=$loop -or $Mode -eq 'ConnectionTest'
+$inspectGate=$Mode -eq 'ConnectionMap'
+$link=$loop -or $inspectGate -or $Mode -eq 'ConnectionTest'
 if ($link) { $Mode='Smoke' }
 $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
@@ -455,6 +457,27 @@ if ($loop) {
     }
     Write-Host "High Ridge return PASS. Gate $gate. Walking cm $walked. Trial pounds 8."
 } elseif ($travel.Count) { throw 'Unexpected connection travel.' }
+$gateEvents=[regex]::Matches($record,'EBM_R48_GATE(?:_PASS)?\b[^\r\n]*')
+if ($inspectGate) {
+    if ($Approach -ne 'Direct' -or $gateEvents.Count -ne 4 -or $RoutePoints -lt 5 -or $RoutePoints -gt 1024 -or
+        $gateEvents[0].Index -le $travel[0].Index -or $gateEvents[3].Index -ge $travel[1].Index -or
+        $gateEvents[3].Value -cnotmatch '^EBM_R48_GATE_PASS frames=3 key=2 pad=1 bare=1 blocked=1 moved=0 money=12 closed=1\b') {
+        throw 'Missing or misplaced atlas inspection.'
+    }
+    $stems=@('01-World','02-Entrances','03-OuterPin')
+    $views=@('world','gates','outer')
+    $focus=0.
+    for ($j=0;$j -lt $stems.Count;$j++) {
+        $pin=if ($j -eq 2) {1} else {0}
+        if ($gateEvents[$j].Value -cnotmatch "^EBM_R48_GATE frame=$($j+1) view=$($views[$j]) points=$RoutePoints zoom=(\d+\.\d{4}) pin=$pin money=12 file=$($stems[$j])\.png\b") {
+            throw "Wrong atlas evidence $j."
+        }
+        $zoom=[double]$Matches[1]
+        if (($j -eq 0 -and $zoom -ne 1.) -or ($j -eq 1 -and ($zoom -le 1. -or $zoom -gt 45.)) -or
+            ($j -eq 2 -and $zoom -ne $focus)) { throw 'Incorrect atlas focus.' }
+        $focus=$zoom
+    }
+} elseif ($gateEvents.Count) { throw 'Unexpected village atlas evidence.' }
 if ($Mode -eq 'Timetable') {
     $due=@(350.950,842.268,1349.780,1661.334,1980.000,303.666,615.220,1122.732,1614.050,1980.000)
     $records=@($events | Where-Object { $_.Value.StartsWith('EBM_R48_TIME ') })
@@ -483,12 +506,13 @@ if ($Mode -eq 'Timetable') {
         throw 'Unexpected return time.'
     }
 }
-if ($Mode -in @('Profile','Views','RouteMap','Platforms')) {
+if ($inspectGate -or $Mode -in @('Profile','Views','RouteMap','Platforms')) {
     if (!$ViewFolder -or !(Test-Path -LiteralPath $ViewFolder -PathType Container)) {
         throw 'Views requires the fresh game screenshot folder.'
     }
     $items=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.png' -Force)
     if ($items.Count -ne $stems.Count) {
+        if ($inspectGate) { throw 'Expected world, railway entrances and outside pin.' }
         if ($Mode -eq 'RouteMap') { throw 'Expected both platforms and two moving maps.' }
         if ($Mode -eq 'Platforms') { throw 'Expected two player views per station.' }
         if ($Mode -eq 'Views') { throw 'Expected exactly ten game screenshots.' }
@@ -516,7 +540,9 @@ if ($Mode -in @('Profile','Views','RouteMap','Platforms')) {
         $hashes.Add($digest,$stem)
         Write-Host "$stem.png   $dimensions   $digest"
     }
-    if ($Mode -eq 'RouteMap') {
+    if ($inspectGate) {
+        Write-Host 'Three unique atlas PNG containers found. Review the entrances, pin and player position.'
+    } elseif ($Mode -eq 'RouteMap') {
         Write-Host 'Four unique PNG containers found. Check map and labels visually.'
     } elseif ($Mode -eq 'Platforms') {
         Write-Host 'Twelve unique PNG containers found. Check each door marking and sign in game.'

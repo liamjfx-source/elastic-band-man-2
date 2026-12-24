@@ -3,6 +3,10 @@
 #include "R48LinkState.h"
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
 #include "R48GateGuide.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/Guid.h"
+#include "UnrealClient.h"
 #include "RailTickets.h"
 #endif
 #include "R48Coil.h"
@@ -101,6 +105,15 @@ struct FR48TransferRuntime
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
     R48GateGuide::Gesture Pointer;
     bool bFinger=false;
+    struct Study
+    {
+        FString Directory,Image;
+        TOptional<FVector> Start;
+        FKey Key;
+        int32 Step=0,Edge=0,Painted=0,Shots=0;
+        double Time=0.;
+        bool Pressed=false,Released=false;
+    } Inspection;
 #endif
 
     bool Read(UWorld* World)
@@ -197,6 +210,11 @@ bool UR48TransferInstance::Return(int32 Platform,bool bRiding,ACharacter* Hero,i
     return true;
 }
 
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+#include "R48VillageAtlas.inl"
+#include "R48VillageReview.inl"
+#endif
+
 AR48TransferMode::AR48TransferMode()
 {
     PrimaryActorTick.bCanEverTick=true;
@@ -226,6 +244,11 @@ void AR48TransferMode::StartPlay()
         Link->Transit->bLoop=FParse::Param(Cmd,TEXT("EBMRailLoop"));
         if(Link->Transit->bLoop && (!Link->Transit->bQA || !Link->Transit->bDirect))
             return Stop(TEXT("loop_needs_unattended_direct"));
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+        if(!R48VillageReview::request(*Link->Transit))return Stop(TEXT("atlas_study_request"));
+#else
+        if(FParse::Param(Cmd,TEXT("EBMRailGateStudy")))return Stop(TEXT("atlas_unavailable"));
+#endif
     }
     bReturning=Link->Transit->Trip.Stage==R48Transfer::Phase::ToVillage;
     if(!bReturning && Link->Transit->Trip.Stage!=R48Transfer::Phase::New)return Stop(TEXT("bad_entry"));
@@ -349,6 +372,14 @@ void AR48TransferMode::Tick(float DeltaSeconds)
     }
     if(!R.bQA)return;
     if(!Solid)return Stop(TEXT("support_lost"));
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+    if(!bReturning && !R.Inspection.Directory.IsEmpty())
+    {
+        const auto Result=R48VillageReview::tick(R,Cast<AR48TransferController>(PC),*Hero,DeltaSeconds);
+        if(Result==R48VillageReview::Status::Pending)return;
+        if(Result!=R48VillageReview::Status::Complete)return Stop(TEXT("atlas_review"));
+    }
+#endif
     if(R.bDirect)
     {
         if(!bReturning){UseTransfer();return;}
@@ -411,10 +442,6 @@ void AR48TransferMode::Tick(float DeltaSeconds)
     Stop(nullptr);
 }
 
-#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
-#include "R48VillageAtlas.inl"
-#endif
-
 void AR48TransferController::BeginPlay()
 {
     Super::BeginPlay();
@@ -430,13 +457,24 @@ void AR48TransferController::PlayerTick(float DeltaTime)
     auto* Link=UR48TransferInstance::Active(GetWorld());
     auto* PlayerCharacter=Cast<ACharacter>(GetPawn());
     auto* VillageMode=GetWorld()->GetAuthGameMode<AR48TransferMode>();
-    if(!PlayerCharacter || !Link || !Link->Transit || !VillageMode || Link->Transit->bQA ||
+    if(!PlayerCharacter || !Link || !Link->Transit || !VillageMode ||
        Link->Transit->Trip.Stage!=R48Transfer::Phase::Village || !IsLocalController() ||
        UGameplayStatics::IsGamePaused(this))return;
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
     const bool AtGate=R48Transfer::standing(PlayerCharacter) &&
         R48Transfer::location(Link->Transit->Walk,R48Transfer::foot(PlayerCharacter))!=R48Transfer::Gate::Neither;
+    if(Link->Transit->bQA)
+    {
+        auto& Evidence=Link->Transit->Inspection;
+        if(Evidence.Directory.IsEmpty() || !Evidence.Edge || Link->Transit->Trip.Returns)return;
+        if(Evidence.Edge==1 && WasInputKeyJustPressed(Evidence.Key))
+            Evidence.Pressed=HandleAtlas(DeltaTime,AtGate);
+        if(Evidence.Edge==2 && WasInputKeyJustReleased(Evidence.Key))Evidence.Released=true;
+        return;
+    }
     if(HandleAtlas(DeltaTime,AtGate))return;
+#else
+    if(Link->Transit->bQA)return;
 #endif
     if(WasInputKeyJustPressed(EKeys::T) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right))
     {
@@ -484,7 +522,11 @@ void AR48TransferHUD::DrawHUD()
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
     if(const auto* Controller=Cast<AR48TransferController>(PC); Controller && Controller->bMiniMapExpanded)
     {
-        if(const auto* Walker=Cast<AEBMCharacter>(Hero))DrawUnifiedAtlas(*Walker);
+        if(const auto* Walker=Cast<AEBMCharacter>(Hero))
+        {
+            DrawUnifiedAtlas(*Walker);
+            if(Link->Transit->bQA)++Link->Transit->Inspection.Painted;
+        }
         return;
     }
 #endif

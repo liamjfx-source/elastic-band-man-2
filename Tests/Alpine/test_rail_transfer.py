@@ -106,6 +106,48 @@ Key=unwanted
         project=json.loads(transfer.local_plugins('{"Plugins":[]}',source))
         self.assertEqual(project['Plugins'],[{'Name':'PythonScriptPlugin','Enabled':True}])
 
+    def test_atlas_report(self):
+        from PIL import Image
+        with donor.TemporaryDirectory() as temp:
+            folder=Path(temp)
+            report=folder/'connection.log'
+            images=[]
+            records=''
+            for n,(state,name,zoom) in enumerate((('world','World',1.),('gates','Entrances',36.4523),
+                                                   ('outer','OuterPin',36.4523)),1):
+                file=folder/f'{n:02}-{name}.png'
+                images.append(file)
+                Image.new('RGB',(640,360),(n*23,11,92)).save(file,compress_level=0)
+                records+=(f'EBM_R48_GATE frame={n} view={state} points=110 zoom={zoom:.4f} '
+                          f'pin={int(n==3)} money=12 file={file.name}\n')
+            records+='EBM_R48_GATE_PASS frames=3 key=2 pad=1 bare=1 blocked=1 moved=0 money=12 closed=1\n'
+            valid=log('Direct').replace('EBM_R48_LINK DEPART',records+'EBM_R48_LINK DEPART')
+
+            def check(raw,ok=False,points=110,mode='ConnectionMap'):
+                report.write_text(raw)
+                args=['-Mode',mode,'-LogPath',str(report),'-Stock','Polaris','-Coil','-Glass',
+                      '-Approach','Direct','-RouteCm','4010.138','-RoutePoints',str(points),'-ViewFolder',str(folder)]
+                shell(TOOLS/'NativeTrial/Check-R48Log.ps1',args,ok,'Three unique atlas' if ok else '')
+
+            check(valid,True)
+            check(valid,points=146)
+            check(valid,mode='ConnectionTest')
+            check(log('Direct')+records)
+            check(log('Direct'))
+            for key,replacement in (
+                ('bare=1','bare=0'),('key=2','key=1'),('pad=1','pad=0'),('pin=1','pin=0'),
+                ('closed=1','closed=0'),('moved=0','moved=1'),('blocked=1','blocked=0'),
+                ('zoom=1.0000','zoom=3.0000'),('zoom=36.4523','zoom=45.2000'),
+                ('zoom=36.4523','zoom=36.0023'),('03-OuterPin','02-Entrances'),
+                ('frame=2','frame=1'),('pin=0 money=12','pin=0 money=10'),
+                ('view=world','view=gates'),('frame=3','frame=4')):
+                self.assertIn(key,valid)
+                check(valid.replace(key,replacement,1))
+            images[0].unlink()
+            check(valid)
+            images[0].write_bytes(images[1].read_bytes())
+            check(valid)
+
     def test_loop(self):
         with donor.TemporaryDirectory() as temp:
             path=Path(temp)/'synthetic.log'
@@ -219,6 +261,7 @@ class Stage(unittest.TestCase):
         run=dest/'Run-R48.ps1'
         shell(run,['-Mode','Verify'],True,'Verified a local High Ridge return')
         shell(run,['-Mode','Verify','-Approach','Direct'],False,'Direct route selection')
+        shell(run,['-Mode','ConnectionMap'],False,'ConnectionMap requires the --atlas variant')
         manifest=dest/'R48-FILES.json'
         files['transfer']['map_sha256']='c'*64
         manifest.write_bytes(donor.candidate.trial.encode(files))

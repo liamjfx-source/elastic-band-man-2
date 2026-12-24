@@ -15,3 +15,9 @@ The trial keeps the last £2 for Zermatt. Get off early on that last trip and yo
 After returning to High Ridge you can go back to the train again. The trial keeps the same service, small-panel preference and remaining money until you close it. Time spent in the village counts. Wait with Q if the train has gone. Two fares cost £4 in total.
 
 For a repeated connection test, run `.\Run-R48.ps1 -Mode ConnectionLoop -Pose Train -Finish Snow` in a new fitted copy. It uses only the direct gate, three visits, six rides with skips and two waits of at least 30 seconds in High Ridge. Verify the original and candidate map after the test. Keep all output local.
+
+## Optional unified map
+
+If Verify lists the #33 atlas adapter, use M or the left menu button at High Ridge. Press R or Y in the map or click R48 to focus on the transfer gates. Drag to pan, scroll to zoom. At low zoom the two gates share a marker. Empty ground does nothing. T cannot change level with the map open. B opens the map away from the gate and closes it anywhere. Close the map before asking to transfer.
+
+In this variant, `.\Run-R48.ps1 -Mode ConnectionMap -Pose Train -Finish Snow` runs the direct transfer with three additional local atlas images at hire. Check the whole world, both entrance labels and the selected outside pin before accepting the receipt. This inspection runs only when explicitly selected.

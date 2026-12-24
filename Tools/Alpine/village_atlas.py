@@ -73,6 +73,7 @@ def stage(module,public,private):
     updated=once(public[rule].decode('utf-8'),token.decode(),token.decode()+
                  '\n        PrivateDefinitions.Add("EBM_RAIL_ATLAS=1");').encode()
     names={'R48VillageAtlas.inl':script,'R48GateGuide.h':(HERE/'TransferTrial/R48GateGuide.h').read_bytes()}
+    names['R48VillageReview.inl']=(HERE/'TransferTrial/R48VillageReview.inl').read_bytes()
     folder=module/'AlpineRail'
     extra={(folder/k).as_posix():v for k,v in names.items()}
     if set(extra)&(set(public)|set(private)):raise ValueError('Staged atlas files already present')
