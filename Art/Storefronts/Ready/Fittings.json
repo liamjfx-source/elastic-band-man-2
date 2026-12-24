@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "catalogue": "Fittings",
+  "assets": {
+    "PineCubby": {
+      "size_cm": [
+        107.7761,
+        37.151,
+        155.6184
+      ],
+      "triangles": 3174,
+      "vertices": 2717,
+      "role": "rack",
+      "source": "wooden_display_shelves_01"
+    },
+    "MarketRack": {
+      "size_cm": [
+        109.7415,
+        50.2118,
+        214.0501
+      ],
+      "triangles": 4348,
+      "vertices": 3632,
+      "role": "rack",
+      "source": "steel_frame_shelves_01"
+    },
+    "CarrotCake": {
+      "size_cm": [
+        22.5421,
+        22.5384,
+        9.7573
+      ],
+      "triangles": 13790,
+      "vertices": 9211,
+      "role": "food",
+      "source": "carrot_cake"
+    },
+    "BakeBoard": {
+      "size_cm": [
+        64.3669,
+        53.1093,
+        105.6323
+      ],
+      "triangles": 2372,
+      "vertices": 2684,
+      "role": "board",
+      "source": "standing_chalkboard_01"
+    },
+    "MarketBoard": {
+      "size_cm": [
+        64.3669,
+        53.1093,
+        105.6323
+      ],
+      "triangles": 2372,
+      "vertices": 2684,
+      "role": "board",
+      "source": "standing_chalkboard_01"
+    }
+  },
+  "sha256": {
+    "Fittings.gltf": "b01f7619fa7f6bdc90b52e5d8262eb8366e6bac9cbee82a83326ddac61dbf0c8",
+    "Fittings.bin": "fb6cb045fd40149944e067d6c7f80ebe5d72f90488d6155404ae578dc43ee289",
+    "Fittings_BaseColor.jpg": "ea1199d9365abcd228aed981136287e22487eeca2ab0724306b655313975bcbd",
+    "Fittings_ARM.jpg": "533f37fbc9c3568387bc51d06c1ba302d5ca70797484f62938328367597ce443",
+    "Fittings_NormalGL.jpg": "581a6291ff859f8c6c39e4b72b05103ff3979b6d56c516b36f03de5adbf1b895"
+  }
+}
