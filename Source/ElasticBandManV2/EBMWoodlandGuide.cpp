@@ -219,7 +219,14 @@ void FRuntime::Refresh(AEBMCharacter& Player, const FProgress& Progress, const E
         View.Goal = {Lesson::Save, !State.bWritable ? H::ReadOnly :
             !State.bSupportedPack ? H::UnsupportedPack : !State.bAtRest ? H::Settle : H::Save};
     }
-    View.Practice = Training.Suggest(View.Book, !Player.Inventory.IsEmpty(), HasXP, State.Bag.AtRisk,
+    // Consuming a recipe can leave zero-count keys in the native inventory.
+    // The suggestion must use the same positive stacks as the Items page.
+    bool HasStack = false;
+    for (const auto& Pair : Player.Inventory)
+    {
+        if (Pair.Value > 0) { HasStack = true; break; }
+    }
+    View.Practice = Training.Suggest(View.Book, HasStack, HasXP, State.Bag.AtRisk,
         State.bInCombat || State.bFighting, View.Goal.Hint == H::Heal);
     View.PackPrompt.Reset();
     if (View.Practice != EBMBackpack::EDrill::Count)

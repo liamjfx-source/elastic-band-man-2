@@ -220,7 +220,8 @@ TSharedRef<SWidget> UEBMStartMenu::MakeBackpack(TSharedPtr<SButton>& Focus, bool
             })[Contents];
         Choices.Add(Button);
         if (Enabled && (!Focus || (Selected && (Tab || Action == EAction::PackItem ||
-            Action == EAction::PackSkill || Action == EAction::PackCompare)))) Focus = Button;
+            Action == EAction::PackSkill || Action == EAction::PackCompare || Action == EAction::PackPin))))
+            Focus = Button;
         const TWeakPtr<SButton> Watch = Button;
         return SNew(SBorder).BorderImage(Frame()).Padding(3.f)
             .BorderBackgroundColor_Lambda([Watch]()
@@ -391,7 +392,7 @@ TSharedRef<SWidget> UEBMStartMenu::MakeBackpack(TSharedPtr<SButton>& Focus, bool
             if (Bar.Level < EBMProgression::MaxLevel)
                 Note(FString::Printf(TEXT("Next   %d    %s"), Bar.Level + 1, *Benefit(Pack.Skill, Bar.Level + 1)), Gold);
         }
-        else Note(TEXT("Pick a skill with XP. Each bar shows your progress through the current level."));
+        else Note(TEXT("Select a skill to learn how to train it. The bar shows progress through your level."));
         break;
     }
     case ETab::Loot:

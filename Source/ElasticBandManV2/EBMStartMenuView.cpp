@@ -203,6 +203,9 @@ bool UEBMStartMenu::Shortcut(const FKeyEvent& Event)
     const bool Up = Key == EKeys::Up || Key == EKeys::Gamepad_DPad_Up;
     const bool Down = Key == EKeys::Down || Key == EKeys::Gamepad_DPad_Down;
     if (!Left && !Right && !Up && !Down && Key != EKeys::Tab) return false;
+    // Let Slate follow the actual grid, including the final unpaired stack
+    // and disabled actions. Tab still cycles the deterministic reading order.
+    if (Page == EPage::Backpack && Key != EKeys::Tab) return false;
     int32 Index = 0;
     for (int32 I = 0; I < Choices.Num(); ++I)
     {
@@ -426,6 +429,8 @@ void UEBMStartMenu::Rebuild()
                                 ColourName(Active.Colour)), TEXT("Paused"));
         if (!Active.Writable()) Paragraph(EBMProfiles::Problem(Active), Sun);
         else if (Active.bOlder) Paragraph(TEXT("Saving creates a separate copy. Your earlier save stays intact."), Ice);
+        else if (Guide && Guide->Training.Dirty())
+            Paragraph(TEXT("Your backpack practice has changed. Save before reloading."), Sun);
         else Paragraph(TEXT("Save while standing still. Reload at the tent."), Mist);
         Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 12.f);
         if (Guide) Row(Button(TEXT("Backpack"), EAction::Backpack), 6.f);
