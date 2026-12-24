@@ -65,3 +65,15 @@ The panel has clickable controls. Stand near either pair of platform doors, abou
 - Single-player trial only. No live save writes, automatic production deployment, multiplayer synchronisation, real payments or operator endorsement. Read SOURCES.md for credits and rights.
 
 This archive is a source handoff. Local preflight and portable simulation checks are separate from Unreal compile, native playtesting and packaged release.
+
+## Compare train finishes
+
+Use a fresh POLARIS trial and run Materials once before comparing. Keep the original shortcut and earlier extractions intact. `-Finish Original` is the default. `-Finish PBR` uses the roughness and metallic values from the original Blender train. On Woodland only, `-Finish Snow` adds a cool lower hemisphere to the skylight as an approximation of light reflected by snow. The cabin lighting, timetable and camera positions remain the same.
+
+```powershell
+.\Run-R48.ps1 -Mode Views -Scenery Woodland -Finish Original
+.\Run-R48.ps1 -Mode Views -Scenery Woodland -Finish PBR
+.\Run-R48.ps1 -Mode Views -Scenery Woodland -Finish Snow
+```
+
+Compare the step edge, paint, window reflection and tyre seals at Zermatt, the seat fabric and handrail in the aisle and the shaded side of the train at Riffelberg. Inspect the tunnel and snowfields as well. Keep the previous settings if dark details disappear, the cab glass becomes distracting or snow loses definition. Each capture folder is independent.

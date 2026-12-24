@@ -143,7 +143,12 @@ def check(surface,pwsh,temp,polaris,scenic=False):
         launch('Run-R48.ps1',['-Mode','Verify'],ok,match)
 
     preflight(True,'verification passed')
+    launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light','-Finish','PBR'],False,'PBR requires')
+    if polaris:
+        launch('Run-R48.ps1',['-Mode','Verify','-Finish','PBR'],True,'verification passed')
+        launch('Run-R48.ps1',['-Mode','Verify','-Finish','Snow','-Scenery','Open'],False,'Snow requires')
     if scenic:
+        launch('Run-R48.ps1',['-Mode','Verify','-Finish','Snow'],True,'Scenery Woodland.')
         assert archive.name=='R48-Scenic-Trial.zip'
         preflight(True,'Scenery Woodland.')
         launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light'],True,'Scenery Open.')
@@ -215,6 +220,15 @@ def check(surface,pwsh,temp,polaris,scenic=False):
                 if glass:args.append('-Glass')
                 log.write_text(events)
                 launch('Check-R48Log.ps1',args,True,'log sequence matches')
+                surface='EBM_R48_SURFACE setup=PBR palette=63\n'
+                if mode=='Smoke' and glass:
+                    log.write_text(surface+events)
+                    launch('Check-R48Log.ps1',args+['-Finish','PBR'],True,'log sequence matches')
+                    launch('Check-R48Log.ps1',args,False,'Wrong event count')
+                    log.write_text(surface.replace('63','62')+events)
+                    launch('Check-R48Log.ps1',args+['-Finish','PBR'],False,'Failed R48 event')
+                    log.write_text(events)
+                    launch('Check-R48Log.ps1',args+['-Finish','PBR'],False,'Wrong event count')
                 if scenic:
                     launch('Check-R48Log.ps1',args+['-Forest'],False,'Wrong event count')
                     slope=f'EBM_R48_SLOPE blend={int(glass)} vertices=249966 skylights=1 gain=142'
@@ -222,6 +236,15 @@ def check(surface,pwsh,temp,polaris,scenic=False):
                     log.write_text(wooded)
                     launch('Check-R48Log.ps1',args+['-Forest'],True,'log sequence matches')
                     launch('Check-R48Log.ps1',args,False,'Wrong event count')
+                    if mode=='Smoke' and glass:
+                        reflected='EBM_R48_REFLECT lower=14,16,18 skylights=1\n'
+                        snow=surface+wooded.replace(slope,reflected+slope)
+                        checks=args+['-Forest','-Finish','Snow']
+                        log.write_text(snow)
+                        launch('Check-R48Log.ps1',checks,True,'log sequence matches')
+                        launch('Check-R48Log.ps1',args+['-Forest','-Finish','PBR'],False,'Wrong event count')
+                        log.write_text(snow.replace('14,16,18','14,14,18'))
+                        launch('Check-R48Log.ps1',checks,False,'Failed R48 event')
                     log.write_text(wooded.replace('skylights=1','skylights=0'))
                     launch('Check-R48Log.ps1',args+['-Forest'],False,'Failed R48 event')
                     log.write_text(wooded.replace(f'blend={int(glass)}',f'blend={int(not glass)}'))

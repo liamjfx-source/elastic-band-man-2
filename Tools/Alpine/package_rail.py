@@ -12,7 +12,7 @@ FOLDER='R48-Train-Trial'
 RUNTIME=('AlpineRun.h','EBMGornergratRail.h','EBMGornergratRail.cpp','RailCoach.h',
          'RailData.h','RailInfrastructure.h','RailProfile.inl','RailMotion.h','RailJourneys.h','RailJourneys.inl',
          'RailCamera.h','RailBoards.h','RailProtection.h','RailTickets.h','RailEntry.h')
-GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h','R48Stock.cpp','R48Stock.h','R48StockFormat.h',
+GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h','R48Stock.cpp','R48Stock.h','R48StockFormat.h','R48Finishes.h',
         'R48Lighting.h','R48ViewTour.h','R48ViewTour.inl','R48RunProfile.h','R48RunProfile.inl')
 
 
@@ -99,7 +99,9 @@ def gather(base,polaris=False,scenic=False):
             b'        PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });\n'
             b'        PrivateDefinitions.Add("EBM_RAIL_FOREST=1");')
     if polaris:
+        from rail_finishes import verify as verify_finishes
         from rail_vehicle import encode as vehicle
+        verify_finishes()
         payload,description=vehicle()
         files['Content/RailTrial/POLARIS.r48v']=payload
         files['Provenance/POLARIS.json']=encode(description)

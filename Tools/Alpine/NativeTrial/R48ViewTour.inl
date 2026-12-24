@@ -57,6 +57,11 @@ void AEBMGornergratRail::CheckViews(float Seconds)
     // Allow several rendered frames for the player camera, temporal history,
     // new shadows and exposure to settle, including on slow QA machines.
     ++R.SettledFrames;
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if (R.SettledFrames==10 && Requested>=0 && FParse::Param(FCommandLine::Get(),TEXT("EBMRailSeatScan")) &&
+        !R.Seat.Measure(R.Parts[0].Get(),R.QaStep+1))
+    {Fail(TEXT("unavailable seated skin measurement"));return;}
+#endif
     if (R.SettledFrames<28 || R.QaWait<1.8) return;
     if (T.station()!=Item.station || HasRider()!=(Requested>=0))
     {Fail(TEXT("wrong view station"));return;}

@@ -6,9 +6,11 @@ param(
     [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Matrix','Views','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
+    [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
     [string]$ViewFolder='',
     [switch]$Glass,
     [switch]$Forest,
+    [switch]$SeatScan,
     [switch]$Coil
 )
 $ErrorActionPreference='Stop'
@@ -18,7 +20,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|FOREST|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -37,6 +39,17 @@ if ($Forest) {
     $blend=if ($Glass) {1} else {0}
     $required=@($required[0..2])+@('FOREST instances=13313 variants=6 proxies=13313\b',
         "SLOPE blend=$blend vertices=249966 skylights=1 gain=142\b")+@($required[3..4])
+}
+if ($Finish -eq 'Snow') {
+    if (!$Forest) { throw 'Snow requires Woodland.' }
+    $required=@($required[0..3])+@('REFLECT lower=14,16,18 skylights=1\b')+@($required[4..6])
+}
+if ($Finish -ne 'Original') {
+    if ($Stock -ne 'Polaris' -or !$Glass) { throw 'Missing full POLARIS materials.' }
+    $required=@('SURFACE setup=PBR palette=63\b')+$required
+}
+if ($SeatScan -and (!$Coil -or $Stock -ne 'Polaris' -or $Mode -ne 'Views')) {
+    throw 'SeatScan requires private POLARIS Views.'
 }
 $views=if ($Coil) {5} else {4}
 if ($Coil -and $record -notmatch 'COIL active bones=47 clips=15\b') {
@@ -75,6 +88,9 @@ if ($Mode -eq 'Profile') {
         if ($j -eq 9) {
             if ($Coil) { $required+='UNSEAT restored=1\b' }
             $required+='EXIT stop=5 money=10 at='
+        }
+        if ($SeatScan -and $j -ge 1 -and $j -le 8) {
+            $required+="FOOT id=$($j+1) aisle_cm=-?\d+\.\d{2} window_cm=-?\d+\.\d{2} cushion_cm=-?\d+\.\d{2} top_cm=\d+\.\d{2}\b"
         }
         $moving=if ($j -in @(4,8)) {1} else {0}
         $required+="FRAME id=$($j+1) stop=$($stations[$j]) view=$($angles[$j]) moving=$moving file=$($stems[$j])\.png\b"
@@ -242,6 +258,12 @@ if ($Mode -in @('Profile','Views')) {
         Write-Host "R48 game-thread frame intervals, actual window $dimensions"
         $rows | Format-Table -AutoSize | Out-String -Width 220 | Write-Host
         Write-Host ('R48_PROFILE_JSON '+(ConvertTo-Json -InputObject $rows -Compress))
+    }
+}
+if ($SeatScan) {
+    Write-Host 'Signed clearances in cm. Positive is above the model surface. Inspect with the third passenger view.'
+    foreach ($event in $events) {
+        if ($event.Value -cmatch '^EBM_R48_FOOT ') { Write-Host $event.Value }
     }
 }
 Write-Host "R48 $Mode log sequence matches all $($events.Count) expected events."

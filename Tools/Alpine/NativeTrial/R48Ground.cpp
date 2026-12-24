@@ -176,13 +176,20 @@ bool Install(AActor& Railway)
         // refreshes it after the atmosphere has registered. Leave cabin lamps
         // and the original route alone for the native A/B comparison.
         int32 Captures=0;
+        const bool bSnow=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSnowFill"));
         for(TActorIterator<ASkyLight> It(Railway.GetWorld());It;++It)
         {
             auto* SkyLight=It->GetLightComponent();
             if(!SkyLight)continue;
             It->SetActorLocation(Railway.GetActorLocation()+FVector(0.,0.,220000.));
             SkyLight->SetIntensity(1.42f);
+            if(bSnow)SkyLight->SetLowerHemisphereColor(FLinearColor(.14f,.16f,.18f));
             ++Captures;
+        }
+        if(bSnow)
+        {
+            if(Captures!=1 || !Slope)return false;
+            UE_LOG(LogTemp,Display,TEXT("EBM_R48_REFLECT lower=14,16,18 skylights=%d"),Captures);
         }
         UE_LOG(LogTemp,Display,TEXT("EBM_R48_SLOPE blend=%d vertices=%d skylights=%d gain=142"),
             Slope?1:0,Locations.Num(),Captures);

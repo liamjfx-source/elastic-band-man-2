@@ -98,3 +98,19 @@ Set-Location "$work/CoilScenic"
 ```
 
 Use the same clean candidate to compare lighting, slope material and woodland. Verify checks every staged input again after the three finishes are generated. If a configuration file changes, stop and keep the redacted error, without sharing the file contents. The two scenery modes use the same 3091 mesh, five views and approved rig. The scene option adds eight public inputs, including the hashed tree distribution. The Open mode uses the original surface palette. Check both against the original #59 frames and note any repeated world fall, detached mesh, lost colour, obscured window, foot or head clipping and any frame rate loss. `-Mode Ride` defaults to Woodland with this build. Using `-Scenery Open` reverts the presentation for that launch only.
+
+## Train surfaces and signed seat measurements
+
+Use a fresh scenic Classic Coil candidate built as above, retaining all previous shortcuts. Keep the source, generated local assets, rendered frames and gameplay evidence private. After Verify, Materials and Verify, run a comparison on the same host with the same camera path.
+
+```powershell
+.\Run-R48.ps1 -Mode Views -Scenery Woodland -Finish Original
+.\Run-R48.ps1 -Mode Views -Scenery Woodland -Finish PBR
+.\Run-R48.ps1 -Mode Views -Scenery Woodland -Finish Snow -SeatScan
+```
+
+The optional scan requires the private POLARIS Views test. It reads the current LOD 0 skinned positions once near each seated viewpoint, in the local frame of the uphill coach. Only the signed aisle and window shoe clearances above the 82 cm floor, underside near the 127.7 cm seat cushion, and highest point are logged. Each value is in cm. Positive shoe values mean air below the mesh. The underside test uses a small volume near the pelvis and can include a band overhang. The readings are diagnostic. Check them with the Seat view before adjusting a pose. The scan fails if a measurement volume is empty. CPU skinning can flush the rendering thread, so this mode is unavailable in performance runs and regular play.
+
+The new finishes use the same 265 sections, triangles, instancing and model hash. `python Tools/Alpine/rail_finishes.py` checks the runtime table against the reviewed GLB. Use `--write` only to regenerate the header. Where surface classes share a colour and draw pass, the authored finish with the highest total source triangle area wins. This resolves four ambiguous keys while preserving the 63 existing material instances. The glazing keeps its Fresnel opacity, the aisle lights retain their tunnel logic and each scalar is read back before the setup is logged. A non-default selection requires newly generated material parents in this isolated extraction. The Snow comparison uses a linear RGB lower-hemisphere value of (0.14, 0.16, 0.18) on the single Woodland skylight. This is a tunable approximation.
+
+Portable checks use `python Tests/Alpine/test_rail_finishes.py` and C++17 `Tests/Alpine/test_rail_footing.cpp` with include directory `Tools/Alpine/CoilTrial`. They exercise all 265 groups, scalar defaults and synthetic foot contacts. Only an actual private render can establish the visible result.

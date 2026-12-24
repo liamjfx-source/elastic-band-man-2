@@ -54,7 +54,8 @@ def make(name,glass):
     colour=add(mat,ue.MaterialExpressionVectorParameter,-720,-300,parameter_name='Color',
                default_value=ue.LinearColor(.70,.76,.80,1.))
     flag(colour,PROP.MP_BASE_COLOR)
-    roughness=add(mat,ue.MaterialExpressionConstant,-300,50,r=.085 if glass else .37)
+    roughness=add(mat,ue.MaterialExpressionScalarParameter,-300,50,
+                  parameter_name='R48Roughness',default_value=.085 if glass else .37)
     flag(roughness,PROP.MP_ROUGHNESS)
     if glass:
         # Preserve visibility through two panes. The Fresnel term increases
@@ -64,7 +65,8 @@ def make(name,glass):
         connect(edge,factor,'Alpha')
         flag(factor,PROP.MP_OPACITY)
     else:
-        metal=add(mat,ue.MaterialExpressionConstant,-280,-130,r=.18)
+        metal=add(mat,ue.MaterialExpressionScalarParameter,-280,-130,
+                  parameter_name='R48Metallic',default_value=.18)
         flag(metal,PROP.MP_METALLIC)
         glow=add(mat,ue.MaterialExpressionScalarParameter,-720,200,parameter_name='Glow',default_value=0.)
         product=add(mat,ue.MaterialExpressionMultiply,-300,250)

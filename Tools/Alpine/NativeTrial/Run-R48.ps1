@@ -6,8 +6,11 @@ param(
     [string]$Stock='Auto',
     [ValidateSet('Aisle','Original')]
     [string]$Cabin='Aisle',
+    [ValidateSet('Original','PBR','Snow')]
+    [string]$Finish='Original',
     [ValidateSet('Auto','Open','Woodland')]
     [string]$Scenery='Auto',
+    [switch]$SeatScan,
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
 $ErrorActionPreference='Stop'
@@ -41,10 +44,14 @@ foreach ($required in @('ElasticBandManV2.uproject','Check-R48Log.ps1','Run-R48.
 $hasModel=$validated.ContainsKey('Content/RailTrial/POLARIS.r48v')
 $coil=$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Coil.h')
 if ($coil -and (!$validated.ContainsKey('Source/ElasticBandManV2/EBMCoilAnim.cpp') -or
+    !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Footing.h') -or
     !$validated.ContainsKey('Content/Characters/ClassicCoil/AN_Coil_Lift.uasset'))) {
     throw 'The private character trial is incomplete.'
 }
 if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
+if ($SeatScan -and (!$coil -or $Stock -ne 'Polaris' -or $Mode -ne 'Views')) {
+    throw 'SeatScan requires private POLARIS Views.'
+}
 if ($Stock -eq 'Polaris' -and (!$hasModel -or !$validated.ContainsKey('prepare_finishes.py'))) {
     throw 'This source package has no POLARIS model. Use the detailed archive or select Light.'
 }
@@ -61,6 +68,8 @@ if ($Scenery -eq 'Woodland' -and (!$found -or $Stock -ne 'Polaris')) {
     throw 'Woodland requires the scenic archive and POLARIS. Select Open for the base route.'
 }
 $forest=$Scenery -eq 'Woodland'
+if ($Finish -ne 'Original' -and $Stock -ne 'Polaris') { throw 'PBR requires POLARIS.' }
+if ($Finish -eq 'Snow' -and !$forest) { throw 'Snow requires Woodland.' }
 if ($Mode -eq 'Materials' -and $Stock -ne 'Polaris') { throw 'Materials requires POLARIS.' }
 if ($Stock -ne 'Polaris' -and $Cabin -eq 'Original') { throw 'Cabin comparison needs POLARIS.' }
 Write-Host "R48 input verification passed on $($validated.Count) files. Stock $Stock. Scenery $Scenery."
@@ -122,11 +131,17 @@ if ($Mode -eq 'Materials') {
 if ($Stock -eq 'Polaris' -and (($hasPaint -ne $hasGlass) -or ($forest -and ($hasSlope -ne $hasGlass)))) {
     throw 'Partial material result. Use a clean trial or select Light.'
 }
+if ($Finish -ne 'Original' -and !($hasGlass -and $hasPaint)) {
+    throw 'Use Materials in this fresh POLARIS trial before selecting PBR or Snow.'
+}
 $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandManV2.EBMGornergratMode',
     '-game','-EBMRailBench','-DisablePlugins=AndroidFileServer','-windowed','-ResX=1440','-ResY=900','-NoSplash','-NoLiveCoding',
     ('-abslog="{0}"' -f $log))
 if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
+if ($Finish -ne 'Original') { $arguments+='-EBMRailPBR' }
+if ($Finish -eq 'Snow') { $arguments+='-EBMRailSnowFill' }
 if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }
+if ($SeatScan) { $arguments+='-EBMRailSeatScan' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($forest) { $arguments+='-EBMRailForest' }
 $proofFolder=''
@@ -151,7 +166,7 @@ if ($Mode -eq 'Ride') {
 }
 if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -Forest:$forest -Cabin $Cabin -ViewFolder $proofFolder
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
 if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
 if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

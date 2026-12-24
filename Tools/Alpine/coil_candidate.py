@@ -143,7 +143,8 @@ def derive(source,surface,destination,stage=False,scenic=False):
             if name not in private and name!=rules:raise ValueError('Missing donor target '+name)
             public.pop(name)
     public[rules]=updated
-    public[(MODULE/'AlpineRail/R48Coil.h').as_posix()]=(ROOT/'Tools/Alpine/CoilTrial/R48Coil.h').read_bytes()
+    for name in ('R48Coil.h','R48Footing.h'):
+        public[(MODULE/'AlpineRail'/name).as_posix()]=(ROOT/'Tools/Alpine/CoilTrial'/name).read_bytes()
     public['PRIVATE-TEST.md']=(ROOT/'Tools/Alpine/CoilTrial/PRIVATE-TEST.md').read_bytes()
     sources={**public,**private}
     if len(sources)!=len(public)+len(private) or len({k.lower() for k in sources})!=len(sources):

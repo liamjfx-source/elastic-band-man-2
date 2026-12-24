@@ -133,7 +133,7 @@ def check(surface,pwsh,folder):
     for definition in ['EBM_RAIL_COIL=1','EBM_RAIL_TRIAL=1','ProceduralMeshComponent']:
         assert module.count(definition)==1
     seat=out/MODULE/'AlpineRail/R48Coil.h'
-    assert seat.is_file()
+    assert seat.is_file() and (seat.parent/'R48Footing.h').is_file()
     # C1083 on Win64 when a nested adapter relied on implicit sibling paths.
     # Resolve these project headers exactly as a quoted include would.
     for header in ['EBMWorld.h','EBMCoilAnim.h']:
@@ -195,6 +195,22 @@ def check(surface,pwsh,folder):
                '-Glass','-Forest','-Coil']
     fake.write_text(full)
     shell('Check-R48Log.ps1',photoargs,True,'matches',scene)
+    scans=full
+    for n in range(2,10):
+        mark=f'EBM_R48_FRAME id={n} '
+        scans=scans.replace(mark,f'EBM_R48_FOOT id={n} aisle_cm=5.75 window_cm=-0.30 '
+                            f'cushion_cm=0.00 top_cm=232.16\n{mark}')
+    shell('Run-R48.ps1',['-Mode','Verify','-SeatScan'],False,'SeatScan requires',scene)
+    extra=photoargs+['-SeatScan','-Finish','Snow']
+    scans=('EBM_R48_SURFACE setup=PBR palette=63\n'+scans.replace('EBM_R48_SLOPE',
+           'EBM_R48_REFLECT lower=14,16,18 skylights=1\nEBM_R48_SLOPE'))
+    fake.write_text(scans)
+    shell('Check-R48Log.ps1',extra,True,'FOOT id=9',scene)
+    shell('Check-R48Log.ps1',photoargs+['-Finish','Snow'],False,'Wrong event count',scene)
+    fake.write_text(scans.replace('id=2 aisle_cm=5.75','id=2 aisle_cm=NaN'))
+    shell('Check-R48Log.ps1',extra,False,'Failed R48 event',scene)
+    fake.write_text(scans.replace('FOOT id=9','FOOT id=6'))
+    shell('Check-R48Log.ps1',extra,False,'Failed R48 event',scene)
     fake.write_text(full.replace('view=4','view=1'))
     shell('Check-R48Log.ps1',photoargs,False,'Failed R48 event',scene)
     for mode in ['Smoke','RoundTrip','Matrix']:

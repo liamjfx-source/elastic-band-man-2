@@ -3,6 +3,10 @@
 #include "../EBMWorld.h"
 #include "../EBMCoilAnim.h"
 #include "Components/SkinnedMeshComponent.h"
+#if WITH_EDITOR
+#include "SkeletalRenderPublic.h"
+#include "R48Footing.h"
+#endif
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
@@ -53,6 +57,36 @@ struct FR48CoilSeat
         return Rider && Original.IsValid() && !Original->IsVisible() &&
                Rider->IsRegistered() && Rider->IsVisible() && Rider->GetAttachParent()==Coach &&
                Rider->GetCollisionEnabled()==ECollisionEnabled::NoCollision;
+    }
+
+    bool Measure(const USceneComponent* Coach,int32 Frame)const
+    {
+#if WITH_EDITOR
+        if(!Active(Coach))return false;
+        auto* Rider=Seat.Get();
+        TArray<FFinalSkinVertex> Skin;
+        // This read can flush the render thread. Never run it in Ride,
+        // Profile or the standard view checks. Do not persist the skin.
+        Rider->GetCPUSkinnedVertices(Skin,0);
+        R48Footing::Reading Reading;
+        const FTransform Local=Rider->GetRelativeTransform();
+        for(const auto& Vertex:Skin)
+        {
+            const FVector Point=Local.TransformPosition(FVector(Vertex.Position));
+            Reading.sample(Point.X,Point.Y,Point.Z);
+        }
+        if(!Reading.usable())
+        {
+            UE_LOG(LogTemp,Error,TEXT("EBM_R48_FAIL seat sample frame=%d points=%d low=%d,%d hip=%d top=%.2f"),
+                Frame,Skin.Num(),Reading.LeftCount,Reading.RightCount,Reading.HipCount,Reading.Top);
+            return false;
+        }
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_FOOT id=%d aisle_cm=%.2f window_cm=%.2f cushion_cm=%.2f top_cm=%.2f"),
+            Frame,Reading.Aisle,Reading.Window,Reading.Cushion,Reading.Top);
+        return true;
+#else
+        return false;
+#endif
     }
 
     bool Stand()

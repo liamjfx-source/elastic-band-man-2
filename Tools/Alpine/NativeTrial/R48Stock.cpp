@@ -1,6 +1,7 @@
 #include "R48Stock.h"
 
 #include "R48StockFormat.h"
+#include "R48Finishes.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -62,6 +63,8 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
     UMaterialInterface* Metal=Prepared(TEXT("M_R48_Paint"));
     UMaterialInterface* Glass=Prepared(TEXT("M_R48_Glass"));
     bGlass=Glass!=nullptr;
+    const bool bPBR=FParse::Param(FCommandLine::Get(),TEXT("EBMRailPBR"));
+    if(bPBR && (!Metal || !Glass))return false;
     TMap<uint32,UMaterialInstanceDynamic*> Colours;
     int32 Slots[Parts]={};
     int32 Drawn=0;
@@ -96,6 +99,26 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
             Material=UMaterialInstanceDynamic::Create(Parent,&Rail);
             if(!Material)return false;
             Material->SetVectorParameterValue(TEXT("Color"),StockColour(Section.paint));
+            if(bPBR)
+            {
+                const auto Surface=R48Finishes::lookup(Section.paint,Section.kind);
+                // Old constant-only parents have no such named parameters.
+                // Decline mixed extracts instead of logging unchanged paint.
+                const FName Roughness(TEXT("R48Roughness"));
+                const FName Metallic(TEXT("R48Metallic"));
+                if(!Surface.Found ||
+                   !FMath::IsNearlyEqual(Material->K2_GetScalarParameterValue(Roughness),
+                                          Section.kind==1 ? .085f:.37f))return false;
+                Material->SetScalarParameterValue(Roughness,Surface.Roughness);
+                if(Section.kind!=1)
+                {
+                    if(!FMath::IsNearlyEqual(Material->K2_GetScalarParameterValue(Metallic),.18f))return false;
+                    Material->SetScalarParameterValue(Metallic,Surface.Metallic);
+                }
+                if(!FMath::IsNearlyEqual(Material->K2_GetScalarParameterValue(Roughness),Surface.Roughness) ||
+                   (Section.kind!=1 && !FMath::IsNearlyEqual(
+                       Material->K2_GetScalarParameterValue(Metallic),Surface.Metallic)))return false;
+            }
             if(Metal && Section.kind!=1)
             {
                 const float Gain=bOriginalLights ? 2.1f : EBMRailLamps::glow(Section.paint);
@@ -109,6 +132,11 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
         auto* Piece=Pieces[I].Get();
         if(!Piece || !Slots[I])return false;
         Piece->RegisterComponent();
+    }
+    if(bPBR)
+    {
+        if(Colours.Num()!=R48Finishes::Count)return false;
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_SURFACE setup=PBR palette=%d"),Colours.Num());
     }
     // The original 2844d83 light rig is available for a same-camera comparison.
     if (bOriginalLights)
