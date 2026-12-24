@@ -154,12 +154,13 @@ class Scene:
     def part(self, label):
         return Part(self, label)
 
-    def write(self, path, extras, motion=None):
+    def write(self, path, extras, motion=None, *, title="Station hire study", root="GGB111194",
+              generator="EBM / GGB station quarter"):
         names = list(PALETTE)
-        sheet = {"asset": {"version": "2.0", "generator": "EBM / GGB station quarter",
+        sheet = {"asset": {"version": "2.0", "generator": generator,
                            "copyright": extras.get("credit", "Elastic Band Man V2")},
-                 "scene": 0, "scenes": [{"name": "Station hire study", "nodes": [0]}],
-                 "nodes": [{"name": "GGB111194", "children": [], "extras": extras}],
+                 "scene": 0, "scenes": [{"name": title, "nodes": [0]}],
+                 "nodes": [{"name": root, "children": [], "extras": extras}],
                  "meshes": [], "materials": [], "bufferViews": [], "accessors": []}
         for name, (hex_colour, roughness, metal, opacity) in PALETTE.items():
             mat = dict(name=name, pbrMetallicRoughness=dict(

@@ -69,9 +69,34 @@ inline double DistanceRatio(double Seconds)
 class Cable
 {
     struct Sample { double Fraction, Distance; };
-    std::array<double, PlanSize> Chain{};
+    // Plan[1] is OSM node 240240214, the Schweigmatten station reference.
+    // This is a profile control point, not a promise that a passenger can board.
+    static std::array<double, PlanSize> PlanDistances()
+    {
+        std::array<double, PlanSize> D{};
+        for (std::size_t I = 1; I < PlanSize; ++I)
+        {
+            const auto& A = Plan[I-1];
+            const auto& B = Plan[I];
+            D[I] = D[I-1]+std::hypot(double(B.East-A.East), double(B.South-A.South));
+        }
+        return D;
+    }
+    inline static const std::array<double, PlanSize> Chain = PlanDistances();
     std::vector<Support> Supports;
     std::vector<Sample> Arc;
+
+    struct XY { double East, South; };
+
+    static XY InPlan(double Distance)
+    {
+        const double Target = std::clamp(Distance, 0., Chain.back());
+        const std::size_t I = static_cast<std::size_t>(
+            std::lower_bound(Chain.begin()+1, Chain.end(), Target)-Chain.begin());
+        const double U = (Target-Chain[I-1])/(Chain[I]-Chain[I-1]);
+        return {Plan[I-1].East+(Plan[I].East-Plan[I-1].East)*U,
+                Plan[I-1].South+(Plan[I].South-Plan[I-1].South)*U};
+    }
 
     double Height(double F) const
     {
@@ -85,29 +110,31 @@ class Cable
     }
 
 public:
+    static double SchweigmattenFraction() { return Chain[1]/Chain.back(); }
     bool Ready() const { return Arc.size() >= 2; }
 
     // Use a candidate so a rejected profile cannot erase a working cable.
     static bool Fit(const std::vector<Support>& Input, Cable& Output)
     {
-        if (Input.size() < 2 || Input.size() > 256 || Input.front().Fraction != 0. ||
-            Input.back().Fraction != 1. || Input.back().SagToNext != 0.) return false;
+        if (Input.size() < 3 || Input.size() > 256 || Input.front().Fraction != 0. ||
+            Input.back().Fraction != 1. || Input.back().SagToNext != 0. ||
+            Input.back().GripZ <= Input.front().GripZ) return false;
+        bool HasDip = false;
         for (std::size_t I = 0; I < Input.size(); ++I)
         {
             const auto& H = Input[I];
             if (!std::isfinite(H.Fraction) || !std::isfinite(H.GripZ) || !std::isfinite(H.SagToNext) ||
                 std::abs(H.GripZ) > 1.e9 || H.SagToNext < 0. || H.SagToNext > 1.e6 ||
                 (I > 0 && H.Fraction-Input[I-1].Fraction < 1.e-6)) return false;
+            if (std::abs(H.Fraction-SchweigmattenFraction()) < 1.e-8)
+                HasDip = H.GripZ < Input.front().GripZ;
         }
+        // Operator elevations are station levels, never absolute wire heights.
+        // Preserve the initial descent without inventing an offset to the grip.
+        if (!HasDip) return false;
         Cable Candidate;
         Candidate.Supports = Input;
-        auto& D = Candidate.Chain;
-        for (std::size_t I = 1; I < PlanSize; ++I)
-        {
-            const auto& A = Plan[I-1];
-            const auto& B = Plan[I];
-            D[I] = D[I-1]+std::hypot(double(B.East-A.East), double(B.South-A.South));
-        }
+        const auto& D = Chain;
         // Integrate path length at every plan turn and support, then every
         // two metres within the interval. Up and down use the same arc table.
         std::vector<double> Knots;
@@ -147,16 +174,17 @@ public:
         const double F = Detail::Unit(A.Fraction+(B.Fraction-A.Fraction)*
                                              ((S-A.Distance)/(B.Distance-A.Distance)));
         const double Target = F*Chain.back();
-        const std::size_t I = static_cast<std::size_t>(
-            std::lower_bound(Chain.begin()+1, Chain.end(), Target)-Chain.begin());
-        const double U = (Target-Chain[I-1])/(Chain[I]-Chain[I-1]);
-        const double DX = Plan[I].East-Plan[I-1].East;
-        const double DY = Plan[I].South-Plan[I-1].South;
-        Out.East = Plan[I-1].East+DX*U;
-        Out.South = Plan[I-1].South+DY*U;
+        const XY Point = InPlan(Target);
+        // Blend the view over three metres each side of each bend. Positions
+        // remain on the original polyline in both directions, including at Q.
+        constexpr double HalfWindow = 300.;
+        const XY Before = InPlan(Target-HalfWindow);
+        const XY After = InPlan(Target+HalfWindow);
+        Out.East = Point.East;
+        Out.South = Point.South;
         Out.FloorZ = Height(F)-GripHeight;
-        Out.YawRadians = std::atan2(DY, DX);
-        Out.Progress = Along;
+        Out.YawRadians = std::atan2(After.South-Before.South, After.East-Before.East);
+        Out.Progress = Detail::Unit(Along);
         return true;
     }
 };

@@ -210,7 +210,8 @@ def main(output):
     receipt = output / "RiffelbergQ.json"
     if model.exists() or receipt.exists():
         raise FileExistsError("Use an empty destination for the cabin")
-    counts = scene.write(model, spec, clips)
+    counts = scene.write(model, spec, clips, title=spec["label"], root="RiffelbergQ",
+                         generator="EBM / Riffelberg Express cabin")
     with receipt.open("x", encoding="utf-8", newline="\n") as f:
         json.dump({**spec, **counts, "sha256": hashlib.sha256(model.read_bytes()).hexdigest()},
                   f, indent=2, ensure_ascii=False)
