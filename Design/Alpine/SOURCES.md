@@ -29,3 +29,9 @@ The optional scenic data files `rail_woodland.json` and `rail_stand.json` use th
 ## Findelbach location sheet
 
 The [ODbL location extract](../../Art/Alpine/Data/findelbach.json) is from the same Swiss snapshot, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Its metre offsets are relative to [hotel node 5467465952](https://www.openstreetmap.org/node/5467465952). The [separately named footprint](https://www.openstreetmap.org/way/295840016) is shown independently. The [station point](https://www.openstreetmap.org/node/3110648194) and lift points 240240207 and 240287130 are retained for comparison. [Sheet and rebuild](../../Art/Alpine/Preview/README.md#findelbach-and-southern-zermatt). Retain the elevation and map notices above. This reference has no effect on level placement.
+
+## Railway setting study
+
+Federal Office of Topography swisstopo. [swissBUILDINGS3D 3.0 Beta](https://www.swisstopo.admin.ch/en/landscape-model-swissbuildings3d-3-0-beta), 2020 FileGDB tiles 1348-11 and 1348-12. The product page links to the [free geodata terms](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices). Reuse and processing require attribution, including on images and derived work. Use “Federal Office of Topography swisstopo” or “©swisstopo”. The generic STAC licence field reads “proprietary”. The product-specific terms govern use of this source.
+
+The [manifest](../../Art/Alpine/Data/swiss_stations.json) lists the public source files and checksums. [Reconstruction instructions](STATION_SETTING.md) describe the geometric crop, reference dates and relationship to the separate OpenStreetMap extract. The generated 3D copy stays outside the repository and the playable project.
