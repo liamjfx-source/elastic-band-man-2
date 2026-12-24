@@ -94,7 +94,7 @@ void UEBMStartMenu::UpdatePlayerNameTag()
     if (!PlayerNameTag) return;
     PlayerNameTag->SetVisibility(Visible);
     if (!Visible) return;
-    const FVector At = Hero->GetActorLocation() + FVector(0, 0, Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+36.f);
+    const FVector At = Hero->GetActorLocation() + FVector(0, 0, Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2.f);
     FVector Camera; FRotator View; Local->GetPlayerViewPoint(Camera, View);
     PlayerNameTag->SetWorldLocationAndRotation(At, (Camera-At).Rotation());
     const float Size = FMath::Clamp(static_cast<float>(FVector::Dist(Camera,At)*.027), 14.f, 40.f);
