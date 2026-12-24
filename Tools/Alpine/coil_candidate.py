@@ -81,7 +81,17 @@ def inspect(source):
     paths=dict(files(src,'Source',SOURCE_EXT))
     for name in ['EBMCoilAnim.h','EBMCoilAnim.cpp']:
         prop=(MODULE/name).as_posix()
-        if prop not in paths or normal(paths[prop])!=normal(ROOT/'Tools/ClassicCoil'/name):
+        if prop not in paths:
+            raise ValueError('Reviewed Classic Coil source is required. Check '+name)
+        expected=normal(ROOT/'Tools/ClassicCoil'/name)
+        allowed={expected}
+        # Exact public native_smoke_adapter.py header transform from reviewed main.
+        # No other changes or private source replacement are permitted.
+        if name=='EBMCoilAnim.h':
+            anchor='    void Drive(AEBMCharacter& Hero, float Dt, bool bSki);'
+            if expected.count(anchor)!=1:raise ValueError('Unexpected reviewed smoke anchor')
+            allowed.add(expected.replace(anchor,anchor+'\n    FName GetSmokeState() const { return Current; }\n    int32 GetSmokeClipCount() const { return Clips.Num(); }'))
+        if normal(paths[prop]) not in allowed:
             raise ValueError('Reviewed Classic Coil source is required. Check '+name)
     for name in ['EBMWorld.cpp','EBMWorld.h','ElasticBandManV2.Build.cs']:
         if (MODULE/name).as_posix() not in paths:raise ValueError('Missing private module source '+name)
