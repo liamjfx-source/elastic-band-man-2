@@ -1,5 +1,7 @@
 # V2-018D • Woodland main menu and local adventures
 
+> On the backpack branch, use the [current staging instructions](BACKPACK.md#native-handover-to-dot). The earlier steps below describe the original feature. A named #84 duplicate needs only the twelve source files in the new receipt.
+
 Liam's task 1 covers the start menu, six Classic Coil colours and local saving. This branch builds on the existing adventure rules and v3 save work in #25 and #26. The native owner is Dot. Keep the current Windows session, hero master, original level, launchers and personal saves intact.
 
 This revision includes the [approved Elastic action title](ELASTIC_ACTION.md). For an existing #79 trial, follow its incremental upgrade path. The full donor procedure below applies to a clean duplicate.
