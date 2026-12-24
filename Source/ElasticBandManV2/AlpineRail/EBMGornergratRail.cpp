@@ -20,6 +20,7 @@
 #include "UObject/UObjectGlobals.h"
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
 #include "R48Ground.h"
+#include "ProceduralMeshComponent.h"
 #include "R48Stock.h"
 #include "R48Cab.h"
 #include "R48ViewTour.h"
@@ -201,7 +202,8 @@ struct FR48Runtime
     int32 SettledFrames=0;
     R48RunProfile::Run Profile;
     R48Deck::Crossing Crossing;
-    bool bPlatformStudy=false,bRouteStudy=false;
+    R48Deck::Excursion AccessWalk;
+    bool bPlatformStudy=false,bRouteStudy=false,bRampStudy=false;
     int32 PlatformStep=0;
     R48Film::Capture Film;
     TArray<FString> FilmLog;
@@ -537,7 +539,8 @@ void AEBMGornergratRail::BeginPlay()
         R.bCabStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailCabStudy"));
         R.Profile.enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailProfile"));
         R.Film.Enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFilm"));
-        R.bPlatformStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailPlatforms"));
+        R.bRampStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailRamps"));
+        R.bPlatformStudy=R.bRampStudy || FParse::Param(FCommandLine::Get(),TEXT("EBMRailPlatforms"));
         R.bRouteStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailRouteStudy"));
         if ((R.bPlatformStudy || R.bRouteStudy) && (R.Profile.enabled || R.bCabStudy || R.Film.Enabled ||
             (R.bPlatformStudy && R.bRouteStudy) ||

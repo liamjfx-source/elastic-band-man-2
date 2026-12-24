@@ -69,6 +69,63 @@ double trial(const Line& track,int hz,double maxSpeed)
     return sum;
 }
 
+// Vary player acceleration and frame time. Only the optional native
+// check can prove the UE floor sweeps on the installed terrain.
+double access(int stop,int hz,double maxSpeed,int disruption)
+{
+    using Ramp=EBMInfra::Ramp;
+    Excursion route;
+    Observation now{{Door,Waiting,2.15},0.,true,stop};
+    Position velocity;
+    int pauses=0;
+    for(int frame=0;frame<100000;++frame)
+    {
+        const double dt=hz ? 1./hz : (10+frame%50)/1000.;
+        const bool lower=route.leg==Leg::Descend && now.feet.y>1010.;
+        if(disruption && lower)
+        {
+            if(disruption==1)now.feet.y+=400.;
+            if(disruption==2)now.feet.x+=125.;
+            if(disruption==3)now.feet.z-=25.;
+            if(disruption==4)now.walking=false;
+            if(disruption==5)now.speed=1000.;
+            if(disruption==6)now.active=stop;
+            if(disruption==7)route.active=78.;
+            if(disruption==8)now.feet.x=std::numeric_limits<double>::quiet_NaN();
+            if(disruption==9)now.speed=std::numeric_limits<double>::quiet_NaN();
+            assert(route.update(stop,now,dt)==Leg::Failed);
+            assert(!route.resume() && route.input.length()==0.);
+            return 0.;
+        }
+        const auto next=route.update(stop,now,dt);
+        if(next==Leg::Failed)
+            std::fprintf(stderr,"Ramp walk refusal at stop %d, Hz %d max %.1f x %.2f y %.2f z %.2f v %.1f timer %.2f distance %.2f frame %d\n",
+                stop,hz,maxSpeed,now.feet.x,now.feet.y,now.feet.z,now.speed,route.active,route.distance,frame);
+        assert(next!=Leg::Failed);
+        if(next==Leg::Outside)
+        {
+            assert(!disruption && now.active==-1 && route.down && !route.up && now.feet.z< -110.);
+            if(++pauses>50)assert(route.resume() && !route.resume());
+        }
+        if(next==Leg::Complete)
+        {
+            assert(now.active==stop && route.down && route.up && route.peak<9. && pauses==51);
+            assert(!route.resume() && route.input.length()==0.);
+            return route.distance;
+        }
+        const double upcoming=hz?1./hz:(10+(frame+1)%50)/1000.;
+        const auto change=route.input*maxSpeed-velocity;
+        velocity=velocity+change*std::min(1.,upcoming*1800./std::max(.0001,change.length()));
+        now.feet=now.feet+velocity*upcoming;
+        const double bias=now.feet.y>=Ramp::Bottom ? (stop-2.5)*1.4 : 0.;
+        now.feet.z=Ramp::surface(now.feet.y)-58.+2.15+bias;
+        now.speed=velocity.length();
+        now.active=eligible(now.feet.x,now.feet.y,now.feet.z)?stop:-1;
+    }
+    assert(false);
+    return -1.;
+}
+
 void refusal()
 {
     const Observation initial{{Door,Waiting,2.15},0.,true,0};
@@ -100,14 +157,22 @@ int main()
     const auto track=EBMRailData::makeLine();
     assert(track.ready);
     refusal();
-    double lo=10000.,hi=0.;
+    double lo=10000.,hi=0.,minAccess=10000.,maxAccess=0.;
+    for(int fail=1;fail<=9;++fail)assert(access(2,60,360.,fail)==0.);
     for(int hz:{0,10,15,24,30,48,60,72,90,120,165,240})
     for(double speed:{360.,420.,500.})
     {
+        for(int stop=0;stop<NumStations;++stop)
+        {
+            const double ramp=access(stop,hz,speed,0);
+            minAccess=std::min(minAccess,ramp);
+            maxAccess=std::max(maxAccess,ramp);
+        }
         const auto cm=trial(track,hz,speed);
         lo=std::min(lo,cm);
         hi=std::max(hi,cm);
     }
+    std::printf("PASS 216 ramp walks, 9 rejected, %.2f to %.2f m per stop. ",minAccess*.01,maxAccess*.01);
     std::printf("PASS 36 six-ticket returns, %d transitions, 10 rejected walks, %.2f to %.2f m per test.\n",
                 transitions,lo*.01,hi*.01);
 }

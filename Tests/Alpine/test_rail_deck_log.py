@@ -10,7 +10,7 @@ from test_rail_controls_log import HERE,example
 from test_rail_cab_log import UP,DOWN
 
 
-def fixture(coil,signals):
+def fixture(coil,signals,ramps=False):
     prefix='SYNTHETIC TEST ONLY | EBM_R48_'
     raw=example(coil)[0].split(prefix+'INPUT step=1')[0]
     if signals:
@@ -23,6 +23,10 @@ def fixture(coil,signals):
         to=s+1 if s<5 else 0
         calls=s+1 if s<5 else 10
         money=12-s*2
+        if ramps:
+            records.append(f'RAMP_LAND stop={s} terrain=1 board=0 money={money} guide_cm=1699.20 distance_cm=2431.90 '
+                           f'file={s+1:02}-Landing.png')
+            records.append(f'RAMP_BACK stop={s} deck=1 from=A to=A money={money} distance_cm=4865.20 samples=1722 error_cm=4.20')
         for at,view in (('A','Door'),('gap','Board')):
             records.append(f'PLATFORM stop={s} at={at} end={terminus} closes={countdown} money={money} small=1 '
                            f'file={s+1:02}-{view}.png')
@@ -33,7 +37,8 @@ def fixture(coil,signals):
         records.append(f'SKIP stop={to} arrivals={calls}')
         if coil:records.append('UNSEAT restored=1')
         records.append(f'EXIT stop={to} money={money-2} at=(fixture)')
-    records.append('PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1')
+    if ramps:records.append('RAMPS_PASS stations=6 walks=12 frames=18 arrivals=10 paid=12 money=0 restored=1')
+    else:records.append('PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1')
     return raw+''.join(prefix+v+'\n' for v in records)
 
 
@@ -48,18 +53,22 @@ def main(pwsh):
                 image=Image.new('RGB',(640,360),(s,40,90 if at=='Door' else 128))
                 image.save(file,compress_level=0)
 
-        def check(raw,ok=False,coil=True,signals=True):
+        def check(raw,ok=False,coil=True,signals=True,ramps=False):
             nonlocal num
             log.write_text(raw,encoding='utf-8')
-            flags=['-Mode','Platforms','-LogPath',str(log),'-ViewFolder',str(folder)]
+            flags=['-Mode','Ramps' if ramps else 'Platforms','-LogPath',str(log),'-ViewFolder',str(folder)]
             if coil:flags+=['-Coil','-Stock','Polaris','-Pose','Train','-Glass','-Forest','-Finish','Snow']
             if signals:flags+=['-Signals']
             run=subprocess.run([pwsh,'-NoProfile','-NonInteractive','-File',str(HERE/'Check-R48Log.ps1'),*flags],
                                capture_output=True,text=True,timeout=30)
             if (run.returncode==0)!=ok:raise AssertionError(f'check {num} '+run.stdout+run.stderr)
             if ok:
-                assert 'Twelve unique PNG' in run.stdout and '5833.5 cm' in run.stdout
+                assert '5833.5 cm' in run.stdout
                 total=61 if signals else 60 if coil else 40
+                if ramps:
+                    assert 'Eighteen unique PNG' in run.stdout and '29191.2 cm' in run.stdout
+                    total+=12
+                else:assert 'Twelve unique PNG' in run.stdout
                 assert f'matches all {total} expected events' in run.stdout,run.stdout[-300:]
             num+=1
 
@@ -81,7 +90,31 @@ def main(pwsh):
         check(good)
         one.write_bytes((folder/'03-Board.png').read_bytes())
         check(good)
-        print('PASS',num,'synthetic platform walks, image and payment receipt checks. No UE claim.')
+        Image.new('RGB',(640,360),(0,40,90)).save(one,compress_level=0)
+        for s in range(6):
+            Image.new('RGB',(640,360),(s,110,170)).save(folder/f'{s+1:02}-Landing.png',compress_level=0)
+        check(fixture(False,False,True),True,False,False,True)
+        check(fixture(True,False,True),True,True,False,True)
+        walks=fixture(True,True,True)
+        check(walks,True,ramps=True)
+        check(walks)
+        check(good,ramps=True)
+        for key,replace in (('terrain=1','terrain=0'),('board=0','board=1'),('deck=1','deck=0'),
+                            ('from=A to=A','from=B to=A'),('money=12 guide','money=10 guide'),
+                            ('guide_cm=1699.20','guide_cm=1500.00'),('2431.90','500.00'),
+                            ('2431.90','2508.15'),('4865.20','9999.00'),('samples=1722','samples=0'),
+                            ('error_cm=4.20','error_cm=29.45'),('02-Landing.png','06-Landing.png'),
+                            ('walks=12','walks=6'),('frames=18','frames=12'),('RAMP_LAND','LOST')):
+            assert key in walks
+            check(walks.replace(key,replace,1),ramps=True)
+        check(walks+'EBM_WORLD_FALL',ramps=True)
+        check(walks+'TravelFailure: bad level',ramps=True)
+        foot=folder/'01-Landing.png'
+        foot.unlink()
+        check(walks,ramps=True)
+        foot.write_bytes(one.read_bytes())
+        check(walks,ramps=True)
+        print('PASS',num,'synthetic platform walks, ramp, image and payment receipt checks. No UE claim.')
 
 
 if __name__=='__main__':

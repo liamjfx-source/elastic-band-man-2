@@ -25,8 +25,8 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
     };
     R.QaWait+=Seconds;
     R.QaTime+=Seconds;
-    if(!R.bViews || !R.bPlatformStudy || R.Purse.bPlayerWallet || R.QaTime>300. ||
-       R.QaWait>25. || S<0 || S>Walk::NumStations || Phase<0 || Phase>7)
+    if(!R.bViews || !R.bPlatformStudy || R.Purse.bPlayerWallet || R.QaTime>(R.bRampStudy?630.:300.) ||
+       R.QaWait>(R.bRampStudy && Phase==1 ? 90.:25.) || S<0 || S>Walk::NumStations || Phase<0 || Phase>7)
         return Fail(TEXT("platform_timeout"));
     if(!PC || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent())return;
     auto* Move=Hero->GetCharacterMovement();
@@ -62,7 +62,14 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
         if(S==Walk::NumStations)
         {
             if(R.Homeward.pausedAt!=-1 || !R.PendingFrame.IsEmpty())return Fail(TEXT("leftover_credit"));
-            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1"));
+            if(R.bRampStudy)
+            {
+                UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_RAMPS_PASS stations=6 walks=12 frames=18 arrivals=10 paid=12 money=0 restored=1"));
+            }
+            else
+            {
+                UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1"));
+            }
             R.bQaFinished=true;
             return;
         }
@@ -104,6 +111,77 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
            R.Notices[S].state!=EBMRailPlatforms::State::Boarding ||
            R.Notices[S].seconds!=(S==0 || S==Walk::Last ? 24:15))
             return Fail(TEXT("platform_contract"));
+        if(Phase==1 && R.bRampStudy && R.AccessWalk.leg!=Walk::Leg::Complete)
+        {
+            auto& Trail=R.AccessWalk;
+            using Leg=Walk::Leg;
+            const auto Before=Trail.leg;
+            const auto Segment=Trail.update(S,Seen,Seconds);
+            if(Segment==Leg::Failed)
+            {
+                UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL ramp=%d section=%d feet=(%.2f,%.2f,%.2f) grounded=%d ramp_steps=%d"),
+                    S,static_cast<int32>(Before),Local.X,Local.Y,Height,Standing?1:0,Trail.steps);
+                return Fail(TEXT("ramp_walk"));
+            }
+            if(Segment!=Before || Trail.steps==1)
+            {
+                const double Turn=Segment==Leg::Out ? 0. : Segment==Leg::Descend ? 90. :
+                    Segment==Leg::Back || Segment==Leg::Complete ? 180. : -90.;
+                PC->SetControlRotation(FRotator(Segment==Leg::Outside?-13.:-25.,Pose.yaw+Turn,0.));
+                if(auto* Arm=Hero->FindComponentByClass<USpringArmComponent>())
+                    Arm->TargetArmLength=Segment==Leg::Outside?245.f:330.f;
+                R.SettledFrames=0;
+            }
+            if(Segment==Leg::Outside)
+            {
+                if(!Cast<UProceduralMeshComponent>(Move->CurrentFloor.HitResult.GetComponent()) ||
+                   R.Platform!=-1 || !R.bCompact || R.bRoute || !Trail.down)
+                    return Fail(TEXT("ramp_terrain"));
+                const auto Cue=Walk::guideToDoor(R.Track,Walk::Position{Relative.X,Relative.Y,Relative.Z}+Pose.point);
+                if(Cue.station!=S || Cue.aim!=Walk::Aim::Platform || Cue.side!=1 ||
+                   Cue.metres<16.8 || Cue.metres>17.2)return Fail(TEXT("ramp_guide"));
+                if(++R.SettledFrames<28 || R.Now<R.MessageUntil || FScreenshotRequest::IsScreenshotRequested())return;
+                bool bHome=false;
+                for(const auto& Item:R.Buttons)
+                {
+                    bHome|=Item.Action==ER48Command::ReturnToPlatform;
+                    if(Item.Action==ER48Command::Use || Item.Action==ER48Command::Wait)
+                        return Fail(TEXT("ramp_buy_button"));
+                }
+                if(!bHome)return Fail(TEXT("ramp_return_button"));
+                const auto File=FString::Printf(TEXT("%02d-Landing.png"),S+1);
+                if(R.PendingFrame.IsEmpty())
+                {
+                    R.PendingFrame=FPaths::Combine(R.ViewFolder,File);
+                    if(IFileManager::Get().FileExists(*R.PendingFrame))return Fail(TEXT("old_landing"));
+                    FScreenshotRequest::RequestScreenshot(R.PendingFrame,false,false,false);
+                    return;
+                }
+                if(IFileManager::Get().FileSize(*R.PendingFrame)<=0)return;
+                R.PendingFrame.Reset();
+                Command(ER48Command::Use);
+                if(HasRider() || T.riding() || R.Purse.TrialPounds!=Walk::cash(S) || !Trail.resume())
+                    return Fail(TEXT("boarding_from_snow"));
+                UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_RAMP_LAND stop=%d terrain=1 board=0 money=%d guide_cm=%.2f distance_cm=%.2f file=%s"),
+                       S,R.Purse.TrialPounds,Cue.metres*100.,Trail.distance,*File);
+                return;
+            }
+            if(Segment==Leg::Complete)
+            {
+                Trip=Walk::Crossing{};
+                if(!Trail.up || !Trip.begin(S,Seen) ||
+                   !Cast<UInstancedStaticMeshComponent>(Move->CurrentFloor.HitResult.GetComponent()))
+                    return Fail(TEXT("ramp_deck"));
+                UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_RAMP_BACK stop=%d deck=1 from=A to=A money=%d distance_cm=%.2f samples=%d error_cm=%.2f"),
+                       S,R.Purse.TrialPounds,Trail.distance,Trail.steps,Trail.peak);
+                R.QaWait=0.;
+                Inspect(false);
+                return;
+            }
+            const auto Push=Aligned.RotateVector(EBMNativeR48::Point(Trail.input));
+            if(!Push.IsNearlyZero())Hero->AddMovementInput(Push.GetSafeNormal(),static_cast<float>(Push.Size()));
+            return;
+        }
         if(Phase==1 || Phase==3)
         {
             const bool Sign=Phase==3;
@@ -191,6 +269,7 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
     if(HasRider() || T.riding() || R.Platform!=To || R.Purse.TrialPounds!=Walk::cash(S+1))
         return Fail(TEXT("exit"));
     Trip=Walk::Crossing{};
+    R.AccessWalk=Walk::Excursion{};
     ++R.QaStep;
     R.PlatformStep=0;
     R.QaWait=0.;

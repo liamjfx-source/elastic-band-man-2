@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Ramps','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -21,6 +21,8 @@ param(
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $record=Get-Content -Raw -LiteralPath $LogPath
+$ramps=$Mode -eq 'Ramps'
+if ($ramps) { $Mode='Platforms' }
 $cabStudy=$Mode -eq 'CabViews'
 if ($cabStudy) {
     if ($SeatScan) { throw 'Use Views for the standard seat measurement.' }
@@ -35,7 +37,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|CALL|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:RAMP_LAND|RAMP_BACK|RAMPS_PASS|CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|CALL|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -129,6 +131,11 @@ if ($Mode -eq 'RouteMap') {
         $calls=if ($s -eq 5) {10} else {$s+1}
         $closes=if ($s -in @(0,5)) {24} else {15}
         $cash=12-2*$s
+        if ($ramps) {
+            $stems+="$number-Landing"
+            $required+="RAMP_LAND stop=$s terrain=1 board=0 money=$cash guide_cm=\d+\.\d{2} distance_cm=\d+\.\d{2} file=$number-Landing\.png\b"
+            $required+="RAMP_BACK stop=$s deck=1 from=A to=A money=$cash distance_cm=\d+\.\d{2} samples=\d+ error_cm=\d+\.\d{2}\b"
+        }
         $stems+=@("$number-Door","$number-Board")
         $required+="PLATFORM stop=$s at=A end=$end closes=$closes money=$cash small=1 file=$number-Door\.png\b"
         $required+="PLATFORM stop=$s at=gap end=$end closes=$closes money=$cash small=1 file=$number-Board\.png\b"
@@ -140,7 +147,11 @@ if ($Mode -eq 'RouteMap') {
         if ($Coil) { $required+='UNSEAT restored=1\b' }
         $required+="EXIT stop=$to money=$cash at="
     }
-    $required+='PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1\b'
+    if ($ramps) {
+        $required+='RAMPS_PASS stations=6 walks=12 frames=18 arrivals=10 paid=12 money=0 restored=1\b'
+    } else {
+        $required+='PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1\b'
+    }
 } elseif ($Mode -eq 'Film') {
     if (!$Forest -or !$Glass -or $Finish -eq 'Original') { throw 'Missing Film rendering prerequisites.' }
     if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
@@ -344,6 +355,30 @@ for ($i=0; $i -lt $required.Count; ++$i) {
         throw "Failed R48 event $i. Expected $pattern. See $LogPath"
     }
 }
+if ($ramps) {
+    $outward=[regex]::Matches($record,'EBM_R48_RAMP_LAND\b[^\r\n]+')
+    $returns=[regex]::Matches($record,'EBM_R48_RAMP_BACK\b[^\r\n]+')
+    if ($outward.Count -ne 6 -or $returns.Count -ne 6 -or $record -match 'EBM_WORLD_FALL|TravelFailure:|LoadMapFailure') {
+        throw 'Failed ramp traversal.'
+    }
+    $travelled=0.
+    for ($i=0;$i -lt 6;$i++) {
+        if ($outward[$i].Value -cnotmatch 'guide_cm=(\d+\.\d{2}) distance_cm=(\d+\.\d{2}) ' -or
+            [double]$Matches[1] -lt 1680. -or [double]$Matches[1] -gt 1720. -or
+            [double]$Matches[2] -lt 2390. -or [double]$Matches[2] -gt 2510.) {
+            throw "Unexpected walk to terrain at $i."
+        }
+        $descent=[double]$Matches[2]
+        if ($returns[$i].Value -cnotmatch 'distance_cm=(\d+\.\d{2}) samples=(\d+) error_cm=(\d+\.\d{2})$' -or
+            [double]$Matches[1] -lt 4780. -or [double]$Matches[1] -gt 5020. -or
+            [Math]::Abs([double]$Matches[1]/2. - $descent) -gt 60. -or
+            [int]$Matches[2] -lt 30 -or [int]$Matches[2] -gt 100000 -or [double]$Matches[3] -gt 9.) {
+            throw "Unexpected return to the platform at $i."
+        }
+        $travelled+=[double]$Matches[1]
+    }
+    Write-Host "Six ramp returns, horizontal travel $travelled cm. Check terrain and guide at each landing."
+}
 if ($Mode -eq 'Platforms') {
     $distances=0.
     $crossings=[regex]::Matches($record,'EBM_R48_CROSS\b[^\r\n]+')
@@ -519,6 +554,7 @@ if ($inspectGate -or $Mode -in @('Profile','Views','RouteMap','Platforms')) {
     if ($items.Count -ne $stems.Count) {
         if ($inspectGate) { throw 'Expected world, railway entrances and outside pin.' }
         if ($Mode -eq 'RouteMap') { throw 'Expected both platforms and two moving maps.' }
+        if ($ramps) { throw 'Expected landing and two platform images at each station.' }
         if ($Mode -eq 'Platforms') { throw 'Expected two player views per station.' }
         if ($Mode -eq 'Views') { throw 'Expected exactly ten game screenshots.' }
         throw 'Expected exactly six profile screenshots.'
@@ -549,6 +585,8 @@ if ($inspectGate -or $Mode -in @('Profile','Views','RouteMap','Platforms')) {
         Write-Host 'Three unique atlas PNG containers found. Review the entrances, pin and player position.'
     } elseif ($Mode -eq 'RouteMap') {
         Write-Host 'Four unique PNG containers found. Check map and labels visually.'
+    } elseif ($ramps) {
+        Write-Host 'Eighteen unique PNG containers found. Check the handrails, landing and boarding marks.'
     } elseif ($Mode -eq 'Platforms') {
         Write-Host 'Twelve unique PNG containers found. Check each door marking and sign in game.'
     } elseif ($Mode -eq 'Views') {

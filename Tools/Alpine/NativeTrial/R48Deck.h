@@ -23,6 +23,95 @@ struct Observation
     bool walking;
     int active;
 };
+
+// Optional ramp extension to the ordinary A → gap → B test. Observation.z
+// is always measured from the *upper* platform tangent, including at the
+// lower landing. The live character supplies every foot position.
+enum class Leg { Out, Descend, Outside, Ascend, Back, Complete, Failed };
+struct Excursion
+{
+    using Ramp=EBMInfra::Ramp;
+    static constexpr double Landing=Ramp::Bottom+180.;
+    Leg leg=Leg::Out;
+    Position previous{},input{};
+    int steps=0;
+    double distance=0.,active=0.,rest=0.,peak=0.;
+    bool down=false,up=false;
+
+    bool resume()
+    {
+        if(leg!=Leg::Outside || !down)return false;
+        leg=Leg::Ascend;
+        rest=0.;
+        return true;
+    }
+    Leg update(int stop,const Observation& seen,double dt)
+    {
+        input={};
+        const Position p=seen.feet;
+        if(leg==Leg::Complete || leg==Leg::Failed || stop<0 || stop>Last || !seen.walking ||
+           !p.finite() || !std::isfinite(seen.speed) || seen.speed<0. || seen.speed>535. ||
+           !std::isfinite(dt) || dt<=0. || dt>.5 || (seen.active!=-1 && seen.active!=stop) ||
+           (seen.active==stop)!=eligible(p.x,p.y,p.z))
+            return leg=Leg::Failed;
+        const bool across=leg==Leg::Out || leg==Leg::Back;
+        const double error=std::abs(p.z+58.-Ramp::surface(p.y));
+        if(error>9. || p.y<Waiting-26. || p.y>Landing+26. ||
+           (across && (std::abs(p.y-Waiting)>26. || p.x<Door-26. || p.x>Ramp::Centre+26.)) ||
+           (!across && std::abs(p.x-Ramp::Centre)>26.))return leg=Leg::Failed;
+        if(!steps)
+        {
+            if(std::hypot(p.x-Door,p.y-Waiting)>16. || seen.speed>8. || seen.active!=stop)
+                return leg=Leg::Failed;
+            previous=p;
+        }
+        const double shift=std::hypot(p.x-previous.x,p.y-previous.y);
+        if(shift>dt*535.+2. || std::abs(p.z-previous.z)>shift*.13+7.)
+            return leg=Leg::Failed;
+        peak=std::max(peak,error);
+        previous=p;
+        distance+=shift;
+        active+=dt;
+        if(++steps>100000 || active>78. || distance>5020.)return leg=Leg::Failed;
+        if(leg==Leg::Outside)
+        {
+            if(std::abs(p.y-Landing)>10. || seen.active!=-1 || seen.speed>5.)return leg=Leg::Failed;
+            return leg;
+        }
+        if(std::abs(p.y-Ramp::Middle)<145.)
+        {
+            if(leg==Leg::Descend)down=true;
+            if(leg==Leg::Ascend)up=true;
+        }
+        const double x=(leg==Leg::Back ? Door:Ramp::Centre)-p.x;
+        const double y=(leg==Leg::Descend ? Landing:Waiting)-p.y;
+        const double range=std::hypot(x,y);
+        if(range<=8. && seen.speed<=5.)
+        {
+            rest+=dt;
+            if(rest>=.15)
+            {
+                rest=0.;
+                if(leg==Leg::Out)leg=Leg::Descend;
+                else if(leg==Leg::Descend && down && seen.active==-1 && distance>=2390. &&
+                        distance<=2510.)leg=Leg::Outside;
+                else if(leg==Leg::Ascend && up && seen.active==-1)leg=Leg::Back;
+                else if(leg==Leg::Back && down && up && distance>=4780. &&
+                        seen.active==stop && steps>=30)leg=Leg::Complete;
+                else leg=Leg::Failed;
+                return leg;
+            }
+        }
+        else rest=0.;
+        if(range>6.)
+        {
+            const double strength=std::min(.65,range*.009);
+            input={x*strength/range,y*strength/range,0.};
+        }
+        return leg;
+    }
+};
+
 enum class Stage { Start, ToBoard, AtBoard, ToDoor, AtDoor, Failed };
 struct Crossing
 {

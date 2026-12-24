@@ -135,6 +135,14 @@ Use `.\Run-R48.ps1 -Mode Platforms` on a fresh Win64 build. In a fitted Woodland
 
 The test checks that switching panels discards any held click. It checks that the compact buttons lie in the upper half of the viewport before accepting each picture. The real player starts at A, walks to read the shelter board between the two doors and attempts to board from that gap. That attempt must fail without taking money. The character continues to B and boards from there. Repeat at all six stops. The final return to Zermatt takes the last £2. Check the twelve local game views in the folder printed by the launcher. Review the physical paint, panel alignment, station labels, current destination, legibility, floor contact and camera. Only a normal process exit, log acceptance and human visual review establish the result.
 
+## Ramp and terrain test
+
+Use `.\Run-R48.ps1 -Mode Ramps` after the ordinary Platforms comparison. For fitted Woodland use `-Finish Snow -Pose Train` with optional `-Signals` as above. This scripted trial takes several minutes. It keeps all six original A to B checks and adds a walk to the mountain and back **before** each crossing. The train clock is held while walking.
+
+Each player starts at A, follows the clear lane to the head of the ramp and walks down onto the actual terrain. The lower landing is 1.8 m past the handrails. The camera turns toward the platform. Check the compact ticket panel for directions, then check the passenger's feet and the alignment of the concrete, rails and terrain. The game confirms that the capsule rests on the generated mountain and a purchase there is refused. It walks back up the ramp to the instanced deck and then completes the ordinary platform crossing and paid ride. The test uses movement input for each foot journey. Recovery or a skipped walking section invalidates it.
+
+Expect six RAMP_LAND and six RAMP_BACK events, a RAMPS_PASS record, six lower landing images and the twelve original platform images. The total event count is 52 with the basic light train or 72 with a fitted Woodland Snow passenger, plus one for Signals. Confirm that all 18 local frames are distinct. Check the return to Zermatt, the last balance of zero and a successful Verify. Keep local footage, raw logs and the private character on the test machine.
+
 ## Reading the R48 map
 
 Use M, the left controller menu button or Map in the title bar. The right face button also opens the map outside a transfer gate. When the map is open the right face button closes it, including at Zermatt. A transfer always takes a separate press. At the doors choose a station by its dot, name or row. The mint marker shows the train. Orange shows your destination. The chart never buys a ticket. Close it to wait or board. On board, the map tracks your journey and estimates arrivals. The train keeps running. Climbing grades, doors, platform clearance and fares follow the same live service.
