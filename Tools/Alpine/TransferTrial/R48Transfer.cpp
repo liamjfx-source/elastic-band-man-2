@@ -97,7 +97,11 @@ struct FR48TransferRuntime
     R48Transfer::Route Walk;
     TArray<FVector> Lifts;
     FString Village;
-    bool bQA=false,bDirect=false;
+    bool bQA=false,bDirect=false,bShowcase=false;
+    bool bHeroSnapshot=false,bAxe=false,bGuide=true;
+    int32 HeroMoney=0,HeroBands=100,HeroLoot=0,HeroBundles=0,HeroPalette=-1;
+    float HeroSpecial=100.f;
+    TArray<int64> HeroXP; TMap<FString,int32> HeroInventory; EBMAdventure::Journal HeroJournal;
 
     bool Read(UWorld* World)
     {
@@ -180,7 +184,7 @@ bool UR48TransferInstance::Return(int32 Platform,bool bRiding,ACharacter* Hero,i
     UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK BACK gate=%s money=%d"),
            R48Transfer::label(Transit->Trip.From),Pounds);
     UGameplayStatics::OpenLevel(GetWorld(),FName(*Transit->Village),true,
-        TEXT("game=/Script/ElasticBandManV2.R48TransferMode"));
+        Transit->bShowcase?TEXT("game=/Script/ElasticBandManV2.R48ShowcaseMode"):TEXT("game=/Script/ElasticBandManV2.R48TransferMode"));
     return true;
 }
 
@@ -551,4 +555,119 @@ void AR48TransferHUD::DrawHUD()
     };
     Chevron(8.f,Ink);
     Chevron(4.f,Gold);
+}
+
+AR48ShowcaseMode::AR48ShowcaseMode()
+{
+    PlayerControllerClass=AR48ShowcaseController::StaticClass();
+    HUDClass=AR48ShowcaseHUD::StaticClass();
+    PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.bStartWithTickEnabled=true;
+    PrimaryActorTick.TickGroup=TG_PostPhysics;
+}
+
+void AR48ShowcaseMode::StartPlay()
+{
+    Super::StartPlay();
+    auto* Link=UR48TransferInstance::Active(GetWorld());
+    if(!Link || !FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))){bFailed=true;return;}
+    if(!Link->Transit){Link->Transit=MakeShared<FR48TransferRuntime>();Link->Transit->bShowcase=true;}
+    auto& R=*Link->Transit;
+    bReturning=R.Trip.Stage==R48Transfer::Phase::ToVillage;
+    if(!R.bShowcase || (!bReturning && R.Trip.Stage!=R48Transfer::Phase::New) ||
+       (!R.Walk.Ready&&!R.Read(GetWorld())) || !R.Stable(GetWorld()))
+    {bFailed=true;UE_LOG(LogR48Link,Error,TEXT("EBM_SHOWCASE route unavailable; normal gameplay retained"));}
+}
+
+void AR48ShowcaseMode::Tick(float DeltaSeconds)
+{
+    using namespace R48Transfer;
+    Super::Tick(DeltaSeconds);
+    if(bFailed)return;
+    auto* Link=UR48TransferInstance::Active(GetWorld());
+    auto* PC=GetWorld()->GetFirstPlayerController();
+    auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
+    if(!Link||!Link->Transit||!Hero)return;
+    auto& R=*Link->Transit;
+    if(!bPlaced)
+    {
+        const int I=bReturning&&R.Trip.From==Gate::Outside?R.Walk.Count-1:0;
+        const auto P=R.Walk.Path[I],N=R.Walk.Path[I?I-1:1];
+        const FRotator Facing=FVector(N.X-P.X,N.Y-P.Y,0.).Rotation();
+        const FVector Target(P.X,P.Y,P.Z+R48Walk::Stand);
+        if(!Hero->TeleportTo(Target,Facing,false,false) || !Hero->GetActorLocation().Equals(Target,2.))
+        {bFailed=true;Hero->Notify(TEXT("Railway gate blocked; explore using the map."));return;}
+        PC->SetControlRotation(FRotator(-14.,Facing.Yaw,0.));
+        if(bReturning&&R.bHeroSnapshot)
+        {
+            Hero->Inventory=R.HeroInventory;Hero->XP=R.HeroXP;Hero->Money=R.HeroMoney;
+            Hero->Bands=R.HeroBands;Hero->Special=R.HeroSpecial;Hero->AdventureLoot=R.HeroLoot;
+            Hero->AdventureBundles=R.HeroBundles;Hero->bStarterAxe=R.bAxe;Hero->bStarterGuide=R.bGuide;
+            Hero->StarterJournal=R.HeroJournal;
+            if(R.HeroPalette>=0)Hero->ApplyHeroPalette(R.HeroPalette,false);
+        }
+        R.Arrival.begin(FPlatformTime::Seconds());bPlaced=true;return;
+    }
+    if(!bReady)
+    {
+        const Gate Required=bReturning?R.Trip.From:Gate::Hire;
+        const auto Result=R.Arrival.sample(FPlatformTime::Seconds(),DeltaSeconds,standing(Hero),Hero->GetVelocity().Size2D(),location(R.Walk,foot(Hero))==Required);
+        if(Result==Support::Failed){bFailed=true;Hero->Notify(TEXT("Railway gate could not be verified."));return;}
+        if(Result!=Support::Grounded)return;
+        bReady=R.Trip.land(Required,true);
+        R.Walk.Sign=Required==Gate::Outside?-1:1;
+        UE_LOG(LogR48Link,Display,TEXT("EBM_SHOWCASE WORLD grounded=%d gate=%s returning=%d"),bReady?1:0,label(Required),bReturning?1:0);
+        if(!bReady){bFailed=true;return;}
+    }
+    if(R.Trip.Stage!=Phase::Village)return;
+    const FVector Player=Hero->GetActorLocation();
+    for(int I=1; I<R.Walk.Count; ++I)
+    {
+        const Point P=R.Walk.Path[I-1],Q=R.Walk.Path[I];
+        const FVector A(P.X,P.Y,P.Z+12.),B(Q.X,Q.Y,Q.Z+12.);
+        if(FVector::DistSquared2D(Player,A)>10000.*10000.)continue;
+        DrawDebugLine(GetWorld(),A,B,FColor(25,235,197),false,0.f,0,9.f);
+    }
+}
+
+void AR48ShowcaseMode::TryRail(AEBMCharacter* Hero)
+{
+    using namespace R48Transfer;
+    auto* Link=UR48TransferInstance::Active(GetWorld());
+    if(!bReady||bFailed||!Hero||!Link||!Link->Transit||!standing(Hero))return;
+    auto& R=*Link->Transit;
+    const Gate Place=location(R.Walk,foot(Hero));
+    if(Place==Gate::Neither||!R.Stable(GetWorld())||!R.Trip.transfer(Place,true))return;
+    R.HeroInventory=Hero->Inventory;R.HeroXP=Hero->XP;R.HeroMoney=Hero->Money;R.HeroBands=Hero->Bands;
+    R.HeroSpecial=Hero->Special;R.HeroLoot=Hero->AdventureLoot;R.HeroBundles=Hero->AdventureBundles;
+    R.bAxe=Hero->bStarterAxe;R.bGuide=Hero->bStarterGuide;R.HeroJournal=Hero->StarterJournal;
+    R.HeroPalette=Hero->HeroPaletteIndex;R.bHeroSnapshot=true;
+    UE_LOG(LogR48Link,Display,TEXT("EBM_SHOWCASE DEPART gate=%s rail_purse=%d"),label(Place),R.Trip.Wallet);
+    UGameplayStatics::OpenLevel(GetWorld(),FName(TEXT("/Engine/Maps/Entry")),true,TEXT("game=/Script/ElasticBandManV2.EBMGornergratMode"));
+}
+
+void AR48ShowcaseController::PlayerTick(float DeltaSeconds)
+{
+    Super::PlayerTick(DeltaSeconds);
+    auto* Hero=Cast<AEBMCharacter>(GetPawn());
+    if(Hero&&!Hero->bHeroPalettePicker&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&
+       WasInputKeyJustPressed(EKeys::J))
+        if(auto* Mode=GetWorld()->GetAuthGameMode<AR48ShowcaseMode>())Mode->TryRail(Hero);
+}
+
+void AR48ShowcaseHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    using namespace R48Transfer;
+    auto* Hero=Cast<AEBMCharacter>(GetOwningPawn());
+    auto* PC=Cast<AEBMController>(GetOwningPlayerController());
+    auto* Link=UR48TransferInstance::Active(GetWorld());
+    if(!Hero||!PC||PC->bMiniMapExpanded||PC->bKeyMarkerSettingsOpen||Hero->bHeroPalettePicker||
+       !Canvas||!GEngine||!Link||!Link->Transit||Link->Transit->Trip.Stage!=Phase::Village)return;
+    const auto& R=*Link->Transit;
+    const Gate Place=standing(Hero)?location(R.Walk,foot(Hero)):Gate::Neither;
+    if(Place==Gate::Neither)return;
+    const float X=Canvas->ClipX*.5f-151.f,Y=Canvas->ClipY*.77f;
+    DrawRect(FLinearColor(.008f,.025f,.035f,.9f),X,Y,302.f,42.f);
+    DrawText(TEXT("J   Railway to Zermatt GGB"),FLinearColor(1.f,.68f,.15f),X+12.f,Y+8.f,GEngine->GetMediumFont(),1.f,false);
 }

@@ -5,6 +5,8 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
+#include "../EBMWorld.h"
+#include "../EBMWoodlandGameMode.h"
 #include "R48Transfer.generated.h"
 
 class ACharacter;
@@ -59,6 +61,36 @@ private:
 
 UCLASS(Transient,NotBlueprintable)
 class ELASTICBANDMANV2_API AR48TransferHUD final : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
+};
+
+// Opt-in full gameplay showcase; the original isolated railway tests stay intact.
+UCLASS(Transient,NotBlueprintable)
+class ELASTICBANDMANV2_API AR48ShowcaseMode final : public AEBMWoodlandGameMode
+{
+    GENERATED_BODY()
+public:
+    AR48ShowcaseMode();
+    virtual void StartPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    void TryRail(AEBMCharacter* Hero);
+private:
+    bool bPlaced=false,bReady=false,bFailed=false,bReturning=false;
+};
+
+UCLASS(Transient,NotBlueprintable)
+class ELASTICBANDMANV2_API AR48ShowcaseController final : public AEBMController
+{
+    GENERATED_BODY()
+public:
+    virtual void PlayerTick(float DeltaSeconds) override;
+};
+
+UCLASS(Transient,NotBlueprintable)
+class ELASTICBANDMANV2_API AR48ShowcaseHUD final : public AEBMHUD
 {
     GENERATED_BODY()
 public:
