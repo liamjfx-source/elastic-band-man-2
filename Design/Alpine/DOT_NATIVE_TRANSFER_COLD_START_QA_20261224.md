@@ -1,0 +1,12 @@
+# High Ridge isolated transfer: first native cold-start refusal
+
+Test source `dfbaa077ec5fd007aeb0f9b08fcfea9ccdcf6829`, UE 5.9 Windows. Pinned measured map and walk evidence revalidated; 110-point approach, grade 28.76%, not approved for accessible construction. A separate short-path private copy was staged with just one map and loose runtime dependencies, 5,518 manifest files / 11,076,762,839 bytes. Fitted train pose from #68 included. No live source, map, save or launcher writes.
+
+49/49 full native build actions passed, 166.99 s. Three materials and the isolated same-skeleton animation import succeeded. Input Verify passed pre/post materialization. Direct ConnectionTest entered the measured High Ridge map using R48TransferMode; first hire landing failed closed at frame 26 with **EBM_R48_FAIL connection reason=unsupported_landing**. No outbound transfer, fare event or return event; Walk did not launch. Process closed normally. No reported world-fall hold or OOM.
+
+The cold load incurred extensive static mesh/texture/skinned compilation. Frame 25 waited for SK_Coil; the next frame failed. The Tick implementation measures wall Age from world-mode initialization and fails at Age >15 immediately after attempting possession, before accumulating five genuine grounded ticks. Likely pre-spawn timer contamination, not demonstrated lack of terrain support. Author received exact diagnostic and request to bound cold startup separately, start the landing timer after successful possession, keep five real stable floor checks, and record solid/velocity/gate/location/elapsed on refusal. Do not bypass the landing guard.
+
+During this already-authorized load, 23 bounded Windows memory samples showed minimum 969 MB available and peak 28.35 GiB committed against 29.93 GiB commit limit; sampled Pages Output/sec remained 0. Unreal warned SkinnedAsset needed 4,608 MiB while memory limit was ~844 MiB. After exit 11.1 GB available and 14.42 GiB committed. This supports investigating a RAM-capacity bottleneck, not proof of sustained paging or any specific purchase requirement.
+
+Disposition: **not accepted**, no world connection promoted. Retain accepted fitted standalone shortcut and all prior receipts. Any live port must preserve the established map control (B off-gate), use an explicit gate prompt and verify both return origins, ordinary walking, fare continuation, existing lifts and saved-state integrity. Await author-acknowledged correction, rerun Direct then Walk in a separate candidate.
+
