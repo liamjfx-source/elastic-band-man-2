@@ -7,6 +7,7 @@
 #include "R48Coil.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/Canvas.h"
+#include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -328,7 +329,32 @@ void AR48TransferMode::Tick(float DeltaSeconds)
         if(!R.bQA)Q.Sign=bOutside?-1:1;
         if(bOutside && R.bQA)Q.Last=Here;
     }
-    if(!R.bQA)return;
+    if(!R.bQA)
+    {
+        // Preview-only, non-colliding route markings on the measured walk.
+        // No edits to the persistent terrain or map, and no guide in QA runs.
+        const auto Marker=[](const Point& P){return FVector(P.X,P.Y,P.Z+12.);};
+        const FVector Player=Hero->GetActorLocation();
+        for(int I=1; I<Q.Count; ++I)
+        {
+            const FVector A=Marker(Q.Path[I-1]),B=Marker(Q.Path[I]);
+            if(FVector::DistSquared2D(Player,A)>10000.*10000.)continue;
+            DrawDebugLine(World,A,B,FColor(25,235,197),false,0.f,0,9.f);
+            if(I%8==0)
+            {
+                const FVector D=(B-A).GetSafeNormal2D()*static_cast<double>(Q.Sign);
+                const FVector Arrow=B+FVector(0,0,16);
+                DrawDebugDirectionalArrow(World,Arrow-D*50.,Arrow+D*60.,30.f,FColor(255,191,35),false,0.f,0,7.f);
+            }
+        }
+        for(const int Index:{0,Q.Count-1})
+        {
+            const FVector Gate=Marker(Q.Path[Index]);
+            if(FVector::DistSquared2D(Player,Gate)>10000.*10000.)continue;
+            DrawDebugLine(World,Gate,Gate+FVector(0,0,200),FColor(255,191,35),false,0.f,0,12.f);
+        }
+        return;
+    }
     if(!Solid)return Stop(TEXT("support_lost"));
     if(R.bDirect)
     {
@@ -497,7 +523,7 @@ void AR48TransferHUD::DrawHUD()
     TextAt(TEXT("HIGH RIDGE    /    R48    /    TRANSFER"),16,11,15,323,Teal);
     const FString DestinationLabel=bUphill?TEXT("Railway transfer"):TEXT("Ski hire");
     TextAt(FString::Printf(TEXT("%s    %.0f m"),*DestinationLabel,Cue.Remaining*.01),16,32,25,308,White);
-    const FString Route=Cue.OffRoute>180.?TEXT("Return to the marked path"):
+    const FString Route=Cue.OffRoute>180.?FString::Printf(TEXT("%.0f m back to marked path"),Cue.OffRoute*.01):
         TEXT("Steep walk   /   R or D-pad up to reverse");
     TextAt(Route,16,64,15,321,White);
     if(Which!=Gate::Neither)
@@ -514,7 +540,8 @@ void AR48TransferHUD::DrawHUD()
     const FVector Ahead(Cue.Aim.X-Here.X,Cue.Aim.Y-Here.Y,0.);
     if(Ahead.Size2D()<8.)return;
     const double Angle=FMath::DegreesToRadians(Ahead.Rotation().Yaw-PC->GetControlRotation().Yaw);
-    const float CX=Canvas->ClipX*.5f,CY=Canvas->ClipY*.74f;
+    const float CX=X+178.f*U,CY=Y+163.f*U;
+    DrawRect(Ink,X+148.f*U,Y+133.f*U,60.f*U,60.f*U);
     const float DX=static_cast<float>(FMath::Sin(Angle)),DY=-static_cast<float>(FMath::Cos(Angle));
     const auto Chevron=[&](float Width,FLinearColor Tint)
     {
