@@ -145,6 +145,8 @@ def check(surface,pwsh,temp,polaris,scenic=False):
     preflight(True,'verification passed')
     launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light','-Finish','PBR'],False,'PBR requires')
     launch('Run-R48.ps1',['-Mode','Verify','-Signals'],False,'Cab signals require POLARIS')
+    launch('Run-R48.ps1',['-Mode','Verify','-WalkMap'],False,'WalkMap requires')
+    launch('Run-R48.ps1',['-Mode','Platforms','-WalkMap'],False,'WalkMap requires')
     launch('Run-R48.ps1',['-Mode','CabViews','-Stock','Light'],False,'Cab signals require POLARIS')
     if polaris:
         launch('Run-R48.ps1',['-Mode','Verify','-Finish','PBR','-Signals'],True,'verification passed')

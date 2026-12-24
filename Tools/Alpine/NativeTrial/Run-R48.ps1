@@ -13,6 +13,7 @@ param(
     [ValidateSet('Original','Train')][string]$Pose='Original',
     [ValidateSet('Walk','Direct')][string]$Approach='Walk',
     [switch]$SeatScan,
+    [switch]$WalkMap,
     [switch]$Signals,
     [string]$Python='python',
     [string]$EngineRoot=$env:UE_5_9_ROOT
@@ -126,6 +127,11 @@ if ($Mode -eq 'CabViews') { $Signals=$true }
 if ($Signals -and ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
         !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Cab.h'))) {
     throw 'Cab signals require POLARIS and either PBR or Snow with the new source.'
+}
+if ($WalkMap -and ($Mode -ne 'Ramps' -or
+        !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48RouteUI.h') -or
+        !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Deck.inl'))) {
+    throw 'WalkMap requires the Ramps trial with the route map.'
 }
 if ($SeatScan -and (!$coil -or $Stock -ne 'Polaris' -or
     ($Mode -ne 'Views' -and ($Pose -ne 'Train' -or $Mode -notin @('Platforms','Ramps'))))) {
@@ -271,6 +277,7 @@ if ($Mode -notin @('Ride','Connection')) {
         if ($Mode -eq 'Panorama') { $arguments+='-EBMRailPanorama' }
         if ($Mode -eq 'RouteMap') { $arguments+='-EBMRailRouteStudy' }
         if ($Mode -eq 'Ramps') { $arguments+='-EBMRailRamps' }
+        if ($WalkMap) { $arguments+='-EBMRailWalkMap' }
         if ($Mode -eq 'Platforms') { $arguments+='-EBMRailPlatforms' }
         if ($Mode -eq 'Film') { $arguments+=@('-EBMRailFilm','-UseFixedTimeStep','-FPS=24','-NoVSync') }
         if ($Mode -eq 'Profile') { $arguments+=@('-EBMRailProfile','-NoVSync') }
@@ -296,7 +303,7 @@ if ($link) {
     if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $ridgeFile) -Algorithm SHA256).Hash -ne
         $receipt.transfer.map_sha256) { throw 'Trial map changed. Discard this run.' }
 }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') @linkArgs -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Signals:$Signals -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') @linkArgs -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -WalkMap:$WalkMap -Signals:$Signals -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
 if ($Mode -eq 'Film') {
     & $Python -B (Join-Path $PSScriptRoot 'ride_movie.py') $proof
     if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath (Join-Path $proofFolder 'Gornergrat-R48.avi') -PathType Leaf)) {
@@ -306,7 +313,8 @@ if ($Mode -eq 'Film') {
 }
 if ($Mode -eq 'Panorama') { Write-Host "Review both coach sightlines and both directions in $proofFolder" }
 if ($Mode -eq 'RouteMap') { Write-Host "Inspect the four route charts in $proofFolder" }
-if ($Mode -eq 'Ramps') { Write-Host "Review the six lower landings and twelve station views in $proofFolder" }
+if ($WalkMap) { Write-Host "Check the six on-foot charts against the landings and twelve station views in $proofFolder" }
+elseif ($Mode -eq 'Ramps') { Write-Host "Review the six lower landings and twelve station views in $proofFolder" }
 if ($Mode -eq 'Platforms') { Write-Host "Review both player views at all six stations in $proofFolder" }
 if ($Mode -in @('Views','CabViews')) { Write-Host "Inspect the ten local game frames in $proofFolder" }
 if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }

@@ -90,10 +90,14 @@ void observe(const Layout& ui,const Line& track,const Service& train,Visit v,std
     if(preview)*preview<<"<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' font-family='DejaVu Sans' width='"
         <<ui.width<<"' height='"<<ui.height<<"' viewBox='0 0 "<<ui.width<<" "<<ui.height<<"'>\n";
     const auto moment=train.distance(),left=train.remaining();
-    paint(scene,ui,track,train,v);
+    const auto actual=paint(scene,ui,track,train,v);
     if(preview)*preview<<"</svg>\n";
     assert(train.distance()==moment && train.remaining()==left);
     const auto walk=!v.canChoose(train) && !train.riding()?locate(ui,track,v.pedestrian):Locator{};
+    assert(actual.station==walk.station && actual.nearby.station==walk.nearby.station &&
+           actual.mark.x==walk.mark.x && actual.mark.y==walk.mark.y &&
+           actual.forward.x==walk.forward.x && actual.forward.y==walk.forward.y &&
+           actual.outside==walk.outside && actual.margin==walk.margin);
     assert(scene.hits.at(Close).size()==1 && scene.lineCount==(walk.active()?(walk.margin?15u:13u):9u));
     assert(ui.k>0. && ui.left>0. && ui.top>0.);
     for(int i=0;i<NumStations;++i)

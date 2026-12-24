@@ -10,7 +10,7 @@ from test_rail_controls_log import HERE,example
 from test_rail_cab_log import UP,DOWN
 
 
-def fixture(coil,signals,ramps=False,scan=False):
+def fixture(coil,signals,ramps=False,scan=False,chart=False):
     prefix='SYNTHETIC TEST ONLY | EBM_R48_'
     raw=example(coil)[0].split(prefix+'INPUT step=1')[0]
     if signals:
@@ -21,7 +21,7 @@ def fixture(coil,signals,ramps=False,scan=False):
                         prefix+f'ENTRANCE stations=6 signs=12 panes=20 clear={int(coil)} pieces=286\n'+prefix+'GEOMETRY')
     def foot(index):
         return f'FOOT id={index} aisle_cm=0.03 window_cm=-0.17 cushion_cm=0.10 top_cm=226.82 car=B'
-    records=[]
+    records=['RELIEF pixels=1024 metres=5500 stops=6'] if chart else []
     for s in range(6):
         countdown=24 if s in (0,5) else 15
         terminus=5 if s<5 else 0
@@ -31,6 +31,9 @@ def fixture(coil,signals,ramps=False,scan=False):
         if ramps:
             records.append(f'RAMP_LAND stop={s} terrain=1 board=0 money={money} guide_cm=1699.20 distance_cm=2431.90 '
                            f'file={s+1:02}-Landing.png')
+            if chart:
+                records.append(f'ON_FOOT stop={s} nearest={s} guide_cm=1699.23 pin_cm=0.042 turn_deg=0.003 '
+                               f'buttons=1 cash={money} file={s+1:02}-Walk.png')
             records.append(f'RAMP_BACK stop={s} deck=1 from=A to=A money={money} distance_cm=4865.20 samples=1722 error_cm=4.20')
         for at,view in (('A','Door'),('gap','Board')):
             records.append(f'PLATFORM stop={s} at={at} end={terminus} closes={countdown} money={money} small=1 '
@@ -45,7 +48,7 @@ def fixture(coil,signals,ramps=False,scan=False):
         if coil:records.append('UNSEAT restored=1')
         records.append(f'EXIT stop={to} money={money-2} at=(fixture)')
         records.append(f'BAY stop={to} car=B camera=1 exit=B via=gap to=A distance_cm=970.50 samples=899')
-    if ramps:records.append('RAMPS_PASS stations=6 walks=12 frames=18 arrivals=10 paid=12 money=0 restored=1')
+    if ramps:records.append(f'RAMPS_PASS stations=6 walks=12 frames={24 if chart else 18} arrivals=10 paid=12 money=0 restored=1')
     else:records.append('PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1')
     return raw+''.join(prefix+v+'\n' for v in records)
 
@@ -61,13 +64,14 @@ def main(pwsh):
                 image=Image.new('RGB',(640,360),(s,40,90 if at=='Door' else 128))
                 image.save(file,compress_level=0)
 
-        def check(raw,ok=False,coil=True,signals=True,ramps=False,scan=False):
+        def check(raw,ok=False,coil=True,signals=True,ramps=False,scan=False,chart=False):
             nonlocal num
             log.write_text(raw,encoding='utf-8')
             flags=['-Mode','Ramps' if ramps else 'Platforms','-LogPath',str(log),'-ViewFolder',str(folder)]
             if coil:flags+=['-Coil','-Stock','Polaris','-Pose','Train','-Glass','-Forest','-Finish','Snow']
             if signals:flags+=['-Signals']
             if scan:flags+=['-SeatScan']
+            if chart:flags+=['-WalkMap']
             run=subprocess.run([pwsh,'-NoProfile','-NonInteractive','-File',str(HERE/'Check-R48Log.ps1'),*flags],
                                capture_output=True,text=True,timeout=30)
             if (run.returncode==0)!=ok:raise AssertionError(f'check {num} '+run.stdout+run.stderr)
@@ -79,7 +83,9 @@ def main(pwsh):
                     assert 'Coach B seat check, twelve samples in range.' in run.stdout
                     total+=12
                 if ramps:
-                    assert 'Eighteen unique PNG' in run.stdout and '29191.2 cm' in run.stdout
+                    views='Twenty-four' if chart else 'Eighteen'
+                    assert views+' unique PNG' in run.stdout and '29191.2 cm' in run.stdout
+                    if chart:total+=6
                     total+=12
                 else:assert 'Twelve unique PNG' in run.stdout
                 assert f'matches all {total} expected events' in run.stdout,run.stdout[-300:]
@@ -147,7 +153,34 @@ def main(pwsh):
         check(walks,ramps=True)
         foot.write_bytes(one.read_bytes())
         check(walks,ramps=True)
-        print('PASS',num,'synthetic platform walks, ramp, image and payment receipt checks. No UE claim.')
+        Image.new('RGB',(640,360),(0,110,170)).save(foot,compress_level=0)
+        for s in range(6):
+            Image.new('RGB',(640,360),(s,90,50)).save(folder/f'{s+1:02}-Walk.png',compress_level=0)
+        maps=fixture(True,True,True,chart=True)
+        check(maps,True,ramps=True,chart=True)
+        check(fixture(False,False,True,chart=True),True,False,False,True,chart=True)
+        check(fixture(True,True,True,True,True),True,ramps=True,scan=True,chart=True)
+        check(maps,ramps=True)
+        check(maps,chart=True)
+        check(walks,ramps=True,chart=True)
+        for a,b in (('RELIEF pixels','NO_MAP pixels'),('pixels=1024','pixels=512'),('metres=5500','metres=4400'),
+                    ('stops=6','stops=5'),('nearest=1','nearest=2'),('ON_FOOT stop=4','ON_FOOT stop=3'),
+                    ('ON_FOOT stop=2','MISSING stop=2'),('guide_cm=1699.23','guide_cm=1681.50'),
+                    ('pin_cm=0.042','pin_cm=2.001'),('pin_cm=0.042','pin_cm=-0.120'),
+                    ('turn_deg=0.003','turn_deg=0.501'),('turn_deg=0.003','turn_deg=NaN'),
+                    ('buttons=1','buttons=2'),('cash=12','cash=10'),('01-Walk.png','02-Walk.png'),
+                    ('frames=24','frames=18')):
+            assert a in maps
+            check(maps.replace(a,b,1),ramps=True,chart=True)
+        check(maps+'EBM_R48_NO_RELIEF',ramps=True,chart=True)
+        check(maps+'EBM_R48_RELIEF pixels=1024 metres=5500 stops=6',ramps=True,chart=True)
+        check(maps+'EBM_R48_ON_FOOT stop=6',ramps=True,chart=True)
+        chart=folder/'06-Walk.png'
+        chart.unlink()
+        check(maps,ramps=True,chart=True)
+        chart.write_bytes(foot.read_bytes())
+        check(maps,ramps=True,chart=True)
+        print('PASS',num,'synthetic platform, ramp, walking map, image and payment receipt checks. No UE claim.')
 
 
 if __name__=='__main__':

@@ -96,7 +96,9 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
             if(R.Homeward.pausedAt!=-1 || !R.PendingFrame.IsEmpty())return Fail(TEXT("leftover_credit"));
             if(R.bRampStudy)
             {
-                UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_RAMPS_PASS stations=6 walks=12 frames=18 arrivals=10 paid=12 money=0 restored=1"));
+                if(R.WalkFrames!=(R.bWalkMap?Walk::NumStations:0))return Fail(TEXT("walk_frames"));
+                UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_RAMPS_PASS stations=6 walks=12 frames=%d arrivals=10 paid=12 money=0 restored=1"),
+                       18+R.WalkFrames);
             }
             else
             {
@@ -167,12 +169,72 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
             if(Segment==Leg::Outside)
             {
                 if(!Cast<UProceduralMeshComponent>(Move->CurrentFloor.HitResult.GetComponent()) ||
-                   R.Platform!=-1 || !R.bCompact || R.bRoute || !Trail.down)
+                   R.Platform!=-1 || !R.bCompact || (R.bRoute && !R.bWalkMap) || !Trail.down ||
+                   (R.bWalkMap && R.WalkFrames!=S))
                     return Fail(TEXT("ramp_terrain"));
                 const auto Cue=Walk::guideToDoor(R.Track,Walk::Position{Relative.X,Relative.Y,Relative.Z}+Pose.point);
                 if(Cue.station!=S || Cue.aim!=Walk::Aim::Platform || Cue.side!=1 ||
                    Cue.metres<16.8 || Cue.metres>17.2)return Fail(TEXT("ramp_guide"));
                 if(++R.SettledFrames<28 || R.Now<R.MessageUntil || FScreenshotRequest::IsScreenshotRequested())return;
+                // Use the visible compact Map button and the chart's Close
+                // button. ReleasePanel can clear the array, so copy first.
+                const auto Toggle=[&]()
+                {
+                    TOptional<FVector2D> PointOnPanel;
+                    for(const auto& Button:R.Buttons)
+                    {
+                        if(Button.Action!=ER48Command::Route)continue;
+                        if(PointOnPanel.IsSet())return false;
+                        PointOnPanel=Button.Bounds.GetCenter();
+                    }
+                    if(!PointOnPanel.IsSet())return false;
+                    const float X=static_cast<float>(PointOnPanel->X),Y=static_cast<float>(PointOnPanel->Y);
+                    const bool WasOpen=R.bRoute;
+                    PressPanel(X,Y);
+                    if(!R.Pressed.IsSet())return false;
+                    ReleasePanel(X,Y);
+                    return R.bRoute!=WasOpen && !R.Pressed.IsSet() && R.Buttons.IsEmpty();
+                };
+                if(R.bRoute)
+                {
+                    int32 W=0,H=0;
+                    PC->GetViewportSize(W,H);
+                    const auto& Dots=R.PaintedWalk;
+                    if(!RoutePaper || R.Buttons.Num()!=1 || R.Buttons[0].Action!=ER48Command::Route ||
+                       Dots.station!=S || Dots.nearby.station!=S || Dots.nearby.aim!=Walk::Aim::Platform ||
+                       Dots.nearby.side!=1 || Dots.margin || Dots.outside || W<=0 || H<=0 ||
+                       std::abs(Dots.nearby.metres-Cue.metres)>.02)return Fail(TEXT("walk_chart"));
+                    // Invert the last painted pin using the map scale. Compare
+                    // with the live actor, not with a second call to locate().
+                    const auto Area=R48RouteUI::Layout(W,H).map();
+                    const auto Feet=Hero->GetActorLocation()-GetActorLocation();
+                    const double DX=R48Chart::Left+(Dots.mark.x-Area.left)*R48Chart::Span/Area.width-Feet.X;
+                    const double DY=R48Chart::Top+(Dots.mark.y-Area.top)*R48Chart::Span/Area.height-Feet.Y;
+                    const double Error=std::hypot(DX,DY);
+                    const double Heading=std::atan2(Dots.forward.y,Dots.forward.x)*EBMAlpine::DegPerRad;
+                    const double TurnError=std::abs(std::remainder(Heading-(Pose.yaw-90.),360.));
+                    if(!std::isfinite(Error) || Error>2. || !std::isfinite(TurnError) || TurnError>.5)
+                        return Fail(TEXT("walk_arrow"));
+                    const auto ImageName=FString::Printf(TEXT("%02d-Walk.png"),S+1);
+                    if(R.PendingFrame.IsEmpty())
+                    {
+                        R.PendingFrame=FPaths::Combine(R.ViewFolder,ImageName);
+                        if(IFileManager::Get().FileExists(*R.PendingFrame))return Fail(TEXT("old_walk"));
+                        FScreenshotRequest::RequestScreenshot(R.PendingFrame,false,false,false);
+                        return;
+                    }
+                    if(IFileManager::Get().FileSize(*R.PendingFrame)<=0)return;
+                    R.PendingFrame.Reset();
+                    Command(ER48Command::Use);
+                    Command(ER48Command::Next);
+                    if(HasRider() || T.riding() || R.Selected!=To || R.Purse.TrialPounds!=Walk::cash(S) ||
+                       !R.bRoute || !Toggle() || !R.bCompact || !Trail.resume())
+                        return Fail(TEXT("walk_close"));
+                    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_ON_FOOT stop=%d nearest=%d guide_cm=%.2f pin_cm=%.3f turn_deg=%.3f buttons=1 cash=%d file=%s"),
+                           S,Dots.station,Dots.nearby.metres*100.,Error,TurnError,R.Purse.TrialPounds,*ImageName);
+                    ++R.WalkFrames;
+                    return;
+                }
                 bool bHome=false;
                 for(const auto& Item:R.Buttons)
                 {
@@ -192,10 +254,17 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
                 if(IFileManager::Get().FileSize(*R.PendingFrame)<=0)return;
                 R.PendingFrame.Reset();
                 Command(ER48Command::Use);
-                if(HasRider() || T.riding() || R.Purse.TrialPounds!=Walk::cash(S) || !Trail.resume())
+                if(HasRider() || T.riding() || R.Purse.TrialPounds!=Walk::cash(S))
                     return Fail(TEXT("boarding_from_snow"));
                 UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_RAMP_LAND stop=%d terrain=1 board=0 money=%d guide_cm=%.2f distance_cm=%.2f file=%s"),
                        S,R.Purse.TrialPounds,Cue.metres*100.,Trail.distance,*File);
+                if(R.bWalkMap)
+                {
+                    R.PaintedWalk={};
+                    R.SettledFrames=0;
+                    if(!Toggle())return Fail(TEXT("walk_open"));
+                }
+                else if(!Trail.resume())return Fail(TEXT("resume_from_snow"));
                 return;
             }
             if(Segment==Leg::Complete)

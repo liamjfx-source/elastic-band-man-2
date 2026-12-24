@@ -226,7 +226,9 @@ struct FR48Runtime
     bool bExitWalk=false,bRampBlocked=false,bExitQAInput=false;
 #endif
     bool bPlatformStudy=false,bRouteStudy=false,bRampStudy=false,bMeasureB=false,bPanorama=false;
-    int32 PlatformStep=0;
+    int32 PlatformStep=0,WalkFrames=0;
+    bool bWalkMap=false;
+    R48RouteUI::Locator PaintedWalk{};
     R48Film::Capture Film;
     TArray<FString> FilmLog;
     struct FInputTrial
@@ -641,6 +643,13 @@ void AEBMGornergratRail::BeginPlay()
         R.Profile.enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailProfile"));
         R.Film.Enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFilm"));
         R.bRampStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailRamps"));
+        R.bWalkMap=FParse::Param(FCommandLine::Get(),TEXT("EBMRailWalkMap"));
+        if (R.bWalkMap && !R.bRampStudy)
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL WalkMap requires Ramps"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
         R.bPlatformStudy=R.bRampStudy || FParse::Param(FCommandLine::Get(),TEXT("EBMRailPlatforms"));
         R.bRouteStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailRouteStudy"));
         const bool bScan=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSeatScan"));
@@ -2146,7 +2155,7 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
                 FVector(0.,0.,Visitor->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
             Page.pedestrian={{Feet.X,Feet.Y,Feet.Z},Visitor->GetControlRotation().Yaw,true};
         }
-        R48RouteUI::paint(Art,Art.Ui,R.Track,T,Page);
+        R.PaintedWalk=R48RouteUI::paint(Art,Art.Ui,R.Track,T,Page);
         return;
     }
 #endif

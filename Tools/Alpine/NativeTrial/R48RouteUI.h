@@ -288,9 +288,9 @@ inline Text status(const Service& train,const Line& track,const Visit& v)
 }
 
 template<class Painter>
-inline void paint(Painter& out,const Layout& ui,const Line& track,const Service& train,const Visit& visit)
+inline Locator paint(Painter& out,const Layout& ui,const Line& track,const Service& train,const Visit& visit)
 {
-    if(!track.ready || !train.ready() || ui.k<=0.)return;
+    if(!track.ready || !train.ready() || ui.k<=0.)return {};
     const bool choose=visit.canChoose(train);
     const int selected=train.riding()?train.target():choose?visit.selected:-1;
     const Area chart=ui.map();
@@ -417,5 +417,6 @@ inline void paint(Painter& out,const Layout& ui,const Line& track,const Service&
     if(!ui.tall)out.label({seriesX,baseY+73.,seriesW,16.},"Dashed line    /    Tunnel",Dim);
     const Text credits="\xc2\xa9 OpenStreetMap contributors     /     swisstopo     /     Copernicus DEM";
     out.label({20.,ui.height-32.,610.,16.},credits,Dim);
+    return walk;
 }
 }
