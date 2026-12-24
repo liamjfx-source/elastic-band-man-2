@@ -22,7 +22,8 @@ void Fields()
     assert(ValidFields(1, 1, Skills, 6, 100, 0, 0, 0, 100));
     assert(ValidFields(2, Max, Skills, 6, 1, 0, 0, 0, 0));
     assert(!ValidFields(0, 1, Skills, 6, 100, 0, 0, 0, 100));
-    assert(!ValidFields(3, 1, Skills, 6, 100, 0, 0, 0, 100));
+    assert(ValidFields(3, 1, Skills, 6, 100, 0, 0, 0, 100));
+    assert(!ValidFields(4, 1, Skills, 6, 100, 0, 0, 0, 100));
     assert(!ValidFields(2, 0, Skills, 6, 100, 0, 0, 0, 100));
     assert(!ValidFields(2, -1, Skills, 6, 100, 0, 0, 0, 100));
     assert(!ValidFields(2, 1, nullptr, 6, 100, 0, 0, 0, 100));
@@ -58,7 +59,7 @@ void Fields()
     {
         Skills[1] = EBMProgression::RequiredXp(Level);
         const int MaxHealth = EBMProgression::MaxBands(Level);
-        for (int Schema : {1, 2})
+        for (int Schema : {1, 2, 3})
         {
             assert(ValidFields(Schema, 1, Skills, 6, MaxHealth, 0, 99, 2, 50));
             assert(!ValidFields(Schema, 1, Skills, 6, MaxHealth + 1, 0, 99, 2, 50));
@@ -83,10 +84,16 @@ void Backpack()
 
     assert(!ValidPreferences(true, 0, 0, 480));
     assert(!ValidPreferences(false, -1, 0, 480));
-    assert(ValidPreferences(false, 0, 0, 220));
-    assert(ValidPreferences(true, (std::numeric_limits<int>::max)(), TutorialMask, 1800));
-    assert(!ValidPreferences(true, 1, 0, 219.99f));
-    assert(!ValidPreferences(true, 1, 0, 1800.01f));
+    assert(ValidPreferences(false, 0, 0, 145));
+    assert(ValidPreferences(true, (std::numeric_limits<int>::max)(), TutorialMask, 2400));
+    assert(!ValidPreferences(true, 1, 0, 144.99f));
+    assert(!ValidPreferences(true, 1, 0, 2400.01f));
+    assert(ValidPreferences(true, 1, 0, 220, PreviousVersion));
+    assert(ValidPreferences(true, 1, 0, 1800, PreviousVersion));
+    assert(!ValidPreferences(true, 1, 0, 145, PreviousVersion));
+    assert(!ValidPreferences(true, 1, 0, 2400, PreviousVersion));
+    assert(!ValidPreferences(false, 0, 0, 480, LegacyVersion));
+    assert(!ValidPreferences(false, 0, 0, 480, 4));
     assert(!ValidPreferences(true, 1, 0, (std::numeric_limits<float>::quiet_NaN)()));
     for (int Bit = 0; Bit < 32; ++Bit)
         assert(ValidPreferences(true, 1, std::uint32_t(1) << Bit, 480) == (Bit < 24));
@@ -162,7 +169,10 @@ void Envelope()
             auto Corrupt = Buffer;
             Corrupt[Offset] ^= static_cast<std::uint8_t>(1u << Bit);
             const auto Result = Inspect(Corrupt.data(), Length, Fingerprint);
-            assert(Result == (Offset >= 4 && Offset < 8 ? Status::Unsupported : Status::Damaged));
+            // A 3->2 envelope is structurally valid; UE Decode checks payload schema equality.
+            const auto Expected = Offset == 4 && Bit == 0 ? Status::Valid :
+                (Offset >= 4 && Offset < 8 ? Status::Unsupported : Status::Damaged);
+            assert(Result == Expected);
         }
     }
     Put32(Buffer.data() + 8, UINT32_MAX);
@@ -177,6 +187,6 @@ int main()
     Backpack();
     Rotation();
     Envelope();
-    std::cout << "Save PASS: 1000 capacity levels (v1/v2), 10000 slot pairs, 216 single-bit errors, "
+    std::cout << "Save PASS: 1000 capacity levels (v1/v2/v3), 10000 slot pairs, 216 single-bit errors, "
                  "truncation, unsupported data, conflict, recovery, inventory and preferences\n";
 }
