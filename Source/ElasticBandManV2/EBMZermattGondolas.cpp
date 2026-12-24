@@ -62,14 +62,24 @@ bool Station(UWorld& W,FRun& R,int Index)
  const FVector Side=FVector(-Dir.Y,Dir.X,0);S.Pad=S.Cabin+Side*395.;
  // Side-mounted 12m platform with a flat boarding edge immediately adjacent to the doors.
  const FVector Outer=S.Cabin+Side*645.;const FVector Roof= S.Pad+FVector(0,0,520);
- FVector Approach;bool Found=false;
- for(double Sign:{1.,-1.})for(double Len:{900.,1400.,2000.,3000.,4400.})
+ FVector Approach;bool Found=false;double Best=1.e20;
+ for(const FVector Direction:{Side,Dir,-Dir})
  {
-   const FVector End=Outer+Side*Len+Dir*Sign*300.;FHitResult H;if(!Ground(W,End,H))continue;
-   const FVector P=H.ImpactPoint+FVector(0,0,4.);const FVector Start=Outer+Dir*Sign*300.;
-   const FVector D=Start-P;if(FMath::Abs(D.Z)/D.Size2D()>.30)continue;
-   bool Safe=true;for(int K=1;K<12;++K){const FVector Q=FMath::Lerp(P,Start,K/12.);FHitResult G;if(!Ground(W,Q,G)||G.ImpactPoint.Z>Q.Z+10.){Safe=false;break;}}
-   if(!Safe)continue;Approach=P;S.Entry=Start;Found=true;break;
+  const FVector Tangent=FVector(-Direction.Y,Direction.X,0);
+  const double Edge=FMath::Abs(FVector::DotProduct(Direction,Side))>.9?250.:600.;
+  for(double Offset:{0.,-160.,160.})for(double Len:{600.,900.,1400.,2000.,3000.,4400.,6000.})
+  {
+   const FVector Start=S.Pad+Direction*Edge+Tangent*Offset;
+   const FVector End=Start+Direction*Len;FHitResult H;
+   if(!Ground(W,End,H))continue;
+   const FVector P=H.ImpactPoint+FVector(0,0,4.);const FVector D=Start-P;
+   const double Grade=FMath::Abs(D.Z)/D.Size2D();if(Grade>.30)continue;
+   bool Safe=true;double Protrude=-1.e20;
+   for(int K=1;K<16;++K){const FVector Q=FMath::Lerp(P,Start,K/16.);FHitResult G;if(!Ground(W,Q,G)){Safe=false;break;}Protrude=FMath::Max(Protrude,G.ImpactPoint.Z-Q.Z);if(Protrude>10.){Safe=false;break;}}
+   UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_RAMP_CANDIDATE %s stop=%d run_m=%.1f grade=%.3f protrude=%.1f safe=%d"),*R.Key,Index,Len/100.,Grade,Protrude,Safe?1:0);
+   if(!Safe)continue;
+   const double Score=Len+Grade*2000.;if(Score<Best){Best=Score;Approach=P;S.Entry=Start;Found=true;}
+  }
  }
  if(!Found){UE_LOG(LogTemp,Warning,TEXT("EBM_GONDOLA_STATION_REJECT %s %d no walkable ramp"),*R.Key,Index);return false;}
  const FLinearColor Deck(.25f,.27f,.29f),Metal(.15f,.17f,.19f),Red(.64f,.02f,.03f);
@@ -85,7 +95,7 @@ bool Station(UWorld& W,FRun& R,int Index)
  Piece(W,R,Cube,Roof+FVector(0,0,20),S.Face,FVector(12.45,5.45,.12),Red);
  for(double Along:{-430.,0.,430.}){auto* A=W.SpawnActor<AActor>(S.Pad+Dir*Along+FVector(0,0,454),FRotator::ZeroRotator);if(A){R.Created.Add(A);auto* L=NewObject<UPointLightComponent>(A,NAME_None,RF_Transient);A->SetRootComponent(L);A->AddInstanceComponent(L);L->SetIntensity(1800);L->SetAttenuationRadius(800);L->SetCastShadows(false);L->RegisterComponent();A->SetActorLocation(S.Pad+Dir*Along+FVector(0,0,454));}}
  Text(W,R,S.Pad+FVector(0,0,468),S.Face+FRotator(0,90,0),R.Name+ (Index?TEXT(" / FURI"):TEXT(" / ZERMATT")),44.f);
- const FVector Marker=S.Pad+FVector(0,0,132);auto* P=Piece(W,R,Cube,Marker,S.Face,FVector(.9,.12,.7),Red,false);if(!P)return false;P->Tags.Add(TEXT("EBM_ZERMATT_GONDOLA_MAP"));if(auto* M=P->FindComponentByClass<UStaticMeshComponent>()){M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);M->SetCollisionResponseToAllChannels(ECR_Ignore);M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);}S.Prompt=P;
+ const FVector Marker=S.Pad+FVector(0,0,132);auto* P=Piece(W,R,Cube,Marker,S.Face,FVector(.9,.12,.7),Red,false);if(!P)return false;P->Tags.Add(TEXT("EBM_ZERMATT_GONDOLA_MAP"));P->Tags.Add(Index?TEXT("EBM_ZERMATT_ME1_FURI"):TEXT("EBM_ZERMATT_ME1_BASE"));if(auto* M=P->FindComponentByClass<UStaticMeshComponent>()){M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);M->SetCollisionResponseToAllChannels(ECR_Ignore);M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);}S.Prompt=P;
  Text(W,R,Marker+Side*12.,S.Face+FRotator(0,90,0),TEXT("E  BOARD"),16.f);
  // Verify flat deck and a standing capsule on the actual exit pad. Ramp requires a physical walk test.
  FHitResult H;const bool Floor=W.LineTraceSingleByProfile(H,S.Pad+FVector(0,0,70),S.Pad-FVector(0,0,80),TEXT("Pawn"),FCollisionQueryParams(SCENE_QUERY_STAT(EBMGondolaPlatform),true))&&H.GetActor()&&H.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_GONDOLA_CIVIL"))&&FMath::Abs(H.ImpactPoint.Z-S.Pad.Z)<5.;
