@@ -105,6 +105,9 @@ def bake(data,work,compact,preview):
         manifest['landmarks'].append([h['name'],local(-17,0,1.2),'City'])
         for t in (-1,1):
             manifest['labels'].append(['E  /  DELIVERY',local(-24.56,t*9,1.33),a+180,.096])
+        if h['id']=='crown':
+            for y in (-4.32,4.32):
+                manifest['lights'].append(['helios_gallery',local(-12.18,y,z+3.55),3400,1500,610])
         if h['id']=='works':
             for name,side in [('SWIFT   /   ROAD',-1),('SKYLARK   /   ROAD + AIR',1)]:
                 manifest['labels'].append([name,local(-16.84,side*8.6,4.62),a+180,.175])

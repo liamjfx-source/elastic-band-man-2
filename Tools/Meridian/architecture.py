@@ -2,6 +2,7 @@
 from math import sin,cos,tau,pi,ceil,floor
 from collections import defaultdict
 from forms import Mesh,Parts,ring,circle,rounded
+from helios import lookout
 from plan import offset
 
 def bench(m,x,y,length,colour='sofa'):
@@ -299,6 +300,9 @@ def hub(h):
         for s in (-1,1):
             street.box((-9+s*2.52,-20.1,z*.5),(.14,.19,z),'graphite')
             detail.box((-9+s*2.52,-20.219,z*.5),(.075,.047,z),'ice')
+        if key=='crown':
+            for layer,asset in lookout().items():
+                kit[layer].paste(asset,(0,0,z))
     return kit
 
 def silhouette(b):
