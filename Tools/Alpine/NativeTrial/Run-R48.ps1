@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Matrix','Views')]
+    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Matrix','Views','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -134,11 +134,12 @@ if ($Mode -ne 'Ride') {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
     if ($Mode -eq 'Smoke') { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
-    elseif ($Mode -eq 'Views') {
+    elseif ($Mode -in @('Views','Profile')) {
         $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
         $proofFolder=Join-Path $PSScriptRoot "Saved\R48\Views\$proof"
         if (Test-Path -LiteralPath $proofFolder) { throw 'Use a fresh view identifier.' }
         $arguments+=@('-EBMRailViews',"-EBMRailProof=$proof")
+        if ($Mode -eq 'Profile') { $arguments+=@('-EBMRailProfile','-NoVSync') }
     }
     else { $arguments+='-EBMRailFull' }
 }
@@ -152,4 +153,5 @@ if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
 & (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -Forest:$forest -Cabin $Cabin -ViewFolder $proofFolder
 if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
+if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

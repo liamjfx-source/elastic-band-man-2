@@ -57,6 +57,7 @@ private:
     void Smoke(float Seconds);
     void CheckJourneys(float Seconds);
     void CheckViews(float Seconds);
+    void CheckProfile(float Seconds);
 };
 
 // Opt-in test mode. The normal project game mode, HUD, controls and saves

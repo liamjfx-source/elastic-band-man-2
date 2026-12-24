@@ -73,3 +73,37 @@ g++ -std=c++17 -O2 -Wall -Werror -ITools/Alpine/NativeTrial -ITools/Alpine/Woodl
 ```
 
 The reference Linux export gives 25,475 distinct triplets before the engine's linear conversion. Add `--surface "$CACHE/R48Ground.r48"` to the Blender viewer alongside the usual elevation argument to use precisely these ground triangles and exported colours. The reference viewer has its own noise function, colour management and sky, so its image is only for composition.
+
+## Six moving performance samples
+
+The [#61 Windows visitor result](https://github.com/liamjfx-source/elastic-band-man-2/pull/61) confirms the Open and Woodland presentations on the original ten camera positions. Most of those views contain no dense woodland. The new Profile mode measures the game-thread intervals during actual travel and takes six additional frames after timing stops. It is optional. Keep the private character build and any working shortcuts separate.
+
+```powershell
+.\Run-R48.ps1 -Mode Verify
+.\Run-R48.ps1 -Mode Profile -Scenery Open
+.\Run-R48.ps1 -Mode Profile -Scenery Woodland
+```
+
+Use the same machine, stock, character, materials, resolution, power and graphics settings. Run the two modes again in reverse order for a warmed comparison if the native slot permits. Record engine version, screen resolution, GPU and frame caps. Report the median, 95th and 99th percentile frame intervals, maximum, frames above 50 ms, average frames per second and visible changes. Compare each location separately. This test cannot isolate GPU cost from CPU scheduling, shader compilation, frame caps or system stalls. The launcher requests VSync off only for Profile. Do not use these results to infer mobile performance.
+
+| Frame | Service clock at capture | Chainage | Camera | Mapped trees within 55 m |
+| --- | ---: | ---: | --- | ---: |
+| 01 Bridge | 316.0 s | 1,590.90 m | Trailing | 10 |
+| 02 Tunnel | 623.0 s | 3,000.91 m | Aisle | 26 above or nearby |
+| 03 Spruce | 679.0 s | 3,286.17 m | Left window | 117 |
+| 04 Woodland | 694.5 s | 3,365.13 m | Elevated trailing | 126 |
+| 05 Side | 1,468.0 s | 6,997.64 m | Exterior | 0 |
+| 06 Ridge | 1,708.0 s | 8,066.36 m | Right window | 0 |
+
+The clock matches the departure replay with 2.5 s of first dwell remaining. A real trial ticket pays £2 and the script jumps between sections while staying on that service. Before each sample it allows at least 30 frames and two seconds of settling. Each measured section covers eight seconds of simulation at normal speed, approximately 40.752 m. The game-thread clock records elapsed wall time at a consistent tick boundary. Time skips, file writes, camera cuts and screenshot capture are excluded. The service must arrive at Gornergrat and restore walking and view control. This does not substitute for a continuous 33-minute journey or manual testing.
+
+The local proof folder contains six numeric files (`.us`, one integer microsecond interval per frame) and six PNGs. The PowerShell reader validates event and file counts, exact locations, camera choices, unique images, nonzero intervals, fare, movement and restoration, then calculates nearest-rank percentiles and prints a machine-readable summary. Keep any private captures and system paths on the test machine.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/AlpineRail \
+  -ITools/Alpine/NativeTrial -ITools/Alpine/WoodlandTrial Tests/Alpine/test_rail_run_profile.cpp -o /tmp/r48-moving
+/tmp/r48-moving "$CACHE/R48Forest.r48f"
+python Tests/Alpine/test_rail_profile_log.py --pwsh pwsh
+```
+
+The portable fixture exercises eight artificial frame rates and injects isolated hitches. Its measurements demonstrate parser behaviour only. Never report them as native performance.

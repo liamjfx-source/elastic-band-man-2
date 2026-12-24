@@ -17,6 +17,9 @@
 #include "R48Ground.h"
 #include "R48Stock.h"
 #include "R48ViewTour.h"
+#include "R48RunProfile.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/FileHelper.h"
 #include "HAL/FileManager.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
@@ -175,6 +178,8 @@ struct FR48Runtime
     TSharedPtr<FR48Stock> Polaris;
     FString ViewFolder,PendingFrame;
     int32 SettledFrames=0;
+    R48RunProfile::Run Profile;
+    double FrameBoundary=0.;
     bool bPrepared=false;
 #endif
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
@@ -420,6 +425,7 @@ void AEBMGornergratRail::BeginPlay()
             return;
         }
         R.bViews=true;
+        R.Profile.enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailProfile"));
     }
 #endif
     if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
@@ -1049,6 +1055,13 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     const double Rate=R.bAutomatic && T.riding() ? 60. : 1.;
     // Views leaves the game rendering at full frame rate while the paid
     // timetable is advanced to explicit, repeatable camera samples.
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (R.Profile.enabled)
+    {
+        R.FrameBoundary=FPlatformTime::Seconds();
+        if (R.Profile.recording) R.Profile.tick(T,DeltaSeconds,R.FrameBoundary);
+    }
+#endif
     if (!R.bViews)
     {
         const auto Where=Hero->GetActorLocation()-GetActorLocation();
@@ -1083,7 +1096,8 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     if (R.Scripted() && !R.bQaFinished)
     {
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
-        if (R.bViews) CheckViews(DeltaSeconds);
+        if (R.Profile.enabled) CheckProfile(DeltaSeconds);
+        else if (R.bViews) CheckViews(DeltaSeconds);
         else
 #endif
         if (R.bMatrix) CheckJourneys(DeltaSeconds);
@@ -1096,6 +1110,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #include "RailJourneys.inl"
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
 #include "R48ViewTour.inl"
+#include "R48RunProfile.inl"
 #endif
 
 void AEBMGornergratRail::Smoke(float Seconds)

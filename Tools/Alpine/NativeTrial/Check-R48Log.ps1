@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Matrix','Views')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Matrix','Views','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [string]$ViewFolder='',
@@ -18,7 +18,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|FOREST|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|FOREST|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -47,7 +47,21 @@ if ($Coil) {
     $required+='INITIAL stop=0 root_cm=280000 gap_cm=2\.15\b'
     $required+='GROUNDED stop=0 stable=3 platform=1 coil=1\b'
 }
-if ($Mode -eq 'Views') {
+if ($Mode -eq 'Profile') {
+    $stems=@('01-Bridge','02-Tunnel','03-Spruce','04-Woodland','05-Side','06-Ridge')
+    $camera=@(2,3,1,2,2,0)
+    $starts=@(0,1,1,1,3,4)
+    $locations=@('1590\.90','3000\.91','3286\.17','3365\.13','6997\.64','8066\.36')
+    if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+    $required+='BOARD start=0 target=5 money=10\b'
+    $firstWindow=$required.Count
+    for ($j=0; $j -lt $stems.Count; $j++) {
+        $required+="SAMPLE id=$($j+1) stop=$($starts[$j]) view=$($camera[$j]) count=\d+ game=8\.000 metres=40\.752 at=$($locations[$j]) file=$($stems[$j])\.png\b"
+    }
+    if ($Coil) { $required+='UNSEAT restored=1\b' }
+    $required+='EXIT stop=5 money=10 at='
+    $required+='PROFILE_PASS windows=6 arrivals=5 paid=2 restored=1\b'
+} elseif ($Mode -eq 'Views') {
     $stems=@('01-Zermatt','02-Aisle','03-Seat','04-Findelbach','05-Cover',
              '06-Riffelalp','07-Riffelberg','08-Rotenboden','09-Ascent','10-Gornergrat')
     $stations=@(0,0,0,1,1,2,3,4,4,5)
@@ -152,12 +166,15 @@ for ($i=0; $i -lt $required.Count; ++$i) {
         throw "Failed R48 event $i. Expected $pattern. See $LogPath"
     }
 }
-if ($Mode -eq 'Views') {
+if ($Mode -in @('Profile','Views')) {
     if (!$ViewFolder -or !(Test-Path -LiteralPath $ViewFolder -PathType Container)) {
         throw 'Views requires the fresh game screenshot folder.'
     }
     $items=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.png' -Force)
-    if ($items.Count -ne 10) { throw 'Expected exactly ten game screenshots.' }
+    if ($items.Count -ne $stems.Count) {
+        if ($Mode -eq 'Views') { throw 'Expected exactly ten game screenshots.' }
+        throw 'Expected exactly six profile screenshots.'
+    }
     $hashes=@{}
     $dimensions=''
     foreach ($stem in $stems) {
@@ -180,6 +197,51 @@ if ($Mode -eq 'Views') {
         $hashes.Add($digest,$stem)
         Write-Host "$stem.png   $dimensions   $digest"
     }
-    Write-Host 'Ten unique PNG containers found. Inspect exposure and composition manually.'
+    if ($Mode -eq 'Views') {
+        Write-Host 'Ten unique PNG containers found. Inspect exposure and composition manually.'
+    } else {
+        $intervals=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.us' -Force)
+        if ($intervals.Count -ne $stems.Count) { throw 'Missing or extra interval file.' }
+        $rows=@()
+        for ($j=0; $j -lt $stems.Count; ++$j) {
+            $stem=$stems[$j]
+            $path=Join-Path $ViewFolder "$stem.us"
+            $f=Get-Item -LiteralPath $path -Force
+            if (($f.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $f.Length -gt 1MB) {
+                throw "Invalid frame data $stem"
+            }
+            $raw=[IO.File]::ReadAllLines($path)
+            $expected=[int][regex]::Match($events[$firstWindow+$j].Value,'count=(\d+)').Groups[1].Value
+            if ($raw.Count -ne $expected -or $expected -lt 16 -or $expected -gt 65536) {
+                throw "Wrong frame count $stem"
+            }
+            $timings=[int[]]::new($expected)
+            $wall=[long]0
+            $hitches=0
+            for ($k=0; $k -lt $expected; ++$k) {
+                if ($raw[$k] -cnotmatch '^[1-9][0-9]{0,7}$' -or [int]$raw[$k] -gt 30000000) {
+                    throw "Invalid frame interval $stem"
+                }
+                $timings[$k]=[int]$raw[$k]
+                $wall+=$timings[$k]
+                if ($timings[$k] -gt 50000) { ++$hitches }
+            }
+            [Array]::Sort($timings)
+            $rows+=[pscustomobject]@{
+                Sample=$stem
+                Frames=$expected
+                Seconds=[Math]::Round($wall/1000000.0,3)
+                FPS=[Math]::Round($expected*1000000.0/$wall,2)
+                P50ms=$timings[[int][Math]::Ceiling($expected*.50)-1]/1000.0
+                P95ms=$timings[[int][Math]::Ceiling($expected*.95)-1]/1000.0
+                P99ms=$timings[[int][Math]::Ceiling($expected*.99)-1]/1000.0
+                MaxMs=$timings[-1]/1000.0
+                Over50ms=$hitches
+            }
+        }
+        Write-Host "R48 game-thread frame intervals, actual window $dimensions"
+        $rows | Format-Table -AutoSize | Out-String -Width 220 | Write-Host
+        Write-Host ('R48_PROFILE_JSON '+(ConvertTo-Json -InputObject $rows -Compress))
+    }
 }
 Write-Host "R48 $Mode log sequence matches all $($events.Count) expected events."
