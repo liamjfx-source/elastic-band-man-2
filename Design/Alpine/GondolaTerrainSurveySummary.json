@@ -1,0 +1,308 @@
+{
+  "schema": 1,
+  "status": "TERRAIN_ONLY_NATIVE_BUILDING_CLEARANCE_AND_STATION_FIT_PENDING",
+  "source_hash": "ca881be45fa848ed4d3ea371f918a6f32252dc6fea77c72071747062fd194b25",
+  "survey_sha256": "e091af5e579bd7d8ea0ef6313567bafc8f1ce23d68daaa86435b3f73420457e5",
+  "routes": [
+    {
+      "key": "Q",
+      "from_station": "Furi",
+      "to_station": "Riffelberg",
+      "plan_m": 1936.39,
+      "sample_count": 208,
+      "missing_samples": 0,
+      "first_ground": [
+        -260221.49,
+        275931.68,
+        26804.02
+      ],
+      "last_ground": [
+        -172541.93,
+        448578.43,
+        98344.16
+      ],
+      "endpoints": [
+        {
+          "label": "Furi",
+          "covered": 25,
+          "grade_range_cm": 916.32
+        },
+        {
+          "label": "Riffelberg",
+          "covered": 25,
+          "grade_range_cm": 462.62
+        }
+      ]
+    },
+    {
+      "key": "ME1",
+      "from_station": "Zermatt",
+      "to_station": "Furi",
+      "plan_m": 1657.32,
+      "sample_count": 177,
+      "missing_samples": 0,
+      "first_ground": [
+        -109941.38,
+        200323.17,
+        4685.53
+      ],
+      "last_ground": [
+        -259276.15,
+        272200.05,
+        26992.48
+      ],
+      "endpoints": [
+        {
+          "label": "Zermatt",
+          "covered": 25,
+          "grade_range_cm": 544.72
+        },
+        {
+          "label": "Furi",
+          "covered": 25,
+          "grade_range_cm": 631.82
+        }
+      ]
+    },
+    {
+      "key": "ME2",
+      "from_station": "Furi",
+      "to_station": "Schwarzsee",
+      "plan_m": 2084.98,
+      "sample_count": 232,
+      "missing_samples": 0,
+      "first_ground": [
+        -259276.15,
+        272200.05,
+        26992.48
+      ],
+      "last_ground": [
+        -467194.89,
+        256667.78,
+        98936.94
+      ],
+      "endpoints": [
+        {
+          "label": "Furi",
+          "covered": 25,
+          "grade_range_cm": 679.58
+        },
+        {
+          "label": "Schwarzsee",
+          "covered": 25,
+          "grade_range_cm": 192.95
+        }
+      ]
+    },
+    {
+      "key": "ME3",
+      "from_station": "Schwarzsee",
+      "to_station": "Furgg",
+      "plan_m": 534.63,
+      "sample_count": 61,
+      "missing_samples": 0,
+      "first_ground": [
+        -467194.89,
+        256667.78,
+        98936.94
+      ],
+      "last_ground": [
+        -486117.9,
+        306544.0,
+        84716.06
+      ],
+      "endpoints": [
+        {
+          "label": "Schwarzsee",
+          "covered": 25,
+          "grade_range_cm": 229.45
+        },
+        {
+          "label": "Furgg",
+          "covered": 25,
+          "grade_range_cm": 501.14
+        }
+      ]
+    },
+    {
+      "key": "ME4",
+      "from_station": "Furgg",
+      "to_station": "Trockener Steg",
+      "plan_m": 1961.45,
+      "sample_count": 211,
+      "missing_samples": 0,
+      "first_ground": [
+        -486117.9,
+        306544.0,
+        84716.06
+      ],
+      "last_ground": [
+        -516728.21,
+        500285.39,
+        133153.1
+      ],
+      "endpoints": [
+        {
+          "label": "Furgg",
+          "covered": 25,
+          "grade_range_cm": 516.54
+        },
+        {
+          "label": "Trockener Steg",
+          "covered": 25,
+          "grade_range_cm": 384.35
+        }
+      ]
+    },
+    {
+      "key": "K1",
+      "from_station": "Tuftern",
+      "to_station": "Tufternkumme",
+      "plan_m": 1263.5,
+      "sample_count": 133,
+      "missing_samples": 0,
+      "first_ground": [
+        216451.69,
+        143163.3,
+        53675.07
+      ],
+      "last_ground": [
+        324284.25,
+        209014.58,
+        106972.73
+      ],
+      "endpoints": [
+        {
+          "label": "Tuftern",
+          "covered": 25,
+          "grade_range_cm": 857.75
+        },
+        {
+          "label": "Tufternkumme",
+          "covered": 25,
+          "grade_range_cm": 981.07
+        }
+      ]
+    },
+    {
+      "key": "K2",
+      "from_station": "Tufternkumme",
+      "to_station": "Rothorn",
+      "plan_m": 1829.32,
+      "sample_count": 191,
+      "missing_samples": 0,
+      "first_ground": [
+        324284.25,
+        209014.58,
+        106972.73
+      ],
+      "last_ground": [
+        284437.99,
+        387554.24,
+        150837.98
+      ],
+      "endpoints": [
+        {
+          "label": "Tufternkumme",
+          "covered": 25,
+          "grade_range_cm": 758.31
+        },
+        {
+          "label": "Rothorn",
+          "covered": 25,
+          "grade_range_cm": 224.51
+        }
+      ]
+    },
+    {
+      "key": "GR1",
+      "from_station": "Trockener Steg",
+      "to_station": "Klein Matterhorn",
+      "plan_m": 3733.09,
+      "sample_count": 378,
+      "missing_samples": 0,
+      "first_ground": [
+        -518752.1,
+        499561.64,
+        132989.42
+      ],
+      "last_ground": [
+        -679060.07,
+        836698.23,
+        223110.72
+      ],
+      "endpoints": [
+        {
+          "label": "Trockener Steg",
+          "covered": 25,
+          "grade_range_cm": 634.34
+        },
+        {
+          "label": "Klein Matterhorn",
+          "covered": 25,
+          "grade_range_cm": 2104.55
+        }
+      ]
+    },
+    {
+      "key": "GR2",
+      "from_station": "Italian terminal",
+      "to_station": "Klein Matterhorn",
+      "plan_m": 1714.66,
+      "sample_count": 174,
+      "missing_samples": 0,
+      "first_ground": [
+        -839614.65,
+        774004.95,
+        185727.57
+      ],
+      "last_ground": [
+        -680671.15,
+        838327.87,
+        222491.69
+      ],
+      "endpoints": [
+        {
+          "label": "Italian terminal",
+          "covered": 25,
+          "grade_range_cm": 720.0
+        },
+        {
+          "label": "Klein Matterhorn",
+          "covered": 25,
+          "grade_range_cm": 2547.25
+        }
+      ]
+    },
+    {
+      "key": "A2",
+      "from_station": "Sunnegga",
+      "to_station": "Blauherd",
+      "plan_m": 1187.96,
+      "sample_count": 134,
+      "missing_samples": 0,
+      "first_ground": [
+        80776.95,
+        295694.4,
+        69239.54
+      ],
+      "last_ground": [
+        176384.6,
+        366204.26,
+        96440.26
+      ],
+      "endpoints": [
+        {
+          "label": "Sunnegga",
+          "covered": 25,
+          "grade_range_cm": 669.74
+        },
+        {
+          "label": "Blauherd",
+          "covered": 25,
+          "grade_range_cm": 577.47
+        }
+      ]
+    }
+  ]
+}
