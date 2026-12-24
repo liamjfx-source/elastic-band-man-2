@@ -1,0 +1,166 @@
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -1,4 +1,6 @@
+ #include "EBMWorld.h"
++#include "AlpineRail/EBMGornergratRail.h"
++#include "EBMZermattExposure.h"
+ #include "EBMStartMenu.h"
+ #include "EBMCoilAnim.h"
+ #include "EBMAssetShowroom.h"
+@@ -496,6 +498,7 @@
+     if(bMiniMapExpanded&&!EBMAtlas::Legacy()){
+         float X=0,Y=0;GetMousePosition(X,Y);ZoomUnifiedAtlas(Steps,FVector2D(X,Y));return;
+     }
++    if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->HasRider()){Rail->RiderInput(0,0,Steps,0,0,0,GetWorld()->GetDeltaSeconds());return;}
+     if (!FMath::IsNearlyZero(Steps)) NudgeCameraZoom(-53.f * Steps);
+ }
+ void AEBMController::NudgeCameraZoom(float Delta)
+@@ -607,7 +610,7 @@
+ }
+ 
+ void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
+-void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
++void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){if(Rail->PanelHit(X,Y)){if(GetWorld()->GetTimeSeconds()>=ZermattRailClickUntil){Rail->PressPanel(X,Y);Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;}return;}if(Rail->HasRider())return;}if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
+ void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FHitResult Hit;if(TraceGrabSurface(X,Y,Hit)&&!P->TryRoofGrip(Hit))P->BeginGrapple(Hit.ImpactPoint);}
+ FVector2D AEBMController::ReadGamepadStick(FKey X,FKey Y) const
+ {
+@@ -703,12 +706,26 @@
+     }
+ }
+ 
+-void AEBMController::PlayerTick(float Dt){Super::PlayerTick(Dt);
++void AEBMController::PlayerTick(float Dt){Super::PlayerTick(Dt);EBMZermattExposure::Tick(*this);
+ #include "EBMStartMenuBridge.inl"
+ 
+ if(auto* Hero=Cast<AEBMCharacter>(GetPawn());Hero&&Hero->bOption1Hero){
+     TickOption1Smoke(*Hero,Dt);
+     if(TickHeroPalette(*Hero))return;
++}
++if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->HasRider()&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen)
++{
++    if(WasInputKeyJustPressed(EKeys::M)||WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)){bMiniMapExpanded=true;ResetUnifiedAtlas();return;}
++    if(WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left))Rail->Command(ER48Command::Use);
++    if(WasInputKeyJustPressed(EKeys::C)||WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))Rail->Command(ER48Command::Camera);
++    if(WasInputKeyJustPressed(EKeys::K))Rail->Command(ER48Command::Skip);
++    if(WasInputKeyJustPressed(EKeys::V))Rail->Command(ER48Command::Cab);
++    if(WasInputKeyJustPressed(EKeys::F))Rail->Command(ER48Command::CentreView);
++    if(WasInputKeyJustPressed(EKeys::H))Rail->Command(ER48Command::Scenic);
++    float MX=0,MY=0;if(!bZermattRailPanelHeld&&(IsInputKeyDown(EKeys::LeftMouseButton)||IsInputKeyDown(EKeys::RightMouseButton)))GetInputMouseDelta(MX,MY);
++    const FVector2D Look=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);
++    const float Zoom=(IsInputKeyDown(EKeys::Gamepad_DPad_Up)?1.f:0.f)-(IsInputKeyDown(EKeys::Gamepad_DPad_Down)?1.f:0.f);
++    Rail->RiderInput(MX,MY,0.,Look.X,Look.Y,Zoom,Dt);return;
+ }
+ if(EBMArcade::Tick(*this))return;
+ TickGamepadSmoke(*this,Dt);
+@@ -823,7 +840,7 @@
+ if(WasInputKeyJustPressed(EKeys::T)||(PadSki&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen))EBMAlpineSkiGear::Toggle(*P,*this);
+ int32 W=0,H=0;GetViewportSize(W,H);
+ if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen){
+-    GamepadInteract(*P,W*.5f,H*.5f);
++    if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Use);else GamepadInteract(*P,W*.5f,H*.5f);
+     if(EBMIsRidgePassenger(*P))return;
+ }
+ const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()){if((FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))||FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
+@@ -852,7 +869,7 @@
+     }
+     WasMouse=Mouse;WasRight=Right;WasSpace=Space;
+     return;
+-}if(Right&&!WasRight&&(PadGrapple||MouseValid)&&!bKeyMarkerSettingsOpen){bTouchRoofInput=false;StartGrab(PadGrapple?W*.5f:MX,PadGrapple?H*.5f:MY);}if(!Right&&WasRight)P->EndGrapple();if(!EBMAlpineSkiGear::Mounted(*P)){if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();}if(IsInputKeyDown(EKeys::MiddleMouseButton)&&!bLeftOrbit){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial)P->Ping(true);WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
++}if(Right&&!WasRight&&(PadGrapple||MouseValid)&&!bKeyMarkerSettingsOpen){bTouchRoofInput=false;StartGrab(PadGrapple?W*.5f:MX,PadGrapple?H*.5f:MY);}if(!Right&&WasRight)P->EndGrapple();if(!EBMAlpineSkiGear::Mounted(*P)){if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();}if(IsInputKeyDown(EKeys::MiddleMouseButton)&&!bLeftOrbit){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial){if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Wait);else P->Ping(true); }WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
+ float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);
+ if(!bKeyMarkerSettingsOpen){if(F==0.f)F=float(PadMove.Y);if(R==0.f)R=float(PadMove.X);}if(CompactTouchEnabled()){TickCompactTouch(*P,F,R);}else{TArray<FVector2D> LookTouches;for(int32 I=0;I<10;++I){float X,Y;bool Down;GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);FVector2D V(X,Y);if(Down&&!TouchDown[I]){bTouchRoofInput=true;TouchStart[I]=TouchPrev[I]=V;TouchRole[I]=IsMiniMapPointer(X,Y)?6:Y>H-62?4:(X>W-100&&Y>H-265&&Y<H-213)?5:(X<100&&Y>H-263&&Y<H-215)?4:(X<W*.43f&&Y>H*.62f)?1:(X>W-100&&Y>H-105)?3:(X>W-100&&Y>H-210)?4:2;if(TouchRole[I]==3)P->bCharging=true;if(TouchRole[I]==5)StartGrab(W*.5f,H*.5f);if(TouchRole[I]==4)ClickAt(X,Y);}
+ if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==6&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchStart[I].X,TouchStart[I].Y);if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
+@@ -970,7 +987,8 @@
+         (bPad?TEXT("Skis on | Left stick steer | A brake | Y take off"):TEXT("Skis on | WASD steer | Space brake | T take off")):
+         (bPad?TEXT("Carrying skis and boots | Y to equip outside"):TEXT("Carrying skis and boots | T to equip outside")),FLinearColor(.72f,1.f,.94f),23,H-298,Font,.94f);
+ }
+-if(const auto* PC=Cast<AEBMController>(GetOwningPlayerController());PC&&AEBMController::CompactTouchEnabled()&&!PC->bKeyMarkerSettingsOpen)DrawCompactTouch(*PC);}
++if(const auto* PC=Cast<AEBMController>(GetOwningPlayerController());PC&&AEBMController::CompactTouchEnabled()&&!PC->bKeyMarkerSettingsOpen)DrawCompactTouch(*PC);
++if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&(Rail->HasRider()||Rail->AtUsablePlatform()))Rail->DrawPanel(Canvas,this);}
+ AEBMGameMode::AEBMGameMode(){DefaultPawnClass=AEBMCharacter::StaticClass();PlayerControllerClass=AEBMController::StaticClass();HUDClass=AEBMHUD::StaticClass();}
+ void AEBMGameMode::StartPlay(){Super::StartPlay();UWorld* W=GetWorld();if(!W)return;auto Green=FLinearColor(.19,.42,.16),Brown=FLinearColor(.32,.18,.07),Grey=FLinearColor(.35,.35,.37),Blue=FLinearColor(.12,.36,.65);SpawnNode(W,EEBMKind::Scenery,TEXT("Ground"),FVector(1200,0,-50),FVector(6400,5200,100),Green);SpawnNode(W,EEBMKind::Scenery,TEXT("Road"),FVector(1500,0,3),FVector(4800,390,6),Grey);SpawnNode(W,EEBMKind::Tent,TEXT("Woodland tent"),FVector(-700,-500,65),FVector(220,180,130),FLinearColor(.72,.44,.09));for(int I=0;I<9;++I)SpawnNode(W,EEBMKind::Tree,TEXT("Tree - gather logs"),FVector(-900+I%3*300,-1000-I/3*340,150),FVector(90,90,300),Brown);for(int I=0;I<4;++I){SpawnNode(W,EEBMKind::Rock,TEXT("Rock"),FVector(-600+I*200,650,60),FVector(110,100,120),Grey);SpawnNode(W,EEBMKind::Scrap,TEXT("Scrap"),FVector(700+I*220,-420,45),FVector(85,85,90),Blue);}SpawnNode(W,EEBMKind::Sawmill,TEXT("Sawmill - process logs"),FVector(1000,-780,120),FVector(360,280,240),Brown);SpawnNode(W,EEBMKind::Workbench,TEXT("Workbench - craft axe"),FVector(1450,-780,70),FVector(160,120,140),Brown);SpawnNode(W,EEBMKind::Shop,TEXT("Shop - sell loot"),FVector(1400,550,120),FVector(320,240,240),Blue);SpawnNode(W,EEBMKind::Hospital,TEXT("Hospital"),FVector(1700,1350,160),FVector(380,300,320),FLinearColor(.9,.9,.9));for(int I=0;I<3;++I)SpawnNode(W,EEBMKind::Scenery,TEXT("Terraced house"),FVector(2000+I*240,-800,230),FVector(220,270,460),FLinearColor(.53,.25,.15));SpawnNode(W,EEBMKind::Scenery,TEXT("Training tower"),FVector(2500,700,500),FVector(350,350,1000),Grey);SpawnNode(W,EEBMKind::Enemy,TEXT("Failed Experiment - Lv 1"),FVector(3100,-600,90),FVector(100,100,180),FLinearColor(.8,.06,.04),1);SpawnNode(W,EEBMKind::Enemy,TEXT("Lab Guardian - Lv 50"),FVector(3500,700,110),FVector(140,140,220),FLinearColor(.5,.05,.6),50);if(auto* PC=W->GetFirstPlayerController())if(APawn* Pawn=PC->GetPawn())Pawn->SetActorLocation(FVector(-550,-180,110));}
+ 
+--- a/Source/ElasticBandManV2/EBMWorld.h
++++ b/Source/ElasticBandManV2/EBMWorld.h
+@@ -219,7 +219,7 @@
+  FVector RoofHintEdge=FVector::ZeroVector;
+  bool bTouchRoofInput=false;
+  void ClickAt(float X,float Y); void StartGrab(float X,float Y); void ApplyLook(float X,float Y); void SetMode(int32 Index);
+- void RoofMouseDown(); void RoofMouseUp(); void RoofMouseDrag(); FVector2D LeftStart=FVector2D::ZeroVector, LeftPrev=FVector2D::ZeroVector, LeftAccum=FVector2D::ZeroVector; bool bLeftOrbit=false,bLeftUI=false,bLeftHeld=false; bool WasMouse=false,WasRight=false,WasSpace=false,WasHeal=false,WasSpecial=false,WasRun=false;
++ void RoofMouseDown(); void RoofMouseUp(); void RoofMouseDrag(); FVector2D LeftStart=FVector2D::ZeroVector, LeftPrev=FVector2D::ZeroVector, LeftAccum=FVector2D::ZeroVector; bool bLeftOrbit=false,bLeftUI=false,bLeftHeld=false; bool bZermattRailPanelHeld=false; double ZermattRailClickUntil=-1.; bool WasMouse=false,WasRight=false,WasSpace=false,WasHeal=false,WasSpecial=false,WasRun=false;
+  bool WasMode[4]={false,false,false,false};
+  bool TouchDown[10]={}; FVector2D TouchStart[10],TouchPrev[10]; int32 TouchRole[10]={}; float PinchDistance=0;
+ };
+--- a/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
++++ b/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "AlpineRail/EBMGornergratRail.h"
+ #include "EBMArcade.h"
+ #include "Components/CapsuleComponent.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+@@ -337,6 +338,7 @@
+ void AEBMController::BuildingInteractPressed()
+ {
+     if(const auto* P=Cast<AEBMCharacter>(GetPawn());P&&P->bHeroPalettePicker)return;
++    if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){Rail->Command(ER48Command::Use);return;}
+     if(EBMArcade::Use(*this))return;
+     if(!UtilitiesEnabled(GetWorld())||!GetPawn())return;
+     if(UseHostileLift(*this)||TryRivercrestDryRide()||TryRivercrestCoaster()||TryRivercrestSlide()||UseSkiCounter(*this)||EBMTryRidgeLift(*this,nullptr)||TryHospitalLiftInteract()||ToggleNearbyWallSwitch(*this))return;
+--- a/Source/ElasticBandManV2/EBMRoofPilot.cpp
++++ b/Source/ElasticBandManV2/EBMRoofPilot.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "AlpineRail/EBMGornergratRail.h"
+ #include "EBMUnifiedAtlas.h"
+ #include "EBMMiniMapTravel.h"
+ #include "EBMProgression.h"
+@@ -289,6 +290,11 @@
+ void AEBMController::RoofMouseDown()
+ {
+     if(const auto* P=Cast<AEBMCharacter>(GetPawn());P&&P->bHeroPalettePicker)return;
++    if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform()))
++    {
++        float RX=0,RY=0;if(GetMousePosition(RX,RY)&&Rail->PanelHit(RX,RY)){bZermattRailPanelHeld=true;Rail->PressPanel(RX,RY);return;}
++        if(Rail->HasRider()&&!IsMiniMapPointer(RX,RY))return;
++    }
+     bLeftHeld=true;bLeftOrbit=false;LeftAccum=FVector2D::ZeroVector;
+     float X=0,Y=0;GetMousePosition(X,Y);LeftStart=LeftPrev=FVector2D(X,Y);
+     int32 W=0,H=0;GetViewportSize(W,H);
+@@ -296,6 +302,7 @@
+ }
+ void AEBMController::RoofMouseDrag()
+ {
++    if(bZermattRailPanelHeld)return;
+     if(bLeftHeld&&bLeftUI&&bMiniMapExpanded&&!EBMAtlas::Legacy()){
+         int32 W,H;GetViewportSize(W,H);
+         const EBMAtlas::FView V(FEBMMiniMapOverview(W,H),GetWorld(),AtlasCenter,AtlasZoom);
+@@ -338,6 +345,7 @@
+ }
+ void AEBMController::RoofMouseUp()
+ {
++    if(bZermattRailPanelHeld){bZermattRailPanelHeld=false;float X=0,Y=0;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&GetMousePosition(X,Y))Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;return;}
+     if(const auto* P=Cast<AEBMCharacter>(GetPawn());P&&P->bHeroPalettePicker){bLeftHeld=false;return;}
+     if(!bLeftHeld)return;
+     if(auto* Fallen=Cast<AEBMCharacter>(GetPawn()); Fallen&&Fallen->bWaitingAfterWorldFall)
+--- a/Source/ElasticBandManV2/EBMPowderTrail.cpp
++++ b/Source/ElasticBandManV2/EBMPowderTrail.cpp
+@@ -46,6 +46,7 @@
+ {
+     const auto* A=H.GetActor(); const auto* C=H.GetComponent();
+     if(!A||!C||H.ImpactNormal.Z<.46)return false;
++    if(A->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))return H.ImpactPoint.Z>=55000.;
+     for(const TCHAR* Key:{TEXT("EBM_POWDER_PRINT_SURFACE"),TEXT("EBM_ALPINE_LONG_PISTE"),TEXT("EBM_ALPINE_SNOW"),
+         TEXT("EBM_ALPINE_SNOW_SURFACE"),TEXT("EBM_SNOW_SURFACE"),TEXT("EBM_ALPINE_SNOWPARK"),
+         TEXT("EBM_ALPINE_SKI_ROUTE"),TEXT("EBM_ALPINE_EXTRA_PISTE")})
+--- a/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
++++ b/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
+@@ -103,7 +103,7 @@
+         FHitResult Snow;
+         const FCollisionQueryParams FloorQuery(SCENE_QUERY_STAT(EBMLongPiste),true,&Hero);
+         if(!Hero.GetWorld()->LineTraceSingleByProfile(Snow,P,P-FVector(0,0,190),TEXT("Pawn"),FloorQuery)||
+-           !Snow.GetActor()||!Snow.GetActor()->ActorHasTag(TEXT("EBM_ALPINE_LONG_PISTE")))return false;
++           !Snow.GetActor()||(!Snow.GetActor()->ActorHasTag(TEXT("EBM_ALPINE_LONG_PISTE"))&&!(Snow.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))&&Snow.ImpactPoint.Z>=55000.)))return false;
+     }
+     // Reject hire lodge and alpine interiors using the actual ceiling/collision,
+     // not a render mesh or a weather/powder overlay.
