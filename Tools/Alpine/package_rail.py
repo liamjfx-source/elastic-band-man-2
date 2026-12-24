@@ -10,8 +10,8 @@ TRIAL=Path(__file__).parent/'NativeTrial'
 MODULE='Source/ElasticBandManV2'
 FOLDER='R48-Train-Trial'
 RUNTIME=('AlpineRun.h','EBMGornergratRail.h','EBMGornergratRail.cpp','RailCoach.h',
-         'RailData.h','RailInfrastructure.h','RailProfile.inl')
-GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h')
+         'RailData.h','RailInfrastructure.h','RailProfile.inl','RailMotion.h')
+GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h','R48Stock.cpp','R48Stock.h','R48StockFormat.h')
 
 
 def sha(data):
@@ -22,7 +22,7 @@ def encode(obj):
     return (json.dumps(obj,indent=2,ensure_ascii=False)+'\n').encode('utf-8')
 
 
-def gather(base):
+def gather(base,polaris=False):
     if INCLUDE.read_text(encoding='ascii')!=convert():
         raise ValueError('Stale compiled profile. Review before shipping.')
     if any((TRIAL/f).is_symlink() for f in GROUND):
@@ -69,6 +69,13 @@ def gather(base):
         'DefaultViewportMouseCaptureMode=CaptureDuringRightMouseDown\n'
     ).encode('ascii')
     files['Content/RailTrial/R48Ground.r48']=mesh
+    if polaris:
+        from rail_vehicle import encode as vehicle
+        payload,description=vehicle()
+        files['Content/RailTrial/POLARIS.r48v']=payload
+        files['Provenance/POLARIS.json']=encode(description)
+        files['prepare_finishes.py']=(TRIAL/'prepare_finishes.py').read_bytes()
+        files['Provenance/POLARIS.md']=(ROOT/'Design/Alpine/POLARIS.md').read_bytes()
     files['START-HERE.md']=(TRIAL/'START-HERE.md').read_bytes()
     for name in ('Run-R48.ps1','Check-R48Log.ps1'):
         files[name]=(TRIAL/name).read_text(encoding='ascii').replace('\n','\r\n').encode('ascii')
@@ -84,12 +91,12 @@ def gather(base):
     return files
 
 
-def package(base,output):
+def package(base,output,polaris=False):
     if output.resolve().is_relative_to(ROOT):
         raise ValueError('Keep generated ZIPs and launch folders outside Git')
-    files=gather(base)
+    files=gather(base,polaris)
     output.mkdir(parents=True,exist_ok=True)
-    path=output/(FOLDER+'.zip')
+    path=output/('R48-POLARIS-Trial.zip' if polaris else FOLDER+'.zip')
     with ZipFile(path,'w') as z:
         for name,content in sorted(files.items()):
             member=ZipInfo(FOLDER+'/'+name,(2026,12,24,0,0,0))
@@ -107,5 +114,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('surface',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--polaris',action='store_true',help='Add the detailed LFS train and finishing tools')
     args=parser.parse_args()
-    package(args.surface,args.output)
+    package(args.surface,args.output,args.polaris)

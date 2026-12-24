@@ -1,6 +1,6 @@
 # V2-023A | Gornergrat passenger railway
 
-Start with the [passenger trial and validation guide](PASSENGER.md) for a working-service candidate. The first survey below is a separate geography reference.
+For the articulated desktop train, use the [operating model](OPERATING_STOCK.md) and [editable Blender scene](POLARIS.md). Start with the [passenger trial and validation guide](PASSENGER.md) for a working-service candidate. The first survey below is a separate geography reference.
 
 ## Survey checkpoint 01
 

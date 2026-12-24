@@ -15,6 +15,14 @@ Extract the complete folder to a short local path. Use the next free native slot
 
 If Unreal is in a custom location, append `-EngineRoot 'D:\UE_5.9'` with the actual engine root. The script recognises UE_5_9_ROOT and the normal Epic install. It preserves an occupied editor slot. The first build can take longer while the engine compiles shaders. The script checks the file manifest and builds only this project. Keep the UE log and build log in Saved/Logs. A failure is a trial failure. Never replace an existing level or private source with the contents of this folder.
 
+## Detailed train
+
+The detailed R48-POLARIS-Trial package selects unit 3091 automatically. The simpler R48-Train-Trial package uses instanced shapes. You can also select `-Stock Light` in the detailed package for comparison. Keep each extracted project in its own directory.
+
+For a finished desktop test, run `.\Run-R48.ps1 -Mode Materials` once on a clean detailed copy after Verify. This optional editor commandlet requires the Unreal Python and Editor Scripting Utilities plugins. It creates two local asset files inside Content/RailTrial/Finishes. The dedicated script refuses to overwrite existing finishes. With this step omitted, the detail model uses solid tint colours and clear window openings. Partial generation requires a fresh extracted copy for the detailed test. The verified live project is never required.
+
+The detailed train includes two articulating cars, independently turning running gear, rolling wheels, driven and brake rack gears, roof contacts, cabin lighting and a moving buffer of rack teeth. A short window of individual teeth is drawn around the train. The underlying track is permanent. Check that the motion, glass, lighting and frame rate are acceptable at platform level and at both ends of the route. Verify the log says `unit=3091 groups=27` for the detailed train. With finishes it must also say `faces=329224 glass=1 paint=1`.
+
 ## Take the train
 
 Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Press **E** to pay and board when doors are open. If the train has gone, press **Q** to wait for the train travelling in the right direction. **C** changes between window, opposite side and exterior views. **K** advances to your selected station. You can also ride continuously and use **E** at any intermediate stop to leave early. At the selected station the train waits until the landing is clear, then puts you back on the platform. The return destination defaults to where you boarded.
@@ -36,7 +44,7 @@ The panel has clickable controls. Stand near either pair of platform doors, abou
 
 - Smoke checks the actual platform queries, two paid rides, moving exit refusal, both directions, skip, restoration and camera handoff. RoundTrip advances the same timetable at 60× while occupied. It checks ten arrivals. Only a manual Ride test establishes ordinary player control and timing.
 - In Ride, try all six stops in both directions. Check the ramps, operation from each side of the service, underground visibility, exit collision and the Matterhorn view. Capture a first-person screenshot on the platform and an in-car clip.
-- The included terrain is the rail-only trial surface. The small game coach is built from original procedural geometry. A higher-detail artist model is supplied separately. The original survey and the trial have different height digests. Rails are fitted for this simulation. This is not navigation or live timetable data.
+- The included terrain is the rail-only trial surface. Both vehicle options are original project geometry. The high-detail source model is maintained separately in Git LFS. The original survey and the trial have different height digests. Rails are fitted for this simulation. This is not navigation or live timetable data.
 - Single-player trial only. No live save writes, automatic production deployment, multiplayer synchronisation, real payments or operator endorsement. Read SOURCES.md for credits and rights.
 
 This archive is a source handoff. Local preflight and portable simulation checks are separate from Unreal compile, native playtesting and packaged release.

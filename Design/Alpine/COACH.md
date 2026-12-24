@@ -35,6 +35,7 @@ The passenger windows have clear apertures beneath tinted upper transoms. The li
 
 | View | Position in cm | Local yaw, pitch | Horizontal field of view |
 | --- | --- | --- | --- |
+| Shared service camera on either side | (805, ±57, 202) | ±88°, −2° | 87° |
 | Panorama framed by the red headrests | (805, 17, 213.5) | 88°, −2° | 87° |
 | Close window seat | (805, 89, 216) | 90°, 0° | 85° |
 | Vestibule looking through a door window | (441.5, 0, 219) | 90°, −5° | 85° |

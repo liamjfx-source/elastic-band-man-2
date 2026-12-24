@@ -1,7 +1,9 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Ride','Smoke','RoundTrip')]
+    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip')]
     [string]$Mode='Ride',
+    [ValidateSet('Auto','Light','Polaris')]
+    [string]$Stock='Auto',
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
 $ErrorActionPreference='Stop'
@@ -32,7 +34,13 @@ foreach ($required in @('ElasticBandManV2.uproject','Check-R48Log.ps1','Run-R48.
         'Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp','SOURCES.md')) {
     if (!$validated.ContainsKey($required)) { throw "Missing required entry $required" }
 }
-Write-Host "R48 input verification passed on $($validated.Count) files."
+$hasModel=$validated.ContainsKey('Content/RailTrial/POLARIS.r48v')
+if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
+if ($Stock -eq 'Polaris' -and (!$hasModel -or !$validated.ContainsKey('prepare_finishes.py'))) {
+    throw 'This source package has no POLARIS model. Use the detailed archive or select Light.'
+}
+if ($Mode -eq 'Materials' -and $Stock -ne 'Polaris') { throw 'Materials requires POLARIS.' }
+Write-Host "R48 input verification passed on $($validated.Count) files. Stock $Stock."
 if ($Mode -eq 'Verify') { return }
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'The native launcher needs Windows with UE 5.9 and its Win64 C++ build tools.'
@@ -63,9 +71,34 @@ Write-Host "Building the isolated railway in $PSScriptRoot"
     Tee-Object -FilePath $buildLog
 if ($LASTEXITCODE -ne 0) { throw "Win64 compilation failed. See $buildLog" }
 if ($Mode -eq 'Build') { return }
+$paintAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Paint.uasset'
+$glassAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Glass.uasset'
+$hasPaint=Test-Path -LiteralPath $paintAsset -PathType Leaf
+$hasGlass=Test-Path -LiteralPath $glassAsset -PathType Leaf
+if ($Mode -eq 'Materials') {
+    if ($hasGlass -or $hasPaint) { throw 'Finishes already present. Use a clean trial for regeneration.' }
+    $commandlet=Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+    $script=Join-Path $PSScriptRoot 'prepare_finishes.py'
+    $job=@(('"{0}"' -f $project),'-run=pythonscript',('-script="{0}"' -f $script),
+        '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities','-unattended','-NoSplash',
+        '-NoLiveCoding','-NoSound','-NullRHI',('-abslog="{0}"' -f $log))
+    $process=Start-Process -FilePath $commandlet -WorkingDirectory $PSScriptRoot -ArgumentList $job -PassThru
+    if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
+    if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $paintAsset -PathType Leaf) -or
+        !(Test-Path -LiteralPath $glassAsset -PathType Leaf) -or
+        (Get-Content -Raw -LiteralPath $log) -notmatch 'EBM_R48_MATERIALS count=2') {
+        throw "Material generation failed. Use a clean trial copy. See $log"
+    }
+    Write-Host "Two local R48 materials generated in this trial."
+    return
+}
+if ($Stock -eq 'Polaris' -and $hasPaint -ne $hasGlass) {
+    throw 'Partial material result. Use a clean trial or select Light.'
+}
 $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandManV2.EBMGornergratMode',
     '-game','-EBMRailBench','-windowed','-ResX=1440','-ResY=900','-NoSplash','-NoLiveCoding',
     ('-abslog="{0}"' -f $log))
+if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
 if ($Mode -ne 'Ride') {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
     if ($Mode -eq 'Smoke') { $arguments+='-EBMRailSmoke' }
@@ -79,5 +112,5 @@ if ($Mode -eq 'Ride') {
 }
 if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

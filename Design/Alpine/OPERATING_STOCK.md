@@ -1,0 +1,52 @@
+# R48 • articulated desktop train
+
+## Start
+
+Build the [isolated passenger trial](PASSENGER.md) using the `--polaris` option. Retrieve the two [source assets](POLARIS.md) with Git LFS first. A clean generated archive is self-contained after extraction. The original baseline remains at `e1e6fea30a0da532ffc15da0fe3c5b4cdd1bcf99`. The detailed delivery contains 41 files. The first Linux build of R48-POLARIS-Trial.zip is 8,747,828 bytes, SHA-256 `4ca20190676214a95f4f1eb4c76a37565b0d9aadc794e9ece47159aa02bde4e5`. The source is the authority if platform compression or line endings differ.
+
+In a fresh extracted project on a free Windows UE 5.9 slot, use the checks below. Materials is optional and runs a dedicated Unreal editor commandlet inside the new trial. It needs the Unreal Python and Editor Scripting Utilities plugins. Omit that command for an initial basic-material test. A failure requires inspection of the log before continuing. The final line opens a manual game window.
+
+```powershell
+.\Run-R48.ps1 -Mode Verify -Stock Polaris
+.\Run-R48.ps1 -Mode Materials
+.\Run-R48.ps1 -Mode Smoke -Stock Polaris
+.\Run-R48.ps1 -Mode RoundTrip -Stock Polaris
+.\Run-R48.ps1 -Mode Smoke -Stock Light
+.\Run-R48.ps1 -Mode Ride -Stock Polaris
+```
+
+Check a continuous, ordinary-speed ride with real input. Q waits, E boards or leaves, C switches camera, K skips. Left/right choose a stop on the platform. Test cancellation, departure, both window views and the chase camera in a tunnel, on a bridge and on a gradient. Ride to a middle station, get off at a clear landing, walk the ramp both ways, ride back and check the temporary balance. Capture an in-game screenshot, short recording and native timings with both stock options. Inspect Saved/Logs before attaching redacted evidence. No native engine results are established by the portable checks below.
+
+## Operating copy
+
+[rail_vehicle.py](../../Tools/Alpine/rail_vehicle.py) reads the exact reviewed GLB and generates POLARIS.r48v with SHA-256 `2b4409bec77d6723242553b6d43e5abc6f9b3d655cf43809d4ea754486531c61`. The manifest includes a machine-readable receipt. No Blender installation is needed for this conversion. Leave the art source intact.
+
+- One handedness conversion changes GLB X/Y/Z metres into UE X/Z/Y centimetres. The 435,142 vertices include normal seams. All 329,224 triangles are retained in 265 grouped material sections. The lower equipment is shortened below its supports and the coupler is raised by 9.8 cm on the operating copy. The first seven groups follow the two body frames, four starboard leaves and articulation. The opposite doors stay closed.
+- [RailMotion.h](../../Source/ElasticBandManV2/AlpineRail/RailMotion.h) fits the three bogie tangents, six wheelsets, five coaxial two-plate pinions and six roof collectors. Wheel phase comes from signed distance to the originating platform. The plate pitch is 12 cm with 16 teeth. The two rows of upper rack teeth are offset by half a pitch. The detailed test keeps a 115 m buffer each side of the train and refreshes it every 16 m. The base bars remain in place. The visual system assumes a constrained path and does not simulate motor torque or gear forces.
+- Roof contact is computed where each collector plane meets its wire, including horizontal offsets on the bends. Each strip spans 48 cm. The simplified moving arm changes height about its roof pivot and lets the wire move laterally on its contact strip. The physical linkages use the artist silhouette. Their kinematics and dimensions are approximate.
+- The window view is 1.20 m above the raised floor. The original higher centreline view caught the upper slider in five of 25 central rays. The checked view at local `(805, ±57, 202)` clears the 25-ray grid on both sides of the detailed train and passes the proxy box tests. A native image is still needed to confirm glass and reflections.
+- The basic installation uses clear apertures, so its expected geometry log has `faces=322952 glass=0 paint=0`. With the material pass the expected count is `faces=329224 glass=1 paint=1`. The two generated finishes are an opaque tinted surface with an emissive control and a translucent Fresnel window material. The baked artist palette supplies the colours. Transparent sorting, low-light exposure, draw calls, memory and shader behaviour need inspection in the engine.
+- The lower-detail path uses the stock proxy with no extra mesh load, rack tooth buffer, glass shader or individual cabin lights. It is a comparison target. No mobile performance claim has been made. Both choices keep the same player collision envelopes and station logic.
+
+## Portable checks
+
+Run after building the passenger surface. The generated stock, overlays, staging ZIPs and logs belong outside the repository.
+
+```sh
+python Tools/Alpine/rail_vehicle.py ../Passenger
+python Tests/Alpine/test_rail_sightlines.py
+python Tests/Alpine/test_rail_delivery.py ../Passenger --polaris
+g++ -std=c++17 -O3 -Wall -Wextra -Werror -Wpedantic -fno-exceptions -fno-rtti \
+  -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_motion.cpp -o /tmp/r48-motion
+/tmp/r48-motion
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -fno-exceptions -fno-rtti \
+  -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/NativeTrial \
+  Tests/Alpine/test_rail_vehicle.cpp -o /tmp/r48-vehicle
+/tmp/r48-vehicle ../Passenger/POLARIS.r48v
+```
+
+The 93,934 sampled poses gave a maximum bogie angle of 6.743° relative to the car and a peak wire offset of 20.473 cm on a 24 cm half-strip. The highest sampled rack elevation in the body frame was 22.103 cm. The operational body starts at 24.579 cm. These are sampled clearances, not an engine collision measurement or vehicle engineering guidance. All triangles passed the area and winding check. The native log parser is independently tested with synthetic events, including a missing model, incomplete restoration evidence, tampered source and wrong stop order.
+
+## Rollback
+
+Use `-Stock Light` for the lower-cost path, or close the isolated test and return to the original baseline. Materials writes only to the extracted project's Content/RailTrial/Finishes. The main game does not import this data, install new plugins or switch maps automatically. No change to a live save, station coordinates in the existing open world or operating character is part of this delivery.

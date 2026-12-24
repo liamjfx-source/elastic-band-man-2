@@ -9,6 +9,7 @@
 #include "UObject/UObjectGlobals.h"
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
 #include "R48Ground.h"
+#include "R48Stock.h"
 #endif
 #include "Engine/DirectionalLight.h"
 #include "Components/DirectionalLightComponent.h"
@@ -143,6 +144,9 @@ struct FR48Runtime
     EBMAlpine::Line Track;
     EBMAlpine::Service Train;
     EBMNativeR48::Fare Purse;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    TSharedPtr<FR48Stock> Polaris;
+#endif
     TWeakObjectPtr<USceneComponent> Parts[7];
     TWeakObjectPtr<ACharacter> Passenger;
     TArray<EBMNativeR48::ActionBox> Buttons;
@@ -202,6 +206,15 @@ bool AEBMGornergratRail::MakeGeometry()
     const auto Civil=EBMRailData::buildStructures();
     const auto Stock=EBMCoach::build();
     if (Civil.empty() || Stock.empty()) return false;
+    bool bArtist=false;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    bArtist=FParse::Param(FCommandLine::Get(),TEXT("EBMRailPolaris"));
+    if (bArtist)
+    {
+        R.Polaris=MakeShared<FR48Stock>();
+        if (!R.Polaris->Install(*this,R.Track,R.Parts,*Cube,*Basic)) return false;
+    }
+#endif
     int32 Walkable=0;
     for (const auto& Box:Civil)
     {
@@ -214,12 +227,22 @@ bool AEBMGornergratRail::MakeGeometry()
             (Box.finish==EBMInfra::Finish::Glass && Box.height>60.) ||
             (Box.finish==EBMInfra::Finish::Wall && Box.height>25.) ||
             (Box.finish==EBMInfra::Finish::Roof && Box.width>50.);
-        Add(-1,M,bSolid,RailPaint[M],FVector(Box.x,Box.y,Box.z),
-            FRotator(Box.pitch,Box.yaw,Box.roll),FVector(Box.length,Box.width,Box.height));
+        const FRotator OrientationInWorld(Box.pitch,Box.yaw,Box.roll);
+        FVector Centre(Box.x,Box.y,Box.z);
+        double Height=Box.height;
+        if (bArtist && Box.finish==EBMInfra::Finish::Rack)
+        {
+            // Leave the trough below the rotating pinions. The ring of
+            // teeth adds crests up to 7 cm at the correct 12 cm pitch.
+            Centre+=OrientationInWorld.RotateVector(FVector(0.,0.,2.4))-FVector(0.,0.,4.8);
+            Height-=4.8;
+        }
+        Add(-1,M,bSolid,RailPaint[M],Centre,OrientationInWorld,FVector(Box.length,Box.width,Height));
     }
     if (Walkable!=12) return false;
     for (const auto& Box:Stock)
     {
+        if (bArtist) break;
         const int32 M=static_cast<int32>(Box.finish);
         if (Box.part<0 || Box.part>6) return false;
         Add(Box.part,M,false,CarPaint[M],FVector(Box.x,Box.y,Box.z),
@@ -294,10 +317,11 @@ bool AEBMGornergratRail::MakeGeometry()
                   Station(S),23.f);
         }
     }
-    R.UphillBoard=Label(R.Parts[0].Get(),FVector(1682.8,0.,323.),FRotator::ZeroRotator,TEXT("R48"),10.5f);
-    R.DownhillBoard=Label(R.Parts[1].Get(),FVector(-1682.8,0.,323.),FRotator(0.,180.,0.),TEXT("R48"),10.5f);
+    const double DisplayX=bArtist?1680.3:1682.8;
+    R.UphillBoard=Label(R.Parts[0].Get(),FVector(DisplayX,0.,323.),FRotator::ZeroRotator,TEXT("R48"),10.5f);
+    R.DownhillBoard=Label(R.Parts[1].Get(),FVector(-DisplayX,0.,323.),FRotator(0.,180.,0.),TEXT("R48"),10.5f);
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_GEOMETRY fixed=%d train=%d batches=%d walkable=%d"),
-           static_cast<int32>(Civil.size()),static_cast<int32>(Stock.size()),Groups.Num(),Walkable);
+           static_cast<int32>(Civil.size()),bArtist ? 0:static_cast<int32>(Stock.size()),Groups.Num(),Walkable);
     return true;
 }
 
@@ -328,6 +352,7 @@ void AEBMGornergratRail::BeginPlay()
 #endif
     R.bReady=true;
     PlaceTrain();
+    if (!R.bReady) return;
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_READY stops=6 length_m=%.2f trial=%d"),
            (R.Track.stop.back()-R.Track.stop.front())*.01, R.Purse.bPlayerWallet ? 0:1);
 }
@@ -349,6 +374,16 @@ void AEBMGornergratRail::PlaceTrain()
         if (auto* Object=R.Parts[Part].Get())
             Object->SetWorldLocationAndRotation(Origin,Rot,false,nullptr,ETeleportType::TeleportPhysics);
     }
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (R.Polaris && !R.Polaris->Place(R.Track,D,R.Train.door()))
+    {
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL rolling stock pose at %.3f"),D);
+        if (R.Passenger.IsValid()) RestorePassenger(R.OriginalSpot);
+        R.bReady=false;
+        EndScript(GetWorld());
+        return;
+    }
+#endif
     if (R.SignDirection!=R.Train.way())
     {
         R.SignDirection=R.Train.way();
@@ -601,7 +636,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
         return Point(Pose.point)+Body.RotateVector(Local);
     };
     const double Side=R.View==1?-1.:1.;
-    OutResult.Location=At(FVector(805.,Side*17.,213.5));
+    OutResult.Location=At(FVector(805.,Side*57.,202.));
     OutResult.Rotation=(Body.Quaternion()*FRotator(-2.,Side*88.,0.).Quaternion()).Rotator();
     OutResult.FOV=87.f;
     if (R.View!=2) return;
@@ -684,6 +719,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     const double Rate=R.bAutomatic && T.riding() ? 60. : 1.;
     T.advance(static_cast<double>(DeltaSeconds)*Rate);
     if (Before!=Phase::Open || T.phase()!=Phase::Open || Previous!=T.arrivals()) PlaceTrain();
+    if (!R.bReady) return;
     if (T.arrivals()!=Previous)
     {
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_OPEN stop=%d arrivals=%llu z_cm=%.1f speed=%.3f"),

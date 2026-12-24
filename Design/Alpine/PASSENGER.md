@@ -1,5 +1,9 @@
 # R48 passenger trial • UE 5.9
 
+## Detailed desktop candidate
+
+Use [POLARIS 3091](POLARIS.md) from Git LFS. For the detailed version use `git lfs pull --include="Art/Alpine/Train/*"`, then add `--polaris` to the packaging command below. Extract **R48-POLARIS-Trial.zip** in its own new directory. The inner folder name is still R48-Train-Trial. The launcher selects the detailed stock automatically. For the optional finish pass, run `.\Run-R48.ps1 -Mode Materials` after Verify and before the two native tests. To compare the proxy in the same trial, add `-Stock Light` to any of the game modes. See [operating model and test procedure](OPERATING_STOCK.md).
+
 ## Native slot
 
 Use a clean copy at the nominated V2-023A revision. Keep the live editor, production maps, launcher, wallet and existing gameplay intact. This isolated standalone trial uses only approved public source, survey data and engine components. The Windows build requires UE 5.9, Visual Studio's Unreal Win64 toolchain and the built-in ProceduralMeshComponent plugin.
@@ -25,7 +29,7 @@ Check each command before continuing. Install dependencies in a separate environ
 
 - The same C++ train in [AlpineRun.h](../../Source/ElasticBandManV2/AlpineRail/AlpineRun.h) supplies all six stops, timed doors, acceleration, fare, reversal and the skip feature. The [actor, mode, controller and HUD](../../Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp) add collision, reversible movement handoff, seated and exterior cameras, keyboard, controller and clickable panel.
 - The first-person test character starts by the platform door at Zermatt GGB. Use Q to wait if the departure has left, E to board, C for the cameras and K for a short ride. On a normal journey, boarding costs £2 from an isolated £12 trial purse. E cancels and refunds before departure. It also lets you leave early at an open station. A blocked landing holds the train. Both the target and the return journey are selectable.
-- The project starts `/Engine/Maps/Entry` with a game-mode URL override and `-EBMRailBench`. The generated trial module alone defines `EBM_RAIL_TRIAL`. It adds ten elevation and slope finishes, atmosphere and a surface matching the operating corridor. Wheel and pinion shapes on the lightweight train are static. The six platform assemblies are deliberate game approximations.
+- The project starts `/Engine/Maps/Entry` with a game-mode URL override and `-EBMRailBench`. The generated trial module alone defines `EBM_RAIL_TRIAL`. It adds ten elevation and slope finishes, atmosphere and a surface matching the operating corridor. Wheel and pinion shapes on the lightweight train are static. The detailed train has independent axle, pinion, overhead contact and bogie motion. The six platform assemblies are deliberate game approximations.
 - `Smoke` checks six physical landing sites and both directions by skipping the remaining journey after motion begins. `RoundTrip` runs occupied service at 60×. Only the latter should emit ten ordered door-open events. Both runs demand correct balances, two moving exit refusals, three camera checks per direction, final collision, character tick, movement mode and camera restoration. The launcher rejects errors and inconsistent or missing event sequences. A manual ride remains necessary for player input, lighting, rendering, performance and visual collision.
 
 ## Surface and delivery tests
@@ -40,7 +44,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti \
 python Tests/Alpine/test_rail_delivery.py /absolute/path/Passenger --pwsh pwsh
 ```
 
-The PowerShell test executes Verify and the separate log parser with temporary labelled fixtures. It never opens Unreal. Its results cannot substitute for a Windows build, an engine log or player footage. The baseline source ZIP produced on Linux has 33 files, 5,333,016 bytes and SHA-256 `118c0ef8686f202370fe01b90da65c9c4988f2fc742293e681024d3c3cb6dfb6`.
+The PowerShell test executes Verify and the separate log parser with temporary labelled fixtures. It never opens Unreal. Its results cannot substitute for a Windows build, an engine log or player footage. The original proxy-only source ZIP at commit `e1e6fea30a0da532ffc15da0fe3c5b4cdd1bcf99` produced on Linux has 33 files, 5,333,016 bytes and SHA-256 `118c0ef8686f202370fe01b90da65c9c4988f2fc742293e681024d3c3cb6dfb6`.
 
 ## Integration boundary
 

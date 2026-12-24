@@ -268,6 +268,12 @@ void passenger(const Model& model)
                 for (double z : {191.,214.,238.})
                     check(!s.blocks({end*805.,17.,213.5},{end*805.+dx,140.,z}),
                           "opaque geometry in scenic sight line");
+            for (double side : {-1.,1.})
+                for (double u : {-40.,-20.,0.,20.,40.})
+                    for (double v : {-24.,-12.,0.,12.,24.})
+                        check(!s.blocks({end*805.,side*57.,202.},
+                                      {end*805.+4.+u,side*180.,198.+v}),
+                              "seated camera obstruction");
             check(!s.blocks({end*805.,89.,216.},{end*805.,145.,216.}), "window-seat view");
             check(!s.blocks({end*441.5,0.,219.},{end*441.5,145.,206.}), "vestibule window");
         }

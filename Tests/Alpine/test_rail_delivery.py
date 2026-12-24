@@ -37,9 +37,9 @@ def fixture(mode):
     return '\n'.join('SYNTHETIC FIXTURE | EBM_R48_'+line for line in lines)+'\n'
 
 
-def check(surface,pwsh,temp):
-    archive=rail.package(surface,temp/'distribution one')
-    other=rail.package(surface,temp/'distribution two')
+def check(surface,pwsh,temp,polaris):
+    archive=rail.package(surface,temp/'distribution one',polaris)
+    other=rail.package(surface,temp/'distribution two',polaris)
     assert archive.read_bytes()==other.read_bytes()
     extracted=temp/'R48 path with spaces'
     with ZipFile(archive) as z:
@@ -73,6 +73,17 @@ def check(surface,pwsh,temp):
         launch('Run-R48.ps1',['-Mode','Verify'],ok,match)
 
     preflight(True,'verification passed')
+    if polaris:
+        launch('Run-R48.ps1',['-Mode','Verify','-Stock','Polaris'],True,'Stock Polaris.')
+        launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light'],True,'Stock Light.')
+        stock=root/'Content/RailTrial/POLARIS.r48v'
+        model=stock.read_bytes()
+        assert len(model)==12658860
+        stock.write_bytes(model[:-1])
+        preflight(False,'Changed or incomplete')
+        stock.write_bytes(model)
+    else:
+        launch('Run-R48.ps1',['-Mode','Verify','-Stock','Polaris'],False,'no POLARIS model')
     name=root/'Source/ElasticBandManV2/AlpineRail/RailProfile.inl'
     source=name.read_bytes()
     name.write_bytes(bytes([source[0]^1])+source[1:])
@@ -102,6 +113,19 @@ def check(surface,pwsh,temp):
         if mode=='RoundTrip':
             run(text.replace('OPEN stop=3','OPEN stop=2'),False,'Failed R48 event')
             run(text.replace('speed=0.000','speed=0.550'),False,'Failed R48 event')
+        if polaris:
+            for glass in (False,True):
+                expected='faces=329224 glass=1 paint=1' if glass else 'faces=322952 glass=0 paint=0'
+                events=f'SYNTHETIC FIXTURE | EBM_R48_STOCK unit=3091 groups=27 {expected}\n'
+                events+=text.replace('train=1176','train=0')
+                args=['-LogPath',str(log),'-Mode',mode,'-Stock','Polaris']
+                if glass:args.append('-Glass')
+                log.write_text(events)
+                launch('Check-R48Log.ps1',args,True,'log sequence matches')
+                log.write_text(events.replace('groups=27','groups=25'))
+                launch('Check-R48Log.ps1',args,False,'Failed R48 event')
+                log.write_text(text)
+                launch('Check-R48Log.ps1',args,False,'Wrong event count')
     print(f'PASS two identical ZIPs, {calls} PowerShell parser/preflight checks. No UE launch.')
 
 
@@ -109,6 +133,7 @@ if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('surface',type=Path)
     cli.add_argument('--pwsh',default='pwsh')
+    cli.add_argument('--polaris',action='store_true')
     args=cli.parse_args()
     with TemporaryDirectory(prefix='R48-delivery-') as folder:
-        check(args.surface,args.pwsh,Path(folder))
+        check(args.surface,args.pwsh,Path(folder),args.polaris)
