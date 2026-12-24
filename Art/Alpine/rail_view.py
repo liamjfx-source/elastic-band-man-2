@@ -244,7 +244,7 @@ def camera(scene,where,aim,lens):
     return cam
 
 
-def passenger(scene,cam,row,initial,side,turn,look,zoom):
+def passenger(scene,cam,row,initial,side,turn,look,zoom,coach='A',occupied=False):
     """Place a physical camera on the same ray as the C++ rider's eye.
 
     UE yaw runs towards south, local Y is flipped in this Blender scene.
@@ -252,9 +252,13 @@ def passenger(scene,cam,row,initial,side,turn,look,zoom):
     """
     if abs(turn)>32 or not -13<=look<=19 or not 0<=zoom<=1:
         raise ValueError('Use the in-car camera limits in RailCamera.h')
-    body=Euler((0.,-math.radians(row[10]),-math.radians(row[9]))).to_quaternion()
+    # Match EBMRailPlatforms::PassengerCar::frame at the selected car's
+    # own articulation angle. Turning the camera also reverses the grade.
+    heading,grade=(row[11]+180.,-row[12]) if coach=='B' else (row[9],row[10])
+    body=Euler((0.,-math.radians(grade),-math.radians(heading))).to_quaternion()
     pitch=88. if side else 86.
-    eye=(8.05,-side*.57,2.02) if side else (5.45,0.,2.17)
+    offset=.92 if occupied and side>0 else .57
+    eye=(8.05,-side*offset,2.02) if side else (5.45,0.,2.17)
     fov=87.-55.*zoom if side else 78.-36.*zoom
     local=Euler((math.radians(pitch+look),0.,-math.radians(90.+side*88.+turn))).to_quaternion()
     cam.location=Vector((row[6:9]-initial[6:9])*BASIS)+body@Vector(eye)
@@ -263,6 +267,22 @@ def passenger(scene,cam,row,initial,side,turn,look,zoom):
     cam.data.sensor_fit='HORIZONTAL'
     cam.data.sensor_width=36.
     cam.data.lens=18./math.tan(math.radians(fov/2.))
+    scene.render.resolution_y=round(scene.render.resolution_x*900/1440)
+
+
+def aim_at_matterhorn(scene,cam,initial):
+    """The temporary horizon-level follow in RailVista.h, on the same pane."""
+    target=Vector((np.array((-703000.,274500.,167706.))-initial[6:9])*BASIS)
+    offset=target-cam.location
+    pitch=math.atan2(offset.z,math.hypot(offset.x,offset.y))-math.radians(4.)
+    yaw=math.atan2(offset.y,offset.x)-math.pi/2.
+    cam.rotation_quaternion=Euler((math.pi/2.+pitch,0.,yaw)).to_quaternion()
+    cam.data.lens=18./math.tan(math.radians(22.))
+    # Approximate the clear PBR trial panes for an optical review. The
+    # exported shell and all other views retain the authored roughness.
+    for name in ('P.shell.Glass','P.shell.Slider'):
+        glass=bpy.data.materials[name]
+        glass.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.006
     scene.render.resolution_y=round(scene.render.resolution_x*900/1440)
 
 
@@ -368,10 +388,20 @@ def main():
     cli.add_argument('--woodland',action='store_true',help='Render the isolated forest trial from spruces.tsv')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
     cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing','landing','platform'),default='arrival')
+    cli.add_argument('--follow',action='store_true',help='Track the real summit from the selected side pane')
+    cli.add_argument('--coach',choices=('A','B'),default='A',help='Select the physical car for a passenger view')
+    cli.add_argument('--occupied-eye',action='store_true',help='Use the fitted trial window offset without any character')
     cli.add_argument('--turn',type=float,default=0.)
     cli.add_argument('--look',type=float,default=0.)
     cli.add_argument('--zoom',type=float,default=0.)
     args=cli.parse_args(sys.argv[sys.argv.index('--')+1:])
+    if args.coach=='B' and args.camera not in ('window','opposite','aisle'):
+        raise ValueError('Select a passenger camera for coach B')
+    if args.occupied_eye and args.camera!='window':
+        raise ValueError('Only the near window moves to clear the passenger')
+    if args.follow and (args.runtime or args.camera!=('opposite' if args.coach=='B' else 'window')
+                        or not args.surface or args.turn or args.look or args.zoom):
+        raise ValueError('Use an unadjusted platform-side artist window with the fitted surface')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     terrain_view.environment(scene,args.width,args.samples)
@@ -448,7 +478,12 @@ def main():
         if args.takes:raise ValueError('Use a single time sample for a passenger view')
         cam=camera(scene,*settings['car'])
         passenger(scene,cam,track[args.frame],initial,{'window':1,'opposite':-1,'aisle':0}[args.camera],
-                  args.turn,args.look,args.zoom)
+                  args.turn,args.look,args.zoom,args.coach,args.occupied_eye)
+        if args.follow:
+            d=track[args.frame,1]
+            if not (534000.<=d<=552000. or 664000.<=d<=689000.):
+                raise ValueError('Choose a frame inside one of the two Matterhorn viewing intervals')
+            aim_at_matterhorn(scene,cam,initial)
     else:
         cam=camera(scene,*settings[args.camera])
     args.output.parent.mkdir(parents=True,exist_ok=True)

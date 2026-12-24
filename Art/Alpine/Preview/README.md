@@ -52,6 +52,25 @@ blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- 
   --frame 0 --camera platform --station-kit --station 4 --surface "$CACHE/R48Ground.r48" --width 1360 --samples 14
 ```
 
+## Riding in coach B
+
+[Coach B aisle](R48-Coach-B-Aisle.png) • [Matterhorn from the upper stretch](R48-Coach-B-Matterhorn.png)
+
+These Blender 5.2.6 previews use the independently moving second half of the artist train. The aisle view looks towards its cab. Its board displays the timetable at 23⅓ seconds on the Rotenboden departure replay. The peak view uses the same summit, optical centre, 44° field of view and 4° downward framing offset as [the temporary passenger camera](../../../Design/Alpine/SERVICE.md#see-the-matterhorn-from-a-paid-seat) at 6,653.80 m from the survey origin. The uphill file is sampled at 2 Hz. The sky, lighting and reflections are Blender approximations. The follow preview uses clear glass with a Cycles roughness of 0.006. The artist export is unchanged.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- \
+  "$REPLAY" "$CACHE/Zermatt_R48_4033.png" "$REPLAY/R48-Coach-B-Aisle.png" \
+  --surface "$CACHE/R48Ground.r48" --frame 560 --camera aisle --coach B --information \
+  --look 2 --zoom .19 --width 1440 --samples 18
+blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- \
+  "$REPLAY" "$CACHE/Zermatt_R48_4033.png" "$REPLAY/R48-Coach-B-Matterhorn.png" \
+  --surface "$CACHE/R48Ground.r48" --sequence up --frame 2801 --camera opposite --coach B \
+  --follow --woodland --width 1440 --samples 12
+```
+
+For coach A use `--coach A --camera window`. To check the occupied near-window offset add `--occupied-eye`. The command only moves the camera and does not load a character. For the lower stretch use uphill frame 2290. Other passenger views allow manual look and zoom in place of `--follow`.
+
 ## Attribution
 
 Route and woodland © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Machine-readable route and woodland data](../Data). Swiss elevation by the Federal Office of Topography swisstopo, swissALTI3D. Retain [the source notices and licence terms](../../../Design/Alpine/SOURCES.md) with these views or any derivative.
