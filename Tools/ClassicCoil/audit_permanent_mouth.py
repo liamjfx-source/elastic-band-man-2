@@ -41,18 +41,23 @@ for lod in range(3):
     x1, z1 = base[black][:, [0, 2]].max(0)
     xs, zs = np.linspace(x0 - 2, x1 + 2, 64), np.linspace(z0 - 2, z1 + 2, 64)
     counts = {}
+    backfaces = {}
     for label, weights in cases:
         p = base.copy()
         for name, weight in weights.items():
             p += weight * ds[name]
         tree = BVHTree.FromPolygons(p.tolist(), faces, all_triangles=False)
         hits = 0
+        back = 0
         for x in xs:
             for z in zs:
                 hit = tree.ray_cast(Vector((float(x), -60, float(z))), Vector((0, 1, 0)), 100)
                 if hit[2] is not None and tiles[hit[2]] == 12:
                     hits += 1
+                    back += int(hit[1].y > 0)
         counts[label] = hits
+        backfaces[label] = back
     assert counts["rest"] > 2000 and counts["old_closed"] < 20, counts
     assert min(counts[n] for n in counts if n.startswith("new_")) >= .75 * counts["rest"], counts
-    print("LOD", lod, counts)
+    assert backfaces["rest"] == counts["rest"], backfaces
+    print("LOD", lod, counts, "back-facing cavity hits", backfaces)
