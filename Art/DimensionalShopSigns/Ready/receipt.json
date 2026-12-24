@@ -1,0 +1,211 @@
+[
+  {
+    "id": "old_terrace_shop",
+    "triangles": 9120,
+    "bounds_m": [
+      3.5999999046325684,
+      0.14458400011062622,
+      0.7900000214576721
+    ],
+    "materials": [
+      "Base_old_terrace_shop",
+      "Trim_old_terrace_shop",
+      "Icon_old_terrace_shop",
+      "Letters_old_terrace_shop"
+    ],
+    "glb": "old_terrace_shop.glb",
+    "fbx": "old_terrace_shop.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "old_terrace_services",
+    "triangles": 6120,
+    "bounds_m": [
+      4.599999904632568,
+      0.15002399682998657,
+      1.0499999523162842
+    ],
+    "materials": [
+      "Base_old_terrace_services",
+      "Trim_old_terrace_services",
+      "Letters_old_terrace_services"
+    ],
+    "glb": "old_terrace_services.glb",
+    "fbx": "old_terrace_services.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "larch_bakery",
+    "triangles": 4622,
+    "bounds_m": [
+      3.4000000953674316,
+      0.13860000669956207,
+      0.7599999904632568
+    ],
+    "materials": [
+      "Base_larch_bakery",
+      "Trim_larch_bakery",
+      "Letters_larch_bakery"
+    ],
+    "glb": "larch_bakery.glb",
+    "fbx": "larch_bakery.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "riverside_coffee",
+    "triangles": 7108,
+    "bounds_m": [
+      3.5,
+      0.1446000039577484,
+      0.7200000286102295
+    ],
+    "materials": [
+      "Base_riverside_coffee",
+      "Trim_riverside_coffee",
+      "Letters_riverside_coffee"
+    ],
+    "glb": "riverside_coffee.glb",
+    "fbx": "riverside_coffee.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "north_ridge_outfitters",
+    "triangles": 6172,
+    "bounds_m": [
+      3.5,
+      0.1289999932050705,
+      0.8799999952316284
+    ],
+    "materials": [
+      "Base_north_ridge_outfitters",
+      "Trim_north_ridge_outfitters",
+      "Letters_north_ridge_outfitters"
+    ],
+    "glb": "north_ridge_outfitters.glb",
+    "fbx": "north_ridge_outfitters.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "matterhorn_view_inn",
+    "triangles": 6452,
+    "bounds_m": [
+      3.5999999046325684,
+      0.1289999932050705,
+      1.0
+    ],
+    "materials": [
+      "Base_matterhorn_view_inn",
+      "Trim_matterhorn_view_inn",
+      "Letters_matterhorn_view_inn"
+    ],
+    "glb": "matterhorn_view_inn.glb",
+    "fbx": "matterhorn_view_inn.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "high_ridge_ski_hire",
+    "triangles": 8728,
+    "bounds_m": [
+      3.5,
+      0.16140000522136688,
+      1.0
+    ],
+    "materials": [
+      "Base_high_ridge_ski_hire",
+      "Trim_high_ridge_ski_hire",
+      "Letters_high_ridge_ski_hire",
+      "Icon_high_ridge_ski_hire"
+    ],
+    "glb": "high_ridge_ski_hire.glb",
+    "fbx": "high_ridge_ski_hire.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "high_ridge_ski_lodge",
+    "triangles": 8278,
+    "bounds_m": [
+      3.5999999046325684,
+      0.1289999932050705,
+      1.0
+    ],
+    "materials": [
+      "Base_high_ridge_ski_lodge",
+      "Trim_high_ridge_ski_lodge",
+      "Letters_high_ridge_ski_lodge"
+    ],
+    "glb": "high_ridge_ski_lodge.glb",
+    "fbx": "high_ridge_ski_lodge.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "cedar_tea_house",
+    "triangles": 6352,
+    "bounds_m": [
+      3.200000047683716,
+      0.14292000234127045,
+      0.8600000143051147
+    ],
+    "materials": [
+      "Base_cedar_tea_house",
+      "Trim_cedar_tea_house",
+      "Icon_cedar_tea_house",
+      "Letters_cedar_tea_house"
+    ],
+    "glb": "cedar_tea_house.glb",
+    "fbx": "cedar_tea_house.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "stonewatch_lantern_inn",
+    "triangles": 5062,
+    "bounds_m": [
+      2.0,
+      0.13395999372005463,
+      1.2000000476837158
+    ],
+    "materials": [
+      "Base_stonewatch_lantern_inn",
+      "Trim_stonewatch_lantern_inn",
+      "Icon_stonewatch_lantern_inn",
+      "Letters_stonewatch_lantern_inn"
+    ],
+    "glb": "stonewatch_lantern_inn.glb",
+    "fbx": "stonewatch_lantern_inn.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "meadow_golf_clubhouse",
+    "triangles": 7160,
+    "bounds_m": [
+      3.4000003337860107,
+      0.14186400175094604,
+      0.949999988079071
+    ],
+    "materials": [
+      "Base_meadow_golf_clubhouse",
+      "Trim_meadow_golf_clubhouse",
+      "Letters_meadow_golf_clubhouse"
+    ],
+    "glb": "meadow_golf_clubhouse.glb",
+    "fbx": "meadow_golf_clubhouse.fbx",
+    "native_import": "PENDING"
+  },
+  {
+    "id": "rivercrest_arcade",
+    "triangles": 7038,
+    "bounds_m": [
+      4.300000190734863,
+      0.14219999313354492,
+      1.149999976158142
+    ],
+    "materials": [
+      "Base_rivercrest_arcade",
+      "Trim_rivercrest_arcade",
+      "Icon_rivercrest_arcade",
+      "Letters_rivercrest_arcade"
+    ],
+    "glb": "rivercrest_arcade.glb",
+    "fbx": "rivercrest_arcade.fbx",
+    "native_import": "PENDING"
+  }
+]
