@@ -16,19 +16,31 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import ridge_site as site
 
 
+def winio(path):
+    """Use a drive-local extended path for Windows filesystem I/O only."""
+    path=Path(path)
+    if os.name!='nt':return path
+    value=str(path)
+    if value.startswith('\\\\?\\'):return path
+    if len(path.drive)!=2 or path.drive[1]!=':' or not path.is_absolute():raise ValueError('Local drive path required')
+    return Path('\\\\?\\'+value)
+
+
 def plain(value):
     path=Path(os.path.abspath(value))
     if os.name=='nt' and str(path).startswith('\\\\'):raise ValueError('Local paths required')
     for ancestor in [path,*path.parents]:
-        if ancestor.is_symlink() or (ancestor.exists() and
-            getattr(ancestor.lstat(),'st_file_attributes',0)&0x400):
+        item=winio(ancestor)
+        if item.is_symlink() or (item.exists() and
+            getattr(item.lstat(),'st_file_attributes',0)&0x400):
             raise ValueError('Linked site path refused')
-    return path.resolve()
+    # Absolute logical path stays unchanged for Unreal and containment checks.
+    return path if os.name=='nt' else path.resolve()
 
 
 def sha(path):
     digest=hashlib.sha256()
-    with path.open('rb') as handle:
+    with winio(path).open('rb') as handle:
         while block:=handle.read(1<<20):digest.update(block)
     return digest.hexdigest()
 
@@ -42,7 +54,7 @@ def inputs(project,reference,level,expected):
     if not re.fullmatch(r'[0-9a-f]{64}',expected):raise ValueError('Expected verified SHA-256')
     path=Path('Content')/(level[6:]+'.umap')
     for f in [Path('ElasticBandManV2.uproject'),path]:
-        candidate,source=plain(project/f),plain(reference/f)
+        candidate,source=winio(plain(project/f)),winio(plain(reference/f))
         if (not candidate.is_file() or not source.is_file() or candidate.samefile(source)
             or candidate.stat().st_nlink>1):
             raise ValueError('Need an independent project and map copy')
@@ -112,6 +124,24 @@ def inspect(world,actors,ue):
     hx,hy,hz=site.HIRE
     control=floor(hx,hy,hz+32.,hz-190.)
     if control is None or not 55.<=hz-control[0]<=135.:
+        # Diagnostic only: no failed control can be treated as buildable ground.
+        for dx,dy in ((0,0),(100,0),(-100,0),(0,100),(0,-100),(200,0),(-200,0)):
+            for profile in ('Pawn','BlockAll'):
+                h=cast(world,v(hx+dx,hy+dy,hz+500.),v(hx+dx,hy+dy,hz-600.),ue.Name(profile),True,[],ue.DrawDebugTrace.NONE,True)
+                t=h.to_tuple() if h else None
+                if t and t[0] and t[9]:
+                    ue.log('R48_HIRE_DIAG '+str((dx,dy,profile,t[1],t[5].z,t[7].z,t[9].get_actor_label())))
+                else:ue.log('R48_HIRE_DIAG '+str((dx,dy,profile,'no hit')))
+        for a in actors:
+            p,e=a.get_actor_bounds(False)
+            if abs(p.x-hx)<=e.x+250. and abs(p.y-hy)<=e.y+250. and e.z>0:
+                c=a.get_component_by_class(ue.StaticMeshComponent)
+                if c:
+                    ue.log('R48_HIRE_ACTOR '+str((a.get_actor_label(),round(p.z-e.z,1),round(p.z+e.z,1),str(c.get_collision_profile_name()),str(c.get_collision_response_to_channel(ue.CollisionChannel.ECC_PAWN)))))
+        for dx,dy in ((0,0),(100,0),(-100,0),(0,100),(0,-100),(200,0),(-200,0)):
+            h=cast(world,v(hx+dx,hy+dy,22000),v(hx+dx,hy+dy,-1000),ue.Name('Pawn'),True,[],ue.DrawDebugTrace.NONE,False)
+            t=h.to_tuple() if h else None
+            ue.log('R48_HIRE_BROAD '+(str((dx,dy,t[0],t[1],t[5].z,t[7].z,t[9].get_actor_label() if t[9] else None)) if t else str((dx,dy,'none'))))
         raise ValueError('No verified hire floor. Do not interpret absent collision as empty land.')
     # Prove the capsule trace is actually live before relying on no-hit sweeps.
     if clear((hx,hy,control[0]+135.),(hx,hy,control[0]-80.)):
