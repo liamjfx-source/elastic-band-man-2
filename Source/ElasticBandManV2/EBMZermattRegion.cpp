@@ -9,6 +9,10 @@
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "EngineUtils.h"
+#include "TimerManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "HAL/PlatformMisc.h"
 
 namespace EBMZermatt
 {
@@ -112,8 +116,9 @@ bool InstallRegionPreview(UWorld& World)
     auto* Host=World.SpawnActor<AActor>();
     if(!Host)return false;
     auto* Root=NewObject<USceneComponent>(Host,NAME_None,RF_Transient);
-    Host->AddInstanceComponent(Root); Host->SetRootComponent(Root); Root->RegisterComponent();
-    Host->SetActorLocation(Offset);
+    Host->AddInstanceComponent(Root); Host->SetRootComponent(Root);
+    Root->SetRelativeLocation(Offset); Root->SetMobility(EComponentMobility::Static); Root->RegisterComponent();
+    if(!Host->GetActorLocation().Equals(Offset,.01)){Host->Destroy();return false;}
     Host->Tags.Add(TEXT("EBM_ZERMATT_PREVIEW"));
     auto* Ground=NewObject<UProceduralMeshComponent>(Host,NAME_None,RF_Transient);
     Host->AddInstanceComponent(Ground);Ground->SetupAttachment(Root);
@@ -126,10 +131,47 @@ bool InstallRegionPreview(UWorld& World)
         Mesh.C,TArray<FProcMeshTangent>(),true);
     Ground->SetMaterial(0,Material);Ground->RegisterComponent();
     UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_TERRAIN_PREVIEW vertices=%d triangles=%d ground_offset=%s"),Mesh.P.Num(),Mesh.Indices.Num()/3,*Offset.ToString());
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainSmoke")))
+    {
+        World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([Ground,&World]()
+        {
+            const FVector Stations[]={{10788.75,174611.,1580.66},{7565.75,331113.,18163.42},
+                {52717.75,384244.,62411.9},{58454.75,517787.,99349.71},{137892.75,610590.,122737.41},
+                {268299.75,622531.,150015.67},{-39544.25,276148.,4685.53},{-120645.25,420681.,26992.48}};
+            int32 Hits=0;
+            for(int32 I=0;I<UE_ARRAY_COUNT(Stations);++I)
+            {
+                const FVector& P=Stations[I]; FHitResult Hit;
+                const bool Good=World.LineTraceSingleByChannel(Hit,P+FVector(0,0,30000.),P-FVector(0,0,30000.),ECC_Visibility,
+                    FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true))&&Hit.GetComponent()==Ground&&
+                    FMath::Abs(Hit.ImpactPoint.Z-P.Z)<15.;
+                Hits+=Good?1:0;
+                UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATION_GROUND %d ok=%d actual=%.2f expected=%.2f slope_up=%.3f"),
+                    I,Good?1:0,Hit.ImpactPoint.Z,P.Z,Hit.ImpactNormal.Z);
+            }
+            int32 Pairs=0;
+            for(double X:{42204.84,46552.26})
+            {
+                FHitResult A,B;
+                const bool OA=World.LineTraceSingleByChannel(A,FVector(X,126500.,50000.),FVector(X,126500.,-50000.),ECC_Visibility,
+                    FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true));
+                const bool OB=World.LineTraceSingleByChannel(B,FVector(X,126700.,50000.),FVector(X,126700.,-50000.),ECC_Visibility,
+                    FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true));
+                const bool Found=OA&&OB&&A.GetComponent()!=Ground&&B.GetComponent()==Ground;
+                Pairs+=Found?1:0;
+                UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_SEAM_BANK x=%.2f both=%d main_z=%.2f region_z=%.2f difference=%.2f"),
+                    X,Found?1:0,A.ImpactPoint.Z,B.ImpactPoint.Z,B.ImpactPoint.Z-A.ImpactPoint.Z);
+            }
+            UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_TERRAIN_SMOKE stations=%d/8 seam_trace_pairs=%d/2; not traversability or service success"),Hits,Pairs);
+            if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainSmokeExit")))FPlatformMisc::RequestExit(false);
+        }));
+    }
+
     // No atmosphere, fog, sky capture or changes to the existing town.
     // Do not set EBM_TERRAIN_TILE or activate developer teleport before surveyed seam.
     return true;
 }
 }
+
 
 
