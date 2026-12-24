@@ -106,7 +106,7 @@ if ($Mode -eq 'Materials') {
     $commandlet=Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     $script=Join-Path $PSScriptRoot 'prepare_finishes.py'
     $job=@(('"{0}"' -f $project),'-run=pythonscript',('-script="{0}"' -f $script),
-        '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities','-unattended','-NoSplash',
+        '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities','-DisablePlugins=AndroidFileServer','-unattended','-NoSplash',
         '-NoLiveCoding','-NoSound','-AllowCommandletRendering','-d3d12','-sm6',('-abslog="{0}"' -f $log))
     $process=Start-Process -FilePath $commandlet -WorkingDirectory $PSScriptRoot -ArgumentList $job -PassThru
     if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
@@ -123,7 +123,7 @@ if ($Stock -eq 'Polaris' -and (($hasPaint -ne $hasGlass) -or ($forest -and ($has
     throw 'Partial material result. Use a clean trial or select Light.'
 }
 $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandManV2.EBMGornergratMode',
-    '-game','-EBMRailBench','-windowed','-ResX=1440','-ResY=900','-NoSplash','-NoLiveCoding',
+    '-game','-EBMRailBench','-DisablePlugins=AndroidFileServer','-windowed','-ResX=1440','-ResY=900','-NoSplash','-NoLiveCoding',
     ('-abslog="{0}"' -f $log))
 if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
 if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }

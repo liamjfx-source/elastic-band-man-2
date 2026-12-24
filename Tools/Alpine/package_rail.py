@@ -24,6 +24,15 @@ def encode(obj):
     return (json.dumps(obj,indent=2,ensure_ascii=False)+'\n').encode('utf-8')
 
 
+def canonical(name,content):
+    """Normalise public text before hashing. Preserve binary inputs exactly."""
+    suffix=Path(name).suffix.lower()
+    if suffix not in {'.h','.cpp','.cs','.inl','.ini','.md','.py','.ps1','.json','.uproject'}:
+        return content
+    lf=content.replace(b'\r\n',b'\n')
+    return lf.replace(b'\n',b'\r\n') if suffix=='.ps1' else lf
+
+
 def gather(base,polaris=False,scenic=False):
     if INCLUDE.read_text(encoding='ascii')!=convert():
         raise ValueError('Stale compiled profile. Review before shipping.')
@@ -49,7 +58,10 @@ def gather(base,polaris=False,scenic=False):
         'FileVersion':3,'EngineAssociation':'5.9','Category':'Games',
         'Description':'R48 passenger railway trial. Isolated from the main game.',
         'Modules':[dict(Name='ElasticBandManV2',Type='Runtime',LoadingPhase='Default')],
-        'Plugins':[dict(Name='ProceduralMeshComponent',Enabled=True)]})
+        'Plugins':[dict(Name='ProceduralMeshComponent',Enabled=True),
+                   # Prevent the Android file server editor writing per-host
+                   # settings into the previously signed desktop trial config.
+                   dict(Name='AndroidFileServer',Enabled=False)]})
     files['Config/DefaultEngine.ini']=(
         '[/Script/EngineSettings.GameMapsSettings]\n'
         'GameDefaultMap=/Engine/Maps/Entry\n'
@@ -103,6 +115,7 @@ def gather(base,polaris=False,scenic=False):
     for name in ('rail_bed.json','PROFILE.md','SERVICE.md','STRUCTURES.md','COACH.md','WOODLAND.md'):
         files['Provenance/'+name]=(ROOT/'Design/Alpine'/name).read_bytes()
     files['Provenance/R48Ground.json']=encode(report)
+    files={name:canonical(name,data) for name,data in files.items()}
     files['R48-FILES.json']=encode(dict(schema=1,build=FOLDER,engine='5.9',files=[
         dict(path=name,bytes=len(content),sha256=sha(content)) for name,content in sorted(files.items())]))
     return files
@@ -117,6 +130,8 @@ def package(base,output,polaris=False,scenic=False):
     with ZipFile(path,'w') as z:
         for name,content in sorted(files.items()):
             member=ZipInfo(FOLDER+'/'+name,(2026,12,24,0,0,0))
+            member.create_system=3
+            member.external_attr=0o100644<<16
             member.compress_type=ZIP_DEFLATED
             z.writestr(member,content)
     with ZipFile(path) as z:

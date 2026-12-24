@@ -103,6 +103,7 @@ def check(surface,pwsh,temp,polaris,scenic=False):
     extracted=temp/'R48 path with spaces'
     with ZipFile(archive) as z:
         assert len(z.namelist())==len(set(z.namelist()))
+        assert all(m.create_system==3 and m.external_attr==0o100644<<16 for m in z.infolist())
         for name in z.namelist():
             assert name.startswith(rail.FOLDER+'/') and '..' not in name and '\\' not in name
         z.extractall(extracted)
@@ -111,6 +112,16 @@ def check(surface,pwsh,temp,polaris,scenic=False):
     raw=manifest.read_bytes()
     data=json.loads(raw)
     assert data['engine']=='5.9'
+    plugins=json.loads((root/'ElasticBandManV2.uproject').read_bytes())['Plugins']
+    assert {p['Name']:p['Enabled'] for p in plugins}=={
+        'ProceduralMeshComponent':True,'AndroidFileServer':False}
+    assert (root/'Run-R48.ps1').read_text().count("'-DisablePlugins=AndroidFileServer'")==2
+    for name in ['Source/X.cpp','Rules.Build.cs','Tool.py','Run-R48.ps1','Schema.json','NOTES.md']:
+        a=rail.canonical(name,b'line\r\nmore\r\n')
+        b=rail.canonical(name,b'line\nmore\n')
+        assert a==b and rail.canonical(name,a)==a
+    for name in ['R48Ground.r48','POLARIS.r48v','R48Forest.r48f']:
+        assert rail.canonical(name,b'\x00\r\n\xff')==b'\x00\r\n\xff'
     assert {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}==(
         {r['path'] for r in data['files']}|{manifest.name})
     for item in data['files']:
