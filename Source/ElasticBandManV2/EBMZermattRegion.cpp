@@ -73,19 +73,18 @@ namespace
         Poly=MoveTemp(Out);
     }
 
-    bool Build(FMesh& Out,const R48Surface::Data& Ground)
+    bool Build(FMesh& Out,const R48Surface::Data& Ground,bool Wide)
     {
         Out.P.Reserve(static_cast<int32>(Ground.vertices.size()));
         Out.N.Reserve(Out.P.Max());Out.C.Reserve(Out.P.Max());
         Out.Indices.Reserve(static_cast<int32>(Ground.faces.size()*3));
-        for(const auto& F:Ground.faces)
+        const double X0=Wide?-611944.:MinX, X1=Wide?600891.:MaxX;
+        const double Y0=Wide?-451421.:MinY, Y1=Wide?896047.:MaxY;
+        const double C35=FMath::Cos(FMath::DegreesToRadians(35.));
+        const double S35=FMath::Sin(FMath::DegreesToRadians(35.));
+        auto Emit=[&](const TArray<FVertex,TInlineAllocator<8>>& Poly)
         {
-            const auto& A=Ground.vertices[F.i]; const auto& B=Ground.vertices[F.j]; const auto& C=Ground.vertices[F.k];
-            if(std::max({A.x,B.x,C.x})<MinX||std::min({A.x,B.x,C.x})>MaxX||
-               std::max({A.y,B.y,C.y})<MinY||std::min({A.y,B.y,C.y})>MaxY)continue;
-            TArray<FVertex,TInlineAllocator<8>> Poly={Convert(A),Convert(B),Convert(C)};
-            Clip(Poly,0,MinX,true);Clip(Poly,0,MaxX,false);Clip(Poly,1,MinY,true);Clip(Poly,1,MaxY,false);
-            if(Poly.Num()<3)continue;
+            if(Poly.Num()<3)return;
             const int32 Root=Out.Add(Poly[0]);
             for(int32 I=1;I+1<Poly.Num();++I)
             {
@@ -94,6 +93,28 @@ namespace
                 if(FVector::CrossProduct(Out.P[BIdx]-Out.P[Root],Out.P[CIdx]-Out.P[Root]).SizeSquared()<1.e-6)continue;
                 Out.Indices.Add(Root);Out.Indices.Add(BIdx);Out.Indices.Add(CIdx);
             }
+        };
+        for(const auto& F:Ground.faces)
+        {
+            const auto& A=Ground.vertices[F.i]; const auto& B=Ground.vertices[F.j]; const auto& C=Ground.vertices[F.k];
+            if(std::max({A.x,B.x,C.x})<X0||std::min({A.x,B.x,C.x})>X1||
+               std::max({A.y,B.y,C.y})<Y0||std::min({A.y,B.y,C.y})>Y1)continue;
+            TArray<FVertex,TInlineAllocator<8>> Poly={Convert(A),Convert(B),Convert(C)};
+            Clip(Poly,0,X0,true);Clip(Poly,0,X1,false);Clip(Poly,1,Y0,true);Clip(Poly,1,Y1,false);
+            if(!Wide){Emit(Poly);continue;}
+            for(FVertex& V:Poly)
+            {
+                const double X=V.P.X-31752.251453488374, Y=V.P.Y+302000.;
+                V.P.X=45500.+X*C35-Y*S35;V.P.Y=126600.+X*S35+Y*C35;
+                const double NX=V.N.X,NY=V.N.Y;
+                V.N.X=NX*C35-NY*S35;V.N.Y=NX*S35+NY*C35;
+            }
+            // Partition outside the native main-world rectangle, leaving the
+            // complete mapped mountain network in one physical world.
+            auto North=Poly;Clip(North,1,126600.,true);Emit(North);
+            Clip(Poly,1,126600.,false);Clip(Poly,1,-25800.,true);
+            auto West=Poly;Clip(West,0,-120000.,false);Emit(West);
+            auto East=Poly;Clip(East,0,240000.,true);Emit(East);
         }
         return Out.P.Num()>10000&&Out.P.Num()<300000&&Out.Indices.Num()>30000&&Out.Indices.Num()%3==0;
     }
@@ -109,16 +130,18 @@ bool InstallRegionPreview(UWorld& World)
     if(!FFileHelper::LoadFileToArray(Raw,*File)||Raw.Num()!=12982088||
        !Data.decode(Raw.GetData(),static_cast<std::size_t>(Raw.Num()))||
        Data.vertices.size()!=249966||Data.faces.size()!=498922)return false;
+    const bool Wide=FParse::Param(FCommandLine::Get(),TEXT("EBMZermattWideJoin"));
+    const FVector Placement=Wide?FVector(0.,0.,Offset.Z):Offset;
     FMesh Mesh;
-    if(!Build(Mesh,Data))return false;
+    if(!Build(Mesh,Data,Wide))return false;
     auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/RailTrial/Finishes/M_R48_Slope.M_R48_Slope"));
     if(!Material)return false;
     auto* Host=World.SpawnActor<AActor>();
     if(!Host)return false;
     auto* Root=NewObject<USceneComponent>(Host,NAME_None,RF_Transient);
     Host->AddInstanceComponent(Root); Host->SetRootComponent(Root);
-    Root->SetRelativeLocation(Offset); Root->SetMobility(EComponentMobility::Static); Root->RegisterComponent();
-    if(!Host->GetActorLocation().Equals(Offset,.01)){Host->Destroy();return false;}
+    Root->SetRelativeLocation(Placement); Root->SetMobility(EComponentMobility::Static); Root->RegisterComponent();
+    if(!Host->GetActorLocation().Equals(Placement,.01)){Host->Destroy();return false;}
     Host->Tags.Add(TEXT("EBM_ZERMATT_PREVIEW"));
     auto* Ground=NewObject<UProceduralMeshComponent>(Host,NAME_None,RF_Transient);
     Host->AddInstanceComponent(Ground);Ground->SetupAttachment(Root);
@@ -130,18 +153,21 @@ bool InstallRegionPreview(UWorld& World)
     Ground->CreateMeshSection_LinearColor(0,Mesh.P,Mesh.Indices,Mesh.N,TArray<FVector2D>(),
         Mesh.C,TArray<FProcMeshTangent>(),true);
     Ground->SetMaterial(0,Material);Ground->RegisterComponent();
-    UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_TERRAIN_PREVIEW vertices=%d triangles=%d ground_offset=%s"),Mesh.P.Num(),Mesh.Indices.Num()/3,*Offset.ToString());
+    UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_TERRAIN_PREVIEW vertices=%d triangles=%d ground_offset=%s"),Mesh.P.Num(),Mesh.Indices.Num()/3,*Placement.ToString());
     if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainSmoke")))
     {
-        World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([Ground,&World]()
+        World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([Ground,&World,Wide]()
         {
             const FVector Stations[]={{10788.75,174611.,1580.66},{7565.75,331113.,18163.42},
                 {52717.75,384244.,62411.9},{58454.75,517787.,99349.71},{137892.75,610590.,122737.41},
                 {268299.75,622531.,150015.67},{-39544.25,276148.,4685.53},{-120645.25,420681.,26992.48}};
+            const FVector WideStations[]={{-10471.77,146018.75,1580.66},{-102877.76,272369.05,18163.42},
+                {-96366.09,341789.54,62411.9},{-168263.74,454472.17,99349.71},{-156421.55,576055.7,122737.41},
+                {-56447.47,660635.58,150015.67},{-109941.38,200323.17,4685.53},{-259276.15,272200.05,26992.48}};
             int32 Hits=0;
             for(int32 I=0;I<UE_ARRAY_COUNT(Stations);++I)
             {
-                const FVector& P=Stations[I]; FHitResult Hit;
+                const FVector& P=Wide?WideStations[I]:Stations[I]; FHitResult Hit;
                 const bool Good=World.LineTraceSingleByChannel(Hit,P+FVector(0,0,30000.),P-FVector(0,0,30000.),ECC_Visibility,
                     FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true))&&Hit.GetComponent()==Ground&&
                     FMath::Abs(Hit.ImpactPoint.Z-P.Z)<15.;
@@ -150,7 +176,7 @@ bool InstallRegionPreview(UWorld& World)
                     I,Good?1:0,Hit.ImpactPoint.Z,P.Z,Hit.ImpactNormal.Z);
             }
             int32 Pairs=0;
-            for(double X:{42204.84,46552.26})
+            for(double X:{Wide?39325.11:42204.84,Wide?48157.92:46552.26})
             {
                 FHitResult A,B;
                 const bool OA=World.LineTraceSingleByChannel(A,FVector(X,126500.,50000.),FVector(X,126500.,-50000.),ECC_Visibility,
@@ -172,6 +198,7 @@ bool InstallRegionPreview(UWorld& World)
     return true;
 }
 }
+
 
 
 
