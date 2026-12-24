@@ -35,7 +35,18 @@ def check(path):
         floor=sh.union_all(sh.polygons(p[p[:,:,2].max(axis=1)<p[:,:,2].min()+.01,:,:2]))
         assert floor.is_valid and abs(floor.area-area)<.02
         assert floor.contains(sh.Point(marks[i])) and not floor.contains(sh.Point(marks[1-i]))
-        assert abs(faces[n,1][:,:,2].max()+CENTRE[2]-height)<.002
+        roof=faces[n,1]
+        assert abs(roof[:,:,2].max()+CENTRE[2]-height)<.002
+        # Find the upper surface under each marker, including sloping faces.
+        hits=[]
+        for triangle in roof:
+            local=triangle[:2]-triangle[2]
+            basis=local[:,:2].T
+            if abs(np.linalg.det(basis))<1.e-7: continue
+            u=np.linalg.solve(basis,marks[i]-triangle[2,:2])
+            if u.min()>=0. and u.sum()<=1.:
+                hits.append(triangle[2,2]+u@local[:,2])
+        assert len(hits)==2 and abs(max(hits)-(-1132.892,-1124.476)[i])<.0005
     with TemporaryDirectory() as root:
         target=Path(root)/'damaged.file'
         target.write_bytes(b'wrong input')

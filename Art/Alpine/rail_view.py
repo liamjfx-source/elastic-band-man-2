@@ -167,13 +167,25 @@ def terrain(png,origin,stride):
             if node.type=='BUMP':node.inputs['Distance'].default_value=.26
 
 
-def forest(path,initial):
+def forest(path,initial,setting=None,cam=None):
     """Instance the actual native C++ bough triangles around the sampled train."""
     import json
     source=Path(__file__).resolve().parent/'Data'/'rail_stand.json'
     rows=np.asarray(json.loads(source.read_bytes())['trees'],float)
     table=np.loadtxt(path)
     mask=np.sum((rows[:,:2]-initial[6:8])**2,axis=1)<33500.**2
+    if setting is not None:
+        with np.load(setting,allow_pickle=False) as data:
+            stand=data['trees'] if 'trees' in data else []
+        if len(stand):
+            rows=stand.astype(float)
+            # Keep the horizon, nearby shadows and a guard band around the
+            # view. Use the original train-facing geometry at close range.
+            bearing=np.asarray(cam.rotation_euler.to_matrix()@Vector((0.,0.,-1.)))
+            delta=(rows[:,:3]-initial[6:9])*BASIS-np.array(cam.location)
+            distance=np.linalg.norm(delta,axis=1)
+            margin=math.atan(math.hypot(18.,12.)/cam.data.lens)+.16
+            mask=((delta@bearing>distance*math.cos(margin)-75.)&(distance<2950.))|(distance<100.)
     prototypes=[]
     for i in range(12):
         m=bpy.data.meshes.new('R48 / forest '+str(i))
@@ -382,12 +394,16 @@ def main():
     cli.add_argument('--samples',type=int,default=8)
     cli.add_argument('--information',action='store_true',help='Read panels and passenger service display TSV for a still')
     cli.add_argument('--runtime',action='store_true')
+    cli.add_argument('--hotel-pins',action='store_true',help='Show the two geographic references on the quarter study')
+    cli.add_argument('--dusk',action='store_true',help='Concept lighting for the separate valley study')
+    cli.add_argument('--paths',type=Path,help='Optional valley paths from the ODbL context')
+    cli.add_argument('--setting',type=Path,help='Optional separate Swiss station study archive')
     cli.add_argument('--station-kit',action='store_true',help='Draw the static station.tsv arrival view')
     cli.add_argument('--station',type=int,choices=range(6),help='Choose 0–5 in --station-kit, default 4 (Rotenboden)')
     cli.add_argument('--surface',type=Path,help='Use fitted R48Ground.r48 triangles and C++ shades.rgb')
     cli.add_argument('--woodland',action='store_true',help='Render the isolated forest trial from spruces.tsv')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
-    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing','landing','platform'),default='arrival')
+    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing','landing','platform','square','village','south','quarter'),default='arrival')
     cli.add_argument('--follow',action='store_true',help='Track the real summit from the selected side pane')
     cli.add_argument('--coach',choices=('A','B'),default='A',help='Select the physical car for a passenger view')
     cli.add_argument('--occupied-eye',action='store_true',help='Use the fitted trial window offset without any character')
@@ -395,6 +411,15 @@ def main():
     cli.add_argument('--look',type=float,default=0.)
     cli.add_argument('--zoom',type=float,default=0.)
     args=cli.parse_args(sys.argv[sys.argv.index('--')+1:])
+    if args.hotel_pins and args.camera!='quarter':
+        raise ValueError('The two reference pins require the quarter camera')
+    if (args.dusk or args.paths) and not args.setting:
+        raise ValueError('Use the path study with --setting')
+    if args.setting and (not args.surface or args.takes):
+        raise ValueError('Use the station setting with one frame of the fitted ground')
+    sites={'square':0,'village':0,'south':1,'quarter':1}
+    if args.camera in sites and (not args.setting or args.station!=sites[args.camera]):
+        raise ValueError('Choose the corresponding station and --setting for an overlook')
     if args.coach=='B' and args.camera not in ('window','opposite','aisle'):
         raise ValueError('Select a passenger camera for coach B')
     if args.occupied_eye and args.camera!='window':
@@ -451,18 +476,21 @@ def main():
         parts[glass,0]=-2
         parts[glass,1]=0xa2c4d2
         platform_detail(args.replay/'station.tsv',initial[6:9])
-    batches(parts,initial[6:9],340.)
+    batches(parts,initial[6:9],2050. if args.setting else 340.)
     if args.surface:
         import trial_view
         trial_view.install(args.surface,args.replay/'shades.rgb',initial[6:9],scene)
     else:
         terrain(args.height,initial[6:9],args.stride)
-    if args.woodland:forest(args.replay/'spruces.tsv',initial)
     angle=math.radians(track[args.frame,13])
     slope=math.radians(track[args.frame,14])
     def relative(x,y,z):
         return (x*math.cos(angle)+y*math.sin(angle),y*math.cos(angle)-x*math.sin(angle),z+x*math.tan(slope))
     settings={
+        'square':((32.,42.,36.),(-3.,-5.,5.),29.),
+        'village':((248.,172.,124.),(-495.,-578.,40.),23.),
+        'south':((31.,-12.,22.),(-34.,19.,6.),30.),
+        'quarter':((-400.,336.,-47.),(-404.,204.,-105.),36.),
         'landing':(relative(12.3,-21.6,1.06),relative(8.6,-4.3,1.91),30.),
         'platform':(relative(11.5,-3.59,2.22),relative(.9,-4.11,2.15),24.),
         'viaduct':(relative(5.,-15.,2.4),relative(2.,0.,1.83),18.),
@@ -486,6 +514,14 @@ def main():
             aim_at_matterhorn(scene,cam,initial)
     else:
         cam=camera(scene,*settings[args.camera])
+    if args.woodland:forest(args.replay/'spruces.tsv',initial,args.paths,cam)
+    if args.setting:
+        import valley_view
+        valley_view.winter(scene)
+        valley_view.install(args.setting,initial[6:9],cam.location,args.dusk)
+        if args.paths:valley_view.routes(args.paths,initial[6:9])
+        valley_view.air(scene,args.dusk)
+        if args.hotel_pins:valley_view.hotel_pins(scene,cam,initial[6:9])
     args.output.parent.mkdir(parents=True,exist_ok=True)
     scene.render.image_settings.file_format='PNG'
     if args.takes:
