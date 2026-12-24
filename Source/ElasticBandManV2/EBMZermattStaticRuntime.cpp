@@ -2,6 +2,9 @@
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "PhysicsEngine/BodySetup.h"
+#include "Misc/Parse.h"
+#include "Misc/CommandLine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -25,6 +28,16 @@ bool InstallStaticTiles(UWorld& World,bool WithTown)
         if(T.Town&&!WithTown)continue;
         UStaticMesh* M=LoadObject<UStaticMesh>(nullptr,T.Mesh);
         if(!M)return false;
+        if(!T.Visual&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRebuildCollision")))
+        {
+            if(auto* BS=M->GetBodySetup())
+            {
+                BS->bNeverNeedsCookedCollisionData=false;
+                BS->CollisionTraceFlag=CTF_UseComplexAsSimple;
+                BS->InvalidatePhysicsData(); BS->CreatePhysicsMeshes();
+                UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_RECOOK %s created=%d failed=%d"),*M->GetName(),BS->bCreatedPhysicsMeshes?1:0,BS->bFailedToCreatePhysicsMeshes?1:0);
+            }
+        }
         Meshes.Add(M);
     }
     if(Meshes.Num()!=(WithTown?159:55))return false;
