@@ -262,3 +262,7 @@ The [private source receipt](../../Tools/Storefronts/native_source.json)
 is pinned to the FWaitingRoom map shared by #38 and #39. Preserve the hero,
 Liam's waiting room and the older playable shortcuts. No generated level
 or native screenshot is included in this art checkout.
+
+Use the [private staging and rollback guide](STAGE_SHOPS.md) for the guarded
+UE 5.9 workflow. Run `python Tests/Storefronts/test_stage.py -v` for the
+offline guard and profile checks.
