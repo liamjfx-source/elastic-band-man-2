@@ -194,7 +194,7 @@ struct FR48Runtime
     EBMRailProtection::Signal Caution;
     EBMRailTimetable::Audit Timetable;
     int32 ReturnStop=0,PassengerWay=1;
-    bool bScenic=false,bCab=false,bSignals=false,bCabStudy=false,bRoute=false;
+    bool bScenic=false,bCab=false,bSignals=false,bCabStudy=false,bRoute=false,bCompact=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
     FString ViewFolder,PendingFrame;
@@ -886,6 +886,14 @@ void AEBMGornergratRail::Command(ER48Command Action)
         if (!Choice || R.Platform<0 || HasRider())return;
     }
 #endif
+    if (Action==ER48Command::TicketPanel)
+    {
+        if (HasRider()) return;
+        R.bCompact=!R.bCompact;
+        R.Pressed.Reset();
+        R.Buttons.Reset();
+        return;
+    }
     if (Action==ER48Command::HighRidge)
     {
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
@@ -1778,6 +1786,8 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
                     GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis),DeltaSeconds);
         return;
     }
+    if (WasInputKeyJustPressed(EKeys::H) || WasInputKeyJustPressed(EKeys::Gamepad_LeftShoulder))
+        Rail->Command(ER48Command::TicketPanel);
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     if (WasInputKeyJustPressed(EKeys::Home) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))
         Rail->Command(ER48Command::ReturnToPlatform);
@@ -1866,10 +1876,13 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         return;
     }
 #endif
-    const bool Narrow=W<720.f;
-    const double Ui=FMath::Clamp(FMath::Min(W/(Narrow?385.:950.),H/545.),.54,1.65);
-    const double Width=FMath::Min(Narrow ? 366. : 735.,W/Ui-16.);
-    const double L=(W-Width*Ui)*.5, B=H-(Narrow?224.:178.)*Ui;
+    if (W<=0.f || H<=0.f) return;
+    using Strip=EBMRailTickets::WalkPanel;
+    const bool Narrow=W<720.f,Compact=R.bCompact && !HasRider();
+    const double Ui=Compact ? Strip::scale(W,H):FMath::Clamp(FMath::Min(W/(Narrow?385.:950.),H/545.),.54,1.65);
+    const double Width=Compact ? Strip::Width:FMath::Min(Narrow ? 366. : 735.,W/Ui-16.);
+    const double L=Compact ? Strip::Margin*Ui:(W-Width*Ui)*.5;
+    const double B=Compact ? Strip::Margin*Ui:H-(Narrow?224.:178.)*Ui;
     const FLinearColor Ink=Colour(0x0d2433),White=Colour(0xf4f8f4),Mist=Colour(0xbbd0d4);
     const FLinearColor Teal=Colour(0x6de0d4),Gold=Colour(0xffc253),Panel=Colour(0x1e4051);
     const auto Rect=[&](double X,double Y,double Dx,double Dy,FLinearColor Color)
@@ -1909,76 +1922,12 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     const FString State=R.Caution.stopped ? TEXT("Stopped") : R.Caution.warning ? TEXT("Braking") :
                  T.held() ? TEXT("Holding") : T.doorsOpen() ? TEXT("Doors open") :
                  Opening ? TEXT("Opening") : T.phase()==Phase::Closing ? TEXT("Closing") : TEXT("Next stop");
-    EBMRailTickets::Times SelectedTimes;
-    if (Near && !On)
-    {
-        const double Top=Narrow?-108.:-64.;
-#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
-        if (R.Platform==0 && UR48TransferInstance::Active(GetWorld()))
-            Button(0.,Top-40.,Width,TEXT("T / B    Transfer to High Ridge"),ER48Command::HighRidge,false);
-#endif
-        Rect(0.,Top,Width,-Top,Ink);
-        Rect(0.,Top,5.,-Top,Gold);
-        for (int32 S=0; S<NumStations; ++S)
-        {
-            const auto Tile=EBMRailTickets::stationCell(S,Width,Narrow);
-            const bool Here=S==R.Platform,Chosen=S==R.Selected;
-            const auto Times=EBMRailTickets::quote(T,R.Track,R.Platform,S);
-            if (Chosen) SelectedTimes=Times;
-            const auto TicketType=R.Homeward.offer(R.Platform,S,Balance?Cash:-1);
-            const FString Duration=Here ? FString(TEXT("You are here")) :
-                TicketType==EBMRailTickets::Offer::Continue ? FString(TEXT("Paid return")) :
-                TicketType==EBMRailTickets::Offer::Reserved ? FString(TEXT("Return only")) :
-                Times.available() ? FString(TEXT("Ride "))+Clock(Times.ride) : FString(TEXT("On hold"));
-            Rect(Tile.left,Tile.top,Tile.width,Tile.height,Chosen?Teal:Here?Ink:Panel);
-            Label(Tile.left+6.,Tile.top+4.,Station(S),16.,Chosen?Ink:Here?Gold:White,Tile.width-12.);
-            Label(Tile.left+6.,Tile.top+24.,Duration,14.,Chosen?Ink:Here?Gold:Mist,Tile.width-12.);
-            if (!Here)
-            {
-                const auto Action=static_cast<ER48Command>(static_cast<int32>(ER48Command::ToZermatt)+S);
-                R.Buttons.Add(EBMNativeR48::ActionBox{
-                    FBox2D(FVector2D(L+Ui*Tile.left,B+Ui*Tile.top),
-                        FVector2D(L+Ui*(Tile.left+Tile.width),B+Ui*(Tile.top+Tile.height))),Action});
-            }
-        }
-    }
-    const double Height=Narrow?212.:166.;
-    Rect(0.,0.,Width,Height,Ink);
-    Rect(0.,0.,5.,Height,Gold);
-    Label(18.,10.,TEXT("R48   /   GORNERGRAT BAHN"),16.,Teal,Width*.415-22.);
-#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
-    if (RoutePaper)
-    {
-        const double X=Width*.425;
-        const double Size=Width*.153;
-        Rect(X,4.,Size,25.,Panel);
-        Label(X+6.,9.,TEXT("M    Map"),15.,White,Size-12.);
-        R.Buttons.Add(ActionBox{
-            FBox2D(FVector2D(L+Ui*X,B+Ui*4.),FVector2D(L+Ui*(X+Size),B+Ui*29.)),ER48Command::Route});
-    }
-#endif
-    if (Balance)
-        Label(Width*.6,10.,FString::Printf(TEXT("%s   GBP %d"),R.Purse.bPlayerWallet?TEXT("Wallet"):TEXT("Trial purse"),Cash),
-              15.,Mist,Width*.4-14.);
+    const auto SelectedTimes=(!On && Near) ? EBMRailTickets::quote(T,R.Track,R.Platform,R.Selected):
+        EBMRailTickets::Times{};
     FString Title;
     if (On) Title=Station(Parked?T.station():T.next())+TEXT("   /   ")+State;
     else if (Near) Title=Station(R.Platform)+TEXT("  >  ")+Station(R.Selected);
     else Title=Parked ? Station(T.station())+TEXT("   /   ")+State : TEXT("Next stop   ")+Station(T.next());
-    Label(18.,33.,Title,23.,White,Width*(Narrow?.72:.64)-20.);
-    if (On)
-        Label(Width*(Narrow?.75:.68),35.,FString::Printf(TEXT("%.1f km/h"),FMath::Abs(T.velocity())*.036),
-              17.,Gold,Width*(Narrow?.25:.32)-15.);
-    else if (Near) Label(Width*(Narrow?.75:.68),35.,Resume?TEXT("PAID"):TEXT("GBP 2"),17.,Gold,Width*.25-16.);
-    const double RailW=Width-44.;
-    const double RouteLength=R.Track.stop.back()-R.Track.stop.front();
-    const auto Along=[&](double D){return 22.+RailW*(D-R.Track.stop.front())/RouteLength;};
-    Rect(22.,70.,RailW,3.,Panel);
-    for (int32 S=0; S<NumStations; ++S)
-    {
-        const double X=Along(R.Track.stop[S]);
-        Rect(X-3.,68.,7.,7.,S==(On?T.target():R.Selected) ? Teal:Mist);
-    }
-    Rect(Along(T.distance())-6.,65.,12.,13.,Gold);
     FString Hint;
     if (R.Caution.warning) Hint=TEXT("Train approaching. Step clear of the rails.");
     else if (R.MessageUntil>R.Now) Hint=R.Message;
@@ -2029,6 +1978,116 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     }
     else if (T.doorsOpen()) Hint=TEXT("To ")+End+TEXT("   /   Doors close in ")+Clock(T.remaining());
     else Hint=State+TEXT("   /   Service to ")+End;
+    if (Compact)
+    {
+        bool Transfer=false;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        Transfer=R.Platform==0 && UR48TransferInstance::Active(GetWorld())!=nullptr;
+#endif
+        const double Dy=Transfer?Strip::WithTransfer:Strip::Height;
+        Rect(0.,0.,Width,Dy,Ink);
+        Rect(0.,0.,4.,Dy,Gold);
+        Label(14.,10.,Title,20.,White,316.);
+        if (Balance)
+            Label(336.,11.,FString::Printf(TEXT("GBP %d"),Cash),17.,Teal,106.);
+        Label(14.,39.,Hint,16.,R.Caution.warning?Gold:Mist,Width-28.);
+        const auto Key=[&](EBMRailTickets::Cell Box,const FString& Text,ER48Command A,bool Accent=false)
+        {
+            Button(Box.left,Box.top,Box.width,Text,A,Accent);
+        };
+        Key(Strip::Full,TEXT("H  Full"),ER48Command::TicketPanel);
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        if (RoutePaper) Key(Strip::Map,TEXT("M Map"),ER48Command::Route);
+#endif
+        if (Near)
+        {
+            const bool Open=T.serves(R.Platform,R.Selected) && SelectedTimes.available();
+            Key(Strip::Prev,TEXT("<"),ER48Command::Previous);
+            Key(Strip::Next,TEXT(">"),ER48Command::Next);
+            Key(Strip::Wait,TEXT("Q Wait"),ER48Command::Wait,!Open && CanPay);
+            Key(Strip::Board,Resume?TEXT("E Continue"):Reserved && R.Platform>0 ? TEXT("E Return") :
+                TEXT("E GBP 2"),ER48Command::Use,Open && CanPay);
+        }
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        else Key(Strip::Home,TEXT("Home   Return to ")+Station(R.ReturnStop),
+                 ER48Command::ReturnToPlatform,R.Caution.warning);
+#endif
+        if (Transfer) Key(Strip::Transfer,TEXT("T / B    Transfer to High Ridge"),ER48Command::HighRidge);
+        return;
+    }
+    if (Near && !On)
+    {
+        const double Top=Narrow?-108.:-64.;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        if (R.Platform==0 && UR48TransferInstance::Active(GetWorld()))
+            Button(0.,Top-40.,Width,TEXT("T / B    Transfer to High Ridge"),ER48Command::HighRidge,false);
+#endif
+        Rect(0.,Top,Width,-Top,Ink);
+        Rect(0.,Top,5.,-Top,Gold);
+        for (int32 S=0; S<NumStations; ++S)
+        {
+            const auto Tile=EBMRailTickets::stationCell(S,Width,Narrow);
+            const bool Here=S==R.Platform,Chosen=S==R.Selected;
+            const auto Times=Chosen?SelectedTimes:EBMRailTickets::quote(T,R.Track,R.Platform,S);
+            const auto TicketType=R.Homeward.offer(R.Platform,S,Balance?Cash:-1);
+            const FString Duration=Here ? FString(TEXT("You are here")) :
+                TicketType==EBMRailTickets::Offer::Continue ? FString(TEXT("Paid return")) :
+                TicketType==EBMRailTickets::Offer::Reserved ? FString(TEXT("Return only")) :
+                Times.available() ? FString(TEXT("Ride "))+Clock(Times.ride) : FString(TEXT("On hold"));
+            Rect(Tile.left,Tile.top,Tile.width,Tile.height,Chosen?Teal:Here?Ink:Panel);
+            Label(Tile.left+6.,Tile.top+4.,Station(S),16.,Chosen?Ink:Here?Gold:White,Tile.width-12.);
+            Label(Tile.left+6.,Tile.top+24.,Duration,14.,Chosen?Ink:Here?Gold:Mist,Tile.width-12.);
+            if (!Here)
+            {
+                const auto Action=static_cast<ER48Command>(static_cast<int32>(ER48Command::ToZermatt)+S);
+                R.Buttons.Add(EBMNativeR48::ActionBox{
+                    FBox2D(FVector2D(L+Ui*Tile.left,B+Ui*Tile.top),
+                        FVector2D(L+Ui*(Tile.left+Tile.width),B+Ui*(Tile.top+Tile.height))),Action});
+            }
+        }
+    }
+    const double Height=Narrow?212.:166.;
+    Rect(0.,0.,Width,Height,Ink);
+    Rect(0.,0.,5.,Height,Gold);
+    Label(18.,10.,On?TEXT("R48   /   GORNERGRAT BAHN"):TEXT("R48  /  GGB"),16.,Teal,Width*(On?.415:.23)-22.);
+    if (!On)
+    {
+        const double X=Width*.24;
+        const double Size=Width*.17;
+        Rect(X,4.,Size,25.,Panel);
+        Label(X+6.,9.,TEXT("H   Small"),15.,White,Size-12.);
+        R.Buttons.Add(ActionBox{
+            FBox2D(FVector2D(L+Ui*X,B+Ui*4.),FVector2D(L+Ui*(X+Size),B+Ui*29.)),ER48Command::TicketPanel});
+    }
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (RoutePaper)
+    {
+        const double X=Width*.425;
+        const double Size=Width*.153;
+        Rect(X,4.,Size,25.,Panel);
+        Label(X+6.,9.,TEXT("M    Map"),15.,White,Size-12.);
+        R.Buttons.Add(ActionBox{
+            FBox2D(FVector2D(L+Ui*X,B+Ui*4.),FVector2D(L+Ui*(X+Size),B+Ui*29.)),ER48Command::Route});
+    }
+#endif
+    if (Balance)
+        Label(Width*.6,10.,FString::Printf(TEXT("%s   GBP %d"),R.Purse.bPlayerWallet?TEXT("Wallet"):TEXT("Trial purse"),Cash),
+              15.,Mist,Width*.4-14.);
+    Label(18.,33.,Title,23.,White,Width*(Narrow?.72:.64)-20.);
+    if (On)
+        Label(Width*(Narrow?.75:.68),35.,FString::Printf(TEXT("%.1f km/h"),FMath::Abs(T.velocity())*.036),
+              17.,Gold,Width*(Narrow?.25:.32)-15.);
+    else if (Near) Label(Width*(Narrow?.75:.68),35.,Resume?TEXT("PAID"):TEXT("GBP 2"),17.,Gold,Width*.25-16.);
+    const double RailW=Width-44.;
+    const double RouteLength=R.Track.stop.back()-R.Track.stop.front();
+    const auto Along=[&](double D){return 22.+RailW*(D-R.Track.stop.front())/RouteLength;};
+    Rect(22.,70.,RailW,3.,Panel);
+    for (int32 S=0; S<NumStations; ++S)
+    {
+        const double X=Along(R.Track.stop[S]);
+        Rect(X-3.,68.,7.,7.,S==(On?T.target():R.Selected) ? Teal:Mist);
+    }
+    Rect(Along(T.distance())-6.,65.,12.,13.,Gold);
     Label(18.,85.,Hint,16.,Mist,Width-32.);
     if (On)
     {

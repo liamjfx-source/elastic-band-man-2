@@ -24,7 +24,7 @@ def fixture(coil,signals):
         calls=s+1 if s<5 else 10
         money=12-s*2
         for at,view in (('A','Door'),('gap','Board')):
-            records.append(f'PLATFORM stop={s} at={at} end={terminus} closes={countdown} money={money} '
+            records.append(f'PLATFORM stop={s} at={at} end={terminus} closes={countdown} money={money} small=1 '
                            f'file={s+1:02}-{view}.png')
         records.append(f'CROSS stop={s} from=A via=gap to=B accepted=0 distance_cm=972.25 samples=750')
         if coil:records.append('SEAT coil=1 attached=1 fitted=1')
@@ -68,6 +68,7 @@ def main(pwsh):
         good=fixture(True,True)
         check(good,True)
         for key,replace in (('at=A','at=B'),('from=A','from=B'),('via=gap','via=A'),('accepted=0','accepted=1'),
+                            ('small=1','small=0'),(' small=1 file=04-Door',' file=04-Door'),
                             ('closes=24','closes=15'),('closes=15','closes=14'),('972.25','902.00'),
                             ('972.25','1100.10'),('samples=750','samples=4'),('restored=1','restored=0'),
                             (DOWN,''),('end=0','end=5'),('file=04-Board','file=03-Board'),

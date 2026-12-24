@@ -124,13 +124,22 @@ template<class Draw> void markings(double pitch,Draw draw)
             const double x=centre+side*218.;
             for(double y:{247.,459.})
             {
-                draw(Part{Paint::White,x,y,.15,66.,6.,.30});
-                draw(Part{Paint::White,x+side*30.,y+(y<300.?24.:-24.),.15,6.,42.,.30});
+                // Dark enamel at the edge stays readable against sunlit paving.
+                // Adjacent legs meet flush. Neither colour shares a top face.
+                const double dy=y<300.?24.:-24.;
+                draw(Part{Paint::Screen,x,y,.10,74.,14.,.20});
+                draw(Part{Paint::Screen,x+side*30.,y+dy+(dy>0.?4.:-4.),.10,14.,42.,.20});
+                draw(Part{Paint::White,x,y,.35,66.,6.,.30});
+                draw(Part{Paint::White,x+side*30.,y+dy,.35,6.,42.,.30});
             }
             // Parallel queue marks and three painted approach stripes.
-            draw(Part{Paint::Jade,centre+side*125.,350.,.17,8.,182.,.34});
+            draw(Part{Paint::Screen,centre+side*125.,350.,.10,16.,190.,.20});
+            draw(Part{Paint::Jade,centre+side*125.,350.,.37,8.,182.,.34});
             for(int i=0;i<3;++i)
-                draw(Part{Paint::White,centre+side*167.,284.+16.*i,.15,51.,6.,.30});
+            {
+                draw(Part{Paint::Screen,centre+side*167.,284.+16.*i,.10,59.,14.,.20});
+                draw(Part{Paint::White,centre+side*167.,284.+16.*i,.35,51.,6.,.30});
+            }
         }
         draw(Part{Paint::Enamel,centre,LetterY,.18,76.,66.,.36});
         draw(Part{Paint::Amber,centre,LetterY+37.,.18,76.,8.,.36});

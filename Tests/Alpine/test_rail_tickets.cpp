@@ -2,6 +2,7 @@
 #include "RailTickets.h"
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 
 namespace
 {
@@ -176,6 +177,33 @@ void touch()
     for(const auto width:{320.,360.,412.,640.,719.,720.,950.,1024.,1440.,1920.,3840.})
     for(const auto height:{240.,320.,540.,720.,900.,1080.,2160.})
     {
+        using P=WalkPanel;
+        const double k=P::scale(width,height);
+        for(bool transfer:{false,true})for(bool boarding:{true,false})
+        {
+            const double top=P::Margin*k;
+            const double total=transfer?P::WithTransfer:P::Height;
+            test(k>0. && top>0. && top+k*P::Width<width && top+k*total<height*.5,
+                 "small panel leaves view centre and feet clear");
+            std::vector<Cell> actions{P::Full,P::Map};
+            if(boarding)actions.insert(actions.end(),{P::Prev,P::Next,P::Wait,P::Board});
+            else actions.push_back(P::Home);
+            if(transfer)actions.push_back(P::Transfer);
+            for(const auto& box:actions)
+            {
+                test(box.left>0. && box.left+box.width<P::Width && box.top>=69. && box.top+box.height<total &&
+                     box.height==35. && box.width>=37.,"small controls inside strip");
+                const double x=(top+k*(box.left+box.width*.5)-top)/k;
+                const double y=(top+k*(box.top+box.height*.5)-top)/k;
+                for(const auto& other:actions)
+                {
+                    test(other.contains(x,y)==(&box==&other),"one target at button centre");
+                    if(&box!=&other)test(box.left+box.width<=other.left || other.left+other.width<=box.left ||
+                        box.top+box.height<=other.top || other.top+other.height<=box.top,
+                        "no overlapping panel actions");
+                }
+            }
+        }
         const bool narrow=width<720.;
         const double ui=std::clamp(std::min(width/(narrow?385.:950.),height/545.),.54,1.65);
         const double w=std::min(narrow?366.:735.,width/ui-16.);
@@ -202,5 +230,5 @@ int main()
     destinations();
     touch();
     homeTickets();
-    std::printf("PASS %d ticket and platform checks, 30 pairs, four phases, 77 viewport sizes, 31 broken returns\n",checks);
+    std::printf("PASS %d ticket and platform checks, 30 pairs, four phases, 77 viewport sizes, 308 small panels, 31 broken returns\n",checks);
 }

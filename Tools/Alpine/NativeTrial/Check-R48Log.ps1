@@ -126,8 +126,8 @@ if ($Mode -eq 'RouteMap') {
         $closes=if ($s -in @(0,5)) {24} else {15}
         $cash=12-2*$s
         $stems+=@("$number-Door","$number-Board")
-        $required+="PLATFORM stop=$s at=A end=$end closes=$closes money=$cash file=$number-Door\.png\b"
-        $required+="PLATFORM stop=$s at=gap end=$end closes=$closes money=$cash file=$number-Board\.png\b"
+        $required+="PLATFORM stop=$s at=A end=$end closes=$closes money=$cash small=1 file=$number-Door\.png\b"
+        $required+="PLATFORM stop=$s at=gap end=$end closes=$closes money=$cash small=1 file=$number-Board\.png\b"
         $required+="CROSS stop=$s from=A via=gap to=B accepted=0 distance_cm=\d+\.\d{2} samples=\d+\b"
         $cash-=2
         if ($Coil) { $required+='SEAT coil=1 attached=1\b' }

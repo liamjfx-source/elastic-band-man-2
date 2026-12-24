@@ -71,6 +71,25 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
         Command(ER48Command::Wait);
         if(R.Selected!=To || !T.serves(S,To) || R.Purse.TrialPounds!=Walk::cash(S))
             return Fail(TEXT("platform_selection"));
+        if(S==0)
+        {
+            if(R.bCompact)return Fail(TEXT("unexpected_small"));
+            // Exercise the two directions without allowing the stale release
+            // from the wide panel to operate a newly drawn ticket button.
+            TOptional<FVector2D> Tap;
+            for(const auto& Item:R.Buttons)
+                if(Item.Action==ER48Command::TicketPanel)Tap=Item.Bounds.GetCenter();
+            if(!Tap.IsSet())return Fail(TEXT("missing_small"));
+            PressPanel(static_cast<float>(Tap->X),static_cast<float>(Tap->Y));
+            if(!R.Pressed.IsSet())return Fail(TEXT("small_press"));
+            Command(ER48Command::TicketPanel);
+            if(!R.bCompact || R.Pressed.IsSet() || !R.Buttons.IsEmpty())return Fail(TEXT("small_press_left"));
+            ReleasePanel(static_cast<float>(Tap->X),static_cast<float>(Tap->Y));
+            Command(ER48Command::TicketPanel);
+            if(R.bCompact)return Fail(TEXT("missing_full"));
+            Command(ER48Command::TicketPanel);
+        }
+        if(!R.bCompact)return Fail(TEXT("small_lost"));
         Inspect(false);
         Next();
         return;
@@ -90,6 +109,22 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
             const bool Sign=Phase==3;
             if(R.Platform!=(Sign?-1:S) || (Sign && !Trip.gap))return Fail(TEXT("camera_position"));
             if(++R.SettledFrames<28 || R.QaWait<1.5 || FScreenshotRequest::IsScreenshotRequested())return;
+            int32 W=0,H=0;
+            PC->GetViewportSize(W,H);
+            bool Full=false,Use=false,Home=false,Map=false;
+            if(W<=0 || H<=0 || !R.bCompact || R.bRoute)return Fail(TEXT("small_state"));
+            for(const auto& Item:R.Buttons)
+            {
+                if(Item.Bounds.Min.X<0. || Item.Bounds.Max.X>W ||
+                   Item.Bounds.Min.Y<0. || Item.Bounds.Max.Y>H*.5 || Item.Bounds.GetArea()<=0.)
+                    return Fail(TEXT("small_bounds"));
+                Full|=Item.Action==ER48Command::TicketPanel;
+                Use|=Item.Action==ER48Command::Use;
+                Home|=Item.Action==ER48Command::ReturnToPlatform;
+                Map|=Item.Action==ER48Command::Route;
+            }
+            if(!Full || Use==Sign || Home!=Sign || Map!=(RoutePaper!=nullptr))
+                return Fail(TEXT("small_actions"));
             const auto File=FString::Printf(TEXT("%02d-%s.png"),S+1,Sign?TEXT("Board"):TEXT("Door"));
             if(R.PendingFrame.IsEmpty())
             {
@@ -100,7 +135,7 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
             }
             if(IFileManager::Get().FileSize(*R.PendingFrame)<=0)return;
             R.PendingFrame.Reset();
-            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PLATFORM stop=%d at=%s end=%d closes=%d money=%d file=%s"),
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PLATFORM stop=%d at=%s end=%d closes=%d money=%d small=1 file=%s"),
                 S,Sign?TEXT("gap"):TEXT("A"),R.Notices[S].end,R.Notices[S].seconds,
                 R.Purse.TrialPounds,*File);
             if(Sign)

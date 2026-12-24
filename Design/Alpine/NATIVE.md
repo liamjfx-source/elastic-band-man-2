@@ -85,3 +85,13 @@ The [66-minute 48-second return](SERVICE.md#portable-real-time-service-result-on
 | After two £2 fares | £8 at hire | £8 at hire |
 
 Both scripted processes loaded Zermatt and returned to the original gate. Each reported ten railway calls using skips, ground support, camera, collision and character tick restoration, no world fall and exit code zero. Use [the player guide](PLAY.md) for the separate desktop shortcut. The running game, player wallet and production world are unchanged. Newer branch revisions need fresh Windows tests.
+
+## 24 December 2026, 08:08 UTC
+
+[Dot’s Windows report #72](https://github.com/liamjfx-source/elastic-band-man-2/blob/40b1d05f2cc7b41cd809c9c71d99a7b962b1da02/Design/Alpine/DOT_NATIVE_PLATFORM_FILM_QA_20261224.md) covers the isolated fitted scenic copy at `c92188553ad97a6828843d1bbc1201007ad6c25c`. UE 5.9 Win64 built 48/48 actions in 179.00 seconds. All 181 inputs verified after the three test processes exited normally.
+
+- CabViews with Signals passed 30/30. Across the same tunnel windscreen region as #70, pixels at grey 225 or brighter fell from 6.70% to 0.20%. The operator confirmed visible track, lights and wires. Daylight means in images 04 and 06 changed by 0.02 or less.
+- Platforms passed 60/60. Six A-to-B walks covered 58.1368 m across the six stations with the fitted character. The operator reviewed all 12 images and confirmed the destination change, countdown and restored control. White paint appeared faint in sun and the large display obscured the near floor. Later changes address these observations and require another comparison.
+- Film with Signals passed 23/23. The Windows operator reviewed six cuts from the actual game, 96 distinct frames each. The local 1440 × 900 silent MJPEG AVI lasts 24 seconds at 24 fps. One £2 ticket, five calls and control restoration passed. This fixed-step recording cannot establish real-time performance.
+
+The [route map](ROUTE_MAP.md), dark platform undercoats and smaller panel postdate this source. The earlier connected copy remains separate.

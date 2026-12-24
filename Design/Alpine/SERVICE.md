@@ -123,6 +123,10 @@ Each platform has two marked boarding areas. **A** is 4.85 m uphill of the train
 
 The hanging panel occupies the empty second shelter bay. It points to the terminus served on the next departure, including the reversal at each end of the line. ARRIVES counts down to fully open doors, CLOSES to the start of closing. OPENING, STAND CLEAR, LET RIDERS OFF and ON HOLD supersede those times whenever necessary. The board reads IN SERVICE when a future arrival requires a passenger to get off safely first. It displays the station name during holds with no known departure. The sign cannot change the service clock or purchase a ticket.
 
+For a clear view of the ground, use **H**, left shoulder or **Small** while walking. The smaller panel sits in the upper left. Use the arrows to change destination and M for the map. Wait, board, the fare balance, the warning to clear the line, paid returns, Home and the High Ridge connection remain available when applicable. H or **Full** restores the original panel. H on the train still hides the ride display. A new journey launches with the full panel.
+
+White corner marks, approach bars and green queue lines have a dark enamel border. The white and green swatches have respective contrast ratios of 15.07 and 6.75 against the backing before lighting. These are source colour comparisons. Check sunlit and shaded views in the game separately.
+
 The paint lies on the same inclined deck as the passenger capsule. It adds no collision. The sign corners stay 2.19 m above that surface, behind the walking strip. The original clear landing checks, the two door controls and the yellow stripe remain active.
 
 ```sh
@@ -130,7 +134,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/Al
 /tmp/r48-platforms
 ```
 
-The portable test checks all 324 markings, attachment to each actual canopy, the original threshold limits, 96,600 departures sampled at quarter-second intervals and the caller's actual door events. A native player still needs to walk between both doors and inspect tilt, clipping, text width and direction at all six stations.
+The portable test checks 324 markings and 192 undercoats. Each raised mark has support across its entire area, with no overlap between solids. It also checks attachment to each actual canopy, the original threshold limits, 96,600 departures sampled at quarter-second intervals and the caller's actual door events. The ticket test checks 308 small panel layouts across 77 viewport sizes. The first native walks are recorded in [the Windows evidence](NATIVE.md). Compare the new paint, unobstructed view, tilt, clipping, text widths and direction at all six stations in a fresh build.
 
 ## Check both ends of every boarding area
 

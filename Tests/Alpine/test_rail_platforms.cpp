@@ -16,9 +16,26 @@ bool overlap(const Part& a,const Part& b)
            std::abs(a.z-b.z)+1.e-6<(a.height+b.height)*.5;
 }
 
+double luminance(Paint paint)
+{
+    const auto rgb=Colour[static_cast<unsigned>(paint)];
+    const auto channel=[rgb](unsigned shift)
+    {
+        const double x=static_cast<double>((rgb>>shift)&255u)/255.;
+        return x<.04045 ? x/12.92:std::pow((x+.055)/1.055,2.4);
+    };
+    return .2126*channel(16)+.7152*channel(8)+.0722*channel(0);
+}
+
 void physical(const Line& track)
 {
     const auto built=EBMRailData::buildStructures();
+    for(const auto paint:{Paint::White,Paint::Jade})
+    {
+        const double ratio=(luminance(paint)+.05)/(luminance(Paint::Screen)+.05);
+        assert(ratio>=6.);
+        std::printf("Source swatch contrast %.2f:1. ",ratio);
+    }
     for(int k=0;k<NumStations;++k)
     {
         const auto pose=track.station(k);
@@ -56,10 +73,32 @@ void physical(const Line& track)
             pieces.push_back(item);
         }
         assert(FaceY<504. && NameZ+10.<282. && ClockZ-9.>221.);
+        int backing=0,top=0;
         markings(pose.pitch,[&](const Part& item)
         {
             ++marks;
-            assert(item.z==item.height*.5 && item.z<.2);
+            const bool raised=item.paint==Paint::White || item.paint==Paint::Jade;
+            assert(std::abs(item.z-item.height*.5-(raised?.20:0.))<1.e-7);
+            assert(item.z+item.height*.5<.541);
+            if(item.paint==Paint::Screen)++backing;
+            if(raised)
+            {
+                ++top;
+                // Sum the exact intersection areas of disjoint undercoats.
+                // An L-shaped corner spans the joint of two pieces.
+                double covered=0.;
+                for(const auto& base:pieces)
+                {
+                    if(base.paint!=Paint::Screen || base.z>.11)continue;
+                    const auto length=[](double x,double w,double y,double h)
+                    {
+                        return std::max(0.,std::min(x+w*.5,y+h*.5)-std::max(x-w*.5,y-h*.5));
+                    };
+                    covered+=length(item.x,item.length,base.x,base.length)*
+                             length(item.y,item.width,base.y,base.width);
+                }
+                assert(std::abs(item.width*item.length-covered)<1.e-6);
+            }
             for(const auto& old:existing)assert(!overlap(item,old));
             for(const auto& other:pieces)assert(!overlap(item,other));
             for(double x:{-.5,.5})for(double y:{-.5,.5})
@@ -74,6 +113,7 @@ void physical(const Line& track)
             }
             pieces.push_back(item);
         });
+        assert(backing==32 && top==32 && marks==(k+1)*86);
         for(int direction:{-1,1})
         {
             const auto destination=pose.platform(direction*Door,Waiting);

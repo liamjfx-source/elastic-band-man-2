@@ -121,6 +121,21 @@ inline Cell stationCell(int stop,double width,bool compact)
     return {16.+(stop%columns)*(w+gap),compact?-99.+(stop/columns)*49.:-55.,w,44.};
 }
 
+// The optional walking panel occupies the upper left. All controls stay
+// above the centre of the view, including the High Ridge connection.
+struct WalkPanel
+{
+    static constexpr double Width=456.,Margin=14.,Height=114.,WithTransfer=157.;
+    static constexpr Cell Full{12.,69.,71.,35.},Map{88.,69.,71.,35.};
+    static constexpr Cell Prev{164.,69.,37.,35.},Next{206.,69.,37.,35.};
+    static constexpr Cell Wait{248.,69.,80.,35.},Board{333.,69.,111.,35.};
+    static constexpr Cell Home{164.,69.,280.,35.},Transfer{12.,112.,432.,35.};
+    static double scale(double w,double h)
+    {
+        return std::min(1.25,std::min(w/(Width+Margin*2.),h/480.));
+    }
+};
+
 struct Press
 {
     unsigned action=0;
