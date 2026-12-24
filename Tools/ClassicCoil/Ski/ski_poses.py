@@ -282,10 +282,12 @@ def fitting(arm, t):
         stop = m["LeftIn" if left else "RightIn"]
         move = window(f, *expand)
         step = window(f, stop-12, stop)
-        fx = mix(mix(start.x, s*34., move), s*15., step)
         fy = mix(mix(start.y, 4., move), 0., step)
-        fz = mix(start.z, ANKLE, step) + 5*sin(pi*move) + 19*sin(pi*step)
-        # The heel drops last. Visibly clear the cuff before stepping in.
+        # Clear the raised cuff before crossing the final half of the step.
+        # Stop moving sideways first, then drop the heel over the binding.
+        fx = mix(mix(start.x, s*34., move), s*15., window(step, .19, .78))
+        lift = 35.*pulse(step, .01, .52, .997)
+        fz = mix(start.z, ANKLE, step) + 5*sin(pi*move) + lift
         boot(p, s, suffix, (fx, fy, fz), rot(-7*sin(pi*step)), s*.24*(1.-step), 1.04)
 
         first = entry.world["hand"+suffix].translation

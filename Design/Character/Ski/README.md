@@ -2,9 +2,9 @@
 
 **V2-010D · [#88](https://github.com/liamjfx-source/elastic-band-man-2/issues/88) · animation source for Dot · 24 December 2026**
 
-Liam requested skiing on the current Classic Coil. Use this source with the original skeleton and the existing 15 sequences. Keep the black mouth, six facial morphs, six palette materials, LODs and normal character driver. The ski poses only key translations and quaternions on the existing 47 bones. No asset import, native build, performance or gameplay result is claimed here. No world or persistent data is changed.
+Liam requested skiing on the current Classic Coil. Use this source with the original skeleton and the existing 15 sequences. Keep the black mouth, six facial morphs, six palette materials, LODs and normal character driver. The ski poses only key translations and quaternions on the existing 47 bones. The Unreal source reads movement, samples the additional clips and drives the existing equipment. Dot must bind the private host callbacks before it can run. No asset import, native build, performance or gameplay result is claimed here. No world or persistent data is changed.
 
-[Playback and equipment contract](PLAYBACK.md)
+[Playback and equipment contract](PLAYBACK.md) · [UE 5.9 hooks, fitting and rollback](NATIVE.md)
 
 ## Motion library
 
