@@ -1,0 +1,250 @@
+{
+  "EBMCityCartography.cpp": {
+    "before": "d046c24f7ca7bb5106f2282abbfa1592b0013ad2e20d774498d7ff4d6e99f870",
+    "after": "9f884a489616da68b687ab30185a31d29453e7f24726f2bb81de2a5ce9d89471",
+    "edits": [
+      [
+        6,
+        6,
+        "#include \"Misc/CommandLine.h\"\n#include \"Misc/Parse.h\"\n"
+      ],
+      [
+        45,
+        46,
+        "void Ribbon(const FVector& A,const FVector& B,double Half,Kind Type,const TCHAR* Label,FName Category=NAME_None)\n"
+      ],
+      [
+        51,
+        52,
+        "    E.Kind=Type;E.Label=Label;E.Center=(A+B)*.5;E.Category=Category;\n"
+      ],
+      [
+        92,
+        92,
+        "\n#include \"EBMRegionalCartographyData.inl\"\n\nstruct FRegionalMapState\n{\n    bool Valley=false, East=false, Splash=false, Arcade=false, SkiLinks=false;\n    TSet<FName> Pistes;\n    FVector Lift[3][2]{};\n    bool LiftSeen[3][2]{};\n    FVector TowerTotal[4]{};\n    int32 TowerCount[4]{};\n    FVector SplashGate=FVector::ZeroVector;\n    FVector ParkGate=FVector::ZeroVector;\n    bool HasParkGate=false,HasSplashGate=false;\n};\n\nFString MapTagValue(const AActor& Actor,const TCHAR* Prefix)\n{\n    for(const FName Tag:Actor.Tags)\n    {\n        FString S=Tag.ToString();\n        if(S.RemoveFromStart(Prefix,ESearchCase::IgnoreCase))return S;\n    }\n    return FString();\n}\n\nbool ParseMapPoint(const FString& S,FVector& Out)\n{\n    TArray<FString> Fields;\n    S.ParseIntoArray(Fields,TEXT(\",\"),false);\n    if(Fields.Num()!=3||!Fields[0].IsNumeric()||!Fields[1].IsNumeric()||!Fields[2].IsNumeric())return false;\n    Out=FVector(FCString::Atod(*Fields[0]),FCString::Atod(*Fields[1]),FCString::Atod(*Fields[2]));\n    return !Out.ContainsNaN()&&Out.GetAbsMax()<2000000.;\n}\n\nvoid TaggedPolyline(const AActor& Marker,const TCHAR* Prefix,Kind Type,const TCHAR* Caption,\n                    const TCHAR* Category,double Half,double Spacing,bool bClosed)\n{\n    TArray<TPair<int32,FVector>> P;\n    for(const FName Tag:Marker.Tags)\n    {\n        FString S=Tag.ToString();\n        if(!S.RemoveFromStart(Prefix,ESearchCase::IgnoreCase))continue;\n        FString N,V;\n        FVector Pos;\n        if(S.Split(TEXT(\":\"),&N,&V)&&N.IsNumeric()&&ParseMapPoint(V,Pos))P.Emplace(FCString::Atoi(*N),Pos);\n    }\n    if(P.Num()<4||P.Num()>3000)return;\n    P.Sort([](const auto& A,const auto& B){return A.Key<B.Key;});\n    for(int32 I=1;I<P.Num();++I)\n        if(P[I].Key!=P[I-1].Key+1||FVector::Dist(P[I].Value,P[I-1].Value)>1700.)return;\n    const FName CategoryName(Category);\n    FVector Last=P[0].Value;\n    const double R2=FMath::Square(Spacing);\n    for(int32 I=1;I<P.Num();++I)\n    {\n        if(FVector::DistSquared2D(P[I].Value,Last)<R2&&I+1<P.Num())continue;\n        Ribbon(Last,P[I].Value,Half,Type,Caption,CategoryName);\n        Last=P[I].Value;\n    }\n    if(bClosed)Ribbon(Last,P[0].Value,Half,Type,Caption,CategoryName);\n}\n\nbool RegionalIndex(AActor& A,const UStaticMeshComponent* Mesh,const FString& L,const FString& Asset,FRegionalMapState& R)\n{\n    if(A.ActorHasTag(TEXT(\"EBM_RIVERCREST_COASTER\")))\n    {\n        R.Valley=true;\n        Pin(TEXT(\"Granite Lightning\"),TEXT(\"Coaster\"),A.GetActorLocation());\n        TaggedPolyline(A,TEXT(\"CoasterPoint=\"),Kind::Rail,TEXT(\"Granite Lightning\"),TEXT(\"Coaster\"),138.,1530.,true);\n        return true;\n    }\n    if(A.ActorHasTag(TEXT(\"EBM_RIVERCREST_DRY_RIDE\")))\n    {\n        const FString Name=MapTagValue(A,TEXT(\"RideName=\"));\n        if(!Name.IsEmpty())Pin(Name,TEXT(\"Ride\"),A.GetActorLocation());\n        R.Valley=true;R.East=true;\n        if(Has(Name,TEXT(\"Alpine Express\")))\n            TaggedPolyline(A,TEXT(\"RidePoint=\"),Kind::Rail,*Name,TEXT(\"RideRail\"),105.,300.,true);\n        return true;\n    }\n    if(A.ActorHasTag(TEXT(\"EBM_RIVERCREST_SLIDE\")))\n    {\n        const FString Name=MapTagValue(A,TEXT(\"SlideName=\"));\n        if(Begins(Name,TEXT(\"WP\"))&&Name.Len()>=4)\n        {\n            const int32 N=FCString::Atoi(*Name.Mid(2,2));\n            if(N>=1&&N<=20)\n            {\n                const int32 Group=(N-1)/5;\n                R.TowerTotal[Group]+=A.GetActorLocation();++R.TowerCount[Group];\n            }\n        }\n        R.Splash=true;\n        return true;\n    }\n    const FName LiftTags[3][2]={{TEXT(\"EBM_ALPINE_VILLAGE_LIFT_BASE\"),TEXT(\"EBM_ALPINE_VILLAGE_LIFT_SUMMIT\")},\n        {TEXT(\"EBM_EXTRA_LIFT_BASE_MEADOW\"),TEXT(\"EBM_EXTRA_LIFT_SUMMIT_MEADOW\")},\n        {TEXT(\"EBM_EXTRA_LIFT_BASE_PARK\"),TEXT(\"EBM_EXTRA_LIFT_SUMMIT_PARK\")}};\n    for(int32 I=0;I<3;++I)\n        for(int32 J=0;J<2;++J)\n            if(A.ActorHasTag(LiftTags[I][J]))\n            {\n                R.Lift[I][J]=A.GetActorLocation();\n                R.LiftSeen[I][J]=true;\n                return true;\n            }\n    const FString Run=MapTagValue(A,TEXT(\"HighRidgeRun=\"));\n    if(Mesh&&A.ActorHasTag(TEXT(\"EBM_ALPINE_LONG_PISTE\")))\n    {\n        if(!Run.IsEmpty())R.Pistes.Add(FName(*Run));\n        else if(Has(L,TEXT(\"Long Piste\"))||Has(Asset,TEXT(\"HighRidgeLongPiste\")))R.Pistes.Add(TEXT(\"R3\"));\n        if(A.ActorHasTag(TEXT(\"EBM_HIGH_RIDGE_SNOWPARK\")))\n        {\n            const int32 Before=Entries.Num();\n            Outline(*Mesh,Kind::Footpath,TEXT(\"High Ridge Snow Park\"),TEXT(\"SnowPark\"));\n            if(Entries.Num()>Before){const FVector Centre=Entries.Last().Center;Pin(TEXT(\"Snow Park Halfpipe\"),TEXT(\"SnowPark\"),Centre);}\n        }\n        return true;\n    }\n    if(A.ActorHasTag(TEXT(\"EBM_ALPINE_RUN_START\")))\n    {\n        const FString Grade=MapTagValue(A,TEXT(\"HighRidgeGrade=\"));\n        const FString Cat=TEXT(\"Piste\")+Grade.Left(1).ToUpper()+Grade.RightChop(1).ToLower();\n        if(!Run.IsEmpty())Pin(L,FName(*Cat),A.GetActorLocation());\n        return true;\n    }\n    if(Mesh&&A.ActorHasTag(TEXT(\"EBM_HIGH_RIDGE_LINK\"))){R.SkiLinks=true;return true;}\n    if(A.ActorHasTag(TEXT(\"EBM_RIVERCREST_ARCADE_GEOMETRY\")))\n    {\n        R.Arcade=true;\n        if(!Mesh&&A.ActorHasTag(TEXT(\"EBM_MAP_LANDMARK\")))Pin(TEXT(\"Rivercrest Arcade\"),TEXT(\"Arcade\"),A.GetActorLocation());\n        if(Mesh&&L==TEXT(\"Arcade internal foundation\"))\n        {\n            Outline(*Mesh,Kind::Building,TEXT(\"Rivercrest Arcade\"),TEXT(\"Arcade\"));\n\n        }\n        return true;\n    }\n    if(Has(Asset,TEXT(\"East_JoinedWalks\")))R.East=true;\n    if(Has(Asset,TEXT(\"Splashworks_JoinedWalks\")))R.Splash=true;\n    if(Mesh&&A.ActorHasTag(TEXT(\"EBM_VALLEYPARK\")))\n    {\n        if(L==TEXT(\"Grand entrance bronze lintel\"))\n        {\n            R.Valley=true;R.HasParkGate=true;R.ParkGate=A.GetActorLocation();\n        }\n        if(Begins(L,TEXT(\"Rivercrest_East_\"))||Has(Asset,TEXT(\"Rivercrest_East_\")))R.East=true;\n        if(Has(L,TEXT(\"_Splash_Basin\"))||Has(Asset,TEXT(\"_Splash_Basin\")))\n        {\n            R.Splash=true;\n            Outline(*Mesh,Kind::Footpath,TEXT(\"Splashworks Basin\"),TEXT(\"WaterChannel\"));\n            return true;\n        }\n        if((Begins(L,TEXT(\"WP_\"))||Begins(Asset,TEXT(\"SM_WP_\")))&&Has(L,TEXT(\"Canopy\")))\n            Outline(*Mesh,Kind::Building,TEXT(\"Splashworks Launch Canopy\"),TEXT(\"WaterPark\"));\n    }\n    if(A.ActorHasTag(TEXT(\"EBM_MAP_LANDMARK\"))&&Has(L,TEXT(\"Rivercrest Splashworks\")))\n    {\n        R.Splash=true;R.SplashGate=A.GetActorLocation();R.HasSplashGate=true;return true;\n    }\n    return false;\n}\n\nvoid FinishRegionalIndex(UWorld& World,const FRegionalMapState& R)\n{\n    const TCHAR* LiftNames[]={TEXT(\"Village Express\"),TEXT(\"Meadow Express\"),TEXT(\"Park Express\")};\n    for(int32 I=0;I<3;++I)\n    {\n        if(R.LiftSeen[I][0]&&R.LiftSeen[I][1])\n        {\n            Pin(LiftNames[I],TEXT(\"SkiLift\"),R.Lift[I][0]);\n            Pin(FString::Printf(TEXT(\"%s Upper Station\"),LiftNames[I]),TEXT(\"SkiLift\"),R.Lift[I][1]);\n            Ribbon(R.Lift[I][0],R.Lift[I][1],109.,Kind::Rail,LiftNames[I],TEXT(\"SkiLift\"));\n        }\n    }\n    if(R.HasParkGate)Pin(TEXT(\"Rivercrest Adventure Park\"),TEXT(\"ThemePark\"),R.ParkGate);\n    if(R.HasSplashGate)Pin(TEXT(\"Rivercrest Splashworks\"),TEXT(\"WaterPark\"),R.SplashGate);\n    const TCHAR* Towers[]={TEXT(\"Coral Racers\"),TEXT(\"Riptide Rapids\"),TEXT(\"Lagoon Curls\"),TEXT(\"Skyfall Tunnels\")};\n    for(int32 I=0;I<4;++I)\n        if(R.TowerCount[I]>0)Pin(Towers[I],TEXT(\"WaterPark\"),R.TowerTotal[I]/R.TowerCount[I]);\n    // No static geometry appears from a missing or earlier map: the actual\n    // native tagged surface / restored footpath group is required. XY data\n    // matches the generating layout, while projection samples terrain relief.\n    for(const FRegionalRoute& S:RegionalRoutes)\n    {\n        const FString Id(S.Key);\n        const bool Piste=Has(S.Category,TEXT(\"Piste\"));\n        const bool Loaded=Piste?R.Pistes.Contains(FName(S.Key)):\n            Begins(Id,TEXT(\"VE\"))?R.East:Begins(Id,TEXT(\"VP\"))?R.Valley:\n            Begins(Id,TEXT(\"WP\"))?R.Splash:Id==TEXT(\"CA0\")?R.Arcade:R.SkiLinks;\n        if(!Loaded)continue;\n        const FName Category(S.Category);\n        for(int32 I=1;I<S.Count;++I)\n            Ribbon(S.Points[I-1],S.Points[I],S.Half,Kind::Footpath,S.Caption,Category);\n    }\n    static const bool Coverage=FParse::Param(FCommandLine::Get(),TEXT(\"EBMMiniMapCoverageSmoke\"));\n    if(Coverage)\n    {\n        int32 Rides=0,CoasterSegments=0,SkiSegments=0,Lifts=0,Water=0;\n        for(const auto& E:Entries)\n        {\n            if(E.Category==TEXT(\"Ride\")&&E.Kind==Kind::Landmark)++Rides;\n            if(E.Category==TEXT(\"Coaster\")&&E.Kind==Kind::Rail)++CoasterSegments;\n            if(Has(E.Category.ToString(),TEXT(\"Piste\"))&&E.Kind==Kind::Footpath)++SkiSegments;\n            if(E.Category==TEXT(\"SkiLift\")&&E.Kind==Kind::Rail)++Lifts;\n            if(E.Category==TEXT(\"WaterPark\")&&E.Kind==Kind::Landmark)++Water;\n        }\n        UE_LOG(LogTemp,Display,TEXT(\"EBM_CARTOGRAPHY_NATIVE %s piste_count=%d piste_segments=%d lifts=%d ride_gates=%d coaster_segments=%d water_landmarks=%d arcade=%d\"),\n            *World.GetMapName(),R.Pistes.Num(),SkiSegments,Lifts,Rides,CoasterSegments,Water,R.Arcade);\n    }\n}\n\n"
+      ],
+      [
+        96,
+        96,
+        "    FRegionalMapState RegionalIndexState;\n"
+      ],
+      [
+        100,
+        100,
+        "        const UStaticMeshComponent* Mesh=A->FindComponentByClass<UStaticMeshComponent>();\n        const FString L=A->GetActorNameOrLabel();\n        const FString Asset=Mesh&&Mesh->GetStaticMesh()?Mesh->GetStaticMesh()->GetName():FString();\n        if(RegionalIndex(*A,Mesh,L,Asset,RegionalIndexState))continue;\n"
+      ],
+      [
+        112,
+        115,
+        "\n"
+      ],
+      [
+        190,
+        190,
+        "            {TEXT(\"Hire stone foundation\"),TEXT(\"Ski Hire / Returns\"),TEXT(\"Sports\"),true},\n"
+      ],
+      [
+        245,
+        245,
+        "    FinishRegionalIndex(W,RegionalIndexState);\n"
+      ],
+      [
+        263,
+        263,
+        "\n"
+      ]
+    ]
+  },
+  "EBMMapHUD.cpp": {
+    "before": "5cfb8a8205a564e56da0897e3b960fa9919a5705d4c470a81b3add307bf609dc",
+    "after": "9b3695cfb44d4021b2e1a915d6d9ddb46f3d71279e5d7459b22ebcd35a1f5c69",
+    "edits": [
+      [
+        73,
+        74,
+        "    const FLinearColor OffMap(.055f,.085f,.09f,.95f),Wood(.075f,.18f,.10f,.99f);\n"
+      ],
+      [
+        280,
+        281,
+        "        FLinearColor Tint=bBuilding?FLinearColor(.88,.78,.61):bRail?FLinearColor(.80,.57,.89):bPath?FLinearColor(.63,.87,.70):FLinearColor(.96,.71,.40);\n        const FString Category=F.Category.ToString();\n        if(Category==TEXT(\"PisteGreen\"))Tint=FLinearColor(.28,.80,.37);\n        else if(Category==TEXT(\"PisteBlue\"))Tint=FLinearColor(.24,.59,.95);\n        else if(Category==TEXT(\"PisteRed\"))Tint=FLinearColor(.93,.35,.29);\n        else if(Category==TEXT(\"PisteBlack\"))Tint=FLinearColor(.18,.20,.24);\n        else if(Category==TEXT(\"WaterChannel\"))Tint=FLinearColor(.20,.55,.79);\n        else if(Category==TEXT(\"Coaster\"))Tint=FLinearColor(.87,.53,.32);\n"
+      ],
+      [
+        283,
+        285,
+        "        if(bBuilding){Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.105,.125,.11));Quad(A,B,C,D,Tint);}\n        else {const P Axis=((B+C)-(A+D)).GetSafeNormal();Quad(A-Axis*.75,B+Axis*.75,C+Axis*.75,D-Axis*.75,Tint);}\n"
+      ],
+      [
+        338,
+        338,
+        "    if(PC->AtlasPin.IsSet()){\n        const FVector2D Pinned=PC->AtlasPin.GetValue();\n        FVector2D Delta=Plot(Pinned.X,Pinned.Y)-Centre;\n        if(Delta.Size()>Radius-12.)Delta=Delta.GetSafeNormal()*(Radius-12.);\n        const auto At=Centre+Delta;\n        DrawRect(FLinearColor(.01,.035,.04,1),At.X-6,At.Y-6,12,12);\n        DrawRect(FLinearColor(.3,1.,.86,1),At.X-4,At.Y-4,8,8);\n        DrawLine(At.X-5,At.Y,At.X+5,At.Y,Paper,1.5f);\n        DrawLine(At.X,At.Y-5,At.X,At.Y+5,Paper,1.5f);\n    }\n"
+      ],
+      [
+        345,
+        346,
+        "            DrawRect(FLinearColor(.02f,.04f,.045f),Dot.X-4,Dot.Y-4,8,8);DrawRect(Place.Tint,Dot.X-3,Dot.Y-3,6,6);\n"
+      ],
+      [
+        363,
+        364,
+        "    if(PC->AtlasPin.IsSet()){\n        const FVector2D Target=PC->AtlasPin.GetValue();\n        const double Metres=FVector2D::Distance(FVector2D(Origin.X,Origin.Y),Target)/100.;\n        FString Goal=FString::Printf(TEXT(\"To %s: %d m\"),*PC->AtlasPinLabel,static_cast<int32>(FMath::RoundToInt(Metres)));\n        if(Goal.Len()>35)Goal=Goal.Left(32)+TEXT(\"...\");\n        float GW=0,GH=0;GetTextSize(Goal,GW,GH,Font,.96f);\n        DrawRect(FLinearColor(.02f,.04f,.05f,.95f),MidX-GW*.5-6,Top+Size+9,GW+12,GH+6);\n        DrawText(Goal,FLinearColor(.3f,1.f,.86f),MidX-GW*.5,Top+Size+12,Font,.96f);\n    }else if(NearestOutside){\n"
+      ],
+      [
+        376,
+        378,
+        "    DrawRect(FLinearColor(.02,.035,.04,1.),C.X-6,C.Y-6,12,12);\n    DrawRect(FLinearColor(1.,1.,.94,1.),C.X-3,C.Y-3,6,6);\n    DrawLine(Nose.X,Nose.Y,BackA.X,BackA.Y,Player,3.2f);\n    DrawLine(Nose.X,Nose.Y,BackB.X,BackB.Y,Player,3.2f);\n"
+      ],
+      [
+        379,
+        379,
+        "    const FPoi* Nearest=nullptr;double BestNear=MAX_dbl;\n    for(const auto& Place:Places){\n        const double D=FVector2D::DistSquared(FVector2D(Origin.X,Origin.Y),FVector2D(Place.X,Place.Y));\n        if(D<BestNear){BestNear=D;Nearest=&Place;}\n    }\n    FString Where=Nearest?FString::Printf(TEXT(\"Near %s  %d m\"),*Nearest->Label,static_cast<int32>(FMath::RoundToInt(FMath::Sqrt(BestNear)/100.))):FString(TEXT(\"You are here\"));\n    if(Where.Len()>34)Where=Where.Left(31)+TEXT(\"...\");\n    float NW=0,NH=0;GetTextSize(Where,NW,NH,Font,.88f);\n    DrawRect(FLinearColor(.02,.04,.05,.94),MidX-NW*.5-6,Top+Size+32,NW+12,NH+6);\n    DrawText(Where,Paper,MidX-NW*.5,Top+Size+35,Font,.88f);\n"
+      ],
+      [
+        386,
+        386,
+        "\n\n"
+      ]
+    ]
+  },
+  "EBMMiniMapOverview.cpp": {
+    "before": "2a8279d9626c645a611e425ae52ef99cbb1c0e13c498c3cc16643a1266db8a2e",
+    "after": "5414da2d0aa4de6fe84693b89b0c3732375bb69b695739478c778e4c4f133cf8",
+    "edits": [
+      [
+        1,
+        1,
+        "#include \"EBMUnifiedAtlas.h\"\n"
+      ],
+      [
+        28,
+        28,
+        "    if(!EBMAtlas::Legacy()){DrawUnifiedAtlas(Hero);return;}\n"
+      ]
+    ]
+  },
+  "EBMMiniMapTravel.cpp": {
+    "before": "26b5c1c726ed0453404a8cd6a0ef1969fd44a79e6cd87b6f7d3560ae57524b2f",
+    "after": "7a9eacd9e527ae2fda4f131a5c98977927fc1069023232cde416a56b82ddb6f5",
+    "edits": [
+      [
+        1,
+        1,
+        "#include \"EBMUnifiedAtlas.h\"\n"
+      ],
+      [
+        79,
+        79,
+        "        if(!EBMAtlas::Legacy()){ClickUnifiedAtlas(Click,Overlay);return true;}\n"
+      ],
+      [
+        101,
+        101,
+        "        if(!EBMAtlas::Legacy())ResetUnifiedAtlas();\n"
+      ]
+    ]
+  },
+  "EBMMiniMapTravel.h": {
+    "before": "1138be88d3f7b70a867c2ed4d5346f690e8940a950257b177b2b3cc6607c4ac4",
+    "after": "1cced6d8c654afc326b0470b28dbf14e694fbab9c1c79ee035bdf91f34531199",
+    "edits": [
+      [
+        12,
+        14,
+        "        if(W<320.f||H<280.f)return;\n        Size=FMath::Clamp(FMath::Min(W*.29f,H*.36f),104.f,255.f);\n"
+      ],
+      [
+        16,
+        17,
+        "        Ppu=Size/(bExpanded?18600.:15800.);\n"
+      ]
+    ]
+  },
+  "EBMRoofPilot.cpp": {
+    "before": "8267b08643e5cdb05e0d231b8484f7c24700187def667a30f5fd9a304a5a31c9",
+    "after": "9d407267768710300662c617a862ef1c3ef99279f3a37fa15d09d1e4b1c320fc",
+    "edits": [
+      [
+        1,
+        1,
+        "#include \"EBMUnifiedAtlas.h\"\n"
+      ],
+      [
+        295,
+        295,
+        "    if(bLeftHeld&&bLeftUI&&bMiniMapExpanded&&!EBMAtlas::Legacy()){\n        int32 W,H;GetViewportSize(W,H);\n        const EBMAtlas::FView V(FEBMMiniMapOverview(W,H),GetWorld(),AtlasCenter,AtlasZoom);\n        if(!V.OnMap(LeftStart))return;\n        float X=0,Y=0;if(!GetMousePosition(X,Y))return;\n        const FVector2D Current(X,Y);\n        if(!bLeftOrbit&&FVector2D::DistSquared(Current,LeftStart)<=144.)return;\n        bLeftOrbit=true;PanUnifiedAtlas(Current-LeftPrev);LeftPrev=Current;return;\n    }\n"
+      ]
+    ]
+  },
+  "EBMWorld.cpp": {
+    "before": "985832c3cb668131c570b9589f09a6186cb93de4b68e66afb3a4eae1ac97b1bf",
+    "after": "cdd3fc0707fc210cc59c7946fdb1f01c73207ae5f422abae8cd973e2ab7c8dd8",
+    "edits": [
+      [
+        1,
+        1,
+        "#include \"EBMUnifiedAtlas.h\"\n"
+      ],
+      [
+        452,
+        452,
+        "    if(bMiniMapExpanded&&!EBMAtlas::Legacy()){\n        float X=0,Y=0;GetMousePosition(X,Y);ZoomUnifiedAtlas(Steps,FVector2D(X,Y));return;\n    }\n"
+      ],
+      [
+        695,
+        696,
+        "if(PadMap||WasInputKeyJustPressed(EKeys::M)){\n"
+      ],
+      [
+        699,
+        699,
+        "        if(bMiniMapExpanded&&!EBMAtlas::Legacy())ResetUnifiedAtlas();\n"
+      ],
+      [
+        711,
+        712,
+        "auto* P=Cast<AEBMCharacter>(GetPawn());if(!P){StretchOwner.Reset();return;}UpdateCameraZoom(Dt,P);if(FParse::Param(FCommandLine::Get(),TEXT(\"EBMUnifiedAtlasSmoke\")))TickUnifiedAtlasSmoke(*P);\n"
+      ],
+      [
+        779,
+        779,
+        "    if(!EBMAtlas::Legacy()){\n        const float PanX=(IsInputKeyDown(EKeys::Left)?1.f:0.f)-(IsInputKeyDown(EKeys::Right)?1.f:0.f)-PadLook.X;\n        const float PanY=(IsInputKeyDown(EKeys::Up)?1.f:0.f)-(IsInputKeyDown(EKeys::Down)?1.f:0.f)+PadLook.Y;\n        if(FMath::Abs(PanX)+FMath::Abs(PanY)>.1f)PanUnifiedAtlas(FVector2D(PanX,PanY)*Dt*350.);\n        if(WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up))ZoomUnifiedAtlas(1.,FVector2D(-1,-1));\n        if(WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))ZoomUnifiedAtlas(-1.,FVector2D(-1,-1));\n    }\n"
+      ],
+      [
+        783,
+        784,
+        "        if(Down&&!TouchDown[I]){TouchStart[I]=TouchPrev[I]=FVector2D(X,Y);TouchRole[I]=6;}\n"
+      ],
+      [
+        786,
+        786,
+        "        if(Down&&TouchDown[I]&&TouchRole[I]==6&&!EBMAtlas::Legacy()&&I==0&&\n           FVector2D::DistSquared(TouchStart[I],FVector2D(X,Y))>144.)\n            PanUnifiedAtlas(FVector2D(X,Y)-TouchPrev[I]);\n"
+      ],
+      [
+        914,
+        914,
+        "\n"
+      ]
+    ]
+  },
+  "EBMWorld.h": {
+    "before": "d1c9fbc0b494d3b1f8c52ee79862d297106bab8af57f17a91092b605b14eeb28",
+    "after": "91a93ab6a32c2508306147b75d7a89f4a07afbea4187bcda3e97905c8951403c",
+    "edits": [
+      [
+        124,
+        124,
+        " bool bAtlasInitialized=false;\n double AtlasZoom=12.;\n FVector2D AtlasCenter=FVector2D::ZeroVector;\n TOptional<FVector2D> AtlasPin;\n FString AtlasPinLabel;\n void TickUnifiedAtlasSmoke(AEBMCharacter& Hero);\n void ResetUnifiedAtlas(bool Whole=false);\n void PanUnifiedAtlas(FVector2D Delta);\n void ZoomUnifiedAtlas(double Steps,FVector2D Pointer);\n void ClickUnifiedAtlas(FVector2D Click,const struct FEBMMiniMapOverview& Overview);\n"
+      ],
+      [
+        213,
+        213,
+        " void DrawUnifiedAtlas(const AEBMCharacter& Hero);\n"
+      ],
+      [
+        226,
+        226,
+        "\n"
+      ]
+    ]
+  }
+}
