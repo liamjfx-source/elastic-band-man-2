@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/EngineBaseTypes.h"
 #include "EBMProfileStore.h"
 #include "EBMStartMenu.generated.h"
 
@@ -62,6 +63,9 @@ private:
     double WaitUntil = 0.0;
     bool bOwnsPause = false;
     bool bCursorBefore = false;
+    bool bHideBefore = false;
+    EMouseCaptureMode CaptureBefore = EMouseCaptureMode::NoCapture;
+    EMouseLockMode LockBefore = EMouseLockMode::DoNotLock;
     bool bBlockRelease = false;
     bool bHandling = false;
     uint32 Generation = 0;

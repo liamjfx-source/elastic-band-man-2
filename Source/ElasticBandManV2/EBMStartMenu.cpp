@@ -16,7 +16,7 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
-#include "UObject/StrongObjectPtr.h"
+#include "UObject/StrongObjectPtrTemplates.h"
 #include "Widgets/Layout/SBox.h"
 
 UEBMStartMenu::UEBMStartMenu()
@@ -28,6 +28,9 @@ bool UEBMStartMenu::Enabled(const UWorld* World)
 {
     static const bool Requested = FParse::Param(FCommandLine::Get(), TEXT("EBMStartMenu")) &&
         !FParse::Param(FCommandLine::Get(), TEXT("EBMHeroSmoke")) &&
+        !FParse::Param(FCommandLine::Get(), TEXT("EBMSkiPreviewCash")) &&
+        !FParse::Param(FCommandLine::Get(), TEXT("EBMAstraScreenshot")) &&
+        !FParse::Param(FCommandLine::Get(), TEXT("EBMRailShowcase")) &&
         !FParse::Param(FCommandLine::Get(), TEXT("NullRHI")) && !FApp::IsUnattended();
     return Requested && World && World->WorldType == EWorldType::Game &&
         World->GetNetMode() == NM_Standalone && World->GetAuthGameMode<AEBMWoodlandGameMode>() &&
@@ -92,9 +95,23 @@ bool UEBMStartMenu::Step()
         bBlockRelease = false;
         return true;
     }
-    if (CanPause() && (Local->WasInputKeyJustPressed(EKeys::Escape) ||
-                       Local->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)))
+    if (!CanPause()) return false;
+    if (Local->WasInputKeyJustPressed(EKeys::Escape) ||
+        Local->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))
         return Open(EPage::Pause);
+    // Keep the donor shortcuts, but never let them write to a different pair
+    // of files while a menu adventure is open. F7 still needs confirmation.
+    const bool QuickSave = Local->WasInputKeyJustPressed(EKeys::F6);
+    const bool QuickLoad = Local->WasInputKeyJustPressed(EKeys::F7);
+    if (QuickSave || QuickLoad)
+    {
+        if (Open(EPage::Pause))
+        {
+            if (QuickSave && QuickLoad) Display(EPage::Pause, TEXT("Use one progress action at a time."));
+            else Handle(QuickSave ? EAction::Save : EAction::Reload);
+        }
+        return true;
+    }
     return false;
 }
 
@@ -103,6 +120,9 @@ bool UEBMStartMenu::Open(EPage Next)
     if (!CanPause() || !Local->SetPause(true)) return false;
     bOwnsPause = true;
     bCursorBefore = Local->bShowMouseCursor;
+    CaptureBefore = Viewport->GetMouseCaptureMode();
+    LockBefore = Viewport->GetMouseLockMode();
+    bHideBefore = Viewport->HideCursorDuringCapture();
     if (!Layer)
     {
         Layer = SNew(SBox).Visibility(EVisibility::SelfHitTestInvisible);
@@ -123,16 +143,17 @@ bool UEBMStartMenu::Leave()
     bOwnsPause = false;
     Local->bShowMouseCursor = bCursorBefore;
     if (bCursorBefore)
-        Local->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+        Local->SetInputMode(FInputModeGameAndUI().SetLockMouseToViewportBehavior(LockBefore)
+                            .SetHideCursorDuringCapture(bHideBefore));
     else
         Local->SetInputMode(FInputModeGameOnly());
     if (Local->PlayerInput) Local->PlayerInput->FlushPressedKeys();
-    Local->WasMouse = Local->WasRight = Local->WasSpace = false;
-    Local->WasHeal = Local->WasSpecial = Local->WasRun = false;
-    for (auto& Pressed : Local->WasMode) Pressed = false;
-    for (auto& Down : Local->TouchDown) Down = false;
-    for (auto& Role : Local->TouchRole) Role = 0;
-    Local->PinchDistance = 0;
+    if (IsValid(Viewport))
+    {
+        Viewport->SetMouseCaptureMode(CaptureBefore);
+        Viewport->SetMouseLockMode(LockBefore);
+        Viewport->SetHideCursorDuringCapture(bHideBefore);
+    }
     bBlockRelease = true;
     return true;
 }
