@@ -208,8 +208,8 @@ bool FR48Stock::Place(const EBMAlpine::Line& Line,double Distance,double Opening
         const auto& T=Rig.parts[I];
         const auto& P=T.pose.point;
         const FRotator Rot(T.pose.pitch+T.pitchLocal,T.pose.yaw,0.);
-        const FTransform World(Rot,FVector(P.x,P.y,P.z),FVector(1.,1.,T.heightScale));
-        Target->SetWorldTransform(World,false,nullptr,ETeleportType::TeleportPhysics);
+        const FTransform Local(Rot,FVector(P.x,P.y,P.z),FVector(1.,1.,T.heightScale));
+        Target->SetRelativeTransform(Local,false,nullptr,ETeleportType::TeleportPhysics);
     }
     // The two interleaved Abt rows share the same fixed phase throughout
     // a reversal or skip. A short moving buffer avoids 150k ticking details.

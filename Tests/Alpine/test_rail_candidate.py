@@ -160,12 +160,17 @@ def check(surface,pwsh,folder):
         log='TEST DATA ONLY | COIL active bones=47 clips=15 height=170.00\n'
         log+=delivery.matrix_fixture() if mode=='Matrix' else delivery.fixture(mode)
         log=log.replace('cameras=4','cameras=5')
+        log=log.replace('trial=1\n','trial=1\nEBM_R48_INITIAL stop=0 root_cm=280000 gap_cm=2.15\n'
+                                  'EBM_R48_GROUNDED stop=0 stable=3 platform=1 coil=1\n',1)
         log=log.replace('EBM_R48_BOARD','EBM_R48_SEAT coil=1 attached=1\nEBM_R48_BOARD')
         log=log.replace('EBM_R48_EXIT','EBM_R48_UNSEAT restored=1\nEBM_R48_EXIT')
         args=['-LogPath',str(fake),'-Mode',mode,'-Stock','Light','-Coil']
         fake.write_text(log)
         shell('Check-R48Log.ps1',args,True,'matches')
-        for key,value in [('cameras=5','cameras=4'),('attached=1','attached=0'),
+        fake.write_text('EBM_WORLD_FALL waiting; no automatic respawn\n'+log)
+        shell('Check-R48Log.ps1',args,False,'world fall guard')
+        for key,value in [('stable=3','stable=1'),('root_cm=280000','root_cm=0'),
+                          ('platform=1','platform=0'),('cameras=5','cameras=4'),('attached=1','attached=0'),
                           ('UNSEAT restored=1','UNSEAT restored=0'),('bones=47','bones=46')]:
             if key not in log:continue
             fake.write_text(log.replace(key,value))

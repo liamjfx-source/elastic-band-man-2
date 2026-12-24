@@ -51,7 +51,9 @@ private:
     void UpdateBoards();
     void MovePassenger();
     void RestorePassenger(const FVector& Exit);
-    bool SafeExit(int32 Stop,FVector& Out) const;
+    friend class AEBMGornergratMode;
+    void PrepareFirstPlatform();
+    bool SafeExit(int32 Stop,FVector& Out,float Gap=5.f) const;
     void Smoke(float Seconds);
     void CheckJourneys(float Seconds);
     void CheckViews(float Seconds);

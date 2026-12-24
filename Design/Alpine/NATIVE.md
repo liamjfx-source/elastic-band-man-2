@@ -48,3 +48,9 @@ Dot's [second Win64 receipt, PR #56](https://github.com/liamjfx-source/elastic-b
 This evidence excludes later information panels, the empty-service approach brake, the private character and the woodland edition. The full duration, unscripted gamepad or mouse interaction and the original world join still need separate native testing.
 
 The private adapter is staged under `Source/ElasticBandManV2/AlpineRail`. The original private build could not find the parent module headers. Dot supplied a two-include correction in `e492c8ecabd2ed5130ef818ea393ee80daf75ce3` after #55 had merged. It is carried here via `98114aa8a42d3a695ffa56b462615c692ddf78d5`. The copy test resolves both actual paths. Do not infer a build or seat pass from that path test.
+
+## 24 December 2026, 05:18 UTC, private diagnostic record
+
+On the private copy derived from `0af7a02` with the two header corrections through `e492c8ecabd2ed5130ef818ea393ee80daf75ce3`, Dot reported 47/47 compile actions, 152 manifest entries, both finishes, Smoke 18/18 in 3.76 s and RoundTrip 26/26 in 68.77 s. The original character attached and detached, cycled five cameras and restored walking. Matrix failed twice before the first boarding and Views timed out before the first capture. All three failures recorded a frame-one world-fall wait, absent on the two passing runs. No private shortcut was issued. The actual private assets and logs stay local.
+
+[Private startup](COIL_TRIAL.md) covers the candidate fix and test order. Native results above apply only to the exact earlier builds. The public Cabin Test remains the playable reference.

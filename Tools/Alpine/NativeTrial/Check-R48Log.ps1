@@ -18,7 +18,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|FOREST|SLOPE|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|FOREST|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -41,6 +41,11 @@ if ($Forest) {
 $views=if ($Coil) {5} else {4}
 if ($Coil -and $record -notmatch 'COIL active bones=47 clips=15\b') {
     throw 'The approved 47-bone Classic Coil character did not load.'
+}
+if ($Coil) {
+    if ($record -match 'EBM_WORLD_FALL\s+waiting') { throw 'Private entry hit the world fall guard.' }
+    $required+='INITIAL stop=0 root_cm=280000 gap_cm=2\.15\b'
+    $required+='GROUNDED stop=0 stable=3 platform=1 coil=1\b'
 }
 if ($Mode -eq 'Views') {
     $stems=@('01-Zermatt','02-Aisle','03-Seat','04-Findelbach','05-Cover',

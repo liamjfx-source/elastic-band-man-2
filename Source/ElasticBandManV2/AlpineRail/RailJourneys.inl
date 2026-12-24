@@ -143,12 +143,12 @@ void AEBMGornergratRail::CheckJourneys(float Seconds)
     const float Radius=Capsule->GetScaledCapsuleRadius();
     FVector Landing;
     if (!SafeExit(0,Landing) || !Hero->SetActorLocation(
-        Point(PointOnTrack)+FVector(0.,0.,HalfHeight+8.),false,nullptr,ETeleportType::TeleportPhysics))
+        GetActorLocation()+Point(PointOnTrack)+FVector(0.,0.,HalfHeight+8.),false,nullptr,ETeleportType::TeleportPhysics))
     {Fail(TEXT("clearance test setup"));return;}
     R.Platform=-1;
     const auto Observer=[&]()
     {
-        const auto Where=Hero->GetActorLocation();
+        const auto Where=Hero->GetActorLocation()-GetActorLocation();
         return EBMRailProtection::Walker{{Where.X,Where.Y,Where.Z},Radius,HalfHeight};
     };
     const auto Person=Observer();

@@ -75,7 +75,8 @@ def views_fixture(photos,coil=False):
             'Rotenboden','Ascent','Gornergrat']
     lines=['GEOMETRY fixed=33887 train=1176 batches=88 walkable=12',
            'GROUND vertices=249966 faces=498922','READY stops=6 length_m=9393.29 trial=1']
-    if coil:lines.append('COIL active bones=47 clips=15')
+    if coil:lines+=['COIL active bones=47 clips=15','INITIAL stop=0 root_cm=280000 gap_cm=2.15',
+                    'GROUNDED stop=0 stable=3 platform=1 coil=1']
     for i,(name,station,angle) in enumerate(zip(frames,[0,0,0,1,1,2,3,4,4,5],
                                              [-1,3,4 if coil else 1,0,3,1,2,2,0,-1]),1):
         if i==2:

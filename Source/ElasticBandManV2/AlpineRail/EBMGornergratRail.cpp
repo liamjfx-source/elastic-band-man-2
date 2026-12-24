@@ -6,6 +6,7 @@
 #include "RailCamera.h"
 #include "RailBoards.h"
 #include "RailTickets.h"
+#include "RailEntry.h"
 #include "RailProtection.h"
 #include "RailJourneys.h"
 #include "Camera/CameraTypes.h"
@@ -57,11 +58,18 @@ namespace EBMNativeR48
 {
 using namespace EBMAlpine;
 
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL && defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+constexpr bool PrivateTrial=true;
+#else
+constexpr bool PrivateTrial=false;
+#endif
+FVector TrialOrigin(){return FVector(0.,0.,EBMRailEntry::height(PrivateTrial));}
+
 bool Allowed(const UWorld* World)
 {
     if (!World || World->GetNetMode()!=NM_Standalone) return false;
     const FString Name=World->GetPackage()->GetName();
-    return Name==TEXT("/Game/Alpine/Survey/L_R48_Passenger_01") ||
+    return (!PrivateTrial && Name==TEXT("/Game/Alpine/Survey/L_R48_Passenger_01")) ||
         (Name==TEXT("/Engine/Maps/Entry") && FParse::Param(FCommandLine::Get(),TEXT("EBMRailBench")));
 }
 
@@ -171,6 +179,7 @@ struct FR48Runtime
 #endif
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
     FR48CoilSeat Seat;
+    EBMRailEntry::Gate Entry;
     static constexpr int32 Views=5;
 #else
     static constexpr int32 Views=4;
@@ -453,7 +462,7 @@ void AEBMGornergratRail::PlaceTrain()
         const auto Rot=Angles(Pose);
         const FVector Origin=Point(Pose.point)+Rot.RotateVector(FVector(Travel,0.,0.));
         if (auto* Object=R.Parts[Part].Get())
-            Object->SetWorldLocationAndRotation(Origin,Rot,false,nullptr,ETeleportType::TeleportPhysics);
+            Object->SetRelativeLocationAndRotation(Origin,Rot,false,nullptr,ETeleportType::TeleportPhysics);
     }
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     if (R.Polaris && !R.Polaris->Place(R.Track,D,R.Train.door()))
@@ -517,12 +526,12 @@ bool AEBMGornergratRail::HasRider() const
 bool AEBMGornergratRail::PlatformSpawn(FVector& Centre,FRotator& Facing) const
 {
     if (!Run || !Run->bReady) return false;
-    Centre=EBMNativeR48::WalkOffset(Run->Track,0)+FVector(0.,0.,110.);
+    Centre=GetActorLocation()+EBMNativeR48::WalkOffset(Run->Track,0)+FVector(0.,0.,110.);
     Facing=FRotator(0.,Run->Track.station(0).yaw-90.,0.);
     return true;
 }
 
-bool AEBMGornergratRail::SafeExit(int32 Stop,FVector& Out) const
+bool AEBMGornergratRail::SafeExit(int32 Stop,FVector& Out,float Gap) const
 {
     using namespace EBMNativeR48;
     if (!Run || !Run->bReady || Stop<0 || Stop>=NumStations) return false;
@@ -539,7 +548,7 @@ bool AEBMGornergratRail::SafeExit(int32 Stop,FVector& Out) const
     for (double X:{485.,-485.})
     for (double Y:{360.,425.,310.})
     {
-        const FVector Foot=WalkOffset(Run->Track,Stop,X,Y);
+        const FVector Foot=GetActorLocation()+WalkOffset(Run->Track,Stop,X,Y);
         FHitResult Hit;
         if (!GetWorld()->LineTraceSingleByChannel(Hit,Foot+FVector(0.,0.,64.),Foot-FVector(0.,0.,46.),
                                                    ECC_Pawn,Query) ||
@@ -547,12 +556,43 @@ bool AEBMGornergratRail::SafeExit(int32 Stop,FVector& Out) const
             !Hit.GetComponent()->IsA<UInstancedStaticMeshComponent>() ||
             FMath::Abs(Hit.ImpactPoint.Z-Foot.Z)>4. ||
             !Hero->GetCharacterMovement()->IsWalkable(Hit)) continue;
-        const FVector Candidate=Hit.ImpactPoint+FVector(0.,0.,Half+5.);
+        const FVector Candidate=Hit.ImpactPoint+FVector(0.,0.,Half+Gap);
         if (GetWorld()->OverlapBlockingTestByChannel(Candidate,FQuat::Identity,ECC_Pawn,Shape,Query)) continue;
         Out=Candidate;
         return true;
     }
     return false;
+}
+
+void AEBMGornergratRail::PrepareFirstPlatform()
+{
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    // One placement only, before gameplay. Never clear a fall, death or
+    // disabled movement state. No recovery is performed during play.
+    if (!Run || !Run->bReady || !Run->Entry.canPlace() || Run->Train.riding() ||
+        Run->Train.arrivals()!=0 || Run->Purse.bPlayerWallet ||
+        GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry") ||
+        !GetActorLocation().Equals(EBMNativeR48::TrialOrigin(),.01))return;
+    auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
+    auto* PC=Hero?Cast<APlayerController>(Hero->GetController()):nullptr;
+    if (!PC || PC->GetPawn()!=Hero || !Hero->GetActorEnableCollision() ||
+        !Hero->IsActorTickEnabled() || !Hero->GetCapsuleComponent())return;
+    auto* Move=Hero->GetCharacterMovement();
+    if(!Move || !Move->IsActive() || (!Move->IsMovingOnGround() && !Move->IsFalling()))return;
+    FVector Target;
+    if(!SafeExit(0,Target,static_cast<float>(EBMRailEntry::platformGap)))return;
+    const auto Facing=FRotator(0.,Run->Track.station(0).yaw-90.,0.);
+    Move->StopMovementImmediately();
+    Move->ClearAccumulatedForces();
+    if (!Hero->SetActorLocationAndRotation(Target,Facing,false,nullptr,ETeleportType::TeleportPhysics) &&
+        !Hero->GetActorLocation().Equals(Target,.1))return;
+    Run->Entry.placed=true;
+    Move->SetMovementMode(MOVE_Walking);
+    PC->SetControlRotation(FRotator(-9.,Facing.Yaw,0.));
+    PC->SetViewTarget(Hero);
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INITIAL stop=0 root_cm=%.0f gap_cm=%.2f"),
+        GetActorLocation().Z,EBMRailEntry::platformGap);
+#endif
 }
 
 void AEBMGornergratRail::MovePassenger()
@@ -562,7 +602,7 @@ void AEBMGornergratRail::MovePassenger()
     auto* Hero=R.Passenger.Get();
     const auto Pose=R.Track.coach(R.Train.distance(),true);
     const auto Facing=EBMNativeR48::Angles(Pose);
-    const FVector Deck=EBMNativeR48::Point(Pose.point)+Facing.RotateVector(FVector(485.,12.,58.));
+    const FVector Deck=GetActorLocation()+EBMNativeR48::Point(Pose.point)+Facing.RotateVector(FVector(485.,12.,58.));
     const double HH=Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     // Keep the original hero upright in the accessible vestibule. Its capsule
     // also carries the streaming source through the full route.
@@ -622,6 +662,9 @@ void AEBMGornergratRail::Command(ER48Command Action)
     if (!Run || !Run->bReady) return;
     auto& R=*Run;
     auto& T=R.Train;
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if (R.Entry.state!=EBMRailEntry::Status::Ready)return;
+#endif
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     auto* PC=Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
     if (!PC || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent()) return;
@@ -843,7 +886,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     const auto Body=Angles(Pose);
     const auto At=[&](const FVector& Local)
     {
-        return Point(Pose.point)+Body.RotateVector(Local);
+        return GetActorLocation()+Point(Pose.point)+Body.RotateVector(Local);
     };
     const double Side=R.View==1?-1.:1.;
     OutResult.Location=At(FVector(805.,Side*57.,202.));
@@ -874,7 +917,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
 #endif
     if (R.View!=2) return;
     const auto Mid=R.Track.centre(R.Train.distance());
-    const FVector Focus=Point(Mid.point)+FVector(0.,0.,200.);
+    const FVector Focus=GetActorLocation()+Point(Mid.point)+FVector(0.,0.,200.);
     const FVector Wish=Focus+Angles(Mid).RotateVector(Point(R.Optics.offset(R.Train.way())));
     FCollisionQueryParams Q(SCENE_QUERY_STAT(R48View),false,R.Passenger.Get());
     FHitResult Hit;
@@ -889,7 +932,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
         for (bool bFront:{false,true})
         {
             const auto Car=R.Track.coach(R.Train.distance(),bFront);
-            const auto Local=Angles(Car).UnrotateVector(Camera-Point(Car.point));
+            const auto Local=Angles(Car).UnrotateVector(Camera-GetActorLocation()-Point(Car.point));
             const double Along=Local.X*(bFront?1.:-1.);
             if (Along>=-70. && Along<=1810. && FMath::Abs(Local.Y)<184. &&
                 Local.Z>-60. && Local.Z<542.) return;
@@ -935,11 +978,14 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         R.Tell(TEXT("Service reset after player change."));
         return;
     }
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if(R.Entry.canPlace())PrepareFirstPlatform();
+#endif
     R.Platform=-1;
     bool bObstructed=false;
     if (!T.riding())
     {
-        const FVector Feet=Hero->GetActorLocation()-FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        const FVector Feet=Hero->GetActorLocation()-GetActorLocation()-FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
         for (int32 S=0;S<NumStations;++S)
         {
             const auto Pose=R.Track.station(S);
@@ -961,6 +1007,37 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
             break;
         }
     }
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if(R.Entry.state!=EBMRailEntry::Status::Ready)
+    {
+        if(R.Entry.state==EBMRailEntry::Status::Failed)return;
+        auto* PC=Cast<APlayerController>(Hero->GetController());
+        const auto* Move=Hero->GetCharacterMovement();
+        const auto& Floor=Move->CurrentFloor;
+        const bool bSupported=Floor.IsWalkableFloor() && Floor.HitResult.GetActor()==this &&
+            Floor.HitResult.GetComponent() && Floor.HitResult.GetComponent()->IsA<UInstancedStaticMeshComponent>();
+        const EBMRailEntry::Evidence Contact{R.Entry.placed,PC && PC->GetPawn()==Hero,
+            R.Platform==0,Move->IsMovingOnGround(),Hero->GetActorEnableCollision(),bSupported,
+            PC && PC->GetViewTarget()==Hero,FR48CoilSeat::Ready(*Hero)};
+        const auto Status=R.Entry.sample(DeltaSeconds,Contact);
+        if(Status==EBMRailEntry::Status::Pending)return;
+        if(Status==EBMRailEntry::Status::Failed)
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL entry placed=%d pc=%d station=%d moving=%d collision=%d floor=%d view=%d coil=%d z_cm=%.2f"),
+                Contact.placed?1:0,Contact.controller?1:0,R.Platform,static_cast<int32>(Move->MovementMode),
+                Contact.collision?1:0,Contact.support?1:0,Contact.camera?1:0,Contact.character?1:0,
+                Hero->GetActorLocation().Z);
+            R.bQaFinished=true;
+            R.bReady=false;
+            EndScript(GetWorld());
+            return;
+        }
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_GROUNDED stop=0 stable=%d platform=1 coil=1"),
+            R.Entry.stable);
+        // Exclude warm-up and shader hitches from service time.
+        return;
+    }
+#endif
     T.threshold(bObstructed);
     const auto Previous=T.arrivals();
     const auto Before=T.phase();
@@ -970,7 +1047,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     // timetable is advanced to explicit, repeatable camera samples.
     if (!R.bViews)
     {
-        const auto Where=Hero->GetActorLocation();
+        const auto Where=Hero->GetActorLocation()-GetActorLocation();
         const auto* Capsule=Hero->GetCapsuleComponent();
         const EBMRailProtection::Walker Person{{Where.X,Where.Y,Where.Z},
             Capsule->GetScaledCapsuleRadius(),Capsule->GetScaledCapsuleHalfHeight()};
@@ -1155,7 +1232,11 @@ void AEBMGornergratMode::RestartPlayer(AController* NewPlayer)
     DefaultPawnClass=HeroClass;
     const auto Track=EBMRailData::makeLine();
     if (!Track.ready) return;
-    const FVector Centre=EBMNativeR48::WalkOffset(Track,0)+FVector(0.,0.,110.);
+    FVector Centre=EBMNativeR48::WalkOffset(Track,0);
+    const auto* Template=HeroClass->GetDefaultObject<ACharacter>();
+    if(!Template || !Template->GetCapsuleComponent())return;
+    Centre.Z=EBMRailEntry::spawn(Centre.Z,Template->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),
+                                  EBMNativeR48::PrivateTrial);
     const FRotator Facing(0.,Track.station(0).yaw-90.,0.);
     RestartPlayerAtTransform(NewPlayer,FTransform(Facing,Centre));
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL && !defined(EBM_RAIL_COIL)
@@ -1181,7 +1262,7 @@ void AEBMGornergratMode::StartPlay()
     auto* World=GetWorld();
     if (EBMNativeR48::Allowed(World))
     {
-        Railway=World->SpawnActor<AEBMGornergratRail>(FVector::ZeroVector,FRotator::ZeroRotator);
+        Railway=World->SpawnActor<AEBMGornergratRail>(EBMNativeR48::TrialOrigin(),FRotator::ZeroRotator);
         // Empty Entry is a bench for the service. Preserve authored lighting
         // whenever the loaded level already has a directional source.
         if (!TActorIterator<ADirectionalLight>(World))
@@ -1195,7 +1276,7 @@ void AEBMGornergratMode::StartPlay()
         }
         if (!TActorIterator<ASkyLight>(World))
         {
-            auto* Sky=World->SpawnActor<ASkyLight>(FVector(0.,0.,900.),FRotator::ZeroRotator);
+            auto* Sky=World->SpawnActor<ASkyLight>(EBMNativeR48::TrialOrigin()+FVector(0.,0.,900.),FRotator::ZeroRotator);
             if (Sky && Sky->GetLightComponent())
             {
                 Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
@@ -1211,6 +1292,9 @@ void AEBMGornergratMode::StartPlay()
         if (auto* PC=World->GetFirstPlayerController(); PC && !PC->GetPawn())
             RestartPlayer(PC);
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        // Spawn collision, terrain and platforms have registered. Confirm
+        // the very first private character landing before its first tick.
+        if(Railway)Railway->PrepareFirstPlatform();
         // The runtime terrain and atmosphere now exist.
         for (TActorIterator<ASkyLight> It(World);It;++It)
             if (auto* SkyComponent=It->GetLightComponent()) SkyComponent->RecaptureSky();

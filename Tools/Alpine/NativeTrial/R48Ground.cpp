@@ -180,7 +180,7 @@ bool Install(AActor& Railway)
         {
             auto* SkyLight=It->GetLightComponent();
             if(!SkyLight)continue;
-            It->SetActorLocation(FVector(0.,0.,220000.));
+            It->SetActorLocation(Railway.GetActorLocation()+FVector(0.,0.,220000.));
             SkyLight->SetIntensity(1.42f);
             ++Captures;
         }

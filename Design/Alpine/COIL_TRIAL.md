@@ -46,3 +46,17 @@ The candidate tests use temporary placeholder file headers, the public integrati
 ## Reviewed character headers
 
 The donor's `EBMCoilAnim.h` can be either the canonical Classic Coil header or the exact pair of public read-only getters inserted by `Tools/ClassicCoil/native_smoke_adapter.py` at main commit `8b8d42e`. Both getters must appear together and keep the reviewed return expressions and location. The .cpp must still match the canonical source. The check reads UTF-8, allows a byte order mark, normalises line endings and trims outer whitespace. It never patches the donor. PR #55 supplied this compatibility change. Run `Tests/Alpine/test_rail_candidate.py` against the passenger cache to test both forms and the refusal cases.
+
+## Startup at Zermatt
+
+Dot traced three first-frame private failures to the donor's world-fall safeguard before the platform was acquired. With the survey's 2,800 m datum, Zermatt's deck is around −119,447 cm. The original solo observer had no game fall detector. The private Entry test now places the single railway root 280,000 cm higher, so world Z corresponds to the profile's altitude above sea level. All geometry, the fitted terrain, rack and vehicle parts stay local to that root. The view, pawn, platform probes, sky and track-occupancy checks explicitly cross between the two frames. Route grades, fare logic and displayed altitude are unchanged. This translation is never applied to the main game, the survey map or the standard rail trial.
+
+The initial centre uses the character capsule height plus the engine's normal 2.15 cm floor gap. After collision registers, the first landing must pass the same downward platform trace and full capsule clearance used for alighting. Only an active, colliding character in a walking or falling movement mode can be placed. The one-time setup runs before dispatch. It never clears a manual fall hold. Before admitting passengers or running scripted steps, require three consecutive frames of possession, actual platform and walkable instanced floor support, walking movement, collision, player view and a valid Coil mesh. An eight-second gate with 250 ms per-frame cap handles start-up hitches. A failure logs the specific missing evidence. A second placement cannot be used to correct a failure after gameplay starts.
+
+Use a fresh isolated copy. Run Smoke, RoundTrip, Matrix, Views and another Matrix in separate processes. The log must include INITIAL then GROUNDED. Reject any world-fall wait even if a later event appears successful. Keep all private images and character files on the authorised machine.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/NativeTrial \
+  Tests/Alpine/test_rail_entry.cpp -o /tmp/r48-entry
+/tmp/r48-entry "$CACHE/R48Ground.r48"
+```

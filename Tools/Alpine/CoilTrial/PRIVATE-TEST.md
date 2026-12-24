@@ -10,9 +10,13 @@ Use this extracted copy only, on a free Win64 UE 5.9 development slot. In PowerS
 .\Run-R48.ps1 -Mode Smoke
 .\Run-R48.ps1 -Mode RoundTrip
 .\Run-R48.ps1 -Mode Matrix
+.\Run-R48.ps1 -Mode Views
+.\Run-R48.ps1 -Mode Matrix
 .\Run-R48.ps1 -Mode Ride
 ```
 
-Use `-EngineRoot` as described in START-HERE.md for a nonstandard install. This test loads the full project's AEBMCharacter with the existing Classic Coil driver. Its isolated passenger mode, test purse and cameras replace the first-person shape trial only here. Move on the platform, wait with Q, board with E, select views with C, skip with K, step off at an intermediate stop with E and travel back. The fourth camera should show the seated band character. Observe its hands, knees, back, head and shoulders against the seat, aisle, table and cabin roof. Check the character's colours, standing mesh, controller, camera boom, walking and jump both before and after the journey.
+Use `-EngineRoot` as described in START-HERE.md for a nonstandard install. This test loads the full project's AEBMCharacter with the existing Classic Coil driver. Its isolated passenger mode, test purse and cameras replace the first-person shape trial only here. Move on the platform, wait with Q, board with E, select views with C, skip with K, step off at an intermediate stop with E and travel back. The fourth camera is the aisle and the fifth should show the seated band character. Observe its hands, knees, back, head and shoulders against the seat, aisle, table and cabin roof. Check the character's colours, standing mesh, controller, camera boom, walking and jump both before and after the journey.
 
-The parser requires 47 bones, 15 clips, two successful seat attachments, four camera checks in each direction and two successful walking mesh restorations. It rejects a fallback character. Native mesh deformation and absence of clipping still need visual evidence. Close the isolated window to return to the original test environment. Do not promote or merge changes into a working map from this folder.
+At startup expect INITIAL with root_cm=280000 and gap_cm=2.15 followed by GROUNDED at stop 0 after three stable frames. Each run starts fresh. Report any EBM_R48_FAIL entry and any EBM_WORLD_FALL waiting event, even if the rest looks good. Never override the manual fall safeguard. The return journey uses the original timetable. Only this private test uses an elevated scene origin.
+
+The parser requires 47 bones, 15 clips, two successful seat attachments, five cameras in each direction and two successful walking mesh restorations. It rejects a fallback character. Native mesh deformation and absence of clipping still need visual evidence. Close the isolated window to return to the original test environment. Do not promote or merge changes into a working map from this folder.
