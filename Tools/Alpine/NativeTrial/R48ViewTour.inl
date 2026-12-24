@@ -19,15 +19,18 @@ void AEBMGornergratRail::CheckViews(float Seconds)
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     auto* PC=Hero?Cast<APlayerController>(Hero->GetController()):nullptr;
     if (!PC || (R.QaStep==0 && R.Platform!=0)) return;
-    const auto& Item=Proof::Sequence[R.QaStep];
-    const int32 Requested=Proof::camera(R.QaStep,FR48Runtime::Views==5);
+    if (R.bCabStudy && (!R.bSignals || !R.Polaris))
+    {Fail(TEXT("missing cab lighting"));return;}
+    const auto& Item=R.bCabStudy ? Proof::Lamps[R.QaStep]:Proof::Sequence[R.QaStep];
+    const int32 Requested=R.bCabStudy ? Item.view:Proof::camera(R.QaStep,FR48Runtime::Views==5);
     if (!R.bPrepared)
     {
         if (!R.QaStep) Command(ER48Command::Wait);
         if (R.QaStep==1) Command(ER48Command::Use);
         if (R.QaStep>0)
         {
-            if (!HasRider() || R.Purse.TrialPounds!=10 || !Proof::advance(T,R.QaStep))
+            if (!HasRider() || R.Purse.TrialPounds!=10 ||
+                !(R.bCabStudy?Proof::cabAdvance(T,R.QaStep):Proof::advance(T,R.QaStep)))
             {Fail(TEXT("failed view journey"));return;}
             PlaceTrain();
             if (!R.bReady) {Fail(TEXT("vehicle placement"));return;}
@@ -39,9 +42,12 @@ void AEBMGornergratRail::CheckViews(float Seconds)
             }
             else
             {
-                for (int32 I=0;I<FR48Runtime::Views && R.View!=Requested;++I)
+                if (R.bCabStudy && R.bCab!=(Requested==Proof::Windscreen)) Command(ER48Command::Cab);
+                const int32 Ordinary=R.bCabStudy?0:Requested;
+                for (int32 I=0;I<FR48Runtime::Views && R.View!=Ordinary;++I)
                     Command(ER48Command::Camera);
-                if (R.View!=Requested) {Fail(TEXT("view unavailable"));return;}
+                if (R.View!=Ordinary || R.bCab!=(Requested==Proof::Windscreen))
+                {Fail(TEXT("view unavailable"));return;}
                 Command(ER48Command::CentreView);
                 RiderInput(Item.yaw/.22,-Item.pitch/.22,0.,0.,0.,0.,1./60.);
                 R.Optics.advance(2.);
@@ -63,6 +69,8 @@ void AEBMGornergratRail::CheckViews(float Seconds)
     {Fail(TEXT("unavailable seated skin measurement"));return;}
 #endif
     if (R.SettledFrames<28 || R.QaWait<1.8) return;
+    if (R.bSignals && (!R.Polaris || !R.Polaris->SignalsReady(T.way())))
+    {Fail(TEXT("incorrect cab lamps"));return;}
     if (T.station()!=Item.station || HasRider()!=(Requested>=0))
     {Fail(TEXT("wrong view station"));return;}
     if (Requested<0)
@@ -73,12 +81,14 @@ void AEBMGornergratRail::CheckViews(float Seconds)
     }
     else
     {
-        if (PC->GetViewTarget()!=this || R.View!=Requested || !R.bScenic)
+        if (PC->GetViewTarget()!=this || R.View!=(R.bCabStudy?0:Requested) || !R.bScenic)
         {Fail(TEXT("passenger control"));return;}
         FMinimalViewInfo Sample;
         CalcCamera(Seconds,Sample);
+        const double Fov=R.bCabStudy ? (R.bCab?R.Optics.fov(EBMRailCamera::Head::Aisle):56.):
+            R.Optics.fov(Requested);
         if (Sample.Location.ContainsNaN() || Sample.Rotation.ContainsNaN() ||
-            FMath::Abs(static_cast<double>(Sample.FOV)-R.Optics.fov(Requested))>.05)
+            FMath::Abs(static_cast<double>(Sample.FOV)-Fov)>.05)
         {Fail(TEXT("view obstructed or invalid"));return;}
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
         if (!R.Seat.Active(R.Parts[0].Get())) {Fail(TEXT("seated mesh missing"));return;}

@@ -16,7 +16,7 @@ UENUM(BlueprintType)
 enum class ER48Command : uint8
 {
     Previous, Next, Wait, Use, Skip, Camera, CentreView, Scenic, ReturnToPlatform,
-    ToZermatt, ToFindelbach, ToRiffelalp, ToRiffelberg, ToRotenboden, ToGornergrat, HighRidge
+    ToZermatt, ToFindelbach, ToRiffelalp, ToRiffelberg, ToRotenboden, ToGornergrat, HighRidge, Cab
 };
 
 // Local passenger service. The existing gameplay maps never spawn this class.

@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -13,19 +13,26 @@ param(
     [switch]$Glass,
     [switch]$Forest,
     [ValidateSet('Original','Train')][string]$Pose='Original',
+    [switch]$Signals,
     [switch]$SeatScan,
     [switch]$Coil
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $record=Get-Content -Raw -LiteralPath $LogPath
+$cabStudy=$Mode -eq 'CabViews'
+if ($cabStudy) {
+    if ($SeatScan) { throw 'Use Views for the standard seat measurement.' }
+    $Mode='Views'
+    $Signals=$true
+}
 $link=$Mode -eq 'ConnectionTest'
 if ($link) { $Mode='Smoke' }
 $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -53,6 +60,23 @@ if ($Finish -ne 'Original') {
     if ($Stock -ne 'Polaris' -or !$Glass) { throw 'Missing full POLARIS materials.' }
     $required=@('SURFACE setup=PBR palette=63\b')+$required
 }
+$swaps=[regex]::Matches($record,'EBM_R48_CAB_SWAP\b[^\r\n]*')
+if ($Signals) {
+    if ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -or !$Glass -or !$swaps.Count) {
+        throw 'Cab signals require the active POLARIS materials.'
+    }
+    $required=@($required[0],'SIGNALS covers=1416 ends=2 active=2 palette=65\b')+
+        @($required[1..($required.Count-1)])
+    for ($n=0;$n -lt $swaps.Count;++$n) {
+        $front=$n%2
+        if ($swaps[$n].Value -cnotmatch "^EBM_R48_CAB_SWAP leading=$front trailing=$(1-$front) white=1 red=1 beams=2\b") {
+            throw "Cab direction failure on change $n."
+        }
+    }
+    if (($Mode -in @('Smoke','RoundTrip','Timetable','Controls') -and $swaps.Count -ne 3) -or
+        ($Mode -eq 'Views' -and $swaps.Count -ne 2)) { throw 'Unexpected cab reversal count.' }
+    Write-Host "Cab lamp direction changes including start $($swaps.Count)"
+} elseif ($swaps.Count) { throw 'Unexpected cab lamp selection.' }
 $fitted=[regex]::Matches($record,'EBM_R48_SEAT coil=1 attached=1 fitted=1\b')
 if ($Pose -eq 'Train') {
     $seated=[regex]::Matches($record,'EBM_R48_SEAT coil=1 attached=1\b')
@@ -124,6 +148,12 @@ if ($Mode -eq 'Controls') {
     $stations=@(0,0,0,1,1,2,3,4,4,5)
     $angles=@(-1,3,1,0,3,1,2,2,0,-1)
     if ($Coil) { $angles[2]=4 }
+    if ($cabStudy) {
+        $stems=@('01-Lower','02-Lead','03-Rear','04-Glass','05-Headlights',
+                 '06-Alpine','07-Approach','08-Reversed','09-Downhill','10-Upper')
+        $stations=@(0,0,0,0,1,2,3,5,5,5)
+        $angles=@(-1,6,7,5,5,5,6,6,7,-1)
+    }
     for ($j=0; $j -lt 10; $j++) {
         if ($j -eq 1) {
             if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
@@ -136,7 +166,12 @@ if ($Mode -eq 'Controls') {
         if ($SeatScan -and $j -ge 1 -and $j -le 8) {
             $required+="FOOT id=$($j+1) aisle_cm=-?\d+\.\d{2} window_cm=-?\d+\.\d{2} cushion_cm=-?\d+\.\d{2} top_cm=\d+\.\d{2}\b"
         }
-        $moving=if ($j -in @(4,8)) {1} else {0}
+        $moving=if ($j -eq 4 -or ($j -eq 8 -and !$cabStudy)) {1} else {0}
+        if ($cabStudy -and $j -eq 7 -and
+            ($swaps[1].Index -le $events[$required.Count-1].Index -or
+             $swaps[1].Index -ge $events[$required.Count].Index)) {
+            throw 'Cab lamps must reverse on arrival at Gornergrat.'
+        }
         $required+="FRAME id=$($j+1) stop=$($stations[$j]) view=$($angles[$j]) moving=$moving file=$($stems[$j])\.png\b"
     }
     $required+='VIEWS_PASS frames=10 arrivals=5 paid=2 restored=1 seconds=\d+\.\d+\b'

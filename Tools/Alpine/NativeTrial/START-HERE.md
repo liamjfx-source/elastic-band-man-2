@@ -89,3 +89,20 @@ The trial keeps the last £2 for Zermatt. Get off early on that last trip and yo
 ## Controller check
 
 Use `.\Run-R48.ps1 -Mode Controls` in a free Win64 test slot. It uses a separate £4 test purse. The running Unreal controller receives simulated keyboard and gamepad events inside the game. Six pairs of screen coordinates exercise the actual panel hit areas. It tests a cancelled purchase, switching cameras, a moving lock, a stopover on the last paid ticket and return to Zermatt. There are two deliberate timetable advances. It exits after checking the resulting state. Run Ride to play with your own devices. See Provenance/SERVICE.md for the exact sequence.
+
+## Leading cab, destination display and reversing lights
+
+In a fresh POLARIS extraction, run Verify and Materials as usual. The `-Signals` switch requires `-Finish PBR` or `-Finish Snow`. This comparison is optional. The original settings and train master remain unchanged. Use a new empty folder for each source revision. For a private copy with the fitted seat add `-Pose Train` to each game command. Only use Snow with Woodland.
+
+```powershell
+.\Run-R48.ps1 -Mode Verify -Finish Snow -Signals
+.\Run-R48.ps1 -Mode CabViews -Finish Snow
+.\Run-R48.ps1 -Mode Smoke -Finish Snow -Signals
+.\Run-R48.ps1 -Mode RoundTrip -Finish Snow -Signals
+.\Run-R48.ps1 -Mode Verify -Finish Snow -Signals
+.\Run-R48.ps1 -Mode Ride -Finish Snow -Signals
+```
+
+While seated use **V**, D-pad down, or the Front cab button to look through the leading windscreen. Right drag, right stick, zoom, F and H operate the camera. V or C returns to the prior passenger view. This gives a view along the line from the driving position. The timetable and door interlocks remain in control. D-pad down on foot still recovers the platform.
+
+CabViews automatically selects Signals. Inspect 02 and 03 for the uphill headlamps and red trailing markers at Zermatt. Frame 04 is the passenger cab view. Frame 05 looks down the covered section above Findelbach. Frame 06 is open alpine daylight. Compare 07 to 08 to see the uphill end change to the rear at Gornergrat. Frame 09 shows the new leading end. Check the illuminated panels read Gornergrat on ascent and Zermatt after arrival. Verify snow, glare, track, tunnel, both displays, glazing and each set of markers visually. The final frame must show the ordinary platform control restored. Keep frames and raw logs local for private candidates.

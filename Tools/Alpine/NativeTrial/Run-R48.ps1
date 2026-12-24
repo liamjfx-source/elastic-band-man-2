@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -13,6 +13,7 @@ param(
     [ValidateSet('Original','Train')][string]$Pose='Original',
     [ValidateSet('Walk','Direct')][string]$Approach='Walk',
     [switch]$SeatScan,
+    [switch]$Signals,
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
 $ErrorActionPreference='Stop'
@@ -96,6 +97,11 @@ if ($seatSource -ne $validated.ContainsKey('prepare_seat.py') -or
 }
 if ($Pose -eq 'Train' -and (!$seatSource -or !$coil -or $Stock -ne 'Polaris')) {
     throw 'Train pose requires an isolated POLARIS candidate with the new seat clip.'
+}
+if ($Mode -eq 'CabViews') { $Signals=$true }
+if ($Signals -and ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
+        !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Cab.h'))) {
+    throw 'Cab signals require POLARIS and either PBR or Snow with the new source.'
 }
 if ($SeatScan -and (!$coil -or $Stock -ne 'Polaris' -or $Mode -ne 'Views')) {
     throw 'SeatScan requires private POLARIS Views.'
@@ -198,6 +204,8 @@ if ($Finish -eq 'Snow') { $arguments+='-EBMRailSnowFill' }
 if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }
 if ($Pose -eq 'Train') { $arguments+='-EBMRailFitted' }
 if ($SeatScan) { $arguments+='-EBMRailSeatScan' }
+if ($Signals) { $arguments+='-EBMRailSignals' }
+if ($Mode -eq 'CabViews') { $arguments+='-EBMRailCabStudy' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($forest) { $arguments+='-EBMRailForest' }
 $proofFolder=''
@@ -211,7 +219,7 @@ if ($Mode -notin @('Ride','Connection')) {
     if ($Mode -in @('Smoke','ConnectionTest')) { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Controls') { $arguments+='-EBMRailControls' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
-    elseif ($Mode -in @('Views','Profile')) {
+    elseif ($Mode -in @('Views','CabViews','Profile')) {
         $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
         $proofFolder=Join-Path $PSScriptRoot "Saved\R48\Views\$proof"
         if (Test-Path -LiteralPath $proofFolder) { throw 'Use a fresh view identifier.' }
@@ -239,7 +247,7 @@ if ($link) {
     if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $ridgeFile) -Algorithm SHA256).Hash -ne
         $receipt.transfer.map_sha256) { throw 'Trial map changed. Discard this run.' }
 }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') @linkArgs -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
-if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') @linkArgs -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Signals:$Signals -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
+if ($Mode -in @('Views','CabViews')) { Write-Host "Inspect the ten local game frames in $proofFolder" }
 if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

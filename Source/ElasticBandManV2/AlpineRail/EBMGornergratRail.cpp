@@ -20,6 +20,7 @@
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
 #include "R48Ground.h"
 #include "R48Stock.h"
+#include "R48Cab.h"
 #include "R48ViewTour.h"
 #include "R48RunProfile.h"
 #include "R48Controls.h"
@@ -183,7 +184,7 @@ struct FR48Runtime
     EBMRailProtection::Signal Caution;
     EBMRailTimetable::Audit Timetable;
     int32 ReturnStop=0;
-    bool bScenic=false;
+    bool bScenic=false,bCab=false,bSignals=false,bCabStudy=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
     FString ViewFolder,PendingFrame;
@@ -276,6 +277,7 @@ bool AEBMGornergratRail::MakeGeometry()
     {
         R.Polaris=MakeShared<FR48Stock>();
         if (!R.Polaris->Install(*this,R.Track,R.Parts,*Cube,*Basic)) return false;
+        R.bSignals=R.Polaris->HasSignals();
     }
 #endif
     int32 Walkable=0;
@@ -400,7 +402,10 @@ bool AEBMGornergratRail::MakeGeometry()
         Caption->SetTextRenderColor(FColor(255,197,85));
         R.InteriorStatus[P]=Caption;
     }
-    const double DisplayX=bArtist?1680.3:1682.8;
+    double DisplayX=bArtist?1680.3:1682.8;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (R.bSignals) DisplayX=R48Cab::TextX;
+#endif
     R.UphillBoard=Label(R.Parts[0].Get(),FVector(DisplayX,0.,323.),FRotator::ZeroRotator,TEXT("R48"),10.5f);
     R.DownhillBoard=Label(R.Parts[1].Get(),FVector(-DisplayX,0.,323.),FRotator(0.,180.,0.),TEXT("R48"),10.5f);
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_GEOMETRY fixed=%d train=%d batches=%d walkable=%d"),
@@ -471,6 +476,7 @@ void AEBMGornergratRail::BeginPlay()
             return;
         }
         R.bViews=true;
+        R.bCabStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailCabStudy"));
         R.Profile.enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailProfile"));
     }
 #endif
@@ -533,7 +539,7 @@ void AEBMGornergratRail::PlaceTrain()
             Object->SetRelativeLocationAndRotation(Origin,Rot,false,nullptr,ETeleportType::TeleportPhysics);
     }
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
-    if (R.Polaris && !R.Polaris->Place(R.Track,D,R.Train.door()))
+    if (R.Polaris && !R.Polaris->Place(R.Track,D,R.Train.door(),R.Train.way()))
     {
         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL rolling stock pose at %.3f"),D);
         if (R.Passenger.IsValid()) RestorePassenger(R.OriginalSpot);
@@ -702,6 +708,7 @@ void AEBMGornergratRail::RestorePassenger(const FVector& Exit)
     }
     R.Passenger.Reset();
     R.View=0;
+    R.bCab=false;
     R.Optics.reset();
     R.bScenic=false;
     R.Pressed.Reset();
@@ -777,6 +784,14 @@ void AEBMGornergratRail::Command(ER48Command Action)
         if (Action==ER48Command::CentreView)
         {
             R.Optics.reset();
+            return;
+        }
+        if (Action==ER48Command::Cab || (Action==ER48Command::Camera && R.bCab))
+        {
+            if (!R.bSignals) return;
+            R.bCab=!R.bCab;
+            R.Optics.reset();
+            R.Tell(R.bCab ? TEXT("Front cab    /    Passenger view") : TEXT("Back to passenger view"),1.8);
             return;
         }
         if (Action==ER48Command::Camera)
@@ -981,7 +996,8 @@ void AEBMGornergratRail::RiderInput(double MouseX,double MouseY,double Wheel,dou
                                     double StickY,double ZoomAxis,double Seconds)
 {
     if (HasRider())
-        Run->Optics.input(Run->View,MouseX,MouseY,Wheel,StickX,StickY,ZoomAxis,Seconds);
+        Run->Optics.input(Run->bCab ? EBMRailCamera::Head::Aisle:Run->View,
+                          MouseX,MouseY,Wheel,StickX,StickY,ZoomAxis,Seconds);
 }
 
 void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResult)
@@ -989,6 +1005,37 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     using namespace EBMNativeR48;
     if (!HasRider()) {Super::CalcCamera(DeltaSeconds,OutResult);return;}
     auto& R=*Run;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (R.bCabStudy && R.bPrepared && R.QaStep>0 && R.QaStep<EBMRailViews::Count)
+    {
+        const int32 Code=EBMRailViews::Lamps[R.QaStep].view;
+        if (Code==EBMRailViews::Uphill || Code==EBMRailViews::Valley)
+        {
+            const bool bUpper=Code==EBMRailViews::Uphill;
+            const double Sign=bUpper?1.:-1.;
+            const auto End=R.Track.coach(R.Train.distance(),bUpper);
+            const auto Frame=Angles(End);
+            const FVector Origin=GetActorLocation()+Point(End.point);
+            OutResult.Location=Origin+Frame.RotateVector(FVector(2320.*Sign,225.*Sign,184.));
+            const FVector Centre=Origin+Frame.RotateVector(FVector(1665.*Sign,0.,182.));
+            OutResult.Rotation=(Centre-OutResult.Location).Rotation();
+            OutResult.FOV=56.f;
+            return;
+        }
+    }
+    if (R.bCab && R.bSignals)
+    {
+        const int32 Way=R.Train.way();
+        const auto Lead=R.Track.coach(R.Train.distance(),Way>0);
+        const auto Frame=Angles(Lead);
+        const FRotator Sight(R48Cab::pitch(R.Optics.pitch()),
+            (Way>0?0.:180.)+R48Cab::yaw(R.Optics.yaw()),0.);
+        OutResult.Location=GetActorLocation()+Point(Lead.point)+Frame.RotateVector(Point(R48Cab::eye(Way)));
+        OutResult.Rotation=(Frame.Quaternion()*Sight.Quaternion()).Rotator();
+        OutResult.FOV=static_cast<float>(R.Optics.fov(EBMRailCamera::Head::Aisle));
+        return;
+    }
+#endif
     const auto Pose=R.Track.coach(R.Train.distance(),true);
     const auto Body=Angles(Pose);
     const auto At=[&](const FVector& Local)
@@ -1539,6 +1586,8 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     if (IsInputKeyDown(EKeys::RightMouseButton)) GetInputMouseDelta(DX,DY);
     if (Rail->HasRider())
     {
+        if (WasInputKeyJustPressed(EKeys::V) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))
+            Rail->Command(ER48Command::Cab);
         if (WasInputKeyJustPressed(EKeys::H) || WasInputKeyJustPressed(EKeys::Gamepad_LeftShoulder))
             Rail->Command(ER48Command::Scenic);
         if (WasInputKeyJustPressed(EKeys::F) || WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick))
@@ -1761,6 +1810,9 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     Label(18.,85.,Hint,16.,Mist,Width-32.);
     if (On)
     {
+        if (R.bSignals)
+            Button(Width-196.,-40.,196.,R.bCab ? TEXT("V   Passenger view") : TEXT("V   Front cab"),
+                   ER48Command::Cab,false);
         const double Each=(Width-46.)/3.;
         const bool bRefund=T.doorsOpen() && T.boardedAt()==T.station();
         Button(16.,112.,Each,bRefund ? (R.Homeward.pausedAt>0?TEXT("E   Step off"):TEXT("E   Refund")) :

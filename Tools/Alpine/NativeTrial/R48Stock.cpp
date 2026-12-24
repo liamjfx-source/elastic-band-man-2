@@ -2,6 +2,7 @@
 
 #include "R48StockFormat.h"
 #include "R48Finishes.h"
+#include "R48Cab.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -65,6 +66,9 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
     bGlass=Glass!=nullptr;
     const bool bPBR=FParse::Param(FCommandLine::Get(),TEXT("EBMRailPBR"));
     if(bPBR && (!Metal || !Glass))return false;
+    bSignals=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSignals"));
+    if(bSignals && !bPBR)return false;
+    int32 CoverFaces=0;
     TMap<uint32,UMaterialInstanceDynamic*> Colours;
     int32 Slots[Parts]={};
     int32 Drawn=0;
@@ -92,10 +96,13 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
         for(const auto Idx:Section.indices)Indices.Add(static_cast<int32>(Idx));
         Piece->CreateMeshSection_LinearColor(Slot,Points,Indices,Normals,UVs,VertexPaint,Tangents,false);
         Drawn+=Indices.Num()/3;
-        auto*& Material=Colours.FindOrAdd(Section.paint+(Section.kind<<24));
+        const bool bClear=Section.kind==1 || (bSignals &&
+            R48Cab::cover(Section.part,Section.paint,Section.kind));
+        if(bClear && Section.kind!=1)CoverFaces+=static_cast<int32>(Section.indices.size()/3);
+        auto*& Material=Colours.FindOrAdd(R48Cab::material(Section.part,Section.paint,Section.kind,bSignals));
         if(!Material)
         {
-            UMaterialInterface* Parent=Section.kind==1 ? Glass : (Metal ? Metal : &Basic);
+            UMaterialInterface* Parent=bClear ? Glass : (Metal ? Metal : &Basic);
             Material=UMaterialInstanceDynamic::Create(Parent,&Rail);
             if(!Material)return false;
             Material->SetVectorParameterValue(TEXT("Color"),StockColour(Section.paint));
@@ -108,22 +115,27 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
                 const FName Metallic(TEXT("R48Metallic"));
                 if(!Surface.Found ||
                    !FMath::IsNearlyEqual(Material->K2_GetScalarParameterValue(Roughness),
-                                          Section.kind==1 ? .085f:.37f))return false;
+                                          bClear ? .085f:.37f))return false;
                 Material->SetScalarParameterValue(Roughness,Surface.Roughness);
-                if(Section.kind!=1)
+                if(!bClear)
                 {
                     if(!FMath::IsNearlyEqual(Material->K2_GetScalarParameterValue(Metallic),.18f))return false;
                     Material->SetScalarParameterValue(Metallic,Surface.Metallic);
                 }
                 if(!FMath::IsNearlyEqual(Material->K2_GetScalarParameterValue(Roughness),Surface.Roughness) ||
-                   (Section.kind!=1 && !FMath::IsNearlyEqual(
+                   (!bClear && !FMath::IsNearlyEqual(
                        Material->K2_GetScalarParameterValue(Metallic),Surface.Metallic)))return false;
             }
-            if(Metal && Section.kind!=1)
+            if(Metal && !bClear)
             {
                 const float Gain=bOriginalLights ? 2.1f : EBMRailLamps::glow(Section.paint);
                 Material->SetScalarParameterValue(TEXT("Glow"),Section.kind==2 ? Gain:0.f);
             }
+        }
+        if(bSignals && R48Cab::emitter(Section.part,Section.paint,Section.kind))
+        {
+            if(Section.paint==R48Cab::White)Front[Section.part]=Material;
+            else Tail[Section.part]=Material;
         }
         Piece->SetMaterial(Slot,Material);
     }
@@ -135,8 +147,40 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
     }
     if(bPBR)
     {
-        if(Colours.Num()!=R48Finishes::Count)return false;
-        UE_LOG(LogTemp,Display,TEXT("EBM_R48_SURFACE setup=PBR palette=%d"),Colours.Num());
+        if(Colours.Num()!=R48Finishes::Count+(bSignals?R48Cab::AdditionalInstances:0))return false;
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_SURFACE setup=PBR palette=%d"),R48Finishes::Count);
+    }
+    if(bSignals)
+    {
+        if(CoverFaces!=1416 || !Front[0].IsValid() || !Front[1].IsValid() ||
+           !Tail[0].IsValid() || !Tail[1].IsValid())return false;
+        for(int32 End=0;End<2;++End)
+        for(int32 Side=0;Side<2;++Side)
+        {
+            auto* Beam=NewObject<USpotLightComponent>(&Rail,NAME_None,RF_Transient);
+            Rail.AddInstanceComponent(Beam);
+            Beam->SetupAttachment(Parents[End].Get());
+            Beam->SetMobility(EComponentMobility::Movable);
+            const double Sign=R48Cab::sign(End);
+            Beam->SetRelativeLocationAndRotation(
+                FVector(Sign*R48Cab::LensX,Sign*(Side?1.:-1.)*R48Cab::LensY,R48Cab::LensZ),
+                FRotator(-R48Cab::AimDown,End?180.:0.,0.));
+            Beam->SetIntensityUnits(ELightUnits::Candelas);
+            Beam->SetIntensity(0.f);
+            Beam->SetVisibility(false);
+            Beam->SetLightColor(FLinearColor(1.f,.95f,.88f));
+            Beam->SetOuterConeAngle(static_cast<float>(R48Cab::Outer));
+            Beam->SetInnerConeAngle(static_cast<float>(R48Cab::Inner));
+            Beam->SetAttenuationRadius(static_cast<float>(R48Cab::Reach));
+            Beam->SetSourceRadius(4.2f);
+            Beam->SetSoftSourceRadius(7.f);
+            Beam->SetCastShadows(false);
+            Beam->RegisterComponent();
+            Beams[End][Side]=Beam;
+        }
+        if(!UpdateSignals(Line.stop.front(),1) || !SignalsReady(1))return false;
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_SIGNALS covers=%d ends=2 active=2 palette=%d"),
+               CoverFaces,Colours.Num());
     }
     // The original 2844d83 light rig is available for a same-camera comparison.
     if (bOriginalLights)
@@ -209,10 +253,11 @@ bool FR48Stock::Install(AActor& Rail, const EBMAlpine::Line& Line,
     return true;
 }
 
-bool FR48Stock::Place(const EBMAlpine::Line& Line,double Distance,double Opening)
+bool FR48Stock::Place(const EBMAlpine::Line& Line,double Distance,double Opening,int Direction)
 {
     using namespace EBMRailMotion;
     if(!Rig.set(Line,Guide,Distance,Opening))return false;
+    if(bSignals && !UpdateSignals(Distance,Direction))return false;
     if (!bOriginalLights)
     {
         for(int32 I=0;I<EBMRailLamps::Count;++I)
@@ -258,6 +303,66 @@ bool FR48Stock::Place(const EBMAlpine::Line& Line,double Distance,double Opening
         Strip->ClearInstances();
         Strip->AddInstances(Places,false,false,false);
         LastRack=Distance;
+    }
+    return true;
+}
+
+bool FR48Stock::SignalsReady(int Direction) const
+{
+    if(!bSignals || PreviousDirection!=Direction || (Direction!=1 && Direction!=-1))return false;
+    for(int32 End=0;End<2;++End)
+    {
+        const bool bLeading=R48Cab::leading(End,Direction);
+        auto* Head=Front[End].Get();
+        auto* Marker=Tail[End].Get();
+        if(!Head || !Marker || !FMath::IsNearlyEqual(Head->K2_GetScalarParameterValue(TEXT("Glow")),
+                                                    bLeading?2.5f:0.f) ||
+           !FMath::IsNearlyEqual(Marker->K2_GetScalarParameterValue(TEXT("Glow")),bLeading?0.f:3.6f) ||
+           (PreviousBeam[End]>0.f)!=bLeading)return false;
+        for(const auto& Ptr:Beams[End])
+        {
+            auto* Beam=Ptr.Get();
+            if(!Beam || !Beam->IsRegistered() || Beam->IsVisible()!=bLeading)return false;
+        }
+    }
+    return true;
+}
+
+bool FR48Stock::UpdateSignals(double Distance,int Direction)
+{
+    if((Direction!=1 && Direction!=-1) || !FMath::IsFinite(Distance))return false;
+    const bool bChange=PreviousDirection!=Direction;
+    for(int32 End=0;End<2;++End)
+    {
+        const auto NewState=R48Cab::power(Illumination,Distance,Direction,End);
+        const bool bLeading=R48Cab::leading(End,Direction);
+        if(bChange)
+        {
+            auto* Head=Front[End].Get();
+            auto* Marker=Tail[End].Get();
+            if(!Head || !Marker)return false;
+            Head->SetVectorParameterValue(TEXT("Color"),StockColour(bLeading?R48Cab::White:0x6b7173u));
+            Head->SetScalarParameterValue(TEXT("Glow"),NewState.WhiteGlow);
+            Marker->SetVectorParameterValue(TEXT("Color"),StockColour(bLeading?R48Cab::Red:0xfe261bu));
+            Marker->SetScalarParameterValue(TEXT("Glow"),NewState.RedGlow);
+        }
+        const float Candela=static_cast<float>(NewState.Beam);
+        if(!bChange && FMath::IsNearlyEqual(Candela,PreviousBeam[End],.01f))continue;
+        for(const auto& Ptr:Beams[End])
+        {
+            auto* Beam=Ptr.Get();
+            if(!Beam)return false;
+            Beam->SetIntensity(Candela);
+            if(bChange)Beam->SetVisibility(bLeading);
+        }
+        PreviousBeam[End]=Candela;
+    }
+    PreviousDirection=Direction;
+    if(bChange)
+    {
+        if(!SignalsReady(Direction))return false;
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_CAB_SWAP leading=%d trailing=%d white=1 red=1 beams=2"),
+               Direction>0?0:1,Direction>0?1:0);
     }
     return true;
 }

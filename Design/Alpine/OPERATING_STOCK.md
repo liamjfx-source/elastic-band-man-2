@@ -70,3 +70,38 @@ The camera test checks 72,002 track poses in both directions, automatic damping 
 ## Rollback
 
 Use `-Stock Light` for the lower-cost path, or close the isolated test and return to the original baseline. Materials writes only to the extracted project's Content/RailTrial/Finishes. The main game does not import this data, install new plugins or switch maps automatically. No change to a live save, station coordinates in the existing open world or operating character is part of this delivery.
+
+## Leading cab, destination display and reversing lights
+
+In a fresh POLARIS extraction, run Verify and Materials as usual. The `-Signals` switch requires `-Finish PBR` or `-Finish Snow`. This comparison is optional. The original settings and train master remain unchanged. Use a new empty folder for each source revision. For a private copy with the fitted seat add `-Pose Train` to each game command. Only use Snow with Woodland.
+
+```powershell
+.\Run-R48.ps1 -Mode Verify -Finish Snow -Signals
+.\Run-R48.ps1 -Mode CabViews -Finish Snow
+.\Run-R48.ps1 -Mode Smoke -Finish Snow -Signals
+.\Run-R48.ps1 -Mode RoundTrip -Finish Snow -Signals
+.\Run-R48.ps1 -Mode Verify -Finish Snow -Signals
+.\Run-R48.ps1 -Mode Ride -Finish Snow -Signals
+```
+
+While seated use **V**, D-pad down, or the Front cab button to look through the leading windscreen. Right drag, right stick, zoom, F and H operate the camera. V or C returns to the prior passenger view. This gives a view along the line from the driving position. The timetable and door interlocks remain in control. D-pad down on foot still recovers the platform.
+
+CabViews automatically selects Signals. Inspect 02 and 03 for the uphill headlamps and red trailing markers at Zermatt. Frame 04 is the passenger cab view. Frame 05 looks down the covered section above Findelbach. Frame 06 is open alpine daylight. Compare 07 to 08 to see the uphill end change to the rear at Gornergrat. Frame 09 shows the new leading end. Check the illuminated panels read Gornergrat on ascent and Zermatt after arrival. Verify snow, glare, track, tunnel, both displays, glazing and each set of markers visually. The final frame must show the ordinary platform control restored. Keep frames and raw logs local for private candidates.
+
+### Implementation and limits
+
+The locked GLB has 708 polycarbonate triangles per end covering the lamp optics and destination panel. The original runtime glass classification omitted this finish, leaving the front cover opaque. The new option assigns the existing glass parent and authored roughness to the two cover sections. The display moves from inside the cover to a plane at 1679.8 cm, between the panel and glazing. Independent white and red material instances for the two cabs raise the dynamic instance count from 63 to 65. Sections, triangles, contents of the source material palette, and the original GLB remain unchanged.
+
+Two leading spotlights attach beside the actual lower projectors. The trailing pair is hidden and has zero intensity. At each terminal the direction, active beams and marker colours swap together. Three samples of the measured tunnel geometry blend the leading beam from 32 to 520 cd. Changes use actual track position, including skipped journeys. The radii, unshadowed beam, cone angles and brightness are game lighting choices. They are tuned to the existing trial exposure and do not claim a real operator signal standard. When the switch is off no additional lamp components are created.
+
+### Portable checks
+
+```sh
+g++ -std=c++17 -Wall -Wextra -Werror -O2 -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/NativeTrial Tests/Alpine/test_rail_cab.cpp -o /tmp/r48-cab
+/tmp/r48-cab ../Passenger/POLARIS.r48v
+/tmp/r48-cab ../Passenger/POLARIS.r48v --rays > /tmp/r48-cab.tsv
+python Tests/Alpine/test_rail_windscreen.py /tmp/r48-cab.tsv
+python Tests/Alpine/test_rail_cab_log.py --pwsh pwsh
+```
+
+The C++ reader checks the actual operating sections, both directions, tunnel coverage and ten-shot trip. The 1,650 gaze samples include repeated input limits and cover 198 distinct directions per end. They test the centre of the view and the actual glazing. Edge-of-frame objects can still appear. Only a native comparison can establish exposure, reflections, overlap, performance and motion comfort.

@@ -32,6 +32,41 @@ inline constexpr int camera(int index,bool coil)
     return index==2 && coil?4:Sequence[index].view;
 }
 
+
+// Separate opt-in diagnostic shots. Views 6 and 7 inspect the coach
+// ends from outside the track. View 5 is the actual passenger cab camera.
+inline constexpr int Windscreen=5,Uphill=6,Valley=7;
+inline constexpr Shot Lamps[]={
+    {"01-Lower",0,-1,0.,0.,0.},
+    {"02-Lead",0,Uphill,0.,0.,0.},
+    {"03-Rear",0,Valley,0.,0.,0.},
+    {"04-Glass",0,Windscreen,0.,0.,0.},
+    {"05-Headlights",1,Windscreen,55.,0.,0.},
+    {"06-Alpine",2,Windscreen,0.,0.,0.},
+    {"07-Approach",3,Uphill,0.,0.,0.},
+    {"08-Reversed",5,Uphill,0.,0.,0.},
+    {"09-Downhill",5,Valley,0.,0.,0.},
+    {"10-Upper",5,-1,0.,0.,0.}
+};
+static_assert(std::size(Lamps)==Count);
+inline bool cabAdvance(EBMAlpine::Service& train,int index)
+{
+    if(index<=0 || index>=Count || train.boardedAt()!=0 || train.target()!=5 ||
+       train.station()!=Lamps[index-1].station || train.way()==0)return false;
+    const auto& next=Lamps[index];
+    while(train.station()<next.station)
+    {
+        const int last=train.station();
+        train.advance(train.secondsToNextOpen()+.001);
+        if(train.station()!=last+1 || !train.doorsOpen() || train.velocity()!=0.)return false;
+    }
+    if(next.afterDeparture>0.)
+        train.advance(train.remaining()+EBMAlpine::Schedule::DoorTime+next.afterDeparture);
+    return train.arrivals()==static_cast<unsigned>(next.station) &&
+           train.way()==(next.station==5 ? -1:1) &&
+           (next.afterDeparture>0. ? train.velocity()>0. && train.door()==0. : train.doorsOpen());
+}
+
 inline bool advance(EBMAlpine::Service& train,int index)
 {
     using namespace EBMAlpine;
