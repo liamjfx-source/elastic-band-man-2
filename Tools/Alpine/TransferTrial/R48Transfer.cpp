@@ -646,6 +646,27 @@ void AR48ShowcaseMode::TryRail(AEBMCharacter* Hero)
     UGameplayStatics::OpenLevel(GetWorld(),FName(TEXT("/Engine/Maps/Entry")),true,TEXT("game=/Script/ElasticBandManV2.EBMGornergratMode"));
 }
 
+void AR48ShowcaseController::BeginPlay()
+{
+    Super::BeginPlay();
+    FInputModeGameAndUI Mode;
+    Mode.SetHideCursorDuringCapture(false);
+    SetInputMode(Mode);
+    if(auto* Viewport=GetWorld()->GetGameViewport())
+    {
+        Viewport->SetMouseCaptureMode(EMouseCaptureMode::CaptureDuringMouseDown);
+        Viewport->SetMouseLockMode(EMouseLockMode::DoNotLock);
+    }
+    UE_LOG(LogR48Link,Display,TEXT("EBM_SHOWCASE_CAMERA capture=left_drag raw_axes=1"));
+}
+
+void AR48ShowcaseController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+    if(!InputComponent)return;
+    for(const FKey& Key:{EKeys::MouseX,EKeys::MouseY})
+        InputComponent->BindAxisKey(Key).bConsumeInput=false;
+}
 void AR48ShowcaseController::PlayerTick(float DeltaSeconds)
 {
     Super::PlayerTick(DeltaSeconds);

@@ -86,6 +86,8 @@ class ELASTICBANDMANV2_API AR48ShowcaseController final : public AEBMController
 {
     GENERATED_BODY()
 public:
+    virtual void BeginPlay() override;
+    virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaSeconds) override;
 };
 

@@ -1,0 +1,56 @@
+diff --git a/Source/ElasticBandManV2/EBMWorld.cpp b/Source/ElasticBandManV2/EBMWorld.cpp
+index 7f491aa..b3e8c93 100644
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -820,5 +820,5 @@ if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen){
+     if(EBMIsRidgePassenger(*P))return;
+ }
+-const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()){if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
++const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()){if(FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
+     if(CompactTouchEnabled()){bCompactPressed=bCompactReleased=bCompactHeld=bCompactGrapple=false;CompactMove=FVector2D::ZeroVector;}
+     static const bool bDevAtlasTesting=FParse::Param(FCommandLine::Get(),TEXT("EBMDevTravelSmoke"));
+diff --git a/Source/ElasticBandManV2/EBMRoofPilot.cpp b/Source/ElasticBandManV2/EBMRoofPilot.cpp
+index 6bbdcb4..2c83050 100644
+--- a/Source/ElasticBandManV2/EBMRoofPilot.cpp
++++ b/Source/ElasticBandManV2/EBMRoofPilot.cpp
+@@ -13,4 +13,5 @@
+ #include "EngineUtils.h"
+ #include "GameFramework/CharacterMovementComponent.h"
++#include "GameFramework/PlayerInput.h"
+ #include "HAL/PlatformMisc.h"
+ #include "Misc/CommandLine.h"
+@@ -306,5 +307,16 @@ void AEBMController::RoofMouseDrag()
+     }
+     if(!bLeftHeld||bLeftUI)return;
+-    float RawX=0,RawY=0;GetInputMouseDelta(RawX,RawY);
++    const bool bShowcase=FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"));
++    float RawX=0,RawY=0;GetInputMouseDelta(RawX,RawY);
++    if(bShowcase && PlayerInput)
++    {
++        const float ProcessedX=RawX,ProcessedY=RawY;
++        RawX=PlayerInput->GetRawKeyValue(EKeys::MouseX);
++        RawY=PlayerInput->GetRawKeyValue(EKeys::MouseY);
++        if(FMath::IsNearlyZero(RawX)&&!FMath::IsNearlyZero(ProcessedX))
++            RawX=ProcessedX/FMath::Max(FMath::Abs(PlayerInput->GetMouseSensitivityX()),.01f);
++        if(FMath::IsNearlyZero(RawY)&&!FMath::IsNearlyZero(ProcessedY))
++            RawY=ProcessedY/FMath::Max(FMath::Abs(PlayerInput->GetMouseSensitivityY()),.01f);
++    }
+     float X=0,Y=0;
+     FVector2D Delta(RawX,RawY);
+@@ -313,7 +325,8 @@ void AEBMController::RoofMouseDrag()
+         const FVector2D PointerDelta=Current-LeftPrev;
+         LeftPrev=Current;
+-        if(!PointerDelta.IsNearlyZero()&&(Delta.IsNearlyZero()||PointerDelta.SizeSquared()>Delta.SizeSquared()*2.25))
++        if(!PointerDelta.IsNearlyZero()&&(bShowcase?(Delta.IsNearlyZero()&&PointerDelta.SizeSquared()<=22500.):(Delta.IsNearlyZero()||PointerDelta.SizeSquared()>Delta.SizeSquared()*2.25)))
+             Delta=PointerDelta;
+     }
++    if(bShowcase)Delta=FVector2D(-FMath::Clamp(Delta.X,-240.,240.),-FMath::Clamp(Delta.Y,-240.,240.))*(.35/.18);
+     if(Delta.IsNearlyZero())return;
+     if(bLeftOrbit){ApplyLook(static_cast<float>(Delta.X),static_cast<float>(Delta.Y));return;}
+@@ -321,5 +334,5 @@ void AEBMController::RoofMouseDrag()
+     if(LeftAccum.SizeSquared()>25.0){
+         bLeftOrbit=true;ApplyLook(static_cast<float>(LeftAccum.X),static_cast<float>(LeftAccum.Y));
+-        UE_LOG(LogTemp,Display,TEXT("EBM_LEFT_DRAG camera orbit started"));
++        UE_LOG(LogTemp,Display,TEXT("EBM_LEFT_DRAG camera orbit started showcase=%d delta=%.2f,%.2f"),bShowcase?1:0,LeftAccum.X,LeftAccum.Y);
+     }
+ }
