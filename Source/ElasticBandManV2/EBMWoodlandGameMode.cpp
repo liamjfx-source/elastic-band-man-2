@@ -1,5 +1,9 @@
 #include "EBMWoodlandGameMode.h"
 #include "EBMWoodlandRules.h"
+#include "EBMZermattRegion.h"
+#include "EBMZermattStaticRuntime.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "EBMWorld.h"
 #include "Engine/TargetPoint.h"
 #include "Engine/World.h"
@@ -48,6 +52,9 @@ void AEBMWoodlandGameMode::StartPlay() {
     Super::StartPlay();
     UWorld* W=GetWorld();
     if (!W) return;
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticRuntime"))) EBMZermatt::InstallStaticTiles(*W,FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTownPreview")));
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticSmoke"))) EBMZermatt::VerifyStaticPreview(*W);
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainPreview")) && !EBMZermatt::InstallRegionPreview(*W)) UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_TERRAIN_PREVIEW rejected"));
     auto Fail=[W](const TCHAR* Reason) {
         UE_LOG(LogTemp,Error,TEXT("Woodland runtime binding failed: %s"),Reason);
         if (auto* PC=W->GetFirstPlayerController())
