@@ -1,0 +1,26 @@
+[
+  {
+    "id": "cedar_tea_house",
+    "support": "CedarLantern_TeaEntryJamb1",
+    "location": [
+      160884.2999933237,
+      64600.0,
+      1649.0
+    ],
+    "scale": 0.48,
+    "old_text_hidden": "Cedar Tea House | Tea house plaque",
+    "mount": "wall plaque clear of door and entry lantern"
+  },
+  {
+    "id": "stonewatch_lantern_inn",
+    "support": "Stonewatch_InnFrontUpper",
+    "location": [
+      157731.20000545806,
+      97310.0,
+      3071.0
+    ],
+    "scale": 0.63,
+    "old_text_hidden": "Stonewatch Inn | Inn sign",
+    "mount": "flush timber wall mounting instead of projecting bracket"
+  }
+]
