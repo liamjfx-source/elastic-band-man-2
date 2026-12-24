@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "catalogue": "Chilled",
+  "assets": {
+    "ColdCabinet": {
+      "size_cm": [
+        176.0,
+        78.0,
+        220.0
+      ],
+      "triangles": 9668,
+      "vertices": 19632,
+      "role": "drinks",
+      "source": "chiller.py"
+    },
+    "OrchardJuices": {
+      "size_cm": [
+        70.7806,
+        41.0319,
+        25.61
+      ],
+      "triangles": 14224,
+      "vertices": 12208,
+      "role": "drinks",
+      "source": "chiller.py"
+    },
+    "DairyDrinks": {
+      "size_cm": [
+        70.5793,
+        40.3776,
+        25.91
+      ],
+      "triangles": 10640,
+      "vertices": 14672,
+      "role": "drinks",
+      "source": "chiller.py"
+    },
+    "MineralWater": {
+      "size_cm": [
+        69.8467,
+        44.3262,
+        31.74
+      ],
+      "triangles": 14496,
+      "vertices": 13920,
+      "role": "drinks",
+      "source": "chiller.py"
+    }
+  },
+  "sha256": {
+    "Chilled.gltf": "568df6e6429912ee8f72f8adc9224e50a381456bcaa15682dd9f4fd250978f6b",
+    "Chilled.bin": "10f2f571558e05af2e6ebf9220ab4669f207149336dc98d8ee274d1818fbb1aa",
+    "Chilled_BaseColor.png": "788b8eaa3f3b5ec7f99170811ce7e2c527ed689fcc4b1986ac9337bc96921f19",
+    "Chilled_ARM.png": "a57fb148ecce4711321c3bb2885b7133b654eb9e09475b9c8e2e5085b2c091d9",
+    "Chilled_NormalGL.png": "7708f9bcdd933a1a9e7a51831e18da4e33abebaa1498a3aa59d8e156feeaaf17"
+  }
+}

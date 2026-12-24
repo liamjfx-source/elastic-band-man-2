@@ -21,7 +21,8 @@ FAMILIES = {"Stock": {"bakery": "bread", "orchard": "produce", "pantry": "grocer
             "Millwork": {"dressers": "dresser", "terrace": "surround"},
             "Posters": {"prints": "print"},
             "Neighbourhood": {"newsstand": "press", "planters": "plant", "risers": "plinth"},
-            "Trim": {"linings": "wall", "sash": "surround", "till_ends": "surround"}}
+            "Trim": {"linings": "wall", "sash": "surround", "till_ends": "surround"},
+            "Chilled": {"chiller": "drinks"}}
 PADDING = 8
 SIZE = 2048
 
@@ -138,7 +139,7 @@ def export(group, output):
             assets[name] = (module, role, pieces)
     bpy.context.view_layer.update()
     atlas_height = SIZE if group in ("Stock", "Service") else 1024
-    atlas_width = 1024 if group in {"Millwork", "Neighbourhood"} else SIZE
+    atlas_width = 1024 if group in {"Millwork", "Neighbourhood", "Chilled"} else SIZE
     pages, boxes = package(kit.PAINTS, atlas_height, atlas_width)
     catalogue = Catalogue(group, output)
     for name, (module, role, pieces) in assets.items():

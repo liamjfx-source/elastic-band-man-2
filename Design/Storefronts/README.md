@@ -248,8 +248,8 @@ python Tools/Storefronts/native_assets.py ../ShopReviewGLB
 The unchanged [#35 packer](../../Tools/Storefronts/pack_native.py) from
 `f8e6af22cda09cd059641876fad9fbc1d86859a3` emits one embedded GLB per
 model for Interchange. Every position, normal, UV, triangle, material and
-texture reference is checked after conversion. The 29 new models contain
-168,124 triangles. Reuse the first 31 from the two private Generated roots
+texture reference is checked after conversion. The 33 new models contain
+217,152 triangles. Reuse the first 31 from the two private Generated roots
 on the #36 descendant. GLBs are temporary inputs. Keep the separate
 source meshes, manifests, PBR textures and recipes on GitHub.
 
@@ -335,3 +335,28 @@ python Tests/Storefronts/test_trade_trim.py -v
 
 Use the Blender tests for `linings`, `sash` and `till_ends` to check the
 contact faces, clear opening, paint UVs, hardware and silhouette.
+
+## Chilled drinks and Old Terrace aisles
+
+[Chilled](../../Art/Storefronts/Ready/Chilled.json) adds a 176 × 78 × 220 cm
+open case, 28 Pipmoor juice bottles, 28 Larkfield dairy cartons and 24
+Merefell water bottles. The four original assets total 49,028 triangles
+and share a single 1024² map set. The filled case groups eight trays of
+products into eight drawables, 212 individual packages. The assembly
+uses 113,524 triangles at source resolution. The temperature display and
+lighting strips are decorative. Only the cabinet has a blocker.
+
+On the desktop profile, [departments.py](../../Tools/Storefronts/departments.py)
+tries to fit the chilled case, pantry, stepped produce and flower stand
+to proven floor space in the tagged shop. Each requires a 120 cm clear
+apron with two standing checks. A staff member, shutter, obstacle,
+existing merchandise or inadequate clearance can remove any of them.
+The reduced profile skips all four departments. Nothing spawns at a
+guessed world coordinate. Use `--view drinks`, `shop` or `market` for the
+three new rehearsal viewpoints.
+
+```sh
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Chilled
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Tests/Storefronts/test_chiller.py
+python Tests/Storefronts/test_departments.py -v
+```

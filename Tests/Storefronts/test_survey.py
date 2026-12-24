@@ -120,8 +120,8 @@ class TransferTests(unittest.TestCase):
             dest = Path(root, "Ready")
             receipt = prepare(dest, stock, stock)
             self.assertEqual(set(receipt), {n for n, ob in stock.items() if ob.family in FRESH})
-            self.assertEqual(len(receipt), 29)
-            self.assertEqual(sum(entry["triangles"] for entry in receipt.values()), 168124)
+            self.assertEqual(len(receipt), 33)
+            self.assertEqual(sum(entry["triangles"] for entry in receipt.values()), 217152)
             with self.assertRaises(ValueError):
                 prepare(dest, stock, stock)
             file = dest/"ShopPendant.glb"

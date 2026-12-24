@@ -20,6 +20,13 @@ class Piece:
 PINE = (41.34502, 78.97052, 116.46394, 154.19714)
 RACK = (13.39606, 63.96775, 114.60330, 165.22469)
 ORDER = {
+    "ColdDrinks": (
+        Piece("ColdCabinet"),
+        Piece("MineralWater", -37, -8, 35), Piece("DairyDrinks", 37, -8, 35),
+        Piece("DairyDrinks", -37, -8, 77), Piece("OrchardJuices", 37, -8, 77),
+        Piece("OrchardJuices", -37, -8, 119), Piece("MineralWater", 37, -8, 119),
+        Piece("MineralWater", -37, -8, 161), Piece("DairyDrinks", 37, -8, 161),
+    ),
     "LarchBack": (
         Piece("LarchDresser"),
         Piece("LarchMenu", 0, 15.5, 150),

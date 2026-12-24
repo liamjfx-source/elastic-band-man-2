@@ -5,6 +5,7 @@ import json
 import math
 
 from displays import BAY_BASES
+from departments import departments
 from fit import along, discover, envelopes, plan
 from geometry import require
 from high_street import PROBES, dress_terrace, focus, furniture, recognise
@@ -17,7 +18,7 @@ from trade_trim import ends, line_walls, surrounds
 FLOOR_ASSETS = {"LarchDresser", "RiverDresser", "BistroTable", "BistroChair", "FloristBench",
                 "OrchardStep", "BakeCounter", "CafeCounter", "Checkout", "MarketRack",
                 "PineCubby", "MarketBoard", "BakeBoard", "MorningStand", "WindowFern",
-                "CafeFicus", "BreadPlinth", "HarvestPlinth"}
+                "CafeFicus", "BreadPlinth", "HarvestPlinth", "ColdCabinet"}
 
 # Only the planter body is solid. The bounding box of a low trailing fern
 # includes leaves well outside its rim, even below the top of the pot.
@@ -148,6 +149,11 @@ def compile_scene(survey, stock, mobile=False, allow_windows=False):
         if room.name == "OldTerrace":
             planned.extend(ends(room, nearby, stock, surfaces, planned))
             planned.extend(surrounds(room, nearby, stock, surfaces, planned, windows))
+            aisles, extra_points, messages = departments(
+                room, nearby, stock, surfaces, planned, survey.clear, mobile)
+            planned.extend(aisles)
+            area_probes.extend(extra_points)
+            notes.extend(messages)
         planned.extend(line_walls(room, nearby, stock, surfaces, planned, mobile))
         if room in inherited and not any(p.preset != "ShopPendant" for p in planned):
             notes.append((room.name, "NoFit", "All furniture blocked, retain previous layout"))

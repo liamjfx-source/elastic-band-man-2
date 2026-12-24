@@ -83,7 +83,11 @@ class ShopAccents(unittest.TestCase):
             self.assertAlmostEqual(size[2], 36+self.stock[counter].size[2], places=3)
             self.assertGreater(size[0], self.stock[counter].size[0])
             self.assertGreater(size[1], self.stock[counter].size[1])
-            self.assertNotIn(counter, self.items)
+            raised = [it for it in self.desktop.additions() if it["asset"] == counter
+                      and it["pos"][:2] == item["pos"][:2]]
+            self.assertEqual(len(raised), 1)
+            self.assertFalse(raised[0]["solid"])
+            self.assertAlmostEqual(raised[0]["pos"][2], item["pos"][2]+36.)
         self.assertEqual(self.items["MorningStand"]["room"], "OldTerrace")
         with self.assertRaises(ValueError):
             collision_box(dict(self.items["MorningStand"], yaw=35), self.stock)
