@@ -59,6 +59,20 @@ The model, animation keys and SHA-256 sidecar can be authored offline from Pytho
 python3 -B Tools/Alpine/Resort/cabin.py "$OUT/Models"
 ```
 
+### How the cabin moves
+
+[Journey and cable](../../Tools/Alpine/Resort/Native/RiffelbergRide.h) · [UE component adapter](../../Tools/Alpine/Resort/Native/RiffelbergRig.h) · [Q vertices](../../Tools/Alpine/Resort/Native/QPlan.inl)
+
+This proposed two-terminal trial carries one local passenger at a time in a selectable seat. It stops for boarding. It does not yet simulate continuous circulation, a queue of cabins or through travel at Schweigmatten. The nominal 450 seconds covers the moving part in either direction. A 12-second acceleration ramp at each end is a game assumption. The path retains all 15 horizontal vertices. It integrates length at every plan bend and support with steps of up to two metres. Each surveyed span has a parabolic sag term. A vertical survey and clearances are prerequisites to use this on any terrain.
+
+For Dot after site review, bring only the three Native files together into a separate private trial module with Core, CoreUObject and Engine. The code is header-only. No actor or component loads automatically. Keep the original lift and train input handlers untouched.
+
+1. Import the cabin as distinct objects at 100 cm per metre. Preserve the moving ski baskets under the two door nodes. Use a movable, unit-scale floor root with +X pointing from Furi towards Riffelberg and +Y towards the open platform. Use two movable direct children for the door leaves. Bind closed positions once with `FRig::Bind`, using the actual R48 horizontal world origin and its yaw. The authoring GLB and UE axes differ. Do not apply both animations and procedural motion.
+2. Survey supports and terminals on a disposable copy. Each `Support` contains a plan-distance fraction from Furi, the grip height in **absolute Unreal world centimetres**, and the measured sag to the next support in centimetres. Fractions increase from 0 to 1. Final sag is zero. The grip is 381 cm above the proposed floor. Do not derive wire heights by draping the line on terrain, assuming straight interpolation between map altitudes or turning every source vertex into a tower.
+3. Call `Trip::Install` only after the site has been cleared for this trial. Keep the ride unavailable without a reviewed profile. Supply fresh door-sweep and landing checks through `Clearances`. Bind the existing host's permissions, fare reservation, seated pose and interaction routing separately. Call `CanBoard` before seating, then `Board` on success. A failed reservation or attach must leave the player on the platform. Do not charge a second time on a door retry.
+4. `Depart` requires both landings. During the ride call `Advance` and `FRig::Apply` from the game thread. `Cushion` is a seat reference, never a character root teleport. Hold or reopen obstructed doors. `Skip` is available only in motion and still goes through the arrival checks. Keep the player seated while an exit is obstructed. `CanRelease` must precede the host's swept stand-up action. Call `Released` only on a successful placement. Preserve a safe dismount and payment rollback path on host teardown.
+5. Native acceptance must include both directions, each seat, an obstruction during closing, a failed attach and a blocked arrival with retry. Check screen input, camera, sag clearance, return fare and an unskipped trip with an actual player. Do not infer verified boarding, lift physics or service from source code.
+
 ## Reproduce the source subsets
 
 The inputs are public geometry. The base for the review branch is main `da4d6cbe88155446c84bf5cdd9e30a8a4be8d278`. The data dependency is [PR #44](https://github.com/liamjfx-source/elastic-band-man-2/pull/44) at `a4e01795248303a942369d6e4e3620b5f3dc9097`. Use its [building conversion](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/STATION_SETTING.md#reproduce) to obtain the original numeric valley.npz. For a fresh extraction use Python 3.11+ and NumPy in the authoring checkout. The output directory must be new.
