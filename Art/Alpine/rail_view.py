@@ -54,6 +54,74 @@ def paint(code):
     return mat
 
 
+def station_material(style):
+    code=f'{style:06x}'
+    mat=paint(code)
+    if mat.get('station_surface'):return mat
+    mat['station_surface']=True
+    nodes=mat.node_tree.nodes
+    links=mat.node_tree.links
+    bs=nodes.get('Principled BSDF')
+    if code=='a2c4d2':
+        # Thin glazing approximation for Blender only. The UE trial
+        # uses its own shared M_R48_Glass and keeps pawn collision.
+        bs.inputs['Roughness'].default_value=.102
+        pane=nodes.new('ShaderNodeBsdfTransparent')
+        edge=nodes.new('ShaderNodeFresnel')
+        edge.inputs['IOR'].default_value=1.45
+        weight=nodes.new('ShaderNodeMapRange')
+        weight.inputs['To Min'].default_value=.085
+        weight.inputs['To Max'].default_value=.40
+        mix=nodes.new('ShaderNodeMixShader')
+        links.new(edge.outputs[0],weight.inputs['Value'])
+        links.new(weight.outputs[0],mix.inputs[0])
+        links.new(pane.outputs[0],mix.inputs[1])
+        links.new(bs.outputs[0],mix.inputs[2])
+        links.new(mix.outputs[0],nodes.get('Material Output').inputs['Surface'])
+    elif code in ('334651','92abb2'):
+        bs.inputs['Roughness'].default_value=.38
+        bs.inputs['Metallic'].default_value=.68
+    elif code=='ffedbf':
+        bs.inputs['Emission Color'].default_value=bs.inputs['Base Color'].default_value
+        bs.inputs['Emission Strength'].default_value=1.65
+    return mat
+
+
+def platform_detail(path,origin,limit=340.):
+    # The C++ export holds both the physical parts and sign locations.
+    # This still samples a stopped service. It is not a running HUD.
+    batches(np.loadtxt(path),origin,limit)
+    texts=[]
+    for line in path.read_text(encoding='utf8').splitlines():
+        if not line.startswith('#label\t'):continue
+        _,x,y,z,heading,grade,side,size,width,rgb,caption=line.split('\t')
+        offset=(np.array([x,y,z],float)-origin)*BASIS
+        if np.dot(offset,offset)>limit**2:continue
+        yaw=math.radians(float(heading))
+        slope=math.radians(float(grade))
+        face=int(side)
+        curve=bpy.data.curves.new(caption,'FONT')
+        curve.body=caption
+        curve.size=float(size)*.0126
+        curve.align_x='CENTER'
+        curve.align_y='CENTER'
+        curve.materials.append(paint(f'{int(rgb):06x}'))
+        word=bpy.data.objects.new('Information / '+caption,curve)
+        bpy.context.collection.objects.link(word)
+        word.location=offset
+        if face:
+            word.rotation_euler=(math.pi/2.,-face*slope,-yaw+(math.pi if face<0 else 0.))
+        else:
+            word.rotation_euler=(0.,-slope,-yaw)
+        texts.append((word,float(width)*.01))
+    if not texts:raise ValueError('Station export outside the selected platform')
+    bpy.context.view_layer.update()
+    for word,width in texts:
+        extent=max(v[0] for v in word.bound_box)-min(v[0] for v in word.bound_box)
+        if extent>width:word.scale.x=width/extent
+    print('Platform labels',len(texts),flush=True)
+
+
 def batches(rows,zero,limit=300.):
     groups=defaultdict(list)
     for part,style,x,y,z,l,w,h,yaw,pitch,roll in rows:
@@ -71,7 +139,7 @@ def batches(rows,zero,limit=300.):
         mesh.update()
         obj=bpy.data.objects.new(label,mesh)
         bpy.context.collection.objects.link(obj)
-        mesh.materials.append(paint((CIVIL if part<0 else TRAIN)[style]))
+        mesh.materials.append(station_material(style) if part==-2 else paint((CIVIL if part<0 else TRAIN)[style]))
         objects[part].append(obj)
     return objects
 
@@ -198,7 +266,7 @@ def passenger(scene,cam,row,initial,side,turn,look,zoom):
     scene.render.resolution_y=round(scene.render.resolution_x*900/1440)
 
 
-def boards(rig,initial,runtime,information=None):
+def boards(rig,initial,runtime,information=None,station_kit=False):
     def label(body,colour,size,position,attitude,parent):
         curve=bpy.data.curves.new(body,'FONT')
         curve.body=body
@@ -216,7 +284,8 @@ def boards(rig,initial,runtime,information=None):
     frames=rig[0]
     for side in (1.,-1.):
         end=16.828 if runtime else 16.803
-        label('R48  GORNERGRAT','ffdf94',.124,(side*end,0.,3.226),
+        terminal='ZERMATT GGB' if station_kit and initial[4]==5 else 'GORNERGRAT'
+        label('R48  '+terminal,'ffdf94',.124,(side*end,0.,3.226),
               (math.pi/2.,0.,side*math.pi/2.),frames[0 if side>0 else 1])
     if information:
         panels,stop_name,status=information
@@ -237,10 +306,10 @@ def boards(rig,initial,runtime,information=None):
                 bs.inputs['Emission Color'].default_value=bs.inputs['Base Color'].default_value
                 bs.inputs['Emission Strength'].default_value=2.1
     # The stand-alone actor uses separate text labels on the same boards.
-    stop=polaris.empty('Rotenboden / platform datum')
+    stop=polaris.empty('Station / platform datum')
     pitch=math.radians(initial[14])
     stop.rotation_euler=(0.,-pitch,-math.radians(initial[13]))
-    for side in (1.,-1.):
+    for side in (() if station_kit else (1.,-1.)):
         x=(side*16.9+2.63*math.cos(pitch)*math.sin(pitch))/math.cos(pitch)
         label('Rotenboden','fbfaf0',.325,(x,-5.99,2.63*math.cos(pitch)),
               (math.pi/2.,0.,math.pi),stop)
@@ -293,10 +362,12 @@ def main():
     cli.add_argument('--samples',type=int,default=8)
     cli.add_argument('--information',action='store_true',help='Read panels and passenger service display TSV for a still')
     cli.add_argument('--runtime',action='store_true')
+    cli.add_argument('--station-kit',action='store_true',help='Draw the static station.tsv arrival view')
+    cli.add_argument('--station',type=int,choices=range(6),help='Choose 0–5 in --station-kit, default 4 (Rotenboden)')
     cli.add_argument('--surface',type=Path,help='Use fitted R48Ground.r48 triangles and C++ shades.rgb')
     cli.add_argument('--woodland',action='store_true',help='Render the isolated forest trial from spruces.tsv')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
-    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing'),default='arrival')
+    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing','landing','platform'),default='arrival')
     cli.add_argument('--turn',type=float,default=0.)
     cli.add_argument('--look',type=float,default=0.)
     cli.add_argument('--zoom',type=float,default=0.)
@@ -311,7 +382,20 @@ def main():
     sun.rotation_euler=Vector((-.79,-.23,-.64)).to_track_quat('-Z','Y').to_euler()
     sun.data.energy=5.3
     sun.data.angle=.035
-    track=np.loadtxt(args.replay/(args.sequence+'.tsv'))
+    if args.station_kit:
+        if args.takes or args.frame or args.information or args.sequence!='departure':
+            raise ValueError('Use --frame 0 for the first stop with open doors, without a separate replay')
+        path=args.replay/'station.tsv'
+        poses=np.array([row.split('\t')[1:] for row in path.read_text(encoding='utf8').splitlines()
+                        if row.startswith('#pose\t')],float)
+        if (poses.shape!=(6,15) or not np.isfinite(poses).all() or
+                not np.array_equal(poses[:,4],np.arange(6)) or np.any(poses[:,2]!=0.) or np.any(poses[:,3]!=1.)):
+            raise ValueError('Rebuild all six stopped poses with replay stations')
+        track=poses[[4 if args.station is None else args.station]]
+    elif args.station is not None:
+        raise ValueError('--station requires --station-kit')
+    else:
+        track=np.loadtxt(args.replay/(args.sequence+'.tsv'))
     if args.takes and args.woodland:raise ValueError('Use a single sampled view of the forest')
     initial=track[0] if args.sequence=='departure' else track[args.frame]
     rig=model(args.replay/'coach.tsv' if args.runtime else None)
@@ -328,9 +412,16 @@ def main():
         caption=f'R48  /  {title}'
         if int(code)!=4:caption+=f'   {remaining//60:02d}:{remaining%60:02d}'
         info=np.loadtxt(args.replay/'panels.tsv'),name,caption
-    if args.sequence=='departure': boards(rig,initial,args.runtime,info)
+    if args.sequence=='departure': boards(rig,initial,args.runtime,info,args.station_kit)
     set_pose(rig,track[args.frame],initial)
-    batches(np.loadtxt(args.replay/'civil.tsv'),initial[6:9],340.)
+    parts=np.loadtxt(args.replay/'civil.tsv')
+    if args.station_kit:
+        glass=(parts[:,1]==10)&(parts[:,7]>60.)
+        if np.sum(glass)!=20:raise ValueError('Expected all twenty intact shelter panes')
+        parts[glass,0]=-2
+        parts[glass,1]=0xa2c4d2
+        platform_detail(args.replay/'station.tsv',initial[6:9])
+    batches(parts,initial[6:9],340.)
     if args.surface:
         import trial_view
         trial_view.install(args.surface,args.replay/'shades.rgb',initial[6:9],scene)
@@ -342,6 +433,8 @@ def main():
     def relative(x,y,z):
         return (x*math.cos(angle)+y*math.sin(angle),y*math.cos(angle)-x*math.sin(angle),z+x*math.tan(slope))
     settings={
+        'landing':(relative(12.3,-21.6,1.06),relative(8.6,-4.3,1.91),30.),
+        'platform':(relative(11.5,-3.59,2.22),relative(.9,-4.11,2.15),24.),
         'viaduct':(relative(5.,-15.,2.4),relative(2.,0.,1.83),18.),
         'crossing':(relative(29.,11.,4.25),relative(9.,0.,1.98),32.),
         'bend':(relative(28.,-13.,5.4),relative(6.,0.,2.5),34.),

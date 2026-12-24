@@ -6,6 +6,8 @@ These review files include Blender renders, a plotted route profile and [portabl
 
 [Departure map](R48-Route-Station.png) • [Riding to Gornergrat](R48-Route-Riding.png) • [Portrait layout](R48-Route-Portrait.png). Keep the [data credits](../../../Design/Alpine/SOURCES.md) with the generated maps.
 
+[Rotenboden approach](R48-Rotenboden-Entrance.png) • [Rotenboden platform and doors](R48-Rotenboden-Platform.png)
+
 ![POLARIS 3091 and the mountain, offline Blender view](POLARIS-Matterhorn.png)
 
 ## Rebuild a view
@@ -33,6 +35,22 @@ blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- 
 | Rotenboden-Departure.mp4 | Departure frames 0 through 431, 24 fps, 832 × 468, two samples, stride 12, silent H.264 |
 
 For the two uphill views add `--sequence up --woodland --surface "$CACHE/R48Ground.r48"`. The film follows the last 2.5 s of the dwell, door closure and initial acceleration at normal service speed. The passenger camera in Window-check is the visitor version. The placed trees use the same distribution as the scenic trial. Terrain materials and shadow calculations in Blender are illustrative. Image encoders and render versions may produce different bytes.
+
+## Walk-up station views
+
+Export all six platforms with the same executable. `stations` includes the physical fittings, clock and labels plus an independent stopped pose for each call. The two published stills use the first fully open instant at Rotenboden, when the clock shows 15 seconds to door closure. The movie starts later. Choose `--station` 0 through 5 for other stops, in the order from Zermatt GGB to Gornergrat. These stills show the ascending train except at the summit, where the next departure is downhill.
+
+Use the same civil mesh, terrain shades and cache as the uphill views. These settings use Blender 5.2.6 with Cycles. The glass, font, lights and shadows are approximations for review.
+
+```sh
+"$REPLAY/replay" stations > "$REPLAY/station.tsv"
+blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- \
+  "$REPLAY" "$CACHE/Zermatt_R48_4033.png" "$REPLAY/R48-Rotenboden-Entrance.png" \
+  --frame 0 --camera landing --station-kit --station 4 --surface "$CACHE/R48Ground.r48" --width 1560 --samples 20
+blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- \
+  "$REPLAY" "$CACHE/Zermatt_R48_4033.png" "$REPLAY/R48-Rotenboden-Platform.png" \
+  --frame 0 --camera platform --station-kit --station 4 --surface "$CACHE/R48Ground.r48" --width 1360 --samples 14
+```
 
 ## Attribution
 
