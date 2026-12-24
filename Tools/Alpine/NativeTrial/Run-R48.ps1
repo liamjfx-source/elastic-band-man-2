@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','ConnectionExit','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Ramps','Film','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','ConnectionExit','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Panorama','Platforms','Ramps','Film','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -116,6 +116,11 @@ if ($seatSource -ne $validated.ContainsKey('prepare_seat.py') -or
 }
 if ($Pose -eq 'Train' -and (!$seatSource -or !$coil -or $Stock -ne 'Polaris')) {
     throw 'Train pose requires an isolated POLARIS candidate with the new seat clip.'
+}
+if ($Mode -eq 'Panorama' -and ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
+        !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/RailVista.h') -or
+        !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Panorama.inl'))) {
+    throw 'Panorama requires the new POLARIS project with prepared PBR or Snow.'
 }
 if ($Mode -eq 'CabViews') { $Signals=$true }
 if ($Signals -and ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
@@ -258,11 +263,12 @@ if ($Mode -notin @('Ride','Connection')) {
     if ($Mode -in @('Smoke','ConnectionTest','ConnectionExit','ConnectionLoop','ConnectionMap')) { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Controls') { $arguments+='-EBMRailControls' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
-    elseif ($Mode -in @('Views','CabViews','RouteMap','Platforms','Ramps','Film','Profile')) {
+    elseif ($Mode -in @('Views','CabViews','RouteMap','Panorama','Platforms','Ramps','Film','Profile')) {
         $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
         $proofFolder=Join-Path $PSScriptRoot "Saved\R48\Views\$proof"
         if (Test-Path -LiteralPath $proofFolder) { throw 'Use a fresh view identifier.' }
         $arguments+=@('-EBMRailViews',"-EBMRailProof=$proof")
+        if ($Mode -eq 'Panorama') { $arguments+='-EBMRailPanorama' }
         if ($Mode -eq 'RouteMap') { $arguments+='-EBMRailRouteStudy' }
         if ($Mode -eq 'Ramps') { $arguments+='-EBMRailRamps' }
         if ($Mode -eq 'Platforms') { $arguments+='-EBMRailPlatforms' }
@@ -298,6 +304,7 @@ if ($Mode -eq 'Film') {
     }
     Write-Host "Inspect all six shots locally in $proofFolder. This is a fixed-step recording with cuts."
 }
+if ($Mode -eq 'Panorama') { Write-Host "Review both coach sightlines and both directions in $proofFolder" }
 if ($Mode -eq 'RouteMap') { Write-Host "Inspect the four route charts in $proofFolder" }
 if ($Mode -eq 'Ramps') { Write-Host "Review the six lower landings and twelve station views in $proofFolder" }
 if ($Mode -eq 'Platforms') { Write-Host "Review both player views at all six stations in $proofFolder" }

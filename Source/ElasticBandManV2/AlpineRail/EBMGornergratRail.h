@@ -68,6 +68,7 @@ private:
     void CheckPlatforms(float Seconds);
     void CheckRampExit(float Seconds);
     void CheckRoute(float Seconds);
+    void CheckPanorama(float Seconds);
     friend class AEBMGornergratController;
 };
 

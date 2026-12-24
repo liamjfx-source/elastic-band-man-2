@@ -156,3 +156,9 @@ Use `.\Run-R48.ps1 -Mode RouteMap` for the separate map check. The fitted scenic
 In a new connected test, the rear of the Zermatt entrance points back to High Ridge. Walk down the ramp, stop about two steps beyond the handrails, and use T, B or the transfer button. You can also transfer from either marked Zermatt door. The incline and the other stations have no transfer. The map must be closed first.
 
 After the normal connection checks, run `.\Run-R48.ps1 -Mode ConnectionExit -Approach Direct -Pose Train -Finish Snow` in a fitted private copy, then try `-Approach Walk`. Require the terrain landing message, the regular High Ridge return result and successful Verify. This uses a separate village map load and the trial fare purse. No map edits are needed.
+
+## Follow the Matterhorn
+
+With prepared POLARIS glass and PBR or Snow, a paid journey through the area around Riffelberg offers **Skip to Matterhorn**. This advances the current ticket. Within the two stretches the same button reads **View Matterhorn** and does not move the train. Use **Back to my view** or look around manually to stop following. **H** hides and restores the panel. A normal ride keeps your camera under your control.
+
+Use `.\Run-R48.ps1 -Mode Panorama -Stock Polaris -Finish PBR` for the isolated scripted check. A fitted scenic trial can use `-Finish Snow -Pose Train -Signals`. Expect two paid rides, a walk from A to B on the summit platform, four local viewport images and £8 left at Zermatt. Check the actual mountain and window in each picture. The test uses skips and does not measure physical mouse input.

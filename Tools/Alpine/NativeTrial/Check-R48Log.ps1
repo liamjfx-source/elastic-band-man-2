@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionExit','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Ramps','Film','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionExit','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Panorama','Platforms','Ramps','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -38,7 +38,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:RAMP_LAND|RAMP_BACK|RAMPS_PASS|CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|BAY|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|CALL|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:PANORAMA|PAN_WALK|PAN_SHOT|PAN_PASS|RAMP_LAND|RAMP_BACK|RAMPS_PASS|CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|BAY|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|CALL|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -104,7 +104,44 @@ if ($Coil) {
     $required+='INITIAL stop=0 root_cm=280000 gap_cm=2\.15\b'
     $required+='GROUNDED stop=0 stable=3 platform=1 coil=1\b'
 }
-if ($Mode -eq 'RouteMap') {
+if ($Mode -eq 'Panorama') {
+    if (!$Glass -or $Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
+        ($Signals -and $swaps.Count -ne 3) -or $record -match 'EBM_WORLD_FALL|TravelFailure:|LoadMapFailure') {
+        throw 'Missing prepared panorama stock, unexpected cab direction or failed platform.'
+    }
+    $stems=@('01-A-Lower','02-A-Upper','03-B-Upper','04-B-Lower')
+    $shots=[regex]::Matches($record,'EBM_R48_PAN_SHOT\b[^\r\n]*')
+    if ($shots.Count -ne 4) { throw 'Missing a projected summit.' }
+    for ($n=0; $n -lt 4; $n++) {
+        $cash=if ($n -lt 2) {10} else {8}
+        if ($n -eq 0 -or $n -eq 2) {
+            if ($n -eq 2) {
+                $required+='PAN_WALK stop=5 from=A via=gap to=B distance_cm=\d+\.\d{2} samples=\d+$'
+                if ($record -cnotmatch 'EBM_R48_PAN_WALK [^\r\n]*distance_cm=(\d+\.\d{2}) samples=(\d+)\b' -or
+                    [double]$Matches[1] -lt 944. -or [double]$Matches[1] -gt 1100. -or
+                    [int]$Matches[2] -lt 10 -or [int]$Matches[2] -gt 100000) { throw 'Invalid summit walk.' }
+            }
+            if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+            $required+=if ($n -eq 0) {'BOARD start=0 target=5 money=10 car=A$'} else {'BOARD start=5 target=0 money=8 car=B$'}
+        }
+        $choice=@('section=0 car=A way=1 target=5 calls=2 distance=534000\.0$',
+                  'section=1 car=A way=1 target=5 calls=3 distance=664000\.0$',
+                  'section=1 car=B way=-1 target=0 calls=6 distance=689000\.0$',
+                  'section=0 car=B way=-1 target=0 calls=7 distance=552000\.0$')[$n]
+        $required+="PANORAMA mode=seek $choice"
+        $required+="PAN_SHOT id=$($n+1) x=\d+\.\d{4} y=\d+\.\d{4} eye_cm=\d+\.\d{3} cash=$cash file=$($stems[$n])\.png$"
+        if ($shots[$n].Value -cnotmatch ' x=(\d+\.\d{4}) y=(\d+\.\d{4}) eye_cm=(\d+\.\d{3}) ' -or
+            [Math]::Abs([double]$Matches[1]-.5) -gt .02001 -or [double]$Matches[2] -lt .13 -or
+            [double]$Matches[2] -gt .47 -or [double]$Matches[3] -gt 2.) { throw 'Invalid summit projection.' }
+        $required+="PANORAMA mode=watch $choice"
+        if ($n -eq 1 -or $n -eq 3) {
+            $required+=if ($n -eq 1) {'SKIP stop=5 arrivals=5\b'} else {'SKIP stop=0 arrivals=10\b'}
+            if ($Coil) { $required+='UNSEAT restored=1\b' }
+            $required+=if ($n -eq 1) {'EXIT stop=5 money=10 at='} else {'EXIT stop=0 money=8 at='}
+        }
+    }
+    $required+='PAN_PASS frames=4 panel=16 drag=4 live=4 arrivals=10 paid=4 money=8 restored=1$'
+} elseif ($Mode -eq 'RouteMap') {
     $relief=[regex]::Matches($record,'EBM_R48_RELIEF\b[^\r\n]*')
     if ($relief.Count -ne 1 -or $relief[0].Value -cnotmatch '^EBM_R48_RELIEF pixels=1024 metres=5500 stops=6\b' -or
         $record -match 'EBM_R48_NO_RELIEF') { throw 'Missing operating surface on the map.' }
@@ -591,13 +628,14 @@ if ($Mode -eq 'Timetable') {
         throw 'Unexpected return time.'
     }
 }
-if ($inspectGate -or $Mode -in @('Profile','Views','RouteMap','Platforms')) {
+if ($inspectGate -or $Mode -in @('Profile','Views','RouteMap','Panorama','Platforms')) {
     if (!$ViewFolder -or !(Test-Path -LiteralPath $ViewFolder -PathType Container)) {
         throw 'Views requires the fresh game screenshot folder.'
     }
     $items=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.png' -Force)
     if ($items.Count -ne $stems.Count) {
         if ($inspectGate) { throw 'Expected world, railway entrances and outside pin.' }
+        if ($Mode -eq 'Panorama') { throw 'Expected four Matterhorn views.' }
         if ($Mode -eq 'RouteMap') { throw 'Expected both platforms and two moving maps.' }
         if ($ramps) { throw 'Expected landing and two platform images at each station.' }
         if ($Mode -eq 'Platforms') { throw 'Expected two player views per station.' }
@@ -628,6 +666,8 @@ if ($inspectGate -or $Mode -in @('Profile','Views','RouteMap','Platforms')) {
     }
     if ($inspectGate) {
         Write-Host 'Three unique atlas PNG containers found. Review the entrances, pin and player position.'
+    } elseif ($Mode -eq 'Panorama') {
+        Write-Host 'Four unique Matterhorn PNG containers found. Review visibility, light and the window frames.'
     } elseif ($Mode -eq 'RouteMap') {
         Write-Host 'Four unique PNG containers found. Check map and labels visually.'
     } elseif ($ramps) {

@@ -225,7 +225,7 @@ struct FR48Runtime
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
     bool bExitWalk=false,bRampBlocked=false,bExitQAInput=false;
 #endif
-    bool bPlatformStudy=false,bRouteStudy=false,bRampStudy=false,bMeasureB=false;
+    bool bPlatformStudy=false,bRouteStudy=false,bRampStudy=false,bMeasureB=false,bPanorama=false;
     int32 PlatformStep=0;
     R48Film::Capture Film;
     TArray<FString> FilmLog;
@@ -648,6 +648,17 @@ void AEBMGornergratRail::BeginPlay()
         R.bMeasureB=R.bPlatformStudy && bScan && FParse::Param(FCommandLine::Get(),TEXT("EBMRailPolaris")) &&
                       FParse::Param(FCommandLine::Get(),TEXT("EBMRailFitted"));
 #endif
+        R.bPanorama=FParse::Param(FCommandLine::Get(),TEXT("EBMRailPanorama"));
+        if (R.bPanorama && (R.bPlatformStudy || R.bRouteStudy || R.Profile.enabled || R.bCabStudy ||
+            R.Film.Enabled || bScan || FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")) ||
+            !FParse::Param(FCommandLine::Get(),TEXT("unattended")) ||
+            !FParse::Param(FCommandLine::Get(),TEXT("EBMRailPolaris")) ||
+            !FParse::Param(FCommandLine::Get(),TEXT("EBMRailPBR"))))
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid panorama request"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
         if ((R.bPlatformStudy || R.bRouteStudy) && (R.Profile.enabled || R.bCabStudy || R.Film.Enabled ||
             (R.bPlatformStudy && R.bRouteStudy) ||
             (bScan && !R.bMeasureB) || FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")) ||
@@ -1098,8 +1109,8 @@ void AEBMGornergratRail::Command(ER48Command Action)
                 UpdateBoards();
             }
             R.Tell(TEXT("Matterhorn    /    Look around to return"),2.);
-            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PANORAMA section=%d car=%s way=%d target=%d calls=%llu distance=%.1f"),
-                   R.PeakIndex,R.Car.second?TEXT("B"):TEXT("A"),T.way(),T.target(),
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PANORAMA mode=%s section=%d car=%s way=%d target=%d calls=%llu distance=%.1f"),
+                   Choice.action==EBMRailVista::Action::Seek?TEXT("seek"):TEXT("watch"),R.PeakIndex,R.Car.second?TEXT("B"):TEXT("A"),T.way(),T.target(),
                    static_cast<unsigned long long>(T.arrivals()),T.distance());
             return;
         }
@@ -1662,6 +1673,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         if (R.bControls) CheckControls(DeltaSeconds);
         else if (R.bPlatformStudy) CheckPlatforms(DeltaSeconds);
         else if (R.bRouteStudy) CheckRoute(DeltaSeconds);
+        else if (R.bPanorama) CheckPanorama(DeltaSeconds);
         else if (R.Film.Enabled) CheckFilm(DeltaSeconds);
         else if (R.Profile.enabled) CheckProfile(DeltaSeconds);
         else if (R.bViews) CheckViews(DeltaSeconds);
@@ -1686,6 +1698,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #include "R48Film.inl"
 #include "R48Deck.inl"
 #include "R48ChartViews.inl"
+#include "R48Panorama.inl"
 #include "R48ViewTour.inl"
 #include "R48RunProfile.inl"
 #endif

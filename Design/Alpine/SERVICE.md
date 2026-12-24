@@ -193,3 +193,25 @@ Distances include 32.65 m before the first passenger stop. Both stretches work i
 The C++ [view check](../../Tests/Alpine/test_rail_vista.cpp) uses the fitted terrain's actual summit vertex at local (−7030, 2745, 1677.06) m. This puts the sampled peak at 4,477.06 m above the survey datum. At one-metre intervals it checks the centre ray against the POLARIS triangles, the civil structures, a conservative treetop height and the intervening ground. It samples two near-window offsets in coach A and the shared opposite window in B. The 1,296 rays have at least 6.35° of separation from foreground terrain over the first 72% of the sightline. The clock check covers all 30 directed tickets, 34 viewing opportunities, a closing-door obstruction, re-opening, stale offers and both terminal reversals.
 
 Run `python3 Tests/Alpine/run_portable.py "$cache" --case vista` after preparing the [public cache](PORTABLE.md). These checks do not measure the rendered image. Check glass transparency, passenger clipping, exposure, sky and input in a native development build before accepting the view. The earlier desktop shortcuts predate it.
+
+## Native Matterhorn passenger check
+
+From a newly prepared detailed trial with the change above, use the same Windows Build and Materials steps as the other [native tests](NATIVE.md). The new mode is **Panorama**. Run one of the following in the test directory using Windows PowerShell. The second example needs an authorised private candidate with the fitted clip and the scenic data.
+
+```powershell
+.\Run-R48.ps1 -Mode Panorama -Stock Polaris -Finish PBR
+.\Run-R48.ps1 -Mode Panorama -Stock Polaris -Finish Snow -Pose Train -Signals
+```
+
+The camera test runs in the isolated Entry level and uses the actual screen rectangles. It presses the viewing button and drags away without moving the train, then taps again to reach the selected point. It measures the player camera against the appropriate eye and checks the summit projects above centre. A second button leaves the view. Re-entering on the same stretch must leave the paid train at exactly the same distance. Scripted time advances through the rest of the stretch, then the normal tick must return to the previous camera.
+
+| Local image | Physical seat | Travel | Arrivals | Trial balance |
+| --- | --- | --- | ---: | ---: |
+| 01-A-Lower.png | A | Riffelalp to Riffelberg | 2 | £10 |
+| 02-A-Upper.png | A | Riffelberg to Rotenboden | 3 | £10 |
+| 03-B-Upper.png | B | Rotenboden to Riffelberg | 6 | £8 |
+| 04-B-Lower.png | B | Riffelberg to Riffelalp | 7 | £8 |
+
+The passenger exits at Gornergrat, walks the 9.44–11 m across the gap between doors and returns from B. The final exit must restore collision, movement and the player camera at Zermatt B. The wrapper checks four unique PNG containers and the ordered event log. Inspect the actual glass, sky, snow, silhouette, rider clearance and panel manually in each image. Keep all captures and raw logs private. A passing file check cannot certify visual quality. This scripted sequence uses ride skips and synthetic panel events, leaving continuous native timing, physical mouse and gamepad interaction for separate runs.
+
+On a development host, use `python3 Tests/Alpine/test_rail_panorama_log.py --pwsh /path/to/pwsh` to test the parser with deliberately synthetic data.
