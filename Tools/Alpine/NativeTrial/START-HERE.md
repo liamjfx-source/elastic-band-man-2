@@ -149,6 +149,8 @@ Expect six RAMP_LAND and six RAMP_BACK events, a RAMPS_PASS record, six lower la
 
 Use M, the left controller menu button or Map in the title bar. The right face button also opens the map outside a transfer gate. When the map is open the right face button closes it, including at Zermatt. A transfer always takes a separate press. At the doors choose a station by its dot, name or row. The mint marker shows the train. Orange shows your destination. The chart never buys a ticket. Close it to wait or board. On board, the map tracks your journey and estimates arrivals. The train keeps running. Climbing grades, doors, platform clearance and fares follow the same live service.
 
+On foot away from the doors, the rose marker shows where you are facing. The highlighted station is the nearest by direct distance. Stay on the safe side of the track and follow the ramp signs when close. Beyond the map edge the arrow points towards your off-map position.
+
 Use `.\Run-R48.ps1 -Mode RouteMap` for the separate map check. The fitted scenic comparison uses `-Pose Train -Finish Snow`. Four game captures should show map selection in Zermatt, the uphill ride, the return selection at Gornergrat and the downhill ride. Check the live dot, text, arrival rows and click areas. Two keyboard dispatches, one menu and one right face button press and nine screen interactions are scripted inside this trial. The train clock jumps between views.
 
 ## Walk out of the station

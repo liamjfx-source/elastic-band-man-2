@@ -8,9 +8,13 @@ The **right face button** (B on an Xbox-style pad) opens the map on the train or
 
 At a marked platform door, select an available station by clicking its symbol, label or list entry. Left and right also cycle the stops. The orange highlight is your destination. The list shows rail elevation and time from departure to opening at that stop. The status line shows the wait or remaining boarding time. A reserved last fare and a paid continuation have their own wording. Close the chart with M, the same controller button or **Close** before waiting or boarding.
 
+Away from a boarding mark, a rose arrow shows your position and facing direction on foot. A matching stripe marks the nearest station by horizontal distance to the track stop. Use the distance for orientation only. It ignores slopes, barriers and rail crossings. At the station the guide switches to a nearby ramp, platform or door on the prepared approach. The on-foot map cannot sell a ticket or issue movement commands.
+
+Near the border, a short line joins the arrow to the edge of the chart or to your actual position just inside it. When the legend says you are outside the map, the arrow points out towards you. Return to the map area to see your facing direction again.
+
 The mint dot follows the running train. On board, the rows give remaining times at upcoming stops. The ticket cannot be changed during a ride. The map does not pause service. The normal panel returns for alighting and when the track safety system needs attention. The map consumes movement input in the standalone controller while it is visible. Buying, cancelling, transferring, skipping and recovering remain separate actions.
 
-[Station preview](../../Art/Alpine/Preview/R48-Route-Station.png) · [Journey preview](../../Art/Alpine/Preview/R48-Route-Riding.png) · [Portrait preview](../../Art/Alpine/Preview/R48-Route-Portrait.png)
+[Station preview](../../Art/Alpine/Preview/R48-Route-Station.png) · [Journey preview](../../Art/Alpine/Preview/R48-Route-Riding.png) · [Portrait preview](../../Art/Alpine/Preview/R48-Route-Portrait.png) · [On foot near Findelbach](../../Art/Alpine/Preview/R48-Route-Walk.png) · [Outside the chart](../../Art/Alpine/Preview/R48-Route-Edge.png)
 
 ## Construction
 
@@ -36,15 +40,15 @@ done
 "$out/chart" ../Passenger/R48Ground.r48 "$out/route.ppm"
 "$out/route_ui" "$out"
 convert "$out/route.ppm" "$out/R48.png"
-for view in Station Riding Portrait
+for view in Station Riding Portrait Walk Edge
 do
   width=1605
-  if [ "$view" = Portrait ]; then width=990; fi
+  if [ "$view" = Portrait ] || [ "$view" = Edge ]; then width=990; fi
   inkscape --export-type=png --export-filename="$out/R48-Route-$view.png" -w "$width" "$out/$view.svg"
 done
 ```
 
-The portable tests require every elevation pixel to be covered. They sample every 25 cm of the line and check the actual route colour, endpoints and tunnel treatment. The UI tests include 77 viewport sizes, 30 directed stop pairs, platform selection, on-board times, track warning, return credits and screen targets. The known uphill sample after 1,150 seconds from the initial dwell is 5.4 km from Zermatt. The termini show 1,605 m and 3,089 m in this operating model.
+The portable tests require every elevation pixel to be covered. They sample every 25 cm of the line and check the actual route colour, endpoints and tunnel treatment. The UI tests include 77 viewport sizes, 30 directed stop pairs, platform selection, on-board times, track warning, return credits and screen targets. The walking tests cover 23,103 player locations, station label clearance, edge behaviour and approaches to both doors of each station. The example near Findelbach uses the [hotel reference point](../../Art/Alpine/Preview/README.md#findelbach-and-southern-zermatt) as an input coordinate. The known uphill sample after 1,150 seconds from the initial dwell is 5.4 km from Zermatt. The termini show 1,605 m and 3,089 m in this operating model.
 
 For Windows, first check the texture receipt `EBM_R48_RELIEF pixels=1024 metres=5500 stops=6`. Compare a plateau ride and the view at the initial platform, test marker and list picks with the mouse and verify the closing and boarding controls with M. Inspect a narrow window, recovery, open doors, a map on the approach to an automatic exit and a real controller. Compare game-thread timings before accepting overhead on target devices.
 

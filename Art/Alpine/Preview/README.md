@@ -4,7 +4,7 @@ These review files include Blender renders, a plotted route profile and [portabl
 
 [Watch the 18-second Rotenboden departure](Rotenboden-Departure.mp4) • [Ride profile](Route-profile.png) • [Interior](POLARIS-R48-Interior.png) • [Window](Window-check.png) • [Tree line](R48-Plateau.png) • [Valley](R48-Valley.png)
 
-[Departure map](R48-Route-Station.png) • [Riding to Gornergrat](R48-Route-Riding.png) • [Portrait layout](R48-Route-Portrait.png). Keep the [data credits](../../../Design/Alpine/SOURCES.md) with the generated maps.
+[Departure map](R48-Route-Station.png) • [Riding to Gornergrat](R48-Route-Riding.png) • [Portrait layout](R48-Route-Portrait.png) • [Walking near Findelbach](R48-Route-Walk.png) • [Beyond the chart](R48-Route-Edge.png). Keep the [data credits](../../../Design/Alpine/SOURCES.md) with the generated maps.
 
 [Rotenboden approach](R48-Rotenboden-Entrance.png) • [Rotenboden platform and doors](R48-Rotenboden-Platform.png)
 

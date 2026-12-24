@@ -76,11 +76,140 @@ inline Text length(double cm)
     return std::to_string(n/10)+"."+std::to_string(n%10)+" km";
 }
 
+// The passenger route and the exploration map share no movement commands.
+// The extra locator is only visible away from a boarding mark, on foot.
+struct Pedestrian
+{
+    Position feet{};
+    double yaw=0.;
+    bool valid=false;
+};
+constexpr Ink Rose=0xff789bu;
+inline Text compass(double yaw)
+{
+    constexpr const char* words[]={"E","SE","S","SW","W","NW","N","NE"};
+    if(!std::isfinite(yaw))return "";
+    const double unit=(std::remainder(yaw,360.)+360.+22.5)/45.;
+    return words[static_cast<int>(unit)%8];
+}
+
+struct Locator
+{
+    int station=-1;
+    double metres=0.;
+    Point mark{},forward{},anchor{};
+    bool outside=false,margin=false;
+    EBMRailPlatforms::Approach nearby{};
+    bool active() const {return station>=0;}
+    bool covers(Area box) const
+    {
+        return active() && mark.x>box.left-23. && mark.x<box.left+box.width+23. &&
+               mark.y>box.top-23. && mark.y<box.top+box.height+23.;
+    }
+    Text proximity() const
+    {
+        if(!active())return "";
+        if(nearby.station>=0)
+        {
+            using Aim=EBMRailPlatforms::Aim;
+            const Text where=nearby.aim==Aim::Ramp?"Ramp":nearby.aim==Aim::Platform?"Platform":
+                nearby.side<0?"Door B":"Door A";
+            return Text(Names[station])+"   /   "+where+"   "+std::to_string(
+                static_cast<int>(std::ceil(nearby.metres-1.e-7)))+" m";
+        }
+        const Text howFar=metres<1000.?std::to_string(static_cast<int>(std::lround(metres)))+" m":
+            length(100.*metres);
+        return "Nearest   /   "+Text(Names[station])+"   "+howFar;
+    }
+};
+inline Locator locate(const Layout& ui,const Line& line,const Pedestrian& walker)
+{
+    Locator result;
+    const auto feet=walker.feet;
+    if(!walker.valid || !line.ready || !feet.finite() || !std::isfinite(walker.yaw) ||
+       std::abs(feet.x)>1008000. || std::abs(feet.y)>1008000. || std::abs(feet.z)>260000.)return result;
+    // The arrow points where the player is looking on the map. Beyond the
+    // crop, point out to the actual location and make the change explicit.
+    const auto p=ui.pin(feet);
+    const auto chart=ui.map();
+    const Point middle={chart.left+chart.width*.5,chart.top+chart.height*.5};
+    const auto dx=p.x-middle.x,dy=p.y-middle.y;
+    result.outside=std::max(std::abs(dx),std::abs(dy))>AreaSide*.5;
+    const double inset=AreaSide*.5-22.;
+    const double factor=inset/std::max({inset,std::abs(dx),std::abs(dy)});
+    result.mark={middle.x+dx*factor,middle.y+dy*factor};
+    result.margin=factor<1.;
+    const double edge=(AreaSide*.5-2.)/std::max({AreaSide*.5-2.,std::abs(dx),std::abs(dy)});
+    result.anchor={middle.x+dx*edge,middle.y+dy*edge};
+    const double angle=result.outside?std::atan2(dy,dx):walker.yaw/DegPerRad;
+    result.forward={std::cos(angle),std::sin(angle)};
+    result.nearby=EBMRailPlatforms::guideToDoor(line,feet);
+    for(int s=0;s<NumStations;++s)
+    {
+        const auto delta=line.at(line.stop[s])-feet;
+        const auto metres=std::hypot(delta.x,delta.y)*.01;
+        if(!result.active() || metres<result.metres)
+        {
+            result.station=s;
+            result.metres=metres;
+        }
+    }
+    return result;
+}
+
+struct MapLabels
+{
+    Area scale{34.,631.,133.,46.},north{546.,631.,79.,46.};
+    std::array<Area,NumStations> names{};
+    MapLabels(const Layout& ui,const Line& line,const Locator& walk,Point train)
+    {
+        for(int s=0;s<NumStations;++s)names[s]=ui.name(line,s);
+        if(!walk.active())return;
+        if(walk.covers(scale))scale.top=85.;
+        if(walk.covers(north))north.top=85.;
+        // Off-platform labels have no hit targets. Reposition an obscured
+        // name instead of hiding the visitor under a label. Preserve every
+        // selectable rectangle unchanged when the ticket picker is active.
+        for(int s=0;s<NumStations;++s)
+        {
+            if(!walk.covers(names[s]))continue;
+            const auto clear=[&](Area a)
+            {
+                const auto map=ui.map();
+                if(walk.covers(a) || a.top<map.top+4. || a.top+a.height>map.top+map.height-4. ||
+                   a.left<map.left+4. || a.left+a.width>map.left+map.width-4.)return false;
+                const auto touches=[&](Area b)
+                {
+                    return a.left<b.left+b.width+3. && a.left+a.width>b.left-3. &&
+                           a.top<b.top+b.height+3. && a.top+a.height>b.top-3.;
+                };
+                if(touches(scale) || touches(north) || touches({train.x-12.,train.y-12.,24.,24.}))return false;
+                for(int n=0;n<NumStations;++n)
+                    if((n!=s && touches(names[n])) || touches(ui.marker(line,n)))return false;
+                return true;
+            };
+            constexpr Point directions[]={{0.,1.},{0.,-1.},{1.,0.},{-1.,0.},
+                                         {-1.,1.},{1.,1.},{-1.,-1.},{1.,-1.}};
+            for(double shift=28.;shift<=196. && walk.covers(names[s]);shift+=14.)
+            {
+                for(const auto axis:directions)
+                {
+                    auto candidate=names[s];
+                    candidate.left+=axis.x*shift;
+                    candidate.top+=axis.y*shift;
+                    if(clear(candidate)){names[s]=candidate;break;}
+                }
+            }
+        }
+    }
+};
+
 struct Visit
 {
     int platform,selected,cash;
     bool hazard;
     EBMRailTickets::HomeTicket ticket;
+    Pedestrian pedestrian{};
     bool canChoose(const Service& train) const
     {
         return !train.riding() && platform>=0 && platform<NumStations;
@@ -165,6 +294,9 @@ inline void paint(Painter& out,const Layout& ui,const Line& track,const Service&
     const bool choose=visit.canChoose(train);
     const int selected=train.riding()?train.target():choose?visit.selected:-1;
     const Area chart=ui.map();
+    const Point live=ui.pin(track.at(train.distance()));
+    const Locator walk=!choose && !train.riding()?locate(ui,track,visit.pedestrian):Locator{};
+    const MapLabels labels(ui,track,walk,live);
     const double seriesX=ui.tall?20.:661.;
     const double seriesY=ui.tall?707.:80.;
     const double seriesW=ui.tall?620.:389.;
@@ -180,17 +312,18 @@ inline void paint(Painter& out,const Layout& ui,const Line& track,const Service&
 
     // Distance bar, north arrow and inset legend.
     const double bar=AreaSide*50000./R48Chart::Span;
-    out.rect({34.,631.,133.,46.},Deep);
-    out.label({46.,636.,106.,17.},"500 m",Paper);
-    out.rect({46.,662.,bar,4.},Paper);
-    out.rect({46.+bar*.5,662.,bar*.5,4.},Amber);
-    out.rect({46.,658.,2.,8.},Paper);
-    out.rect({46.+bar-2.,658.,2.,8.},Paper);
-    out.rect({546.,631.,79.,46.},Deep);
-    out.label({559.,644.,21.,20.},"N",Paper);
-    out.line({596.,640.},{596.,666.},3.,Mint);
-    out.line({596.,640.},{587.,653.},3.,Mint);
-    out.line({596.,640.},{605.,653.},3.,Mint);
+    const double sy=labels.scale.top,ny=labels.north.top;
+    out.rect(labels.scale,Deep);
+    out.label({46.,sy+5.,106.,17.},"500 m",Paper);
+    out.rect({46.,sy+31.,bar,4.},Paper);
+    out.rect({46.+bar*.5,sy+31.,bar*.5,4.},Amber);
+    out.rect({46.,sy+27.,2.,8.},Paper);
+    out.rect({46.+bar-2.,sy+27.,2.,8.},Paper);
+    out.rect(labels.north,Deep);
+    out.label({559.,ny+13.,21.,20.},"N",Paper);
+    out.line({596.,ny+9.},{596.,ny+35.},3.,Mint);
+    out.line({596.,ny+9.},{587.,ny+22.},3.,Mint);
+    out.line({596.,ny+9.},{605.,ny+22.},3.,Mint);
 
     for(int s=0;s<NumStations;++s)
     {
@@ -199,7 +332,7 @@ inline void paint(Painter& out,const Layout& ui,const Line& track,const Service&
         const Ink fill=active?Amber:here?Mint:Navy;
         const Ink type=active || here?Deep:Paper;
         const Point p=ui.pin(track.at(track.stop[s]));
-        const auto plate=ui.name(track,s);
+        const auto plate=labels.names[s];
         const Point tip{std::clamp(p.x,plate.left+3.,plate.left+plate.width-3.),
                         std::clamp(p.y,plate.top+3.,plate.top+plate.height-3.)};
         out.line(p,tip,2.5,Navy);
@@ -214,13 +347,41 @@ inline void paint(Painter& out,const Layout& ui,const Line& track,const Service&
             out.hit(s,plate);
         }
     }
-    const Point live=ui.pin(track.at(train.distance()));
     out.disk(live,12.,Deep);
     out.disk(live,9.,Mint);
     out.disk(live,4.5,Deep);
+    if(walk.active())
+    {
+        // A rose arrow for the player. If both positions coincide retain a
+        // mint halo for the train. Edge leaders distinguish a marker pushed
+        // in for readability from the exact position at the map boundary.
+        const auto p=walk.mark;
+        const auto tip=[&](double ahead,double right)
+        {
+            return Point{p.x+walk.forward.x*ahead-walk.forward.y*right,
+                         p.y+walk.forward.y*ahead+walk.forward.x*right};
+        };
+        const bool same=std::hypot(live.x-p.x,live.y-p.y)<14.;
+        if(walk.margin)
+        {
+            out.line(p,walk.anchor,5.,Deep);
+            out.line(p,walk.anchor,2.5,Rose);
+            out.disk(walk.anchor,2.,Rose);
+        }
+        if(same)
+        {
+            out.disk(live,13.,Deep);
+            out.disk(live,11.,Mint);
+        }
+        out.disk(p,8.,Deep);
+        out.disk(p,5.,Rose);
+        for(double side:{-1.,1.})out.line(tip(9.,side*6.),tip(17.,0.),6.,Deep);
+        for(double side:{-1.,1.})out.line(tip(9.,side*6.),tip(17.,0.),3.,Rose);
+    }
     out.label({seriesX,seriesY,seriesW,21.},choose?"CHOOSE A DESTINATION":
-              train.riding()?"YOUR JOURNEY":"NEXT SERVICE",Mint);
-    out.label({seriesX,seriesY+24.,seriesW,18.},status(train,track,visit),Paper);
+              train.riding()?"YOUR JOURNEY":walk.active()?"ON FOOT     /     NEXT SERVICE":"NEXT SERVICE",Mint);
+    out.label({seriesX,seriesY+24.,seriesW,18.},
+              walk.active() && !visit.hazard?walk.proximity():status(train,track,visit),Paper);
     for(int s=0;s<NumStations;++s)
     {
         const auto tile=ui.row(s);
@@ -231,6 +392,7 @@ inline void paint(Painter& out,const Layout& ui,const Line& track,const Service&
         out.rect(tile,fill);
         const double x=tile.left,y=tile.top;
         if(here)out.rect({x,y,5.,tile.height},Mint);
+        if(walk.station==s)out.rect({x,y,5.,tile.height},Rose);
         out.label({x+13.,y+12.,31.,19.},two(s+1),small);
         out.label({x+52.,y+9.,tile.width-65.,25.},Names[s],title);
         out.label({x+52.,y+40.,84.,18.},altitude(track.at(track.stop[s])),small);
@@ -242,7 +404,15 @@ inline void paint(Painter& out,const Layout& ui,const Line& track,const Service&
     out.disk({seriesX+7.,baseY+23.},6.,Mint);
     out.label({seriesX+22.,baseY+13.,seriesW-22.,20.},
         "Train   /   "+length(train.distance()-track.stop.front())+" from Zermatt",Paper);
-    out.label({seriesX,baseY+42.,seriesW,18.},choose?"Close the map to wait or board":
+    if(walk.active())
+    {
+        out.disk({seriesX+7.,baseY+51.},6.,Rose);
+        const Text here=walk.outside?"You are outside the map":
+            "You   /   Facing "+compass(visit.pedestrian.yaw);
+        const Text units=walk.nearby.station>=0?"Station guide":"Direct distance";
+        out.label({seriesX+22.,baseY+42.,seriesW-22.,18.},here+"   /   "+units,Paper);
+    }
+    else out.label({seriesX,baseY+42.,seriesW,18.},choose?"Close the map to wait or board":
               train.riding()?"The train keeps moving with this map open":"Select a station at the platform",Dim);
     if(!ui.tall)out.label({seriesX,baseY+73.,seriesW,16.},"Dashed line    /    Tunnel",Dim);
     const Text credits="\xc2\xa9 OpenStreetMap contributors     /     swisstopo     /     Copernicus DEM";

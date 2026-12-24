@@ -2139,7 +2139,13 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         const bool Valid=Visitor && R.Purse.Read(*Visitor,Money);
         Painter->DrawRect(FLinearColor(0.f,.01f,.022f,.74f),0.f,0.f,W,H);
         R48RouteUI::CanvasPainter Art{*Painter,*Surface,*Font,*RoutePaper,R.Buttons,R48RouteUI::Layout(W,H)};
-        const R48RouteUI::Visit Page{R.Platform,R.Selected,Valid?Money:-1,R.Caution.warning,R.Homeward};
+        R48RouteUI::Visit Page{R.Platform,R.Selected,Valid?Money:-1,R.Caution.warning,R.Homeward};
+        if (Visitor && Visitor->GetCapsuleComponent() && R.Platform<0 && !T.riding())
+        {
+            const FVector Feet=Visitor->GetActorLocation()-GetActorLocation()-
+                FVector(0.,0.,Visitor->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+            Page.pedestrian={{Feet.X,Feet.Y,Feet.Z},Visitor->GetControlRotation().Yaw,true};
+        }
         R48RouteUI::paint(Art,Art.Ui,R.Track,T,Page);
         return;
     }

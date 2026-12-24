@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
+#include <limits>
 #include <map>
 #include <sstream>
 
@@ -92,7 +93,8 @@ void observe(const Layout& ui,const Line& track,const Service& train,Visit v,std
     paint(scene,ui,track,train,v);
     if(preview)*preview<<"</svg>\n";
     assert(train.distance()==moment && train.remaining()==left);
-    assert(scene.hits.at(Close).size()==1 && scene.lineCount==9);
+    const auto walk=!v.canChoose(train) && !train.riding()?locate(ui,track,v.pedestrian):Locator{};
+    assert(scene.hits.at(Close).size()==1 && scene.lineCount==(walk.active()?(walk.margin?15u:13u):9u));
     assert(ui.k>0. && ui.left>0. && ui.top>0.);
     for(int i=0;i<NumStations;++i)
     {
@@ -113,6 +115,102 @@ void observe(const Layout& ui,const Line& track,const Service& train,Visit v,std
     ++paints;
 }
 
+int locations=0;
+void pedestrians(const Line& track)
+{
+    const Layout ui(1440.,900.);
+    const auto paper=ui.map();
+    const auto world=[&](double x,double y)
+    {
+        return Position{R48Chart::Left+R48Chart::Span*(x-paper.left)/AreaSide,
+                        R48Chart::Top+R48Chart::Span*(y-paper.top)/AreaSide,0.};
+    };
+    Service train;
+    assert(train.start(track));
+    Visit v{-1,-1,12,false,{true,-1}};
+    assert(!locate(ui,track,v.pedestrian).active());
+    const double bad=std::numeric_limits<double>::quiet_NaN();
+    assert(!locate(ui,track,{{1.,bad,0.},0.,true}).active());
+    assert(!locate(ui,track,{{},bad,true}).active());
+    assert(!locate(ui,track,{{-2.e6,0.,0.},0.,true}).active());
+    assert(!locate(ui,{},{{},0.,true}).active());
+    assert(compass(0.)=="E" && compass(90.)=="S" && compass(180.)=="W" && compass(-90.)=="N");
+    assert(compass(22.4)=="E" && compass(22.6)=="SE" && compass(-22.6)=="NE" &&
+           compass(135.)=="SW" && compass(-135.)=="NW" && compass(720.)=="E");
+    for(int s=0;s<NumStations;++s)
+    {
+        const auto pose=track.station(s);
+        for(double side:{-1.,1.})
+        {
+            v.pedestrian={pose.platform(side*182.,324.),pose.yaw,true};
+            auto pin=locate(ui,track,v.pedestrian);
+            assert(pin.station==s && pin.nearby.station==s && pin.nearby.side==(side>0.?1:-1));
+            assert(pin.proximity().find(side>0.?"Door A":"Door B")!=Text::npos);
+        }
+        v.pedestrian={pose.platform(1230.,2060.,-58.),pose.yaw,true};
+        auto pin=locate(ui,track,v.pedestrian);
+        assert(pin.nearby.station==s && pin.nearby.aim==EBMRailPlatforms::Aim::Platform);
+        assert(pin.proximity().find("Platform   17 m")!=Text::npos);
+        v.pedestrian={pose.platform(760.,2040.,-58.),pose.yaw,true};
+        assert(locate(ui,track,v.pedestrian).nearby.aim==EBMRailPlatforms::Aim::Ramp);
+        for(const auto p:{pose.platform(485.,-375.),pose.platform(-650.,905.,-58.),
+                          pose.platform(475.,415.,210.),pose.platform(475.,415.,-340.)})
+        {
+            v.pedestrian={p,pose.yaw,true};
+            const auto far=locate(ui,track,v.pedestrian);
+            assert(far.station==s && far.nearby.station==-1 && far.proximity().find("Nearest")==0);
+        }
+    }
+    // The hotel accommodation reference is a coordinate only.
+    v.pedestrian={{-50051.,-117359.,-113000.},24.,true};
+    const auto hotel=locate(ui,track,v.pedestrian);
+    assert(hotel.station==1 && std::abs(hotel.metres-481.60)<.01 &&
+           hotel.proximity()=="Nearest   /   Findelbach   482 m" && !hotel.outside);
+    const auto hotelXY=ui.pin(v.pedestrian.feet);
+    assert(std::hypot(hotelXY.x-hotel.mark.x,hotelXY.y-hotel.mark.y)<1.e-8);
+    for(int x=-46;x<=704;x+=5)
+    for(int y=0;y<=760;y+=5)
+    {
+        v.pedestrian={world(x,y),double(x-y),true};
+        const auto foot=locate(ui,track,v.pedestrian);
+        assert(foot.active() && foot.station<NumStations && foot.metres>=0.);
+        const auto ideal=ui.pin(v.pedestrian.feet);
+        assert(std::abs(ideal.x-x)<1.e-6 && std::abs(ideal.y-y)<1.e-6);
+        if(std::abs(x-330)!=310 && std::abs(y-382)!=310)
+            assert(foot.outside==(x<20 || x>640 || y<72 || y>692));
+        if(!foot.margin)assert(std::hypot(ideal.x-foot.mark.x,ideal.y-foot.mark.y)<1.e-6);
+        const auto anchor=foot.anchor;
+        assert(anchor.x>=22.-1.e-6 && anchor.x<=638.+1.e-6 && anchor.y>=74.-1.e-6 && anchor.y<=690.+1.e-6);
+        if(foot.outside)
+        {
+            const auto dx=ideal.x-foot.mark.x,dy=ideal.y-foot.mark.y;
+            assert(foot.forward.x*dx+foot.forward.y*dy>0.);
+            assert(std::abs(foot.forward.x*dy-foot.forward.y*dx)<1.e-6);
+        }
+        else
+        {
+            assert(std::abs(foot.forward.x-std::cos((x-y)/DegPerRad))<1.e-6);
+            assert(std::abs(foot.forward.y-std::sin((x-y)/DegPerRad))<1.e-6);
+        }
+        train.advance(.47);
+        const MapLabels style(ui,track,foot,ui.pin(track.at(train.distance())));
+        assert(!foot.covers(style.scale) && !foot.covers(style.north));
+        for(int i=0;i<NumStations;++i)
+        {
+            if(foot.covers(style.names[i]))
+                std::fprintf(stderr,"overlap %d at (%d, %d) train (%.1f, %.1f)\n",i,x,y,
+                    ui.pin(track.at(train.distance())).x,ui.pin(track.at(train.distance())).y);
+            assert(!foot.covers(style.names[i]));
+            assert(!overlaps(style.scale,style.names[i]) && !overlaps(style.north,style.names[i]));
+            for(int j=0;j<i;++j)assert(!overlaps(style.names[i],style.names[j]));
+        }
+        if(x%30==4 && y%30==0)observe(ui,track,train,v);
+        ++locations;
+    }
+    std::printf("PASS %d player positions including overlapping names, off-map arrows and all station approaches.\n",
+                locations);
+}
+
 void views(const Line& track)
 {
     for(double w:{320.,390.,460.,640.,900.,1024.,1280.,1440.,1920.,2560.,3840.})
@@ -122,6 +220,10 @@ void views(const Line& track)
         Service line;
         Visit v{-1,-1,12,false,{true,-1}};
         assert(line.start(track));
+        observe(ui,track,line,v);
+        v.pedestrian={track.station(0).platform(1230.,2060.,-58.),72.,true};
+        observe(ui,track,line,v);
+        v.pedestrian={{-985000.,767000.,14000.},-200.,true};
         observe(ui,track,line,v);
         assert(detail(line,track,v,0)=="Open 00:24" && detail(line,track,v,5)=="In 33:24");
         for(int a=0;a<NumStations;++a)
@@ -150,6 +252,10 @@ void views(const Line& track)
         }
         v={4,0,0,false,{true,4}};
         observe(ui,track,line,v);
+        v.pedestrian={track.station(0).platform(1230.,2060.,-58.),72.,true};
+        observe(ui,track,line,v);
+        v.pedestrian={{-985000.,767000.,14000.},-200.,true};
+        observe(ui,track,line,v);
         assert(detail(line,track,v,0)=="Return paid");
         assert(detail(line,track,v,5)=="Return only");
         v={0,5,0,false,{true,-1}};
@@ -165,6 +271,7 @@ int main(int argc,char** argv)
     assert(altitude(track.at(track.stop[0]))=="1605 m" && altitude(track.at(track.stop[5]))=="3089 m");
     assert(R48RouteUI::time(1980.)=="33:00");
     views(track);
+    pedestrians(track);
     {
         Service run;
         int purse=12;
@@ -191,6 +298,12 @@ int main(int argc,char** argv)
         Service line;
         Visit v{0,5,12,false,{true,-1}};
         assert(line.start(track));
+        std::ofstream walk(root+"/Walk.svg"),edge(root+"/Edge.svg");
+        Visit foot{-1,-1,12,false,{true,-1},{{-50051.,-117359.,-113000.},24.,true}};
+        observe(wide,track,line,foot,&walk);
+        foot.pedestrian={{-370000.,186000.,13000.},-145.,true};
+        observe(tall,track,line,foot,&edge);
+        assert(walk && edge);
         observe(wide,track,line,v,&from);
         observe(tall,track,line,v,&phone);
         assert(line.board(0,5,v.cash,true,true)==Result::Accepted);
