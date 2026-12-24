@@ -274,3 +274,76 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
     R.PlatformStep=0;
     R.QaWait=0.;
 }
+
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+// Last part of the connected smoke test. Do not hold the train, reposition
+// the character, or reuse a platform ID to authorise the landing button.
+void AEBMGornergratRail::CheckRampExit(float Seconds)
+{
+    auto& R=*Run;
+    auto& Trail=R.AccessWalk;
+    auto* Link=UR48TransferInstance::Active(GetWorld());
+    auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
+    auto* PC=Hero?Cast<APlayerController>(Hero->GetController()):nullptr;
+    const auto Fail=[&](const TCHAR* Why)
+    {
+        R.bQaFinished=true;
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL exit_walk leg=%d samples=%d distance=%.2f reason=%s"),
+            static_cast<int32>(Trail.leg),Trail.steps,Trail.distance,Why);
+    };
+    if(!R.bExitWalk || !R.bQa || R.bRoute || R.bCompact || !PC || !Link || !Link->AtRail() ||
+       R.ReturnStop!=0 || R.Purse.TrialPounds!=8 || R.Train.arrivals()!=10 ||
+       R.Train.riding() || HasRider() || !UR48TransferInstance::ReadyToReturn(Hero))
+        return Fail(TEXT("lost_return"));
+    const auto Pose=R.Track.station(0);
+    const FRotator LocalAxes(0.,Pose.yaw,0.);
+    const FVector PositionInWorld=Hero->GetActorLocation()-GetActorLocation()-
+        FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    const auto Local=LocalAxes.UnrotateVector(PositionInWorld-EBMNativeR48::Point(Pose.point));
+    const double Z=Local.Z-58.-Local.X*std::tan(Pose.pitch/EBMAlpine::DegPerRad);
+    const auto& Contact=Hero->GetCharacterMovement()->CurrentFloor.HitResult;
+    const R48Deck::Observation Feet{{Local.X,Local.Y,Z},Hero->GetVelocity().Size2D(),
+                                      Contact.GetActor()==this,R.Platform};
+    const auto Segment=Trail.update(0,Feet,Seconds);
+    if(Segment==R48Deck::Leg::Failed)return Fail(TEXT("unsupported_ramp"));
+    const bool CanReturn=AtReturnGate(Hero);
+    if(Trail.steps==1 && (!CanReturn || R.Platform!=0))return Fail(TEXT("missing_door"));
+    if(Segment!=R48Deck::Leg::Outside)
+    {
+        if(Segment==R48Deck::Leg::Descend && Local.Y>820. && Local.Y<1820.)
+        {
+            if(CanReturn || R.Platform!=-1)return Fail(TEXT("transfer_on_incline"));
+            R.bRampBlocked=true;
+        }
+        const auto Push=LocalAxes.RotateVector(EBMNativeR48::Point(Trail.input));
+        if(!Push.IsNearlyZero())
+        {
+            PC->SetControlRotation(FRotator(-19.,Push.Rotation().Yaw,0.));
+            Hero->AddMovementInput(Push.GetSafeNormal(),static_cast<float>(Push.Size()));
+        }
+        return;
+    }
+    if(!CanReturn || R.Platform!=-1 || !Trail.down || !R.bRampBlocked ||
+       !Cast<UProceduralMeshComponent>(Contact.GetComponent()))
+        return Fail(TEXT("missing_terrain_gate"));
+    if(++R.SettledFrames<5)return;
+    TOptional<FVector2D> Target;
+    for(const auto& Item:R.Buttons)
+    {
+        if(Item.Action==ER48Command::HighRidge)Target=Item.Bounds.GetCenter();
+        if(Item.Action==ER48Command::Use || Item.Action==ER48Command::Wait)
+            return Fail(TEXT("purchase_on_ground"));
+    }
+    if(!Target.IsSet())return Fail(TEXT("missing_transfer_button"));
+    const float X=static_cast<float>(Target->X),Y=static_cast<float>(Target->Y);
+    PressPanel(X,Y);
+    if(!R.Pressed.IsSet())return Fail(TEXT("invalid_transfer_press"));
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_EXIT_LAND stop=0 terrain=1 blocked=1 board=0 money=8 distance_cm=%.2f samples=%d error_cm=%.2f"),
+           Trail.distance,Trail.steps,Trail.peak);
+    R.bExitQAInput=true;
+    ReleasePanel(X,Y);
+    R.bExitQAInput=false;
+    if(!Link->InTransit())return Fail(TEXT("landing_release_refused"));
+    R.bQaFinished=true;
+}
+#endif

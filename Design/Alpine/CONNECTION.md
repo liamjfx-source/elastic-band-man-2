@@ -90,3 +90,19 @@ python3 Tests/Alpine/test_rail_transfer.py ../Passenger --pwsh pwsh
 The portable comparison transfers at 16,033 quarter-second samples across the 4,008-second cycle, adding zero, 30 or 999.625 seconds in the village. It compares the returning service with a second running clock and checks the displayed time against the ordinary ticket quote. The Python suite uses synthetic logs and a mock private map.
 
 The centreline survey includes about 32.65 m of track before the first station to accommodate the vehicle. The train uses this full path for geometry. The chart and transfer log report distances from the Zermatt stop. Run `/tmp/r48-link --loop-readings` to see three transfers with six actual service purchases on the host. The first visit must read 0.00 cm. The two further visits at 30.009 and 39.502 seconds after landing read 351.79 cm and 4,330.90 cm with test dwell set to 23.4 seconds. The Python test compares the nine lines to independent calculations and checks that the acceptance script rejects an arrival measured from the outer track end. Native frame timings will vary.
+
+## Walk to the High Ridge exit
+
+On new connected copies the Zermatt sign facing the platform reads **High Ridge / Exit**. Transfer straight from a marked door as before, or walk to the right of door A as you face the train, then turn away from the tracks and follow the ramp between the handrails. Stop on level ground about 1.8 m past the lower ends. The transfer appears on both the full and compact panels. Press T, gamepad B or the transfer button to return to the same village entrance for free. Close the map first. Home recovers to the platform.
+
+A request checks possession, collision, ordinary walking, floor support, station and current feet position again. Neither the incline nor any other stop permits transfer. The terrain trigger cannot sell tickets. The standalone trial and the existing desktop tests retain their own entry and return behaviour.
+
+For the new private candidate only, follow the usual Direct and Walk checks with the exit variant. Use each call in a fresh process and check its exit status.
+
+```powershell
+.\Run-R48.ps1 @run @pose -Mode ConnectionExit -Approach Direct -Finish Snow
+.\Run-R48.ps1 @run @pose -Mode ConnectionExit -Approach Walk -Finish Snow
+.\Run-R48.ps1 @run @pose -Mode Verify
+```
+
+The normal two-ticket return runs first. From Zermatt A the game then uses movement input to cover 23.90–25.10 m, including the ramp, without pausing the service. The incline must reject a transfer and the terrain must offer only the free return, with no waiting or ticket buttons. The probe presses and releases the actual panel item. Require a single `EBM_R48_EXIT_LAND` between train PASS and the BACK event, six travel markers, £8 on arrival, the unchanged village map and a clean exit. The separate village walking figure excludes this station walk. Terrain samples must stay within 9 cm of the route surface. The portable ramp model and synthetic acceptance checks alone cannot verify Unreal movement or UI dispatch.

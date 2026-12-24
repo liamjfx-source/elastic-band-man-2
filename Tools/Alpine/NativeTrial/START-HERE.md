@@ -148,3 +148,9 @@ Expect six RAMP_LAND and six RAMP_BACK events, a RAMPS_PASS record, six lower la
 Use M, the left controller menu button or Map in the title bar. The right face button also opens the map outside a transfer gate. When the map is open the right face button closes it, including at Zermatt. A transfer always takes a separate press. At the doors choose a station by its dot, name or row. The mint marker shows the train. Orange shows your destination. The chart never buys a ticket. Close it to wait or board. On board, the map tracks your journey and estimates arrivals. The train keeps running. Climbing grades, doors, platform clearance and fares follow the same live service.
 
 Use `.\Run-R48.ps1 -Mode RouteMap` for the separate map check. The fitted scenic comparison uses `-Pose Train -Finish Snow`. Four game captures should show map selection in Zermatt, the uphill ride, the return selection at Gornergrat and the downhill ride. Check the live dot, text, arrival rows and click areas. Two keyboard dispatches, one menu and one right face button press and nine screen interactions are scripted inside this trial. The train clock jumps between views.
+
+## Walk out of the station
+
+In a new connected test, the rear of the Zermatt entrance points back to High Ridge. Walk down the ramp, stop about two steps beyond the handrails, and use T, B or the transfer button. You can also transfer from either marked Zermatt door. The incline and the other stations have no transfer. The map must be closed first.
+
+After the normal connection checks, run `.\Run-R48.ps1 -Mode ConnectionExit -Approach Direct -Pose Train -Finish Snow` in a fitted private copy, then try `-Approach Walk`. Require the terrain landing message, the regular High Ridge return result and successful Verify. This uses a separate village map load and the trial fare purse. No map edits are needed.

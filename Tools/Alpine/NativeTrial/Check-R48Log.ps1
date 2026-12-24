@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Ramps','Film','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionExit','ConnectionLoop','ConnectionMap','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Ramps','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -31,7 +31,8 @@ if ($cabStudy) {
 }
 $loop=$Mode -eq 'ConnectionLoop'
 $inspectGate=$Mode -eq 'ConnectionMap'
-$link=$loop -or $inspectGate -or $Mode -eq 'ConnectionTest'
+$walkExit=$Mode -eq 'ConnectionExit'
+$link=$loop -or $inspectGate -or $walkExit -or $Mode -eq 'ConnectionTest'
 if ($link) { $Mode='Smoke' }
 $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
@@ -504,6 +505,17 @@ if ($loop) {
     }
     Write-Host "High Ridge return PASS. Gate $gate. Walking cm $walked. Trial pounds 8."
 } elseif ($travel.Count) { throw 'Unexpected connection travel.' }
+$landings=[regex]::Matches($record,'EBM_R48_EXIT_LAND\b[^\r\n]*')
+if ($walkExit) {
+    if ($landings.Count -ne 1 -or $landings[0].Index -le $events[$events.Count-1].Index -or
+        $landings[0].Index -ge $travel[3].Index -or
+        $landings[0].Value -cnotmatch '^EBM_R48_EXIT_LAND stop=0 terrain=1 blocked=1 board=0 money=8 distance_cm=(\d+\.\d{2}) samples=(\d+) error_cm=(\d+\.\d{2})$' -or
+        [double]$Matches[1] -lt 2390. -or [double]$Matches[1] -gt 2510. -or
+        [int]$Matches[2] -lt 12 -or [int]$Matches[2] -gt 100000 -or [double]$Matches[3] -gt 9.) {
+        throw 'Invalid Zermatt ramp transfer.'
+    }
+    Write-Host "Exit via Zermatt landing PASS. Walked $($Matches[1]) cm from A before return."
+} elseif ($landings.Count) { throw 'Unexpected ramp transfer.' }
 $gateEvents=[regex]::Matches($record,'EBM_R48_GATE(?:_PASS)?\b[^\r\n]*')
 if ($inspectGate) {
     if ($Approach -ne 'Direct' -or $gateEvents.Count -ne 4 -or $RoutePoints -lt 5 -or $RoutePoints -gt 1024 -or

@@ -57,6 +57,7 @@ private:
     friend class AEBMGornergratMode;
     void PrepareFirstPlatform();
     bool SafeExit(int32 Stop,FVector& Out,float Gap=5.f) const;
+    bool AtReturnGate(ACharacter* Hero) const;
     void Smoke(float Seconds);
     void CheckJourneys(float Seconds);
     void CheckViews(float Seconds);
@@ -64,6 +65,7 @@ private:
     void CheckControls(float Seconds);
     void CheckFilm(float Seconds);
     void CheckPlatforms(float Seconds);
+    void CheckRampExit(float Seconds);
     void CheckRoute(float Seconds);
     friend class AEBMGornergratController;
 };

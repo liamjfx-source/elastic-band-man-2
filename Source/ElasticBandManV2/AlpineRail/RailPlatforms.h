@@ -78,6 +78,25 @@ inline Approach guideToDoor(const Line& line,Position feet)
     return nearest(line,feet);
 }
 
+// This is a connection in a private High Ridge copy only. The lower
+// landing must not become a seventh boarding zone or an unpaid exit
+// from a different station. Recheck the feet at the time of a request.
+enum class ReturnGate { None, Platform, Landing };
+inline ReturnGate returnGate(const Line& line,Position feet,int platform,int last,
+                             bool onTerrain,bool onDeck)
+{
+    if(!line.ready || !feet.finite() || onTerrain==onDeck)return ReturnGate::None;
+    const auto zermatt=line.station(0);
+    const auto d=EBMRailMotion::Basis({zermatt.point,zermatt.yaw,0.}).local(feet);
+    const double height=d.z-d.x*std::tan(zermatt.pitch/DegPerRad);
+    if(onDeck && platform==0 && eligible(d.x,d.y,height-58.))return ReturnGate::Platform;
+    using Flight=EBMInfra::Ramp;
+    if(onTerrain && platform==-1 && last==0 && std::abs(d.x-Flight::Centre)<=100. &&
+       d.y>=Flight::Bottom+60. && d.y<=Flight::Bottom+320. &&
+       std::abs(height-Flight::surface(d.y))<=10.)return ReturnGate::Landing;
+    return ReturnGate::None;
+}
+
 enum class State { Unknown, Due, Opening, Boarding, Closing, Held, Alighting };
 struct Notice
 {

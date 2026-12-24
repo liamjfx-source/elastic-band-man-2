@@ -16,7 +16,7 @@ using EBMRailMotion::dot;
 using EBMRailMotion::Basis;
 using Box=EBMInfra::Box;
 constexpr double Absent=-1.e12;
-int samples=0,edges=0,sides=0,turns=0;
+int samples=0,edges=0,sides=0,turns=0,transferChecks=0;
 double maxJoin=0.,maxDeck=0.,minSpace=1.e9;
 
 struct Block
@@ -141,8 +141,41 @@ struct Site
     }
 };
 
+void exits(const Line& route,int stop,const Site& site)
+{
+    // Check the actual terrain faces around the return sign. A terrain
+    // landing can never act as a door and a deck cannot stand in for it.
+    using Gate=ReturnGate;
+    for(int x=1100;x<=1360;x+=5)
+        for(int y=1890;y<=2230;y+=5)
+        {
+            const auto p=site.foot(x+.03,y+.03);
+            const auto expected=stop==0 && x>=1130 && x<1330 && y>=1940 && y<2200 ?
+                Gate::Landing:Gate::None;
+            assert(returnGate(route,p,-1,0,true,false)==expected);
+            assert(returnGate(route,p,-1,1,true,false)==Gate::None);
+            assert(returnGate(route,p,-2,0,true,false)==Gate::None);
+            assert(returnGate(route,p,0,0,false,true)==Gate::None);
+            assert(returnGate(route,p,-1,0,true,true)==Gate::None);
+            assert(returnGate(route,p,-1,0,false,false)==Gate::None);
+            assert(returnGate(route,p,-1,0,true,false)!=Gate::Platform);
+            for(double offset:{-15.,15.})assert(returnGate(route,p+Position{0.,0.,offset},-1,0,true,false)==Gate::None);
+            transferChecks+=9;
+        }
+    for(double door:{-Door,Door})
+    {
+        const auto at=site.foot(door,Waiting);
+        assert(returnGate(route,at,0,0,false,true)==(stop==0?Gate::Platform:Gate::None));
+        assert(returnGate(route,at,-1,0,false,true)==Gate::None);
+        assert(returnGate(route,at,0,0,true,false)==Gate::None);
+        assert(returnGate(route,at,0,0,false,false)==Gate::None);
+        transferChecks+=4;
+    }
+}
+
 void inspect(const Line& route,int n,const Site& site)
 {
+    exits(route,n,site);
     // The full route from the boarding mark to terrain and back, plus
     // both sides of the walking lane. Check every 2 cm, including lips.
     for(double lateral:{-40.,0.,40.})
@@ -222,6 +255,7 @@ int main(int argc,char** argv)
     for(int s=0;s<NumStations;++s)inspect(track,s,Site(s,track.station(s),surface,built));
     assert(guideToDoor({},{}).station<0);
     assert(guideToDoor(track,{0.,0.,std::numeric_limits<double>::quiet_NaN()}).station<0);
+    std::printf("PASS %d exit checks. ",transferChecks);
     std::printf("PASS six ramp routes, %d surfaces, %d edge checks, %d rail probes, %d approaches. Max join %.3f cm, deck %.6f cm, clearance %.2f cm.\n",
                 samples,edges,sides,turns,maxJoin,maxDeck,minSpace);
 }

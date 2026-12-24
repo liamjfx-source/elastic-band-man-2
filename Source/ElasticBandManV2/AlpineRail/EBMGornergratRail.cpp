@@ -204,6 +204,9 @@ struct FR48Runtime
     R48RunProfile::Run Profile;
     R48Deck::Crossing Crossing;
     R48Deck::Excursion AccessWalk;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+    bool bExitWalk=false,bRampBlocked=false,bExitQAInput=false;
+#endif
     bool bPlatformStudy=false,bRouteStudy=false,bRampStudy=false;
     int32 PlatformStep=0;
     R48Film::Capture Film;
@@ -509,7 +512,11 @@ bool AEBMGornergratRail::MakeGeometry()
         };
         Panel(1.,Entrance::Title,35.f,Station(S));
         R.EntranceTimes[S]=Panel(1.,Entrance::Detail,20.f,TEXT("R48"));
-        Panel(-1.,Entrance::Title,32.f,TEXT("Ausgang / Exit"));
+        const TCHAR* ExitText=TEXT("Ausgang / Exit");
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        if(S==0 && UR48TransferInstance::Active(GetWorld()))ExitText=TEXT("High Ridge / Exit");
+#endif
+        Panel(-1.,Entrance::Title,32.f,ExitText);
         Panel(-1.,Entrance::Detail,20.f,FString::Printf(TEXT("%s    %d m"),*Station(S),Entrance::elevation(Pose)));
         for (double X:{-1690.,1690.})
         {
@@ -657,7 +664,12 @@ void AEBMGornergratRail::BeginPlay()
     if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")))
     {
         auto* Link=UR48TransferInstance::Active(GetWorld());
-        if (!Link || R.Purse.bPlayerWallet || !Link->Arrive(R.Purse.TrialPounds,R.Train,R.bCompact))
+        R.bExitWalk=FParse::Param(FCommandLine::Get(),TEXT("EBMRailWalkExit"));
+        if (!Link || R.Purse.bPlayerWallet ||
+            (R.bExitWalk && (!R.bQa || R.bMatrix || R.bAutomatic || Link->LoopIndex()>=0 ||
+                !FParse::Param(FCommandLine::Get(),TEXT("unattended")) ||
+                !FParse::Param(FCommandLine::Get(),TEXT("EBMRailExit")))) ||
+            !Link->Arrive(R.Purse.TrialPounds,R.Train,R.bCompact))
         {
             UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid High Ridge transfer"));
             EBMNativeR48::EndScript(GetWorld());
@@ -936,6 +948,26 @@ void AEBMGornergratRail::EndPlay(const EEndPlayReason::Type Reason)
     Super::EndPlay(Reason);
 }
 
+bool AEBMGornergratRail::AtReturnGate(ACharacter* Hero) const
+{
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+    const auto* Link=UR48TransferInstance::Active(GetWorld());
+    if(!Link || !Link->AtRail() || !Run || Run->Purse.bPlayerWallet || Run->Homeward.pausedAt>0 ||
+       Run->Train.riding() || HasRider() || !UR48TransferInstance::ReadyToReturn(Hero))return false;
+    const auto& Hit=Hero->GetCharacterMovement()->CurrentFloor.HitResult;
+    if(Hit.GetActor()!=this)return false;
+    const auto Feet=Hero->GetActorLocation()-GetActorLocation()-
+        FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    const auto Choice=EBMRailPlatforms::returnGate(Run->Track,{Feet.X,Feet.Y,Feet.Z},Run->Platform,
+        Run->ReturnStop,Cast<UProceduralMeshComponent>(Hit.GetComponent())!=nullptr,
+        Cast<UInstancedStaticMeshComponent>(Hit.GetComponent())!=nullptr);
+    return Choice!=EBMRailPlatforms::ReturnGate::None;
+#else
+    (void)Hero;
+    return false;
+#endif
+}
+
 void AEBMGornergratRail::Command(ER48Command Action)
 {
     using namespace EBMNativeR48;
@@ -980,9 +1012,9 @@ void AEBMGornergratRail::Command(ER48Command Action)
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
         if (auto* Link=UR48TransferInstance::Active(GetWorld()))
         {
-            if (!R.Scripted() && !R.Purse.bPlayerWallet && !Link->InTransit() &&
-                !Link->Return(R.Platform,T.riding() || HasRider(),Hero,R.Purse.TrialPounds,T,R.bCompact))
-                R.Tell(TEXT("Return from Zermatt GGB after leaving the train."));
+            if ((!R.Scripted() || R.bExitQAInput) && !R.Purse.bPlayerWallet && !Link->InTransit() &&
+                (!AtReturnGate(Hero) || !Link->Return(0,T.riding() || HasRider(),Hero,R.Purse.TrialPounds,T,R.bCompact)))
+                R.Tell(TEXT("Use the doors or the exit ramp at Zermatt GGB."));
         }
 #endif
         return;
@@ -1713,6 +1745,13 @@ void AEBMGornergratRail::Smoke(float Seconds)
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
         if (auto* Link=UR48TransferInstance::Active(GetWorld()))
         {
+            if (R.bExitWalk)
+            {
+                R.bQaFinished=false;
+                R.SettledFrames=0;
+                Next();
+                return;
+            }
             if (Link->LoopIndex()>=0) Command(ER48Command::TicketPanel);
             if (!Link->Return(R.Platform,T.riding() || HasRider(),
                               UGameplayStatics::GetPlayerCharacter(this,0),R.Purse.TrialPounds,T,R.bCompact))
@@ -1720,6 +1759,9 @@ void AEBMGornergratRail::Smoke(float Seconds)
         }
 #endif
         break;
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+    case 5: CheckRampExit(Seconds); break;
+#endif
     default: Fail(TEXT("unknown step")); break;
     }
 }
@@ -1847,10 +1889,7 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     }
     if (Rail->Run)
     {
-        bool Gate=false;
-#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
-        Gate=UR48TransferInstance::Active(GetWorld()) && Rail->Run->Platform==0 && !Rail->HasRider();
-#endif
+        const bool Gate=Rail->AtReturnGate(Hero);
         const auto Choice=EBMRailTickets::menuAction(Rail->Run->bRoute,Gate,
             Rail->RoutePaper!=nullptr && !Rail->Run->Caution.warning && !Rail->Run->Train.requestedExit(),
             WasInputKeyJustPressed(EKeys::M) || WasInputKeyJustPressed(EKeys::Gamepad_Special_Left),
@@ -2042,6 +2081,7 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     int32 Cash=0;
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     const bool Balance=Hero && R.Purse.Read(*Hero,Cash);
+    const bool Transfer=AtReturnGate(Hero);
     const auto Offer=R.Homeward.offer(R.Platform,R.Selected,Balance?Cash:-1);
     const bool Resume=Offer==EBMRailTickets::Offer::Continue;
     const bool Reserved=Offer==EBMRailTickets::Offer::Reserved;
@@ -2055,10 +2095,12 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     FString Title;
     if (On) Title=Station(Parked?T.station():T.next())+TEXT("   /   ")+State;
     else if (Near) Title=Station(R.Platform)+TEXT("  >  ")+Station(R.Selected);
+    else if (Transfer) Title=TEXT("Zermatt GGB   /   Exit");
     else Title=Parked ? Station(T.station())+TEXT("   /   ")+State : TEXT("Next stop   ")+Station(T.next());
     FString Hint;
     if (R.Caution.warning) Hint=TEXT("Train approaching. Step clear of the rails.");
     else if (R.MessageUntil>R.Now) Hint=R.Message;
+    else if (Transfer && !Near) Hint=TEXT("Free transfer to High Ridge   /   Home for the platform");
     else if (!On && !Near)
     {
         Hint=R.Homeward.enabled ? TEXT("Find a marked door   /   Home returns to the platform") :
@@ -2111,10 +2153,6 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     else Hint=State+TEXT("   /   Service to ")+End;
     if (Compact)
     {
-        bool Transfer=false;
-#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
-        Transfer=R.Platform==0 && UR48TransferInstance::Active(GetWorld())!=nullptr;
-#endif
         const double Dy=Transfer?Strip::WithTransfer:Strip::Height;
         Rect(0.,0.,Width,Dy,Ink);
         Rect(0.,0.,4.,Dy,Gold);
@@ -2149,10 +2187,8 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     if (Near && !On)
     {
         const double Top=Narrow?-108.:-64.;
-#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
-        if (R.Platform==0 && UR48TransferInstance::Active(GetWorld()))
+        if (Transfer)
             Button(0.,Top-40.,Width,TEXT("T / B    Transfer to High Ridge"),ER48Command::HighRidge,false);
-#endif
         Rect(0.,Top,Width,-Top,Ink);
         Rect(0.,Top,5.,-Top,Gold);
         for (int32 S=0; S<NumStations; ++S)
@@ -2253,6 +2289,8 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     else
     {
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        if (Transfer)
+            Button(0.,-40.,Width,TEXT("T / B    Transfer to High Ridge"),ER48Command::HighRidge,true);
         Button(16.,112.,Width-32.,TEXT("Home   Return to ")+Station(R.ReturnStop),
                ER48Command::ReturnToPlatform,R.Caution.warning);
 #else

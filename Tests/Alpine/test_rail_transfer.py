@@ -191,6 +191,36 @@ Key=unwanted
             check(loop+'EBM_WORLD_FALL')
             check(loop+'LoadMapFailure')
 
+    def test_exit(self):
+        with donor.TemporaryDirectory() as temp:
+            report=Path(temp)/'exit.log'
+            stamp=('EBM_R48_EXIT_LAND stop=0 terrain=1 blocked=1 board=0 money=8 distance_cm=2432.57 '
+                   'samples=1746 error_cm=2.52\n')
+
+            def check(value,ok=False,which='Direct',mode='ConnectionExit'):
+                report.write_text(value)
+                args=['-Mode',mode,'-LogPath',str(report),'-Stock','Polaris','-Coil','-Glass',
+                      '-Approach',which,'-RouteCm','4010.138']
+                shell(TOOLS/'NativeTrial/Check-R48Log.ps1',args,ok,'Exit via Zermatt landing PASS' if ok else '')
+
+            def attach(which,mark=stamp):
+                return log(which).replace('EBM_R48_LINK BACK',mark+'EBM_R48_LINK BACK')
+
+            check(attach('Direct'),True)
+            check(attach('Walk'),True,'Walk')
+            check(attach('Direct'),mode='ConnectionTest')
+            check(log('Direct'))
+            check(log('Direct')+stamp)
+            check(stamp+log('Direct'))
+            check(attach('Direct',stamp*2))
+            for key,replacement in (('terrain=1','terrain=0'),('blocked=1','blocked=0'),('board=0','board=1'),
+                                    ('money=8','money=6'),('stop=0','stop=1'),('2432.57','2520.00'),
+                                    ('2432.57','1000.99'),('samples=1746','samples=1'),
+                                    ('error_cm=2.52','error_cm=9.15')):
+                self.assertIn(key,stamp)
+                check(attach('Direct',stamp.replace(key,replacement)))
+            check(attach('Direct')+'EBM_R48_RECOVER stop=0 money=8')
+
     def test_evidence(self):
         with donor.TemporaryDirectory() as temp:
             file=Path(temp)/'synthetic.log'
