@@ -90,7 +90,7 @@ def landscape():
     world=add(mat,ue.MaterialExpressionWorldPosition,-1100,160)
     grit=add(mat,ue.MaterialExpressionNoise,-780,180,scale=.0084,levels=3,
              quality=1,output_min=.82,output_max=1.0)
-    connect(world,grit,'Position')
+    connect(world,grit,'World Position')
     product=add(mat,ue.MaterialExpressionMultiply,-310,-120)
     connect(vertex,product,'A')
     connect(grit,product,'B')
