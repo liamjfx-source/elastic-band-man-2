@@ -1,13 +1,14 @@
 --- a/Source/ElasticBandManV2/EBMWorld.cpp
 +++ b/Source/ElasticBandManV2/EBMWorld.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "EBMWorld.h"
 +#include "AlpineRail/EBMGornergratRail.h"
 +#include "EBMZermattExposure.h"
++#include "EBMZermattGondolas.h"
  #include "EBMStartMenu.h"
  #include "EBMCoilAnim.h"
  #include "EBMAssetShowroom.h"
-@@ -496,6 +498,7 @@
+@@ -496,6 +499,7 @@
      if(bMiniMapExpanded&&!EBMAtlas::Legacy()){
          float X=0,Y=0;GetMousePosition(X,Y);ZoomUnifiedAtlas(Steps,FVector2D(X,Y));return;
      }
@@ -15,7 +16,7 @@
      if (!FMath::IsNearlyZero(Steps)) NudgeCameraZoom(-53.f * Steps);
  }
  void AEBMController::NudgeCameraZoom(float Delta)
-@@ -607,7 +610,7 @@
+@@ -607,7 +611,7 @@
  }
  
  void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
@@ -24,7 +25,7 @@
  void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FHitResult Hit;if(TraceGrabSurface(X,Y,Hit)&&!P->TryRoofGrip(Hit))P->BeginGrapple(Hit.ImpactPoint);}
  FVector2D AEBMController::ReadGamepadStick(FKey X,FKey Y) const
  {
-@@ -703,12 +706,26 @@
+@@ -703,13 +707,28 @@
      }
  }
  
@@ -35,7 +36,7 @@
  if(auto* Hero=Cast<AEBMCharacter>(GetPawn());Hero&&Hero->bOption1Hero){
      TickOption1Smoke(*Hero,Dt);
      if(TickHeroPalette(*Hero))return;
-+}
+ }
 +if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->HasRider()&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen)
 +{
 +    if(WasInputKeyJustPressed(EKeys::M)||WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)){bMiniMapExpanded=true;ResetUnifiedAtlas();return;}
@@ -49,10 +50,12 @@
 +    const FVector2D Look=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);
 +    const float Zoom=(IsInputKeyDown(EKeys::Gamepad_DPad_Up)?1.f:0.f)-(IsInputKeyDown(EKeys::Gamepad_DPad_Down)?1.f:0.f);
 +    Rail->RiderInput(MX,MY,0.,Look.X,Look.Y,Zoom,Dt);return;
- }
++}
++if(EBMZermatt::TickGondola(*this,Dt)){float MX=0,MY=0;if(IsInputKeyDown(EKeys::LeftMouseButton)||IsInputKeyDown(EKeys::RightMouseButton))GetInputMouseDelta(MX,MY);const FVector2D Stick=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);ApplyLook(MX+Stick.X*Dt*120.f,MY+Stick.Y*Dt*120.f);return;}
  if(EBMArcade::Tick(*this))return;
  TickGamepadSmoke(*this,Dt);
-@@ -823,7 +840,7 @@
+ const bool PadUse=WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
+@@ -823,7 +842,7 @@
  if(WasInputKeyJustPressed(EKeys::T)||(PadSki&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen))EBMAlpineSkiGear::Toggle(*P,*this);
  int32 W=0,H=0;GetViewportSize(W,H);
  if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen){
@@ -61,7 +64,7 @@
      if(EBMIsRidgePassenger(*P))return;
  }
  const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()){if((FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))||FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
-@@ -852,7 +869,7 @@
+@@ -852,7 +871,7 @@
      }
      WasMouse=Mouse;WasRight=Right;WasSpace=Space;
      return;
@@ -70,7 +73,7 @@
  float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);
  if(!bKeyMarkerSettingsOpen){if(F==0.f)F=float(PadMove.Y);if(R==0.f)R=float(PadMove.X);}if(CompactTouchEnabled()){TickCompactTouch(*P,F,R);}else{TArray<FVector2D> LookTouches;for(int32 I=0;I<10;++I){float X,Y;bool Down;GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);FVector2D V(X,Y);if(Down&&!TouchDown[I]){bTouchRoofInput=true;TouchStart[I]=TouchPrev[I]=V;TouchRole[I]=IsMiniMapPointer(X,Y)?6:Y>H-62?4:(X>W-100&&Y>H-265&&Y<H-213)?5:(X<100&&Y>H-263&&Y<H-215)?4:(X<W*.43f&&Y>H*.62f)?1:(X>W-100&&Y>H-105)?3:(X>W-100&&Y>H-210)?4:2;if(TouchRole[I]==3)P->bCharging=true;if(TouchRole[I]==5)StartGrab(W*.5f,H*.5f);if(TouchRole[I]==4)ClickAt(X,Y);}
  if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==6&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchStart[I].X,TouchStart[I].Y);if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
-@@ -970,7 +987,8 @@
+@@ -970,7 +989,8 @@
          (bPad?TEXT("Skis on | Left stick steer | A brake | Y take off"):TEXT("Skis on | WASD steer | Space brake | T take off")):
          (bPad?TEXT("Carrying skis and boots | Y to equip outside"):TEXT("Carrying skis and boots | T to equip outside")),FLinearColor(.72f,1.f,.94f),23,H-298,Font,.94f);
  }
@@ -93,17 +96,43 @@
  };
 --- a/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
 +++ b/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "EBMWorld.h"
++#include "EBMZermattGondolas.h"
 +#include "AlpineRail/EBMGornergratRail.h"
  #include "EBMArcade.h"
  #include "Components/CapsuleComponent.h"
  #include "GameFramework/CharacterMovementComponent.h"
-@@ -337,6 +338,7 @@
+@@ -270,6 +272,7 @@
+     if(auto* Coaster=RivercrestCoasterPrompt()){Anchor=Coaster->GetActorLocation()+FVector(0,0,70);Verb=TEXT("Board coaster");if(Target)*Target=Coaster;return true;}
+     if(auto* Slide=RivercrestSlidePrompt()){Anchor=Slide->GetActorLocation()+FVector(0,0,70);Verb=TEXT("Ride water slide");if(Target)*Target=Slide;return true;}
+     if(auto* Ski=FindSkiCounter(*this)){Anchor=Ski->GetActorLocation()+FVector(0,0,20);Verb=SkiVerb(*Ski);if(Target)*Target=Ski;return true;}
++    if(auto* G=EBMZermatt::GondolaPrompt(*this)){Anchor=G->GetActorLocation()+FVector(0,0,30);Verb=TEXT("Board gondola");if(Target)*Target=G;return true;}
+     if(auto* Ridge=EBMRidgeLiftPrompt(*this)){Anchor=Ridge->GetActorLocation()+FVector(0,0,24);Verb=TEXT("Board chairlift");if(Target)*Target=Ridge;return true;}
+     if(GetUsableLiftKeyMarker(Anchor,Verb))return true;
+     if(auto* Switch=FindNearbyWallSwitch(*this)){
+@@ -310,6 +313,7 @@
+     else if(Target->ActorHasTag(TEXT("EBM_RIVERCREST_COASTER")))TryRivercrestCoaster(Target);
+     else if(Target->ActorHasTag(TEXT("EBM_RIVERCREST_SLIDE")))TryRivercrestSlide(Target);
+     else if(IsSkiCounter(Target))UseSkiCounter(*this,Target);
++    else if(Target->ActorHasTag(TEXT("EBM_ZERMATT_GONDOLA_MAP")))EBMZermatt::UseGondola(*this);
+     else if(Target->ActorHasTag(TEXT("EBM_RIDGE_LIFT_BOARD")))EBMTryRidgeLift(*this,Target);
+     else if(Target->ActorHasTag(TVTag)||Target->ActorHasTag(VendorTag))TryHospitalAmenities(*this,Target);
+     else ToggleNearbyWallSwitch(*this,Target);
+@@ -325,6 +329,7 @@
+     if(Hit->ActorHasTag(TEXT("EBM_HOSTILE_LAB_LIFT")))return UseHostileLift(*this,Hit);
+     if(Hit->ActorHasTag(TEXT("EBM_RIV_ARCADE_CABINET")))return EBMArcade::Use(*this,Hit);
+     if(IsSkiCounter(Hit))return UseSkiCounter(*this,Hit);
++    if(Hit->ActorHasTag(TEXT("EBM_ZERMATT_GONDOLA_MAP")))return EBMZermatt::UseGondola(*this);
+     if(Hit->ActorHasTag(TEXT("EBM_RIDGE_LIFT_BOARD")))return EBMTryRidgeLift(*this,Hit);
+     if(IsHospitalLiftClickActor(Hit))return TryHospitalLiftInteract();
+     if(Hit->ActorHasTag(TVTag)||Hit->ActorHasTag(VendorTag))
+@@ -337,6 +342,8 @@
  void AEBMController::BuildingInteractPressed()
  {
      if(const auto* P=Cast<AEBMCharacter>(GetPawn());P&&P->bHeroPalettePicker)return;
 +    if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){Rail->Command(ER48Command::Use);return;}
++    if(!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&EBMZermatt::UseGondola(*this))return;
      if(EBMArcade::Use(*this))return;
      if(!UtilitiesEnabled(GetWorld())||!GetPawn())return;
      if(UseHostileLift(*this)||TryRivercrestDryRide()||TryRivercrestCoaster()||TryRivercrestSlide()||UseSkiCounter(*this)||EBMTryRidgeLift(*this,nullptr)||TryHospitalLiftInteract()||ToggleNearbyWallSwitch(*this))return;
