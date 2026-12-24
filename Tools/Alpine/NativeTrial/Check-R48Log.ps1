@@ -32,7 +32,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -189,6 +189,11 @@ if ($Mode -eq 'Film') {
             ($swaps[1].Index -le $events[$required.Count-1].Index -or
              $swaps[1].Index -ge $events[$required.Count].Index)) {
             throw 'Cab lamps must reverse on arrival at Gornergrat.'
+        }
+        if ($cabStudy -and $j -in @(3,4,5)) {
+            if ($j -eq 4) {
+                $required+='OPTICS id=5 weight=1\.000 ev=-0\.700 bloom=0\.120 contrast=1\.095\b'
+            } else { $required+="OPTICS id=$($j+1) weight=0\.000\b" }
         }
         $required+="FRAME id=$($j+1) stop=$($stations[$j]) view=$($angles[$j]) moving=$moving file=$($stems[$j])\.png\b"
     }

@@ -120,3 +120,9 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror -ISource/ElasticBandManV2/AlpineRail -I
 /tmp/r48-film --table > /tmp/r48-journey.csv
 python3 Tests/Alpine/test_rail_movie.py /tmp/r48-journey.csv --pwsh pwsh --decode
 ```
+
+## Cab contrast in tunnels
+
+[Windows cab review](https://github.com/liamjfx-source/elastic-band-man-2/pull/70) on `b6b562a2` shows a pale scene through the windscreen at frame 05. The comparison in this revision keeps the previous physical lighting, clear covers, glass and emissive markers. Only the cab camera blends a lower exposure bias (−0.70 EV), bloom (0.12) and slightly higher master contrast (1.095). Its weight samples the leading window and distances 6 and 13 m ahead, accounting for direction, across the same five portal pairs used for the coach lighting. Open air, exterior views, the aisle and passenger windows keep their existing values. The blend is calculated directly from the carriage position, including after a skipped leg.
+
+For a same-angle comparison run CabViews on the same machine with the same display and material options. Check `EBM_R48_OPTICS` at 04, 05 and 06 for weights 0, 1 and 0. Review track, overhead wire, sleepers, side walls, gradient, colour casts and loss of shadow detail in 05. Check Film or Ride through the transition. The log verifies settings only. Retain the working shortcut until the local visual check passes.

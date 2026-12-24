@@ -90,6 +90,23 @@ void AEBMGornergratRail::CheckViews(float Seconds)
         if (Sample.Location.ContainsNaN() || Sample.Rotation.ContainsNaN() ||
             FMath::Abs(static_cast<double>(Sample.FOV)-Fov)>.05)
         {Fail(TEXT("view obstructed or invalid"));return;}
+        if (R.bCabStudy && Requested==Proof::Windscreen)
+        {
+            const bool Covered=R.QaStep==4;
+            const auto& Grade=Sample.PostProcessSettings;
+            if (!FMath::IsNearlyEqual(Sample.PostProcessBlendWeight,Covered?1.f:0.f) ||
+                (Covered && (!Grade.bOverride_AutoExposureBias || !Grade.bOverride_BloomIntensity ||
+                 !Grade.bOverride_ColorContrast || !FMath::IsNearlyEqual(Grade.AutoExposureBias,R48Cab::CabEv) ||
+                 !FMath::IsNearlyEqual(Grade.BloomIntensity,R48Cab::CabBloom) ||
+                 FMath::Abs(static_cast<double>(Grade.ColorContrast.W)-R48Cab::CabContrast)>.0001)))
+            {Fail(TEXT("incorrect cab contrast"));return;}
+            if (R.PendingFrame.IsEmpty())
+            {
+                UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_OPTICS id=%d weight=%.3f ev=%.3f bloom=%.3f contrast=%.3f"),
+                    R.QaStep+1,Sample.PostProcessBlendWeight,Grade.AutoExposureBias,
+                    Grade.BloomIntensity,Grade.ColorContrast.W);
+            }
+        }
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
         if (!R.Seat.Active(R.Parts[0].Get())) {Fail(TEXT("seated mesh missing"));return;}
 #endif

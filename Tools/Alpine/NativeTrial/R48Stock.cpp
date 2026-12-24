@@ -307,6 +307,11 @@ bool FR48Stock::Place(const EBMAlpine::Line& Line,double Distance,double Opening
     return true;
 }
 
+float FR48Stock::CabCoverage(double Distance,int Direction) const
+{
+    return bSignals?static_cast<float>(R48Cab::treatment(Illumination,Distance,Direction)):0.f;
+}
+
 bool FR48Stock::SignalsReady(int Direction) const
 {
     if(!bSignals || PreviousDirection!=Direction || (Direction!=1 && Direction!=-1))return false;

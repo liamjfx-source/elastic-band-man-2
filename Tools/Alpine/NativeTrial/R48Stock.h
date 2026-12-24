@@ -23,6 +23,7 @@ struct FR48Stock
     bool Place(const EBMAlpine::Line& Line,double Distance,double Opening,int Direction);
     bool HasSignals() const {return bSignals;}
     bool SignalsReady(int Direction) const;
+    float CabCoverage(double Distance,int Direction) const;
     bool UsesGlass() const { return bGlass; }
 private:
     EBMRailMotion::Guide Guide;

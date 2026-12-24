@@ -45,7 +45,10 @@ void coverage(const EBMAlpine::Line& line,const EBMRailLamps::Lighting& spans)
         const int cab=way==1?0:1;
         const double start=way==1?line.stop.front():line.stop.back();
         double last=32.;
-        int patches=0;
+        int patches=0,blends=0;
+        double previous=0.;
+        assert(treatment(spans,start,0)==0.);
+        assert(treatment(spans,std::numeric_limits<double>::infinity(),way)==0.);
         for(double m=0.;m<line.stop.back()-line.stop.front();m+=10.)
         {
             const double d=start+way*m;
@@ -56,8 +59,14 @@ void coverage(const EBMAlpine::Line& line,const EBMRailLamps::Lighting& spans)
             assert(std::abs(a.Beam-last)<6.67);
             if(a.Beam>32. && last<=32.)++patches;
             last=a.Beam;
+            const double grade=treatment(spans,d,way);
+            assert(grade>=0. && grade<=1. && std::abs(grade-previous)<.0137);
+            if(grade>0. && previous==0.)++blends;
+            previous=grade;
         }
-        assert(last==32. && patches==5);
+        assert(last==32. && patches==5 && previous==0. && blends==5);
+        assert(CabEv<0.f && CabEv>=-1.f && CabBloom>=0.f && CabBloom<=.2f &&
+               CabContrast>1.f && CabContrast<=1.15f);
         for(const auto& span:spans.covers)
         {
             const double d=(span.start+span.end)*.5-way*(LensX+900.);
@@ -92,6 +101,11 @@ void itinerary(const EBMAlpine::Line& track,const EBMRailLamps::Lighting& lights
         {
             if(leading(item.view==Uphill?0:1,way))++head;
             else ++red;
+        }
+        if(item.view==Windscreen)
+        {
+            const double grade=treatment(lights,train.distance(),way);
+            assert(grade==(j==4?1.:0.));
         }
         if(j==4)assert(front.Beam>500.);
         else assert(front.Beam==32.);

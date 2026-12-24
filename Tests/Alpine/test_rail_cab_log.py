@@ -29,6 +29,9 @@ def sample(folder):
         angle={'-1':-1,'Windscreen':5,'Uphill':6,'Valley':7}[kind]
         token=f'EBM_R48_FRAME id={n} '
         mark=f'{token}stop={station} view={angle} moving={int(float(after)>0.)} file={name}'
+        if 4<=n<=6:
+            value='1.000 ev=-0.700 bloom=0.120 contrast=1.095' if n==5 else '0.000'
+            mark=f'EBM_R48_OPTICS id={n} weight={value}\nSYNTHETIC TEST | '+mark
         if n==8:mark=DOWN+'\nSYNTHETIC TEST | '+mark
         raw=re.sub(token+r'[^\n]+',mark,raw)
     return raw
@@ -58,6 +61,9 @@ def main(pwsh):
         check(raw,False,'Views')
         for a,b in ((UP,DOWN),(DOWN,UP),(DOWN,''),('red=1','red=0'),('covers=1416','covers=708'),
                     ('active=2','active=4'),('palette=65','palette=63'),('view=5','view=2'),
+                    ('weight=0.000','weight=1.000'),('ev=-0.700','ev=0.700'),
+                    ('contrast=1.095','contrast=1.000'),('bloom=0.120','bloom=1.200'),
+                    ('id=6 weight','id=5 weight'),
                     ('id=8 stop=5','id=8 stop=4'),('moving=1','moving=0'),
                     ('08-Reversed.png','08-Unknown.png'),('restored=1','restored=0')):
             assert a in raw,a

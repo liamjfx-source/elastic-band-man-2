@@ -46,6 +46,17 @@ constexpr EBMAlpine::Position eye(int way)
 {
     return {1563.*way,-36.*way,238.};
 }
+// A windscreen can flare when both headlights and the glazing are in
+// view. Fade in a cab-only grade over the portals, with a short look ahead.
+// Use the actual viewing end even during the stop before passengers leave.
+constexpr float CabEv=-.70f,CabBloom=.12f,CabContrast=1.095f;
+inline double treatment(const EBMRailLamps::Lighting& tunnel,double d,int way)
+{
+    if((way!=1 && way!=-1) || !std::isfinite(d))return 0.;
+    const double windscreen=d+eye(way).x;
+    return .65*tunnel.cover(windscreen)+.25*tunnel.cover(windscreen+way*600.)+
+           .10*tunnel.cover(windscreen+way*1300.);
+}
 constexpr double yaw(double pan)
 {
     return std::clamp(pan*.5,-12.,16.);

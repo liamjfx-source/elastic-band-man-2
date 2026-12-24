@@ -1058,6 +1058,20 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
         OutResult.Location=GetActorLocation()+Point(Lead.point)+Frame.RotateVector(Point(R48Cab::eye(Way)));
         OutResult.Rotation=(Frame.Quaternion()*Sight.Quaternion()).Rotator();
         OutResult.FOV=static_cast<float>(R.Optics.fov(EBMRailCamera::Head::Aisle));
+        // Grade the cab only. Preserve the daylight camera and the same
+        // lamps, tunnel geometry, interior materials and all other views.
+        const float Coverage=R.Polaris.IsValid() ? R.Polaris->CabCoverage(R.Train.distance(),Way):0.f;
+        OutResult.PostProcessBlendWeight=Coverage;
+        if (Coverage>0.f)
+        {
+            auto& Grade=OutResult.PostProcessSettings;
+            Grade.bOverride_AutoExposureBias=true;
+            Grade.AutoExposureBias=R48Cab::CabEv;
+            Grade.bOverride_BloomIntensity=true;
+            Grade.BloomIntensity=R48Cab::CabBloom;
+            Grade.bOverride_ColorContrast=true;
+            Grade.ColorContrast.W=R48Cab::CabContrast;
+        }
         return;
     }
 #endif
