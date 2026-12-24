@@ -1,14 +1,24 @@
 --- a/Source/ElasticBandManV2/EBMWorld.cpp
 +++ b/Source/ElasticBandManV2/EBMWorld.cpp
-@@ -1,4 +1,7 @@
+@@ -1,4 +1,8 @@
  #include "EBMWorld.h"
 +#include "AlpineRail/EBMGornergratRail.h"
 +#include "EBMZermattExposure.h"
 +#include "EBMZermattGondolas.h"
++#include "EBMZermattPistes.h"
  #include "EBMStartMenu.h"
  #include "EBMCoilAnim.h"
  #include "EBMAssetShowroom.h"
-@@ -496,6 +499,7 @@
+@@ -341,7 +345,7 @@
+ #include "EBMAlpineSkiGear.inl"
+ bool EBMTestSkiFit(AEBMCharacter& Hero,AEBMController& PC)
+ {
+-    if(!FParse::Param(FCommandLine::Get(),TEXT("EBMRidgeLiftSmoke")))return false;
++    if(!FParse::Param(FCommandLine::Get(),TEXT("EBMRidgeLiftSmoke"))&&!FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPisteSmoke")))return false;
+     EBMAlpineSkiGear::Toggle(Hero,PC);
+     return EBMAlpineSkiGear::Mounted(Hero);
+ }
+@@ -496,6 +500,7 @@
      if(bMiniMapExpanded&&!EBMAtlas::Legacy()){
          float X=0,Y=0;GetMousePosition(X,Y);ZoomUnifiedAtlas(Steps,FVector2D(X,Y));return;
      }
@@ -16,7 +26,7 @@
      if (!FMath::IsNearlyZero(Steps)) NudgeCameraZoom(-53.f * Steps);
  }
  void AEBMController::NudgeCameraZoom(float Delta)
-@@ -607,7 +611,7 @@
+@@ -607,7 +612,7 @@
  }
  
  void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
@@ -25,7 +35,7 @@
  void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FHitResult Hit;if(TraceGrabSurface(X,Y,Hit)&&!P->TryRoofGrip(Hit))P->BeginGrapple(Hit.ImpactPoint);}
  FVector2D AEBMController::ReadGamepadStick(FKey X,FKey Y) const
  {
-@@ -703,13 +707,28 @@
+@@ -703,13 +708,28 @@
      }
  }
  
@@ -55,7 +65,7 @@
  if(EBMArcade::Tick(*this))return;
  TickGamepadSmoke(*this,Dt);
  const bool PadUse=WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
-@@ -823,7 +842,7 @@
+@@ -823,7 +843,7 @@
  if(WasInputKeyJustPressed(EKeys::T)||(PadSki&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen))EBMAlpineSkiGear::Toggle(*P,*this);
  int32 W=0,H=0;GetViewportSize(W,H);
  if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen){
@@ -64,7 +74,7 @@
      if(EBMIsRidgePassenger(*P))return;
  }
  const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()){if((FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))||FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
-@@ -852,7 +871,7 @@
+@@ -852,7 +872,7 @@
      }
      WasMouse=Mouse;WasRight=Right;WasSpace=Space;
      return;
@@ -73,7 +83,7 @@
  float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);
  if(!bKeyMarkerSettingsOpen){if(F==0.f)F=float(PadMove.Y);if(R==0.f)R=float(PadMove.X);}if(CompactTouchEnabled()){TickCompactTouch(*P,F,R);}else{TArray<FVector2D> LookTouches;for(int32 I=0;I<10;++I){float X,Y;bool Down;GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);FVector2D V(X,Y);if(Down&&!TouchDown[I]){bTouchRoofInput=true;TouchStart[I]=TouchPrev[I]=V;TouchRole[I]=IsMiniMapPointer(X,Y)?6:Y>H-62?4:(X>W-100&&Y>H-265&&Y<H-213)?5:(X<100&&Y>H-263&&Y<H-215)?4:(X<W*.43f&&Y>H*.62f)?1:(X>W-100&&Y>H-105)?3:(X>W-100&&Y>H-210)?4:2;if(TouchRole[I]==3)P->bCharging=true;if(TouchRole[I]==5)StartGrab(W*.5f,H*.5f);if(TouchRole[I]==4)ClickAt(X,Y);}
  if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==6&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchStart[I].X,TouchStart[I].Y);if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
-@@ -970,7 +989,8 @@
+@@ -970,7 +990,8 @@
          (bPad?TEXT("Skis on | Left stick steer | A brake | Y take off"):TEXT("Skis on | WASD steer | Space brake | T take off")):
          (bPad?TEXT("Carrying skis and boots | Y to equip outside"):TEXT("Carrying skis and boots | T to equip outside")),FLinearColor(.72f,1.f,.94f),23,H-298,Font,.94f);
  }
@@ -174,11 +184,17 @@
      if(auto* Fallen=Cast<AEBMCharacter>(GetPawn()); Fallen&&Fallen->bWaitingAfterWorldFall)
 --- a/Source/ElasticBandManV2/EBMPowderTrail.cpp
 +++ b/Source/ElasticBandManV2/EBMPowderTrail.cpp
-@@ -46,6 +46,7 @@
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "EBMZermattPistes.h"
+ #include "Components/CapsuleComponent.h"
+ #include "GameFramework/SpringArmComponent.h"
+ #include "Components/PrimitiveComponent.h"
+@@ -46,6 +47,7 @@
  {
      const auto* A=H.GetActor(); const auto* C=H.GetComponent();
      if(!A||!C||H.ImpactNormal.Z<.46)return false;
-+    if(A->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))return H.ImpactPoint.Z>=55000.;
++    if(A->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))return H.ImpactPoint.Z>=55000.||EBMZermatt::IsPisteSnow(A->GetWorld(),H.ImpactPoint);
      for(const TCHAR* Key:{TEXT("EBM_POWDER_PRINT_SURFACE"),TEXT("EBM_ALPINE_LONG_PISTE"),TEXT("EBM_ALPINE_SNOW"),
          TEXT("EBM_ALPINE_SNOW_SURFACE"),TEXT("EBM_SNOW_SURFACE"),TEXT("EBM_ALPINE_SNOWPARK"),
          TEXT("EBM_ALPINE_SKI_ROUTE"),TEXT("EBM_ALPINE_EXTRA_PISTE")})
@@ -189,7 +205,7 @@
          const FCollisionQueryParams FloorQuery(SCENE_QUERY_STAT(EBMLongPiste),true,&Hero);
          if(!Hero.GetWorld()->LineTraceSingleByProfile(Snow,P,P-FVector(0,0,190),TEXT("Pawn"),FloorQuery)||
 -           !Snow.GetActor()||!Snow.GetActor()->ActorHasTag(TEXT("EBM_ALPINE_LONG_PISTE")))return false;
-+           !Snow.GetActor()||(!Snow.GetActor()->ActorHasTag(TEXT("EBM_ALPINE_LONG_PISTE"))&&!(Snow.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))&&Snow.ImpactPoint.Z>=55000.)))return false;
++           !Snow.GetActor()||(!Snow.GetActor()->ActorHasTag(TEXT("EBM_ALPINE_LONG_PISTE"))&&!(Snow.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))&&(Snow.ImpactPoint.Z>=55000.||EBMZermatt::IsPisteSnow(Hero.GetWorld(),Snow.ImpactPoint)))))return false;
      }
      // Reject hire lodge and alpine interiors using the actual ceiling/collision,
      // not a render mesh or a weather/powder overlay.
