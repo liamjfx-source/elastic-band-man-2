@@ -25,3 +25,7 @@ The builders, original art and game code remain separate from the route database
 ## Railway woodland
 
 The optional scenic data files `rail_woodland.json` and `rail_stand.json` use that same Geofabrik snapshot. The first contains clipped, buffered forest polygons. The second is a game-specific distribution of trees derived from those polygons and the rail trial surface. The two files and the machine-readable instance table in the scenic edition are available under ODbL 1.0, © OpenStreetMap contributors. The original procedural tree designs are separate. Retain the elevation notices above. See [the woodland build](WOODLAND.md) for the selection procedure.
+
+## Findelbach location sheet
+
+The [ODbL location extract](../../Art/Alpine/Data/findelbach.json) is from the same Swiss snapshot, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Its metre offsets are relative to [hotel node 5467465952](https://www.openstreetmap.org/node/5467465952). The [separately named footprint](https://www.openstreetmap.org/way/295840016) is shown independently. The [station point](https://www.openstreetmap.org/node/3110648194) and lift points 240240207 and 240287130 are retained for comparison. [Sheet and rebuild](../../Art/Alpine/Preview/README.md#findelbach-and-southern-zermatt). Retain the elevation and map notices above. This reference has no effect on level placement.

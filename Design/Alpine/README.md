@@ -6,6 +6,8 @@ For the articulated desktop train, use the [operating model](OPERATING_STOCK.md)
 
 See [portable railway checks](PORTABLE.md), [native test evidence](NATIVE.md), the optional [Classic Coil test in a private copy](COIL_TRIAL.md) and the [High Ridge survey](HIGH_RIDGE_SITE.md). The latter only measures a separately staged project.
 
+[Findelbach and Hotel Hemizeus](../../Art/Alpine/Preview/README.md#findelbach-and-southern-zermatt) shows the railway alignment and nearby real-world references. [Coach A](../../Art/Alpine/Preview/R48-Coach-A-Matterhorn.png) and [coach B](../../Art/Alpine/Preview/R48-Coach-B-Matterhorn.png) show two optional passenger views in Blender.
+
 ## Survey checkpoint 01
 
 This is an isolated, reproducible candidate for UE 5.9. Keep the running game, its original High Ridge, controls and launcher intact. Start with [the native import card](IMPORT.md) and keep the [source notices](SOURCES.md). The survey archive carries a single grayscale 4033² input, a non-persistent Editor overlay, machine-readable route guides and an overhead plan. This first checkpoint establishes geography. The temporary overlay is not a passenger service.

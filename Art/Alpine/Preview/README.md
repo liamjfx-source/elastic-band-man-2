@@ -69,7 +69,22 @@ blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- 
   --follow --woodland --width 1440 --samples 12
 ```
 
-For coach A use `--coach A --camera window`. To check the occupied near-window offset add `--occupied-eye`. The command only moves the camera and does not load a character. For the lower stretch use uphill frame 2290. Other passenger views allow manual look and zoom in place of `--follow`.
+For coach A use `--coach A --camera window`. To check the occupied near-window offset add `--occupied-eye`. The command only moves the camera and does not load a character. For the [lower stretch](R48-Coach-A-Matterhorn.png) use the follow command with uphill frame 2290, replacing the B camera options with `--coach A --camera window --occupied-eye`, width 1200 and 12 samples. Other passenger views allow manual look and zoom in place of `--follow`.
+
+## Findelbach and southern Zermatt
+
+[Station location sheet](R48-Findelbach.png) • [OpenStreetMap extract](../Data/findelbach.json) • [Sources](../../../Design/Alpine/SOURCES.md)
+
+The hotel is a geographic reference only. The accommodation point near Untere Tuftra is 352 m from the Matterhorn Express gondola and 482 m from the R48 game stop in a straight line. The original OpenStreetMap station marker is 494 m away. The game platform uses a projection onto the track. A separate building carrying the hotel name is about 68 m east of the accommodation point. The two symbols do not assert that either outline covers the full hotel. Keep both for design review. The passenger project contains no hotel, continuous town streets or operating valley lift at this location.
+
+Regenerate the map with NumPy, SciPy, Pillow and Matplotlib after preparing the [railway cache](../../../Design/Alpine/PORTABLE.md). The terrain input is verified against the fitted bed. The sheet uses local offsets in metres from the hotel point. Its station marker follows the game track in `rail_profile.json`.
+
+```sh
+python3 Tests/Alpine/test_findelbach.py "$CACHE/Zermatt_R48_4033.png"
+python3 Tools/Alpine/findelbach.py "$CACHE/Zermatt_R48_4033.png" "$REPLAY/R48-Findelbach.png"
+```
+
+For a source audit with pyosmium and pyproj, use the same Geofabrik snapshot and `extract_routes.py` as the railway survey. Append `--extract "$REPLAY/tracks.json" "$REPLAY/switzerland.osm.pbf"` to the map command. This recomputes and compares the subset without updating it. GNSS navigation, building ownership and pedestrian access are outside this reference.
 
 ## Attribution
 
