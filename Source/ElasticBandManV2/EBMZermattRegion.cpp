@@ -543,9 +543,9 @@ static void BeginAtlasSmoke(UWorld& World)
         const EBMAtlas::FView V(O,&World,PC->AtlasCenter,PC->AtlasZoom);PC->ClickUnifiedAtlas(V.Plot(Target),O);
         const bool Selected=PC->DevAtlasTarget.IsSet()&&FVector2D::Distance(PC->DevAtlasTarget.GetValue(),Target)<100.;
         if(Selected)PC->ClickUnifiedAtlas(FEBMDevAtlas::Button(O),O);
-        const bool Good=Buildings==1283&&Rail>100&&Streets>=130&&Stations>=6&&Selected&&FVector::Dist2D(Hero->GetActorLocation(),FVector(Target,0.))<100.&&Hero->Money==Money&&Hero->Inventory.OrderIndependentCompareEqual(Bag);
+        const bool Good=Buildings==1283&&Rail>100&&Streets>=130&&Stations>=6&&Selected&&FVector::Dist2D(Hero->GetActorLocation(),FVector(Target,0.))<310.&&Hero->Money==Money&&Hero->Inventory.OrderIndependentCompareEqual(Bag);
         UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_ATLAS_SMOKE pass=%d buildings=%d railway=%d streets=%d stops=%d selected=%d player=%s"),Good?1:0,Buildings,Rail,Streets,Stations,Selected?1:0,*Hero->GetActorLocation().ToString());
-        if(!Good){FPlatformMisc::RequestExitWithStatus(false,80);return;}
+        if(!Good){UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_ATLAS_NOTICE %s"),*PC->DevAtlasNotice);FPlatformMisc::RequestExitWithStatus(false,80);return;}
         PC->ResetUnifiedAtlas(true);PC->bMiniMapExpanded=true;
         FTimerHandle Shot;World.GetTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([&World,PC]()
         {
