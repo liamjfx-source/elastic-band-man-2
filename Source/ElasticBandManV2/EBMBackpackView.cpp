@@ -50,6 +50,8 @@ const TCHAR* ItemUse(const FString& Key)
     if (Key == TEXT("Scrap metal")) return TEXT("Three pieces make the axe head. Collect scrap to train Salvaging.");
     if (Key == TEXT("Basic axe")) return TEXT("Equip it in Gear to gather logs faster. It stays in your pack.");
     if (Key == TEXT("Healing bundle")) return TEXT("A secured bundle. Heal in Gear when you are hurt. Loose bundles go first.");
+    if (Key == TEXT("Rental ski kit")) return TEXT("Hired skis, boots and poles. Your refundable deposit remains held until you return the kit.");
+    if (Key == TEXT("Owned ski kit")) return TEXT("Your purchased skis, boots and poles. They stay in this adventure\'s inventory.");
     return TEXT("Extra item. The Woodland save cannot store this item yet.");
 }
 
@@ -308,7 +310,8 @@ TSharedRef<SWidget> UEBMStartMenu::MakeBackpack(TSharedPtr<SButton>& Focus, bool
         {
             const auto& Item = Pack.Selected;
             Note(ItemUse(Item), Mint);
-            const ETab Next = Item == TEXT("Healing bundle") || Item == TEXT("Basic axe") ? ETab::Gear :
+            const ETab Next = Item == TEXT("Healing bundle") || Item == TEXT("Basic axe") ||
+                Item == TEXT("Rental ski kit") || Item == TEXT("Owned ski kit") ? ETab::Gear :
                 Item == TEXT("Stone") ? ETab::Skills : ETab::Recipes;
             if (EBMSaveRules::KnownItem(*Item, Item.Len()))
                 Row(Key(FString(TEXT("Open ")) + TabName(Next), EAction::PackTab, static_cast<int32>(Next)));
@@ -341,6 +344,12 @@ TSharedRef<SWidget> UEBMStartMenu::MakeBackpack(TSharedPtr<SButton>& Focus, bool
         Row(Key(HealText, EAction::PackHeal, INDEX_NONE, Recovery.Success, false, ESymbol::Heal,
             FString::Printf(TEXT("Loose   %d     Secured   %d"), Stock.Loose, Stock.Safe)));
         Note(TEXT("A bundle restores up to 25 bands. Loose bundles go first. Equip or heal to resume play."));
+        const EBMSkiEquipment::Kit SkiGear{Hero->Inventory.FindRef(TEXT("Rental ski kit")), Hero->Inventory.FindRef(TEXT("Owned ski kit"))};
+        if (SkiGear.HasKit()) {
+            Row(Copy(SkiGear.Owned ? TEXT("Owned ski equipment") : TEXT("Rental ski equipment"), 18, Snow));
+            Note(SkiGear.Owned ? TEXT("Skis, boots and poles are yours; fit them outdoors at the ski area.") :
+                TEXT("Skis, boots and poles are on hire; return the set to a participating ski counter."), Mint);
+        }
         break;
     }
     case ETab::Recipes:
