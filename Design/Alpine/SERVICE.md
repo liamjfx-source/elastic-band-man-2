@@ -24,3 +24,17 @@ These tests examine the deterministic motion and ticket logic. Engine collision,
 Run `.\Run-R48.ps1 -Mode Matrix` on the current independent UE 5.9 project. This mode alone provisions £64 of trial credit. The Euler tour in RailJourneys.h visits every ordered station pair, starting each trip at the preceding stop. The primary script uses the same destination, wait, board, leave and skip actions as the game. Its first journey puts two temporary collision boxes over the six candidate landing positions at Riffelalp. The train must hold its position and keep the existing ticket while two simulated minutes elapse, then allow a safe exit after both obstructions are removed.
 
 There are 33 board and exit transactions. The first refunds a cancellation. The next 30 cover the directed pairs. Then a Gornergrat ticket is surrendered early at Findelbach. A final trip returns to Zermatt and the next attempt is refused at £0. The independent PowerShell parser checks the balance and order at every stage, all seats and restorations when testing Classic Coil, and strictly increasing skip counters. Missing, repeated, reordered or contradictory events fail the test. Preserve the earlier Smoke and RoundTrip tests. The matrix accelerates service and cannot validate human controls, path rendering or a continuous journey.
+
+## In-car information and the fare panel
+
+Each cab partition now has a two-line passenger board. During travel it shows the upcoming station and the remaining time to fully open doors there. At a stop it identifies the platform, reports opening, dwell or closing, and shows a hold instead of a false countdown when the doors cannot close. The sign remains visible from the aisle with the fare panel hidden. Changes are limited to the next displayed second, a different station or a state change. The passenger panel distinguishes a cancellation with a refund from getting off en route. In motion it shows both the next stop and the ticketed arrival time. Wide screens also show the altitude above the survey datum converted back to metres above sea level.
+
+`RailBoards.h` derives the estimate from the same acceleration profile, door travel, intermediate dwell and terminal timing as the train. The portable test visits all 30 station pairs and checks the estimate against actual elapsed time every 187.5 ms. It also exercises an obstruction during closing at Zermatt and confirms the timer resumes with the correct turn time. The fitting checks measure contact with the cab face, verify each part is supported, and reject overlaps.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti \
+  -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_boards.cpp -o /tmp/r48-boards
+/tmp/r48-boards
+```
+
+The `panels` and `boards 4 5 24 32` commands in `Tools/Alpine/rail_replay.cpp` export `panels.tsv` and `departure-boards.tsv` for a matching Rotenboden still. Use `--camera aisle --information` in the Blender viewer. Blender downlights are illustrative. Native label direction, scaling, contrast, coverage and performance require inspection in the actual game.

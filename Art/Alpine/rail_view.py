@@ -162,7 +162,7 @@ def passenger(scene,cam,row,initial,side,turn,look,zoom):
     scene.render.resolution_y=round(scene.render.resolution_x*900/1440)
 
 
-def boards(rig,initial,runtime):
+def boards(rig,initial,runtime,information=None):
     def label(body,colour,size,position,attitude,parent):
         curve=bpy.data.curves.new(body,'FONT')
         curve.body=body
@@ -182,6 +182,24 @@ def boards(rig,initial,runtime):
         end=16.828 if runtime else 16.803
         label('R48  GORNERGRAT','ffdf94',.124,(side*end,0.,3.226),
               (math.pi/2.,0.,side*math.pi/2.),frames[0 if side>0 else 1])
+    if information:
+        panels,stop_name,status=information
+        for i,parent in enumerate(frames[:2]):
+            sign=1. if not i else -1.
+            for x,y,z,length,width,height,colour in panels:
+                mesh=bpy.data.meshes.new('Cab lining')
+                mesh.from_pydata((CORNERS*[length,width,height]).tolist(),[],FACES)
+                mesh.materials.append(paint(f'{int(colour):06x}'))
+                fixture=bpy.data.objects.new('Cab partition fitting',mesh)
+                bpy.context.collection.objects.link(fixture)
+                fixture.parent=parent
+                fixture.location=Vector((x*sign,-y*sign,z))*.01
+            for text,scale,z,code in ((stop_name,.185,2.45,'fffbe6'),(status,.101,2.69,'ffc555')):
+                obj=label(text,code,scale,(14.61*sign,0.,z),
+                          (math.pi/2.,0.,-sign*math.pi/2.),parent)
+                bs=obj.data.materials[0].node_tree.nodes.get('Principled BSDF')
+                bs.inputs['Emission Color'].default_value=bs.inputs['Base Color'].default_value
+                bs.inputs['Emission Strength'].default_value=2.1
     # The stand-alone actor uses separate text labels on the same boards.
     stop=polaris.empty('Rotenboden / platform datum')
     pitch=math.radians(initial[14])
@@ -191,18 +209,21 @@ def boards(rig,initial,runtime):
         label('Rotenboden','fbfaf0',.325,(x,-5.99,2.63*math.cos(pitch)),
               (math.pi/2.,0.,math.pi),stop)
     if not runtime:
-        # A pair of warm vestibule downlights travels with each vehicle.
+        # The original clip used vestibule lights only. The new preview
+        # distributes local fill at the same four bays as the cabin trial.
+        # Blender energy is for composition, not a conversion from UE candela.
         for side in (-1.,1.):
-            lamp=bpy.data.lights.new('Vestibule strip','AREA')
-            lamp.shape='RECTANGLE'
-            lamp.size=1.24
-            lamp.size_y=.35
-            lamp.energy=44.
-            lamp.color=(1.,.89,.78)
-            light=bpy.data.objects.new('Entrance light',lamp)
-            bpy.context.collection.objects.link(light)
-            light.parent=frames[0 if side>0 else 1]
-            light.location=(side*4.85,0.,3.03)
+            for x in ((1.65,4.85,8.50,12.40) if information else (4.85,)):
+                lamp=bpy.data.lights.new('Aisle strip','AREA')
+                lamp.shape='RECTANGLE'
+                lamp.size=1.24
+                lamp.size_y=.35
+                lamp.energy=(46. if x==4.85 else 39.) if information else 44.
+                lamp.color=(1.,.89,.78)
+                light=bpy.data.objects.new('Aisle light',lamp)
+                bpy.context.collection.objects.link(light)
+                light.parent=frames[0 if side>0 else 1]
+                light.location=(side*x,0.,2.99 if information else 3.03)
 
 
 def direct(row,initial):
@@ -234,6 +255,7 @@ def main():
     cli.add_argument('--stride',type=int,choices=(3,4,6,7,8,12,14,16,21,24),default=8)
     cli.add_argument('--width',type=int,default=1440)
     cli.add_argument('--samples',type=int,default=8)
+    cli.add_argument('--information',action='store_true',help='Read panels and passenger service display TSV for a still')
     cli.add_argument('--runtime',action='store_true')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
     cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle'),default='arrival')
@@ -254,7 +276,20 @@ def main():
     track=np.loadtxt(args.replay/(args.sequence+'.tsv'))
     initial=track[0]
     rig=model(args.replay/'coach.tsv' if args.runtime else None)
-    if args.sequence=='departure': boards(rig,initial,args.runtime)
+    info=None
+    if args.information:
+        if args.takes or args.sequence!='departure':
+            raise ValueError('Information display is sampled for a single departure frame')
+        source=(args.replay/(args.sequence+'-boards.tsv')).read_text().splitlines()
+        index,station,seconds,code,name=source[args.frame].split('\t')
+        if int(index)!=args.frame or len(source)!=len(track):
+            raise ValueError('Re-export passenger displays and train frames at identical times')
+        title=('OPEN','CLOSING','NEXT','OPENING','HOLDING')[int(code)]
+        remaining=int(seconds)
+        caption=f'R48  /  {title}'
+        if int(code)!=4:caption+=f'   {remaining//60:02d}:{remaining%60:02d}'
+        info=np.loadtxt(args.replay/'panels.tsv'),name,caption
+    if args.sequence=='departure': boards(rig,initial,args.runtime,info)
     set_pose(rig,track[args.frame],initial)
     batches(np.loadtxt(args.replay/'civil.tsv'),initial[6:9],340.)
     terrain(args.height,initial[6:9],args.stride)

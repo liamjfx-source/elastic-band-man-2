@@ -47,6 +47,7 @@ private:
     TSharedPtr<FR48Runtime> Run;
     bool MakeGeometry();
     void PlaceTrain();
+    void UpdateBoards();
     void MovePassenger();
     void RestorePassenger(const FVector& Exit);
     bool SafeExit(int32 Stop,FVector& Out) const;

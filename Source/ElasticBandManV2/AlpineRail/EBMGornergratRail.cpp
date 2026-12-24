@@ -4,6 +4,7 @@
 #include "RailCoach.h"
 #include "RailData.h"
 #include "RailCamera.h"
+#include "RailBoards.h"
 #include "RailJourneys.h"
 #include "Camera/CameraTypes.h"
 #include "Camera/CameraComponent.h"
@@ -176,6 +177,8 @@ struct FR48Runtime
     TOptional<ER48Command> Pressed;
     TWeakObjectPtr<UTextRenderComponent> UphillBoard;
     TWeakObjectPtr<UTextRenderComponent> DownhillBoard;
+    TWeakObjectPtr<UTextRenderComponent> InteriorStop[2],InteriorStatus[2];
+    EBMRailBoards::Board PreviousBoard{-1,-1,EBMRailBoards::State::Hold};
     FRotator OriginalView=FRotator::ZeroRotator;
     FVector OriginalSpot=FVector::ZeroVector;
     bool bPreviousTick=true,bPreviousCollision=true,bPreviousHidden=false;
@@ -272,6 +275,16 @@ bool AEBMGornergratRail::MakeGeometry()
         Add(Box.part,M,false,CarPaint[M],FVector(Box.x,Box.y,Box.z),
             FRotator(Box.pitch,Box.yaw,Box.roll),FVector(Box.length,Box.width,Box.height));
     }
+    for (int32 P=0;P<2;++P)
+    {
+        const double End=P==0?1.:-1.;
+        int32 PaintIndex=20;
+        for (const auto& Detail:EBMRailBoards::Panels)
+        {
+            Add(P,PaintIndex++,false,Detail.rgb,FVector(Detail.x*End,Detail.y*End,Detail.z),
+                FRotator::ZeroRotator,FVector(Detail.depth,Detail.width,Detail.height));
+        }
+    }
     TMap<uint32,UMaterialInstanceDynamic*> Colours;
     for (const auto& Pair:Groups)
     {
@@ -341,6 +354,16 @@ bool AEBMGornergratRail::MakeGeometry()
                   Station(S),23.f);
         }
     }
+    for (int32 P=0;P<2;++P)
+    {
+        const double End=P==0?1.:-1.;
+        const auto IntoCar=FRotator(0.,P==0?180.:0.,0.);
+        using namespace EBMRailBoards;
+        R.InteriorStop[P]=Label(R.Parts[P].Get(),FVector(TextX*End,0.,NameZ),IntoCar,TEXT("R48"),18.f);
+        auto* Caption=Label(R.Parts[P].Get(),FVector(TextX*End,0.,StatusZ),IntoCar,TEXT("R48"),10.5f);
+        Caption->SetTextRenderColor(FColor(255,197,85));
+        R.InteriorStatus[P]=Caption;
+    }
     const double DisplayX=bArtist?1680.3:1682.8;
     R.UphillBoard=Label(R.Parts[0].Get(),FVector(DisplayX,0.,323.),FRotator::ZeroRotator,TEXT("R48"),10.5f);
     R.DownhillBoard=Label(R.Parts[1].Get(),FVector(-DisplayX,0.,323.),FRotator(0.,180.,0.),TEXT("R48"),10.5f);
@@ -405,6 +428,7 @@ void AEBMGornergratRail::BeginPlay()
 #endif
     R.bReady=true;
     PlaceTrain();
+    UpdateBoards();
     if (!R.bReady) return;
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_READY stops=6 length_m=%.2f trial=%d"),
            (R.Track.stop.back()-R.Track.stop.front())*.01, R.Purse.bPlayerWallet ? 0:1);
@@ -444,6 +468,36 @@ void AEBMGornergratRail::PlaceTrain()
         if (R.UphillBoard.IsValid()) R.UphillBoard->SetText(Destination);
         if (R.DownhillBoard.IsValid()) R.DownhillBoard->SetText(Destination);
     }
+}
+
+void AEBMGornergratRail::UpdateBoards()
+{
+    using namespace EBMNativeR48;
+    auto& R=*Run;
+    const auto Info=EBMRailBoards::read(R.Train);
+    if (Info==R.PreviousBoard) return;
+    using Status=EBMRailBoards::State;
+    const TCHAR* Caption=Info.state==Status::Hold ? TEXT("HOLDING") :
+        Info.state==Status::Next ? TEXT("NEXT") : Info.state==Status::Opening ? TEXT("OPENING") :
+        Info.state==Status::Closing ? TEXT("CLOSING") : TEXT("OPEN");
+    FString Top=FString(TEXT("R48  /  "))+Caption;
+    if (Info.state!=Status::Hold) Top+=FString(TEXT("   "))+Clock(Info.seconds);
+    const FText Name=FText::FromString(Station(Info.station));
+    const FText Display=FText::FromString(Top);
+    const auto Put=[](UTextRenderComponent* Label,const FText& Text,double Width)
+    {
+        if (!Label) return;
+        Label->SetText(Text);
+        const double Length=FMath::Max(1.,FMath::Abs(static_cast<double>(Label->GetTextLocalSize().Y)));
+        Label->SetRelativeScale3D(FVector(1.,FMath::Min(1.,Width/Length),1.));
+    };
+    for (int32 P=0;P<2;++P)
+    {
+        if (Info.station!=R.PreviousBoard.station)
+            Put(R.InteriorStop[P].Get(),Name,137.);
+        Put(R.InteriorStatus[P].Get(),Display,129.);
+    }
+    R.PreviousBoard=Info;
 }
 
 bool AEBMGornergratRail::HasRider() const
@@ -886,6 +940,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         else Smoke(DeltaSeconds);
         if (R.bQaFinished) EndScript(GetWorld());
     }
+    if (R.bReady) UpdateBoards();
 }
 
 #include "RailJourneys.inl"
@@ -1281,14 +1336,22 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         Hint=TEXT("Choose Wait for the train to ")+Station(R.Selected)+TEXT(".");
     else if (T.held()) Hint=TEXT("Please keep the doorway clear.");
     else if (On && !Parked)
-        Hint=TEXT("Next in ")+Clock(T.secondsToNextOpen())+TEXT("   /   Ticket to ")+Station(T.target());
+    {
+        const double Eta=EBMRailBoards::untilDestination(T,R.Track);
+        Hint=TEXT("Next in ")+Clock(T.secondsToNextOpen())+TEXT("   /   ")+Station(T.target());
+        if (Eta>=0.) Hint+=TEXT(" in ")+Clock(Eta);
+        if (!Narrow) Hint+=FString::Printf(TEXT("   /   %d m"),FMath::RoundToInt(
+            2800.+R.Track.at(T.distance()).z*.01));
+    }
     else if (T.doorsOpen()) Hint=TEXT("To ")+End+TEXT("   /   Doors close in ")+Clock(T.remaining());
     else Hint=State+TEXT("   /   Service to ")+End;
     Label(18.,85.,Hint,16.,Mist,Width-32.);
     if (On)
     {
         const double Each=(Width-46.)/3.;
-        Button(16.,112.,Each,T.doorsOpen()?TEXT("E   Get off"):TEXT("E   Locked"),ER48Command::Use,T.doorsOpen());
+        const bool bRefund=T.doorsOpen() && T.boardedAt()==T.station();
+        Button(16.,112.,Each,bRefund ? TEXT("E   Refund") : T.doorsOpen()?TEXT("E   Get off"):TEXT("E   Locked"),
+               ER48Command::Use,T.doorsOpen());
         Button(23.+Each,112.,Each,TEXT("C   View"),ER48Command::Camera,false);
         Button(30.+2.*Each,112.,Each,TEXT("K   Skip ride"),ER48Command::Skip,!T.doorsOpen());
         if (!Narrow) Label(18.,149.,TEXT("Right-drag to look     /     Wheel to zoom     /     F   Centre     /     H   Hide panel"),
