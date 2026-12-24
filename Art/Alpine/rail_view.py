@@ -293,6 +293,7 @@ def main():
     cli.add_argument('--samples',type=int,default=8)
     cli.add_argument('--information',action='store_true',help='Read panels and passenger service display TSV for a still')
     cli.add_argument('--runtime',action='store_true')
+    cli.add_argument('--surface',type=Path,help='Use fitted R48Ground.r48 triangles and C++ shades.rgb')
     cli.add_argument('--woodland',action='store_true',help='Render the isolated forest trial from spruces.tsv')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
     cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing'),default='arrival')
@@ -330,7 +331,11 @@ def main():
     if args.sequence=='departure': boards(rig,initial,args.runtime,info)
     set_pose(rig,track[args.frame],initial)
     batches(np.loadtxt(args.replay/'civil.tsv'),initial[6:9],340.)
-    terrain(args.height,initial[6:9],args.stride)
+    if args.surface:
+        import trial_view
+        trial_view.install(args.surface,args.replay/'shades.rgb',initial[6:9],scene)
+    else:
+        terrain(args.height,initial[6:9],args.stride)
     if args.woodland:forest(args.replay/'spruces.tsv',initial)
     angle=math.radians(track[args.frame,13])
     slope=math.radians(track[args.frame,14])

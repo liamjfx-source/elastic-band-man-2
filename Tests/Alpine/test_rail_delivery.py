@@ -205,10 +205,15 @@ def check(surface,pwsh,temp,polaris,scenic=False):
                 launch('Check-R48Log.ps1',args,True,'log sequence matches')
                 if scenic:
                     launch('Check-R48Log.ps1',args+['-Forest'],False,'Wrong event count')
-                    wooded=events.replace('EBM_R48_GROUND','EBM_R48_FOREST instances=13313 variants=6 proxies=13313\nEBM_R48_GROUND')
+                    slope=f'EBM_R48_SLOPE blend={int(glass)} vertices=249966 skylights=1 gain=142'
+                    wooded=events.replace('EBM_R48_GROUND','EBM_R48_FOREST instances=13313 variants=6 proxies=13313\n'+slope+'\nEBM_R48_GROUND')
                     log.write_text(wooded)
                     launch('Check-R48Log.ps1',args+['-Forest'],True,'log sequence matches')
                     launch('Check-R48Log.ps1',args,False,'Wrong event count')
+                    log.write_text(wooded.replace('skylights=1','skylights=0'))
+                    launch('Check-R48Log.ps1',args+['-Forest'],False,'Failed R48 event')
+                    log.write_text(wooded.replace(f'blend={int(glass)}',f'blend={int(not glass)}'))
+                    launch('Check-R48Log.ps1',args+['-Forest'],False,'Failed R48 event')
                     log.write_text(wooded.replace('proxies=13313','proxies=13312'))
                     launch('Check-R48Log.ps1',args+['-Forest'],False,'Failed R48 event')
                 log.write_text(events.replace('Aisle lights=8','Original lights=6'))

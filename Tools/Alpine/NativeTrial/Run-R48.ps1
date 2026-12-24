@@ -50,7 +50,8 @@ if ($Stock -eq 'Polaris' -and (!$hasModel -or !$validated.ContainsKey('prepare_f
 }
 $grove=@('Content/RailTrial/R48Forest.r48f','Provenance/rail_stand.json','Provenance/rail_woodland.json',
     'Source/ElasticBandManV2/AlpineRail/R48Forest.cpp','Source/ElasticBandManV2/AlpineRail/R48Forest.h',
-    'Source/ElasticBandManV2/AlpineRail/R48ForestFormat.h','Source/ElasticBandManV2/AlpineRail/R48Canopy.h')
+    'Source/ElasticBandManV2/AlpineRail/R48ForestFormat.h','Source/ElasticBandManV2/AlpineRail/R48Canopy.h',
+    'Source/ElasticBandManV2/AlpineRail/R48Scree.h')
 $found=@($grove | Where-Object { $validated.ContainsKey($_) }).Count
 if ($found -gt 0 -and $found -ne $grove.Count) { throw 'Incomplete forest trial.' }
 if ($Scenery -eq 'Auto') {
@@ -95,10 +96,13 @@ if ($LASTEXITCODE -ne 0) { throw "Win64 compilation failed. See $buildLog" }
 if ($Mode -eq 'Build') { return }
 $paintAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Paint.uasset'
 $glassAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Glass.uasset'
+$slopeAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Slope.uasset'
+$hasSlope=Test-Path -LiteralPath $slopeAsset -PathType Leaf
 $hasPaint=Test-Path -LiteralPath $paintAsset -PathType Leaf
 $hasGlass=Test-Path -LiteralPath $glassAsset -PathType Leaf
 if ($Mode -eq 'Materials') {
-    if ($hasGlass -or $hasPaint) { throw 'Finishes already present. Use a clean trial for regeneration.' }
+    $expected=if ($found) {3} else {2}
+    if ($hasGlass -or $hasPaint -or $hasSlope) { throw 'Finishes already present. Use a clean trial for regeneration.' }
     $commandlet=Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     $script=Join-Path $PSScriptRoot 'prepare_finishes.py'
     $job=@(('"{0}"' -f $project),'-run=pythonscript',('-script="{0}"' -f $script),
@@ -108,13 +112,14 @@ if ($Mode -eq 'Materials') {
     if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
     if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $paintAsset -PathType Leaf) -or
         !(Test-Path -LiteralPath $glassAsset -PathType Leaf) -or
-        (Get-Content -Raw -LiteralPath $log) -notmatch 'EBM_R48_MATERIALS count=2') {
+        ($found -gt 0 -and !(Test-Path -LiteralPath $slopeAsset -PathType Leaf)) -or
+        (Get-Content -Raw -LiteralPath $log) -notmatch "EBM_R48_MATERIALS count=$expected\b") {
         throw "Material generation failed. Use a clean trial copy. See $log"
     }
-    Write-Host "Two local R48 materials generated in this trial."
+    Write-Host "$expected local R48 materials generated in this trial."
     return
 }
-if ($Stock -eq 'Polaris' -and $hasPaint -ne $hasGlass) {
+if ($Stock -eq 'Polaris' -and (($hasPaint -ne $hasGlass) -or ($forest -and ($hasSlope -ne $hasGlass)))) {
     throw 'Partial material result. Use a clean trial or select Light.'
 }
 $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandManV2.EBMGornergratMode',

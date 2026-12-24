@@ -1,4 +1,4 @@
-"""Generate two project-only materials in a clean native R48 trial.
+"""Generate stock finishes and, in the optional scenic trial, terrain paint.
 
 Run using the standalone trial launcher's optional Materials mode. No
 production folders, third-party material assets or shell commands are used.
@@ -77,6 +77,35 @@ def make(name,glass):
     if not file.is_file():raise RuntimeError('No material package written')
 
 
+def landscape():
+    # Adjacent triangles reference identical per-vertex colours. The subtle
+    # world-space grain has no UV seams and uses no third-party texture.
+    name='M_R48_Slope'
+    file=ROOT/'Content/RailTrial/Finishes'/(name+'.uasset')
+    if file.exists() or ue.EditorAssetLibrary.does_asset_exist(PACKAGE+'/'+name):
+        raise RuntimeError('Terrain finish exists. Use a fresh copy.')
+    mat=TOOLS.create_asset(name,PACKAGE,ue.Material,ue.MaterialFactoryNew())
+    if not mat:raise RuntimeError('Unable to create '+name)
+    vertex=add(mat,ue.MaterialExpressionVertexColor,-830,-140)
+    world=add(mat,ue.MaterialExpressionWorldPosition,-1100,160)
+    grit=add(mat,ue.MaterialExpressionNoise,-780,180,scale=.0084,levels=3,
+             quality=1,output_min=.82,output_max=1.0)
+    connect(world,grit,'Position')
+    product=add(mat,ue.MaterialExpressionMultiply,-310,-120)
+    connect(vertex,product,'A')
+    connect(grit,product,'B')
+    flag(product,PROP.MP_BASE_COLOR)
+    flag(add(mat,ue.MaterialExpressionConstant,-360,170,r=.86),PROP.MP_ROUGHNESS)
+    flag(add(mat,ue.MaterialExpressionConstant,-360,290,r=.23),PROP.MP_SPECULAR)
+    LIB.recompile_material(mat)
+    if not ue.EditorAssetLibrary.save_loaded_asset(mat,only_if_is_dirty=False) or not file.is_file():
+        raise RuntimeError('Could not save the R48 slope finish')
+
+
 make('M_R48_Paint',False)
 make('M_R48_Glass',True)
-ue.log('EBM_R48_MATERIALS count=2')
+if (ROOT/'Content/RailTrial/R48Forest.r48f').is_file():
+    landscape()
+    ue.log('EBM_R48_MATERIALS count=3')
+else:
+    ue.log('EBM_R48_MATERIALS count=2')

@@ -20,7 +20,7 @@ If Unreal is in a custom location, append `-EngineRoot 'D:\UE_5.9'` with the act
 
 The detailed R48-POLARIS-Trial package selects unit 3091 automatically. The simpler R48-Train-Trial package uses instanced shapes. You can also select `-Stock Light` in the detailed package for comparison. Keep each extracted project in its own directory.
 
-For a finished desktop test, run `.\Run-R48.ps1 -Mode Materials` once on a clean detailed copy after Verify. This optional editor commandlet requires the Unreal Python and Editor Scripting Utilities plugins. It creates two local asset files inside Content/RailTrial/Finishes. The dedicated script refuses to overwrite existing finishes. With this step omitted, the detail model uses solid tint colours and clear window openings. Partial generation requires a fresh extracted copy for the detailed test. The verified live project is never required.
+For a finished desktop test, run `.\Run-R48.ps1 -Mode Materials` once on a clean detailed copy after Verify. This optional editor commandlet requires the Unreal Python and Editor Scripting Utilities plugins. It creates the two stock finishes inside Content/RailTrial/Finishes. The scenic package also generates its slope material here. The dedicated script refuses to overwrite existing finishes. With this step omitted, the detail model uses solid tint colours and clear window openings. Partial generation requires a fresh extracted copy for the detailed test. The verified live project is never required.
 
 The detailed train includes two articulating cars, independently turning running gear, rolling wheels, driven and brake rack gears, roof contacts, cabin lighting and a moving buffer of rack teeth. A short window of individual teeth is drawn around the train. The underlying track is permanent. Check that the motion, glass, lighting and frame rate are acceptable at platform level and at both ends of the route. Verify the log says `unit=3091 groups=27` for the detailed train. With finishes it must also say `faces=329224 glass=1 paint=1`.
 
@@ -28,7 +28,7 @@ For POLARIS the default Aisle lighting changes smoothly as each section enters o
 
 ## Optional woodland
 
-The separate R48-Scenic-Trial archive uses the woodland by default with POLARIS. Run with `-Scenery Open` to remove it for comparison. Light stock selects Open. The other archives contain the open route only. With the woodland enabled, the test log must confirm 13,313 trees in six variants and 13,313 trunk proxies. See Provenance/WOODLAND.md for details.
+The separate R48-Scenic-Trial archive uses the woodland by default with POLARIS. Run with `-Scenery Open` to remove it for comparison. The Materials command adds a third finish to the scenic package, blending snow, rock, woodland floor and pasture over the fitted surface. The optional woodland run captures more skylight above the mountains. Compare the train shadows and the tunnel with the same cabin and camera. Light stock selects Open. The other archives contain the open route only. With the woodland enabled, the test log must confirm 13,313 trees in six variants and 13,313 trunk proxies. See Provenance/WOODLAND.md for details.
 
 ## Take the train
 

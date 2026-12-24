@@ -3,6 +3,11 @@
 #include "R48SurfaceFormat.h"
 #if defined(EBM_RAIL_FOREST) && EBM_RAIL_FOREST
 #include "R48Forest.h"
+#include "R48Scree.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/SkyLight.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #endif
 #include "Components/SceneComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -57,11 +62,24 @@ bool Install(AActor& Railway)
         {188,199,196},{188,197,209},{218,230,242},{228,235,241},{245,246,247}
     };
     static_assert(UE_ARRAY_COUNT(Paint)==R48Surface::Data::Bands);
-    Section Areas[R48Surface::Data::Bands];
-    for (const auto& F:Terrain.faces)
+    UMaterialInterface* Slope=nullptr;
+#if defined(EBM_RAIL_FOREST) && EBM_RAIL_FOREST
+    const bool bWoodland=FParse::Param(FCommandLine::Get(),TEXT("EBMRailForest"));
+    const FString SlopePath=FPaths::Combine(FPaths::ProjectContentDir(),TEXT("RailTrial/Finishes/M_R48_Slope.uasset"));
+    if(bWoodland && FPaths::FileExists(SlopePath))
     {
-        auto& Area=Areas[F.band];
-        Area.Add(Terrain,F.i);Area.Add(Terrain,F.j);Area.Add(Terrain,F.k);
+        Slope=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/RailTrial/Finishes/M_R48_Slope.M_R48_Slope"));
+        if(!Slope)return false;
+    }
+#endif
+    Section Areas[R48Surface::Data::Bands];
+    if(!Slope)
+    {
+        for (const auto& F:Terrain.faces)
+        {
+            auto& Area=Areas[F.band];
+            Area.Add(Terrain,F.i);Area.Add(Terrain,F.j);Area.Add(Terrain,F.k);
+        }
     }
     auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!Material) return false;
@@ -92,7 +110,8 @@ bool Install(AActor& Railway)
         PaintInstance->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(Paint[Band]));
         Ground->SetMaterial(static_cast<int32>(Band),PaintInstance);
     }
-    // One hidden, queryable mesh matches the visible triangles precisely.
+    // Reuse the exact same indexed triangles for blended paint and collision.
+    // The ten-band comparison retains its separate, hidden collision section.
     TArray<FVector> Locations;
     TArray<int32> Triangles;
     Locations.Reserve(static_cast<int32>(Terrain.vertices.size()));
@@ -104,10 +123,32 @@ bool Install(AActor& Railway)
         Triangles.Add(static_cast<int32>(Tri.j));
         Triangles.Add(static_cast<int32>(Tri.k));
     }
-    constexpr int32 CollisionSection=static_cast<int32>(R48Surface::Data::Bands);
-    Ground->CreateMeshSection_LinearColor(CollisionSection,Locations,Triangles,TArray<FVector>(),
-                                          UVs,Colours,Tangents,true);
-    Ground->SetMeshSectionVisible(CollisionSection,false);
+#if defined(EBM_RAIL_FOREST) && EBM_RAIL_FOREST
+    if(Slope)
+    {
+        TArray<FVector> Smooth;
+        TArray<FLinearColor> Pigment;
+        Smooth.Reserve(Locations.Num());
+        Pigment.Reserve(Locations.Num());
+        for(const auto& V:Terrain.vertices)
+        {
+            Smooth.Add(FVector(V.nx,V.ny,V.nz).GetSafeNormal());
+            const auto C=R48Scree::evaluate(V);
+            Pigment.Add(FLinearColor::FromSRGBColor(FColor(
+                static_cast<uint8>(FMath::RoundToInt(C.red)),static_cast<uint8>(FMath::RoundToInt(C.green)),
+                static_cast<uint8>(FMath::RoundToInt(C.blue)),255)));
+        }
+        Ground->CreateMeshSection_LinearColor(0,Locations,Triangles,Smooth,UVs,Pigment,Tangents,true);
+        Ground->SetMaterial(0,Slope);
+    }
+    else
+#endif
+    {
+        constexpr int32 CollisionSection=static_cast<int32>(R48Surface::Data::Bands);
+        Ground->CreateMeshSection_LinearColor(CollisionSection,Locations,Triangles,TArray<FVector>(),
+                                              UVs,Colours,Tangents,true);
+        Ground->SetMeshSectionVisible(CollisionSection,false);
+    }
     Ground->RegisterComponent();
     auto* Sky=NewObject<USkyAtmosphereComponent>(&Railway,NAME_None,RF_Transient);
     Railway.AddInstanceComponent(Sky);
@@ -128,6 +169,24 @@ bool Install(AActor& Railway)
         if (auto* Sun=It->FindComponentByClass<UDirectionalLightComponent>()) Sun->SetAtmosphereSunLight(true);
 #if defined(EBM_RAIL_FOREST) && EBM_RAIL_FOREST
     if(!R48Forest::Install(Railway,Material))return false;
+    if(bWoodland)
+    {
+        // The empty Entry trial has one movable skylight. Lift its capture
+        // above the highest summit, avoiding a dark valley probe. StartPlay
+        // refreshes it after the atmosphere has registered. Leave cabin lamps
+        // and the original route alone for the native A/B comparison.
+        int32 Captures=0;
+        for(TActorIterator<ASkyLight> It(Railway.GetWorld());It;++It)
+        {
+            auto* SkyLight=It->GetLightComponent();
+            if(!SkyLight)continue;
+            It->SetActorLocation(FVector(0.,0.,220000.));
+            SkyLight->SetIntensity(1.42f);
+            ++Captures;
+        }
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_SLOPE blend=%d vertices=%d skylights=%d gain=142"),
+            Slope?1:0,Locations.Num(),Captures);
+    }
 #endif
     UE_LOG(LogTemp,Display,TEXT("EBM_R48_GROUND vertices=%d faces=%d"),
            Locations.Num(),Triangles.Num()/3);

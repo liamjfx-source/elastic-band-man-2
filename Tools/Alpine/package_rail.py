@@ -77,7 +77,7 @@ def gather(base,polaris=False,scenic=False):
         files['Content/RailTrial/R48Forest.r48f']=forest(mesh)
         for table in STAND,MASK:
             files['Provenance/'+table.name]=profile_bytes(table)
-        for name in ('R48Forest.h','R48Forest.cpp','R48ForestFormat.h','R48Canopy.h'):
+        for name in ('R48Forest.h','R48Forest.cpp','R48ForestFormat.h','R48Canopy.h','R48Scree.h'):
             if (WOOD/name).is_symlink():raise ValueError('Unexpected linked woodland code')
             files[MODULE+'/AlpineRail/'+name]=(WOOD/name).read_bytes()
         rules=MODULE+'/ElasticBandManV2.Build.cs'
