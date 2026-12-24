@@ -24,7 +24,7 @@ def encode(obj):
     return (json.dumps(obj,indent=2,ensure_ascii=False)+'\n').encode('utf-8')
 
 
-def gather(base,polaris=False):
+def gather(base,polaris=False,scenic=False):
     if INCLUDE.read_text(encoding='ascii')!=convert():
         raise ValueError('Stale compiled profile. Review before shipping.')
     if any((TRIAL/f).is_symlink() for f in GROUND):
@@ -71,6 +71,21 @@ def gather(base,polaris=False):
         'DefaultViewportMouseCaptureMode=CaptureDuringRightMouseDown\n'
     ).encode('ascii')
     files['Content/RailTrial/R48Ground.r48']=mesh
+    if scenic:
+        if not polaris:raise ValueError('The scenic comparison requires --polaris')
+        from pack_forest import encode as forest,STAND,MASK,WOOD
+        files['Content/RailTrial/R48Forest.r48f']=forest(mesh)
+        for table in STAND,MASK:
+            files['Provenance/'+table.name]=profile_bytes(table)
+        for name in ('R48Forest.h','R48Forest.cpp','R48ForestFormat.h','R48Canopy.h'):
+            if (WOOD/name).is_symlink():raise ValueError('Unexpected linked woodland code')
+            files[MODULE+'/AlpineRail/'+name]=(WOOD/name).read_bytes()
+        rules=MODULE+'/ElasticBandManV2.Build.cs'
+        key=b'PrivateDefinitions.Add("EBM_RAIL_TRIAL=1");'
+        if files[rules].count(key)!=1:raise ValueError('Check the scenic module rules')
+        files[rules]=files[rules].replace(key,key+b'\n'
+            b'        PrivateDependencyModuleNames.AddRange(new string[] { "MeshDescription", "StaticMeshDescription" });\n'
+            b'        PrivateDefinitions.Add("EBM_RAIL_FOREST=1");')
     if polaris:
         from rail_vehicle import encode as vehicle
         payload,description=vehicle()
@@ -85,7 +100,7 @@ def gather(base,polaris=False):
     # Supply all ingredients of the ODbL derivative as machine-readable files.
     for name in ('routes_osm.json','route_guides.json','rail_profile.json'):
         files['Provenance/'+name]=profile_bytes(ROOT/'Art/Alpine/Data'/name)
-    for name in ('rail_bed.json','PROFILE.md','SERVICE.md','STRUCTURES.md','COACH.md'):
+    for name in ('rail_bed.json','PROFILE.md','SERVICE.md','STRUCTURES.md','COACH.md','WOODLAND.md'):
         files['Provenance/'+name]=(ROOT/'Design/Alpine'/name).read_bytes()
     files['Provenance/R48Ground.json']=encode(report)
     files['R48-FILES.json']=encode(dict(schema=1,build=FOLDER,engine='5.9',files=[
@@ -93,12 +108,12 @@ def gather(base,polaris=False):
     return files
 
 
-def package(base,output,polaris=False):
+def package(base,output,polaris=False,scenic=False):
     if output.resolve().is_relative_to(ROOT):
         raise ValueError('Keep generated ZIPs and launch folders outside Git')
-    files=gather(base,polaris)
+    files=gather(base,polaris,scenic)
     output.mkdir(parents=True,exist_ok=True)
-    path=output/('R48-POLARIS-Trial.zip' if polaris else FOLDER+'.zip')
+    path=output/('R48-Scenic-Trial.zip' if scenic else 'R48-POLARIS-Trial.zip' if polaris else FOLDER+'.zip')
     with ZipFile(path,'w') as z:
         for name,content in sorted(files.items()):
             member=ZipInfo(FOLDER+'/'+name,(2026,12,24,0,0,0))
@@ -117,5 +132,6 @@ if __name__=='__main__':
     parser.add_argument('surface',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--polaris',action='store_true',help='Add the detailed LFS train and finishing tools')
+    parser.add_argument('--scenic',action='store_true',help='Package forest and original tree geometry in a separate detailed build')
     args=parser.parse_args()
-    package(args.surface,args.output,args.polaris)
+    package(args.surface,args.output,args.polaris,args.scenic)

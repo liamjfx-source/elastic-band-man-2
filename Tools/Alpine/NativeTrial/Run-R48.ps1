@@ -6,6 +6,8 @@ param(
     [string]$Stock='Auto',
     [ValidateSet('Aisle','Original')]
     [string]$Cabin='Aisle',
+    [ValidateSet('Auto','Open','Woodland')]
+    [string]$Scenery='Auto',
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
 $ErrorActionPreference='Stop'
@@ -46,9 +48,21 @@ if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
 if ($Stock -eq 'Polaris' -and (!$hasModel -or !$validated.ContainsKey('prepare_finishes.py'))) {
     throw 'This source package has no POLARIS model. Use the detailed archive or select Light.'
 }
+$grove=@('Content/RailTrial/R48Forest.r48f','Provenance/rail_stand.json','Provenance/rail_woodland.json',
+    'Source/ElasticBandManV2/AlpineRail/R48Forest.cpp','Source/ElasticBandManV2/AlpineRail/R48Forest.h',
+    'Source/ElasticBandManV2/AlpineRail/R48ForestFormat.h','Source/ElasticBandManV2/AlpineRail/R48Canopy.h')
+$found=@($grove | Where-Object { $validated.ContainsKey($_) }).Count
+if ($found -gt 0 -and $found -ne $grove.Count) { throw 'Incomplete forest trial.' }
+if ($Scenery -eq 'Auto') {
+    $Scenery=if ($found -and $Stock -eq 'Polaris') {'Woodland'} else {'Open'}
+}
+if ($Scenery -eq 'Woodland' -and (!$found -or $Stock -ne 'Polaris')) {
+    throw 'Woodland requires the scenic archive and POLARIS. Select Open for the base route.'
+}
+$forest=$Scenery -eq 'Woodland'
 if ($Mode -eq 'Materials' -and $Stock -ne 'Polaris') { throw 'Materials requires POLARIS.' }
 if ($Stock -ne 'Polaris' -and $Cabin -eq 'Original') { throw 'Cabin comparison needs POLARIS.' }
-Write-Host "R48 input verification passed on $($validated.Count) files. Stock $Stock."
+Write-Host "R48 input verification passed on $($validated.Count) files. Stock $Stock. Scenery $Scenery."
 if ($Mode -eq 'Verify') { return }
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'The native launcher needs Windows with UE 5.9 and its Win64 C++ build tools.'
@@ -109,6 +123,7 @@ $arguments=@(('"{0}"' -f $project),'/Engine/Maps/Entry?game=/Script/ElasticBandM
 if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
 if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
+if ($forest) { $arguments+='-EBMRailForest' }
 $proofFolder=''
 if ($Mode -ne 'Ride') {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
@@ -130,6 +145,6 @@ if ($Mode -eq 'Ride') {
 }
 if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -Cabin $Cabin -ViewFolder $proofFolder
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -Forest:$forest -Cabin $Cabin -ViewFolder $proofFolder
 if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 import shapely as sh
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'Tools/Alpine'))
-from rail_woodland import (PROFILE,MASK,STAND,GROUND,HEADER,VERTEX,FACE,
+from rail_woodland import (PROFILE,MASK,STAND,GROUND,Ground,HEADER,VERTEX,FACE,
                            digest,profile_bytes)
 
 class Placement(unittest.TestCase):
@@ -63,6 +63,38 @@ class Placement(unittest.TestCase):
         self.assertLessEqual(rail.max(),33000.)
         self.assertGreaterEqual(cKDTree(stops).query(self.xy)[0].min(),4750.)
         self.assertGreaterEqual(np.linalg.norm(self.xy-self.route[0],axis=1).min(),79500.)
+
+    def test_crown_and_trunk_contact(self):
+        # The maximal crown disk at two radii is more conservative than the
+        # actual inner boughs. Check all variants at 16 points on both rings.
+        xy=self.xy
+        ground=Ground(self.raw,[*xy.min(axis=0),*xy.max(axis=0)])
+        heights=self.rows[:,3]
+        radius=self.rows[:,4]
+        base=self.rows[:,2]
+        skirt=np.array([.284,.298,.301,.300,.293,.279])[self.rows[:,6]]
+        for angle in np.arange(16)*np.pi/8:
+            direction=np.array([np.cos(angle),np.sin(angle)])
+            for ring in (.5,1.):
+                samples=xy+radius[:,None]*ring*direction
+                z,_=ground.sample(samples)
+                self.assertLessEqual(max(z-base-heights*skirt),0.)
+            samples=xy+radius[:,None]*.134*direction
+            z,_=ground.sample(samples)
+            self.assertLessEqual(max(base-.115*heights-z),0.)
+
+    def test_visible_budget(self):
+        # Sample the actual 3D line every metre. This bound counts across all
+        # viewing directions before any frustum rejection, not GPU timings.
+        route=np.array(self.profile['points_cm'])
+        distances=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(route,axis=0),axis=1))]
+        pos=np.arange(0.,distances[-1],100.)
+        points=np.column_stack([np.interp(pos,distances,axis) for axis in route.T])
+        tree=cKDTree(self.rows[:,:3])
+        for radius,limit in [(8200.,540),(33500.,4600)]:
+            count=tree.query_ball_point(points,radius,return_length=True)
+            self.assertLess(int(count.max()),limit)
+            print('peak roots within',radius,'cm of sampled route',int(count.max()))
 
     def test_roots_on_correct_face(self):
         # Use closest face centres and signed sub-triangle areas, independently

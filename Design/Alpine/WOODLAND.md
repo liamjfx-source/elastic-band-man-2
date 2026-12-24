@@ -28,3 +28,34 @@ cmp "$CACHE/woodland.json" Art/Alpine/Data/rail_woodland.json
 ```
 
 Use `rail_woodland.py "$CACHE" --write` only for an intentional, reviewed regeneration of the stand. The ordinary command checks it without writing.
+
+## Optional UE trial
+
+```sh
+python Tools/Alpine/package_rail.py --polaris --scenic "$CACHE" "$OUTPUT"
+python Tools/Alpine/pack_forest.py "$CACHE"
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ITools/Alpine/WoodlandTrial \
+  Tests/Alpine/test_rail_forest.cpp -o /tmp/r48-forest
+/tmp/r48-forest "$CACHE/R48Forest.r48f" "$REPLAY/spruces.tsv"
+python Tests/Alpine/test_rail_delivery.py --polaris --scenic "$CACHE" --pwsh pwsh
+```
+
+Use a fresh location outside Git. The scenic archive is a separate rail trial with two extra C++ mesh modules. The lighter editions do not build or depend on these modules. The 266,276-byte R48F instance file has a sixteen-byte little-endian header (R48F, version 1, count and prototype count) then one 20-byte row per tree, with three signed 32-bit coordinates and four unsigned 16-bit dimensions, angle and type fields in the declared stand order. Its SHA-256 is `d63158116dd4a31742eedc7e31f22fcb84e3b309c22dbb6bff608e46f050b9d5`. ODbL source tables are included.
+
+After extraction use the packaged PowerShell launcher. Verify first. Use the same stock, finishes and cabin across paired tests.
+
+```powershell
+.\Run-R48.ps1 -Mode Verify
+.\Run-R48.ps1 -Mode Materials
+.\Run-R48.ps1 -Mode Smoke -Scenery Open
+.\Run-R48.ps1 -Mode Smoke -Scenery Woodland
+.\Run-R48.ps1 -Mode RoundTrip -Scenery Woodland
+.\Run-R48.ps1 -Mode Views -Scenery Woodland
+.\Run-R48.ps1 -Mode Ride -Scenery Woodland
+```
+
+The automated launcher expects the woodland log event once, between geometry and ground, in the opted-in run only. Light stock uses the open corridor. Failure to load the stand stops the requested woodland run. The actor creates six instanced silhouettes and six instanced sets of fine branchlets near the viewer. The small branchlets do not cast shadows. Branches have no blocking surfaces. A single hidden query mesh provides low trunk prisms for character and camera collision. No navigation rebuild or individual simulated trees are needed.
+
+The C++ tests check closed edges, horizontal crown envelope, the root flare and the height of the lowest visible branches of every variant. A separate terrain check evaluates two rings of the entire crown and the buried trunk at 16 angles around every root. Sampling the route at 1 m intervals gives peak root counts of 280 within 82 m and 4,043 within 335 m before frustum rejection. These figures describe density. Measure actual frame time, shadows, load cost, culling and trunk collision in the native test. Also inspect the first wooded approach and subsequent cuttings from each window and the chase camera.
+
+For Blender use the C++ `spruces.tsv` export above alongside the service export `up.tsv` (frames 0 5 2 2100) and `civil.tsv`. The viewer accepts `--sequence up --frame 960 --camera crossing --woodland` or `--sequence up --frame 1400 --camera window --turn -20 --look 6 --woodland`. It displays the local subset of the prototypes. Ground material, light transport, culling origin and camera direction are illustrative. Only the Windows QA record counts as a runtime test.

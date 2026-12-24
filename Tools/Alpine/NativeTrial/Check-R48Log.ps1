@@ -8,6 +8,7 @@ param(
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [string]$ViewFolder='',
     [switch]$Glass,
+    [switch]$Forest,
     [switch]$Coil
 )
 $ErrorActionPreference='Stop'
@@ -17,7 +18,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|FOREST|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -30,6 +31,10 @@ if ($Stock -eq 'Polaris') {
     $required=@("CABIN setup=$Cabin lights=$count intervals=5\b","STOCK unit=3091 groups=27 $colour\b")+$required
 } else {
     $required[0]='GEOMETRY fixed=\d+ train=1176 batches=\d+ walkable=12\b'
+}
+if ($Forest) {
+    if ($Stock -ne 'Polaris') { throw 'Unexpected forest on light stock' }
+    $required=@($required[0..2])+@('FOREST instances=13313 variants=6 proxies=13313\b')+@($required[3..4])
 }
 $views=if ($Coil) {5} else {4}
 if ($Coil -and $record -notmatch 'COIL active bones=47 clips=15\b') {

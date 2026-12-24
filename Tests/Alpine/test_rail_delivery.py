@@ -95,9 +95,9 @@ def views_fixture(photos,coil=False):
     return '\n'.join('SYNTHETIC FIXTURE | EBM_R48_'+line for line in lines)+'\n'
 
 
-def check(surface,pwsh,temp,polaris):
-    archive=rail.package(surface,temp/'distribution one',polaris)
-    other=rail.package(surface,temp/'distribution two',polaris)
+def check(surface,pwsh,temp,polaris,scenic=False):
+    archive=rail.package(surface,temp/'distribution one',polaris,scenic)
+    other=rail.package(surface,temp/'distribution two',polaris,scenic)
     assert archive.read_bytes()==other.read_bytes()
     extracted=temp/'R48 path with spaces'
     with ZipFile(archive) as z:
@@ -131,6 +131,28 @@ def check(surface,pwsh,temp,polaris):
         launch('Run-R48.ps1',['-Mode','Verify'],ok,match)
 
     preflight(True,'verification passed')
+    if scenic:
+        assert archive.name=='R48-Scenic-Trial.zip'
+        preflight(True,'Scenery Woodland.')
+        launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light'],True,'Scenery Open.')
+        launch('Run-R48.ps1',['-Mode','Verify','-Scenery','Open'],True,'Stock Polaris. Scenery Open.')
+        launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light','-Scenery','Woodland'],False,'Woodland requires')
+        forest=root/'Content/RailTrial/R48Forest.r48f'
+        payload=forest.read_bytes()
+        assert hashlib.sha256(payload).hexdigest()=='d63158116dd4a31742eedc7e31f22fcb84e3b309c22dbb6bff608e46f050b9d5'
+        forest.write_bytes(payload[:-1])
+        preflight(False,'Changed or incomplete')
+        forest.write_bytes(payload)
+        receipt=json.loads(raw)
+        receipt['files']=[r for r in receipt['files'] if not r['path'].endswith('R48Forest.h')]
+        manifest.write_text(json.dumps(receipt))
+        preflight(False,'Incomplete forest')
+        manifest.write_bytes(raw)
+        assert 'EBM_RAIL_FOREST=1' in (root/rail.MODULE/'ElasticBandManV2.Build.cs').read_text()
+    else:
+        assert not (root/'Content/RailTrial/R48Forest.r48f').exists()
+        assert 'EBM_RAIL_FOREST' not in (root/rail.MODULE/'ElasticBandManV2.Build.cs').read_text()
+        launch('Run-R48.ps1',['-Mode','Verify','-Scenery','Woodland'],False,'Woodland requires')
     if polaris:
         launch('Run-R48.ps1',['-Mode','Verify','-Stock','Polaris'],True,'Stock Polaris.')
         launch('Run-R48.ps1',['-Mode','Verify','-Stock','Light'],True,'Stock Light.')
@@ -181,6 +203,14 @@ def check(surface,pwsh,temp,polaris):
                 if glass:args.append('-Glass')
                 log.write_text(events)
                 launch('Check-R48Log.ps1',args,True,'log sequence matches')
+                if scenic:
+                    launch('Check-R48Log.ps1',args+['-Forest'],False,'Wrong event count')
+                    wooded=events.replace('EBM_R48_GROUND','EBM_R48_FOREST instances=13313 variants=6 proxies=13313\nEBM_R48_GROUND')
+                    log.write_text(wooded)
+                    launch('Check-R48Log.ps1',args+['-Forest'],True,'log sequence matches')
+                    launch('Check-R48Log.ps1',args,False,'Wrong event count')
+                    log.write_text(wooded.replace('proxies=13313','proxies=13312'))
+                    launch('Check-R48Log.ps1',args+['-Forest'],False,'Failed R48 event')
                 log.write_text(events.replace('Aisle lights=8','Original lights=6'))
                 launch('Check-R48Log.ps1',args,False,'Failed R48 event')
                 launch('Check-R48Log.ps1',args+['-Cabin','Original'],True,'log sequence matches')
@@ -226,6 +256,7 @@ if __name__=='__main__':
     cli.add_argument('surface',type=Path)
     cli.add_argument('--pwsh',default='pwsh')
     cli.add_argument('--polaris',action='store_true')
+    cli.add_argument('--scenic',action='store_true')
     args=cli.parse_args()
     with TemporaryDirectory(prefix='R48-delivery-') as folder:
-        check(args.surface,args.pwsh,Path(folder),args.polaris)
+        check(args.surface,args.pwsh,Path(folder),args.polaris,args.scenic)

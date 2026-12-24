@@ -26,6 +26,10 @@ The detailed train includes two articulating cars, independently turning running
 
 For POLARIS the default Aisle lighting changes smoothly as each section enters or leaves a covered track. Add `-Cabin Original` for the former six-lamp interior. Use a separate launch at the same camera and finish settings for a meaningful comparison. Light stock has no onboard lamps.
 
+## Optional woodland
+
+The separate R48-Scenic-Trial archive uses the woodland by default with POLARIS. Run with `-Scenery Open` to remove it for comparison. Light stock selects Open. The other archives contain the open route only. With the woodland enabled, the test log must confirm 13,313 trees in six variants and 13,313 trunk proxies. See Provenance/WOODLAND.md for details.
+
 ## Take the train
 
 Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Press **E** to pay and board when doors are open. If the train has gone, press **Q** to wait for the train travelling in the right direction. **C** changes between window, opposite side, exterior and aisle views. **K** advances to your selected station. You can also ride continuously and use **E** at any intermediate stop to leave early. At the selected station the train waits until the landing is clear, then puts you back on the platform. The return destination defaults to where you boarded.

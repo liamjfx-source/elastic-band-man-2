@@ -1,6 +1,9 @@
 #include "R48Ground.h"
 
 #include "R48SurfaceFormat.h"
+#if defined(EBM_RAIL_FOREST) && EBM_RAIL_FOREST
+#include "R48Forest.h"
+#endif
 #include "Components/SceneComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -123,6 +126,9 @@ bool Install(AActor& Railway)
     Haze->RegisterComponent();
     for (TActorIterator<ADirectionalLight> It(Railway.GetWorld());It;++It)
         if (auto* Sun=It->FindComponentByClass<UDirectionalLightComponent>()) Sun->SetAtmosphereSunLight(true);
+#if defined(EBM_RAIL_FOREST) && EBM_RAIL_FOREST
+    if(!R48Forest::Install(Railway,Material))return false;
+#endif
     UE_LOG(LogTemp,Display,TEXT("EBM_R48_GROUND vertices=%d faces=%d"),
            Locations.Num(),Triangles.Num()/3);
     return true;

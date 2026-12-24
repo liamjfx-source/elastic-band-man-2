@@ -99,6 +99,42 @@ def terrain(png,origin,stride):
             if node.type=='BUMP':node.inputs['Distance'].default_value=.26
 
 
+def forest(path,initial):
+    """Instance the actual native C++ bough triangles around the sampled train."""
+    import json
+    source=Path(__file__).resolve().parent/'Data'/'rail_stand.json'
+    rows=np.asarray(json.loads(source.read_bytes())['trees'],float)
+    table=np.loadtxt(path)
+    mask=np.sum((rows[:,:2]-initial[6:8])**2,axis=1)<33500.**2
+    prototypes=[]
+    for i in range(12):
+        m=bpy.data.meshes.new('R48 / forest '+str(i))
+        faces=table[table[:,0]==i]
+        coords=faces[:,2:].reshape(-1,3)*BASIS
+        m.from_pydata(coords.tolist(),[],np.arange(len(coords)).reshape(-1,3).tolist())
+        tones,indices=np.unique(faces[:,1].astype(int),return_inverse=True)
+        for colour in tones:m.materials.append(paint(f'{colour:06x}'))
+        m.polygons.foreach_set('material_index',indices.astype(np.int32))
+        m.update()
+        prototypes.append(m)
+    collection=bpy.data.collections.new('R48 / woodland')
+    bpy.context.scene.collection.children.link(collection)
+    print('woodland in view radius',mask.sum(),flush=True)
+    for x,y,z,h,radius,yaw,kind in rows[mask]:
+        tree=bpy.data.objects.new('R48 / tree',prototypes[int(kind)])
+        tree.location=(np.array([x,y,z])-initial[6:9])*BASIS
+        tree.scale=(radius*.01,radius*.01,h*.001)
+        tree.rotation_euler.z=-math.radians(yaw*.01)
+        collection.objects.link(tree)
+        if np.dot(tree.location,tree.location)<82.**2:
+            twig=bpy.data.objects.new('R48 / sprays',prototypes[int(kind)+6])
+            twig.location=tree.location
+            twig.scale=tree.scale
+            twig.rotation_euler=tree.rotation_euler
+            twig.visible_shadow=False
+            collection.objects.link(twig)
+
+
 def model(table):
     frames=[polaris.empty('R48 pose '+str(i)) for i in range(3)]
     if table:
@@ -257,8 +293,9 @@ def main():
     cli.add_argument('--samples',type=int,default=8)
     cli.add_argument('--information',action='store_true',help='Read panels and passenger service display TSV for a still')
     cli.add_argument('--runtime',action='store_true')
+    cli.add_argument('--woodland',action='store_true',help='Render the isolated forest trial from spruces.tsv')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
-    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle'),default='arrival')
+    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing'),default='arrival')
     cli.add_argument('--turn',type=float,default=0.)
     cli.add_argument('--look',type=float,default=0.)
     cli.add_argument('--zoom',type=float,default=0.)
@@ -274,7 +311,8 @@ def main():
     sun.data.energy=5.3
     sun.data.angle=.035
     track=np.loadtxt(args.replay/(args.sequence+'.tsv'))
-    initial=track[0]
+    if args.takes and args.woodland:raise ValueError('Use a single sampled view of the forest')
+    initial=track[0] if args.sequence=='departure' else track[args.frame]
     rig=model(args.replay/'coach.tsv' if args.runtime else None)
     info=None
     if args.information:
@@ -293,7 +331,16 @@ def main():
     set_pose(rig,track[args.frame],initial)
     batches(np.loadtxt(args.replay/'civil.tsv'),initial[6:9],340.)
     terrain(args.height,initial[6:9],args.stride)
+    if args.woodland:forest(args.replay/'spruces.tsv',initial)
+    angle=math.radians(track[args.frame,13])
+    slope=math.radians(track[args.frame,14])
+    def relative(x,y,z):
+        return (x*math.cos(angle)+y*math.sin(angle),y*math.cos(angle)-x*math.sin(angle),z+x*math.tan(slope))
     settings={
+        'viaduct':(relative(5.,-15.,2.4),relative(2.,0.,1.83),18.),
+        'crossing':(relative(29.,11.,4.25),relative(9.,0.,1.98),32.),
+        'bend':(relative(28.,-13.,5.4),relative(6.,0.,2.5),34.),
+        'ridge':(relative(17.,24.,11.4),relative(1.,-.7,2.6),31.),
         'arrival':((26.4,-4.,3.2),(8.,-4.45,2.95),34.),
         'station':((30.,-1.4,9.4),(5.7,-3.3,2.33),33.),
         'door':((1.7,-8.95,2.20),(5.,-3.,2.3),30.),
