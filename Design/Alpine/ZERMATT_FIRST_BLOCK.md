@@ -4,7 +4,7 @@
 
 Liam asked how close we can get to enterable Zermatt and the real ski runs. We can keep real-world scale and the measured shape of a building, then fit a playable interior. Exact room layouts need separate permission and reliable plans. Select a season for piste comparisons. Grooming width, snow depth, changes in the glaciers and open routes vary. Preserve the live game, original art, R48 service and High Ridge while reviewing the idea.
 
-[01 · Gondolas and cabin plan](../../Art/Alpine/Resort/Sheets/Gondolas.png) · [02 · Ski-hire floor plan](../../Art/Alpine/Resort/Sheets/StationHire.png)
+[01 · Gondolas and cabin plan](../../Art/Alpine/Resort/Sheets/Gondolas.png) · [02 · Ski-hire floor plan](../../Art/Alpine/Resort/Sheets/StationHire.png) · [03 · Cabin exterior, doors and seats](../../Art/Alpine/Resort/Sheets/Cabin.png) · [04 · Shop exterior and cutaway](../../Art/Alpine/Resort/Sheets/ShopDrawing.png)
 
 ## A station-area building
 
@@ -122,6 +122,15 @@ The [drawing source](../../Tools/Alpine/Resort/sheets.py) uses Python 3.11+ with
 python3 -B Tools/Alpine/Resort/sheets.py "$R48/Art/Alpine/Data" "$OUT/Sheets"
 inkscape --export-filename="$OUT/Sheets/Gondolas.png" --export-width=1600 "$OUT/Sheets/Gondolas.svg"
 inkscape --export-filename="$OUT/Sheets/StationHire.png" --export-width=1600 "$OUT/Sheets/StationHire.svg"
+```
+
+The [model drawing script](../../Tools/Alpine/Resort/model_sheets.py) also requires NumPy and the two GLBs. Fetch Git LFS objects for the study first. The drawings project the indexed triangles in the published models and the last translation keys of `Doors_Open`. Tints separate faces for readability. The drawings omit some assemblies in cutaways, depict the nearest glass layer and contain no scene lighting or game capture. Each self-contained SVG embeds the projections below editable text.
+
+```sh
+git lfs pull --include="Art/Alpine/Resort/Models/*.glb"
+python3 -B Tools/Alpine/Resort/model_sheets.py "$OUT/Sheets"
+inkscape --export-filename="$OUT/Sheets/Cabin.png" --export-width=1600 "$OUT/Sheets/Cabin.svg"
+inkscape --export-filename="$OUT/Sheets/ShopDrawing.png" --export-width=1600 "$OUT/Sheets/ShopDrawing.svg"
 ```
 
 ## Source notices
