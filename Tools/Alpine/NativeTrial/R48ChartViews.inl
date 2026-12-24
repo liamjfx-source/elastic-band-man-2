@@ -37,7 +37,7 @@ void AEBMGornergratRail::CheckRoute(float Seconds)
         const bool Opening=Step!=9;
         if(!Keys.Stage)
         {
-            Keys.Key=Pad?EKeys::Gamepad_Special_Left:EKeys::M;
+            Keys.Key=Step==9?EKeys::Gamepad_FaceButton_Right:Pad?EKeys::Gamepad_Special_Left:EKeys::M;
             if(PC->IsInputKeyDown(Keys.Key) || R.bRoute==Opening)return Fail(TEXT("input_start"));
             Keys.bUp=Keys.bDown=false;
             Keys.Stage=1;
@@ -160,6 +160,8 @@ void AEBMGornergratRail::CheckRoute(float Seconds)
             break;
         case 19:
             if(R.bRoute || !T.requestedExit() || R.Buttons.Num()<2)return Fail(TEXT("map_held"));
+            Command(ER48Command::Route);
+            if(R.bRoute)return Fail(TEXT("missed_exit_for_map"));
             Command(ER48Command::Use);
             break;
         case 20:

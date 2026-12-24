@@ -136,6 +136,19 @@ struct WalkPanel
     }
 };
 
+// Transfer and map share the right face button. Act on exactly one
+// press. An open map always owns the button, even beside an entrance.
+enum class MenuAction { None, Open, Close, Transfer };
+constexpr MenuAction menuAction(bool isOpen,bool atGate,bool canMap,
+                                bool mapKey,bool rightFace,bool transferKey)
+{
+    if(isOpen)return mapKey || rightFace ? MenuAction::Close:MenuAction::None;
+    if(mapKey)return canMap?MenuAction::Open:MenuAction::None;
+    if(atGate && (rightFace || transferKey))return MenuAction::Transfer;
+    if(rightFace && canMap)return MenuAction::Open;
+    return MenuAction::None;
+}
+
 struct Press
 {
     unsigned action=0;

@@ -163,6 +163,16 @@ void touch()
     const auto line=EBMRailData::makeLine();
     Service train;
     test(train.start(line),"service");
+    for(bool open:{false,true})for(bool gate:{false,true})for(bool enabled:{false,true})
+    for(bool m:{false,true})for(bool b:{false,true})for(bool t:{false,true})
+    {
+        using Action=MenuAction;
+        const auto action=menuAction(open,gate,enabled,m,b,t);
+        test((action==Action::Transfer)==(!open && gate && !m && (b || t)),"only a closed gate can transfer");
+        test((action==Action::Open)==(!open && enabled && (m || (!gate && b))),"off-gate map");
+        test((action==Action::Close)==(open && (b || m)),"map dismissal wins");
+        if(open && t && !b && !m)test(action==Action::None,"no hidden transfer");
+    }
     const Press key{8,0,2,false,0};
     test(key.matches(8,0,2,train),"stable selection");
     test(!key.matches(9,0,2,train),"different tile");
@@ -230,5 +240,5 @@ int main()
     destinations();
     touch();
     homeTickets();
-    std::printf("PASS %d ticket and platform checks, 30 pairs, four phases, 77 viewport sizes, 308 small panels, 31 broken returns\n",checks);
+    std::printf("PASS %d ticket and platform checks, 30 pairs, four phases, 77 viewport sizes, 308 small panels, 64 map and transfer combinations, 31 broken returns\n",checks);
 }

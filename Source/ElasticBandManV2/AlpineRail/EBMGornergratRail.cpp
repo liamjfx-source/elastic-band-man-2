@@ -872,7 +872,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     if (Action==ER48Command::Route)
     {
-        if (!RoutePaper || (!R.bRoute && (R.Caution.warning ||
+        if (!RoutePaper || (!R.bRoute && (R.Caution.warning || T.requestedExit() ||
             (!HasRider() && !Hero->GetCharacterMovement()->IsMovingOnGround()))))return;
         R.bRoute=!R.bRoute;
         R.Pressed.Reset();
@@ -1744,17 +1744,21 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
         if (Proof.Stage==1 && WasInputKeyJustPressed(Proof.Key)) Proof.bDown=true;
         if (Proof.Stage==2 && WasInputKeyJustReleased(Proof.Key)) Proof.bUp=true;
     }
-    if (WasInputKeyJustPressed(EKeys::M) || WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
+    if (Rail->Run)
     {
-        Rail->Command(ER48Command::Route);
-        return;
-    }
-#endif
+        bool Gate=false;
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
-    if (WasInputKeyJustPressed(EKeys::T) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right))
-    {
-        Rail->Command(ER48Command::HighRidge);
-        return;
+        Gate=UR48TransferInstance::Active(GetWorld()) && Rail->Run->Platform==0 && !Rail->HasRider();
+#endif
+        const auto Choice=EBMRailTickets::menuAction(Rail->Run->bRoute,Gate,
+            Rail->RoutePaper!=nullptr && !Rail->Run->Caution.warning && !Rail->Run->Train.requestedExit(),
+            WasInputKeyJustPressed(EKeys::M) || WasInputKeyJustPressed(EKeys::Gamepad_Special_Left),
+            WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right),WasInputKeyJustPressed(EKeys::T));
+        if (Choice!=EBMRailTickets::MenuAction::None)
+        {
+            Rail->Command(Choice==EBMRailTickets::MenuAction::Transfer?ER48Command::HighRidge:ER48Command::Route);
+            return;
+        }
     }
 #endif
     if (WasInputKeyJustPressed(EKeys::Left) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left))
