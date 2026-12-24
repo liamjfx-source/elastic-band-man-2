@@ -47,10 +47,10 @@ def tree(path):
             yield p
 
 
-def fingerprint(root):
+def fingerprint(root,additional_stage=None):
     h=hashlib.sha256()
     for p in sorted([root/'ElasticBandManV2.uproject',*tree(root/'Config'),*tree(root/'Source')]):
-        if root/STAGE in p.parents:continue
+        if root/STAGE in p.parents or (additional_stage and root/additional_stage in p.parents):continue
         h.update(p.relative_to(root).as_posix().encode('utf8')+b'\0')
         h.update(bytes.fromhex(sha(p)))
     return h.hexdigest()
@@ -136,7 +136,7 @@ def decode(raw,run,expected):
                                 free_columns=vacant),heights[(0,0)]*.01
 
 
-def read_grid(paths,run,expected):
+def verified_grid(paths,run,expected):
     grid=regular(paths['grid'])
     if grid.stat().st_size>2_000_000:raise ValueError('Unexpected grid size')
     rows,lifts,edges,counts,z=decode(grid.read_text(encoding='ascii'),run,expected)
@@ -149,6 +149,12 @@ def read_grid(paths,run,expected):
         raise ValueError('No unique clean standalone measurement')
     print('R48 collision checks',len(rows),'standing,',len(edges),'edges,',counts,'control_cm',z)
     if not counts['ground']:raise ValueError('No identified static terrain. Classification inconclusive.')
+    return rows,lifts,edges,counts,z
+
+
+def read_grid(paths,run,expected):
+    rows,lifts,edges,counts,z=verified_grid(paths,run,expected)
+    grid=regular(paths['grid'])
     result=site.assess(rows,lifts,edges,expected,N)
     result.update(run_id=run,engine='5.9',mode='standalone game ECC_Pawn simple',
                   control_z_cm=z,trace_counts=counts,lift_endpoints_cm=lifts,

@@ -67,3 +67,28 @@ The portable suite compiles the production row sampler in C++17, injects missing
 ```sh
 python Tests/Alpine/test_rail_site_runtime.py --pwsh pwsh --cxx g++
 ```
+
+## Dense doorway follow-up using the same private copy
+
+The [native survey receipt in #62](https://github.com/liamjfx-source/elastic-band-man-2/pull/62) confirms the 45-step Win64 build, six lift endpoints and a successful floor and capsule control at 2,096.59 cm. The 32,761-point survey found 17,194 standing cells and 23,282 edges. The hire point was isolated. This is a failure of the walking-access check. The original scorer correctly declined to produce a placement. A nearby group two metres north was 76.73 cm lower. Never assume that group is reachable.
+
+Keep the same independent copy and its original three QA files, matching `Runtime-<id>.grid`, `.log` and `.seal`. No successful candidate JSON is required. Use the same five `$argsSite` values as the original check. Set `$parentId` to the 32 lower-case hexadecimal characters following Runtime- in that measurement's filename. From the new railway source checkout, first check the closed copy. Only the second command stages and launches anything.
+
+```powershell
+.\Tools\Alpine\Measure-R48Runtime.ps1 @argsSite -AccessFrom $parentId
+.\Tools\Alpine\Measure-R48Runtime.ps1 @argsSite -AccessFrom $parentId -Capture
+```
+
+The check requires the previous unique game completion, session ID, control height, lift positions, the exact code and atlas, all original source/config digests, clean reference and independent map hashes. It protects the private results and refuses to change a file. Capture adds three new files in the independent `Source/ElasticBandManV2/R48AccessTrial` and launches its measurement-only mode. No initial pawn, project settings change or level save is requested.
+
+The actual character class must provide the expected 38 cm radius and 90 cm half-height, floor angle and step capability. The query follows the known support, never a roof, by short vertical traces in 25 cm increments within 20 m of the origin in each direction. Each accepted step requires a midpoint, downward supporting contact and a swept body. It tests the original height and six lifts again at the end. A separate local receipt records a parent for every accepted step, plus the four first-step results, total trace counts, maximum measured walking distance, coincident grid cells, height and gradient exclusions and connected count. These records stay private.
+
+The wider exploratory envelope (up to 15 cm per 25 cm, static surfaces, normal Z at least 0.85) can identify a steep ramp, obstacle or abrupt drop near the entrance. The site graph still admits **only paths at or below 12%**, and only if they reach an original standing cell within 0.51 cm vertically, without crossing the ski/lift reservations. The full route to the platform ramp must keep clear of the proposed footprint. All construction ground decisions still use the original larger 46 × 96 cm capsule, vertical sweep and land classification. A transit-only cell can never gain building clearance in this pass. A conservative shortest path can miss a gentler detour.
+
+Report first-step failures, reachable count, coincident and eligible counts, excluded steep samples, connected and clear counts, and any scored footprints. A blocked access result still leaves `Saved/R48/Access-<id>.json` for diagnosis. With fewer than 25 accessible cells the command returns failure and skips scoring. This remains an inspection, with no performed or authorised placement. The next physical test needs the actual player at the entrance and a walk in both directions.
+
+```sh
+python Tests/Alpine/test_rail_site.py --pwsh pwsh
+python Tests/Alpine/test_rail_site_runtime.py --pwsh pwsh
+python Tests/Alpine/test_rail_access.py --pwsh pwsh
+```

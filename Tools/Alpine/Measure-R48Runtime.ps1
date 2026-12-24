@@ -7,6 +7,7 @@ param(
     [Parameter(Mandatory=$true)][ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$MapSha256,
     [string]$EngineRoot=$env:UE_5_9_ROOT,
     [string]$Python='python',
+    [string]$AccessFrom='',
     [switch]$Capture
 )
 Set-StrictMode -Version Latest
@@ -29,10 +30,17 @@ $original=(Get-Item -LiteralPath $Reference).FullName
 $trial=(Get-Item -LiteralPath $Copy).FullName
 $project=Join-Path $trial 'ElasticBandManV2.uproject'
 $guard=Join-Path $PSScriptRoot 'runtime_site.py'
+$access=$AccessFrom.Length -gt 0
+if ($access -and $AccessFrom -cnotmatch '^[a-f0-9]{32}$') { throw 'Give the original runtime ID.' }
+if ($access) { $guard=Join-Path $PSScriptRoot 'access_site.py' }
 $id=[guid]::NewGuid().ToString('N')
 $keys=@{EBM_R48_REFERENCE=$original; EBM_R48_COPY=$trial; EBM_R48_LEVEL=$Level;
         EBM_R48_HASH=$MapSha256.ToLowerInvariant(); EBM_R48_ID=$id}
 $old=@{}
+if ($access) {
+    $keys['EBM_R48_PARENT']=$AccessFrom
+    $keys['EBM_R48_CONTROL']=''
+}
 try {
     foreach ($name in $keys.Keys) {
         $old[$name]=[Environment]::GetEnvironmentVariable($name,'Process')
@@ -53,9 +61,15 @@ try {
     }
     Invoke-R48Phase 'stage'
     $folder=Join-Path $trial 'Saved/R48'
-    $log=Join-Path $folder "Runtime-$id.log"
-    $out=Join-Path $folder "Runtime-$id.json"
-    $buildLog=Join-Path $folder "Runtime-$id-build.txt"
+    $prefix=if ($access) {'Access'} else {'Runtime'}
+    $log=Join-Path $folder "$prefix-$id.log"
+    $out=Join-Path $folder "$prefix-$id.json"
+    $buildLog=Join-Path $folder "$prefix-$id-build.txt"
+    if ($access) {
+        $seal=Get-Content -Raw -LiteralPath (Join-Path $folder "Access-$id.seal") | ConvertFrom-Json
+        if ($seal.run -ne $id -or $seal.parent -ne $AccessFrom) { throw 'Access run mismatch.' }
+        [Environment]::SetEnvironmentVariable('EBM_R48_CONTROL',[string]$seal.control,'Process')
+    }
     if (Test-Path -LiteralPath $buildLog) { throw 'Choose a fresh build receipt.' }
     & $build ElasticBandManV2Editor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE -NoEngineChanges |
         Tee-Object -FilePath $buildLog
@@ -67,6 +81,10 @@ try {
         '-unattended','-NoSound','-NoP4','-NoSplash','-NoLiveCoding','-NoAutoSave',
         '-DisablePlugins=AndroidFileServer','-windowed','-ResX=960','-ResY=540',
         '-d3d12','-sm6',('-abslog="{0}"' -f $log))
+    if ($access) {
+        $arguments[1]=$Level+'?game=/Script/ElasticBandManV2.R48AccessMode'
+        $arguments[3]='-EBMR48AccessRuntime'
+    }
     $process=Start-Process -FilePath $editor -WorkingDirectory $trial -ArgumentList $arguments -PassThru
     if (!$process.WaitForExit(1800000)) {
         throw "Check measurement PID $($process.Id) and $log. No process terminated."
@@ -80,6 +98,9 @@ try {
         !$receipt.copy_map_unchanged -or !$receipt.source_map_unchanged -or
         !$receipt.original_source_and_config_unchanged -or $receipt.placement_authorised -or
         $receipt.join_verified) { throw 'Invalid runtime measurement receipt.' }
+    if ($access -and ($receipt.parent_run -ne $AccessFrom -or !$receipt.scored)) {
+        throw "Access not established. Retain diagnostics $out, no placement."
+    }
     Write-Host "R48 private inspection only. Keep local $out. No placement made."
 } finally {
     foreach ($name in $old.Keys) {

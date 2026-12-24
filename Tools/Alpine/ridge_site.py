@@ -78,7 +78,7 @@ def reserve(reserved,a,b,radius):
                 reserved.add((i,j))
 
 
-def exclusions(lifts):
+def exclusions(lifts,reserve_hire=True):
     if set(lifts)!=set(LIFTS):raise ValueError('Need three measured lift corridors')
     paths=atlas()
     for name,ends in lifts.items():
@@ -91,6 +91,7 @@ def exclusions(lifts):
     reserved=set()
     for points,radius in paths.values():
         for a,b in zip(points,points[1:]):reserve(reserved,a,b,radius)
+    if not reserve_hire:return reserved
     # Keep the verified ski shop approach free for its normal users.
     for i in range(-11,12):
         for j in range(-11,12):
@@ -98,11 +99,14 @@ def exclusions(lifts):
     return reserved
 
 
-def walkable(grid,edges=None):
+def walkable(grid,edges=None,starts=None):
     if (0,0) not in grid:raise ValueError('Missing walking control at the hire counter')
-    costs={(0,0):0.}
-    parents={(0,0):None}
-    pending=[(0.,(0,0))]
+    costs={(0,0):0.} if starts is None else dict(starts)
+    if not costs or any(p not in grid or not math.isfinite(v) or v<0. for p,v in costs.items()):
+        raise ValueError('Invalid walking control')
+    parents={p:None for p in costs}
+    pending=[(v,p) for p,v in costs.items()]
+    heapq.heapify(pending)
     while pending:
         cost,p=heapq.heappop(pending)
         if cost!=costs[p]:continue
@@ -139,7 +143,7 @@ def mask(kind,bearing):
     return sorted(samples,key=lambda p:-(p[0]*p[0]+p[1]*p[1]))
 
 
-def score(grid,open_cells,paths,parents,kind,limit=3):
+def score(grid,open_cells,paths,parents,kind,limit=3,prefixes=None):
     """Find level sites with an independently reachable point beyond the ramp."""
     best=[]
     stats=collections.Counter()
@@ -181,6 +185,12 @@ def score(grid,open_cells,paths,parents,kind,limit=3):
                     if node is not None:
                         stats['path_intersects_site']+=1
                         continue
+                    if prefixes is not None:
+                        approach=prefixes[path[-1]]
+                        if not approach or any((round((a-HIRE[0])/STEP),round((b-HIRE[1])/STEP))
+                                               in forbidden for a,b,_ in approach):
+                            stats['connector_intersects_site']+=1
+                            continue
                     stats['screened']+=1
                     best.append((paths[dest]+(top-bottom)*25.,i,j,bearing,level,top-bottom,
                                  paths[dest],len(pattern),path))
@@ -188,9 +198,10 @@ def score(grid,open_cells,paths,parents,kind,limit=3):
     for _,i,j,bearing,level,variation,distance,samples,path in sorted(best):
         x,y=xy(i,j)
         if any(math.dist((x,y),row['centre_xy_cm'])<1500. for row in selected):continue
+        extra=prefixes[path[-1]][:-1] if prefixes is not None else []
         selected.append(dict(centre_xy_cm=[x,y],bearing_deg=bearing,ground_mid_cm=round(level,1),
             relief_cm=round(variation,1),walk_m=round(distance*.01,2),clear_samples=samples,
-            approach_cm=[[a,b,round(grid[n],1)] for n in reversed(path) for a,b in [xy(*n)]]))
+            approach_cm=extra+[[a,b,round(grid[n],1)] for n in reversed(path) for a,b in [xy(*n)]]))
         if len(selected)>=limit:break
     return dict(inspection_only=selected,counts=dict(stats))
 
