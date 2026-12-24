@@ -2,6 +2,7 @@
 import hashlib,json,os,pathlib,unreal
 root=pathlib.Path(os.environ["EBM_ZERMATT_CANDIDATE"]).resolve()
 original=pathlib.Path(os.environ["EBM_ZERMATT_REFERENCE"]).resolve()
+assert root!=original and root not in original.parents and original not in root.parents, "separate QA project required"
 assert pathlib.Path(unreal.Paths.project_dir()).resolve()==root.resolve()
 package="/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom"
 rel=pathlib.Path("Content")/(package[6:]+".umap")
