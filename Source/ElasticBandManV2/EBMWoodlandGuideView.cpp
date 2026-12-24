@@ -64,7 +64,7 @@ public:
         auto* PC = Controller.Get();
         const auto* Actor = Data ? Data->View.Destination.Get() : nullptr;
         if (!PC || !Actor || !Data->View.bVisible || Actor->GetWorld() != PC->GetWorld()) return LayerId;
-        const auto* Pawn = PC->GetPawn();
+        const APawn* Pawn = PC->GetPawn();
         if (!Pawn) return LayerId;
         if (const auto* Node = Cast<AEBMNode>(Actor); Node && Node->bDepleted) return LayerId;
         const FVector2D Size = Geometry.GetLocalSize();
