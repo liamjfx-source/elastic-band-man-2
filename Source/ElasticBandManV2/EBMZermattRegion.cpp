@@ -1,7 +1,10 @@
 #include "EBMZermattRegion.h"
+#include "EBMZermattStationHire.h"
+#include "EBMZermattValley.h"
 #include "AlpineRail/R48SurfaceFormat.h"
 #include "AlpineRail/R48Scree.h"
 #include "AlpineRail/R48Forest.h"
+#include "AlpineRail/EBMGornergratRail.h"
 #include "Components/SceneComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -25,6 +28,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "EBMWorld.h"
+#include "EBMCityCartography.h"
+#include "EBMUnifiedAtlas.h"
 #include "UnrealClient.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -485,6 +490,90 @@ static void BeginSeamWalkSmoke(UWorld& World)
         if(Fail){World.GetTimerManager().ClearTimer(Data->Timer);UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_WALK_FAIL stage=%d ramp=%d new=%d old=%d location=%s"),Data->Stage,Data->RampSteps,Data->NewSteps,Data->OldSteps,P?*P->GetActorLocation().ToString():TEXT("no pawn"));FPlatformMisc::RequestExitWithStatus(false,74);}
     }),.02f,true);
 }
+static void BeginRailJourneySmoke(UWorld& World)
+{
+    auto* Rail=AEBMGornergratRail::IntegratedRail(&World);auto* PC=World.GetFirstPlayerController();auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;FVector Start;FRotator Facing;
+    if(!Rail||!Hero||!Rail->PlatformSpawn(Start,Facing)){UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_RAIL_JOURNEY no service/player/platform"));FPlatformMisc::RequestExitWithStatus(false,75);return;}
+    if(Hero->bHeroPalettePicker&&!Hero->ApplyHeroPalette(0,false)){FPlatformMisc::RequestExitWithStatus(false,81);return;}
+    // Test-local funding only; the live service charges the normal character wallet.
+    Hero->Money=20;const TMap<FString,int32> Bag=Hero->Inventory;
+    Hero->GetCharacterMovement()->StopMovementImmediately();Hero->SetActorLocationAndRotation(Start,Facing,false,nullptr,ETeleportType::TeleportPhysics);Hero->GetCharacterMovement()->SetMovementMode(MOVE_Walking);PC->SetControlRotation(Facing);
+    struct FJourney{FTimerHandle Timer;double Begin=0.,StageSince=0.;int32 Stage=0;FVector Boarded;double Furthest=0;};
+    auto Data=MakeShared<FJourney>();Data->Begin=Data->StageSince=World.GetTimeSeconds();
+    World.GetTimerManager().SetTimer(Data->Timer,FTimerDelegate::CreateLambda([&World,Data,Rail,Hero,PC,Bag]()
+    {
+        if(!IsValid(Rail)||!IsValid(Hero)||!IsValid(PC)||PC->GetPawn()!=Hero){World.GetTimerManager().ClearTimer(Data->Timer);FPlatformMisc::RequestExitWithStatus(false,76);return;}
+        const double Now=World.GetTimeSeconds();const int32 Platform=Rail->PlatformIndex();
+        if(Data->Stage==0&&Platform==0&&Hero->GetCharacterMovement()->IsMovingOnGround())
+        {
+            Rail->Command(ER48Command::ToFindelbach);Rail->Command(ER48Command::Wait);if(auto* Controller=Cast<AEBMController>(PC))Controller->BuildingInteractPressed();
+            if(Rail->HasRider()){Data->Stage=1;Data->StageSince=Now;Data->Boarded=Hero->GetActorLocation();UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_RAIL_JOURNEY_BOARD money=%d"),Hero->Money);}
+        }
+        else if(Data->Stage==1&&Rail->HasRider())
+        {
+            Data->Furthest=FMath::Max(Data->Furthest,FVector::Dist(Data->Boarded,Hero->GetActorLocation()));
+            if(Rail->DoorsAtDestination()){if(auto* Controller=Cast<AEBMController>(PC))Controller->BuildingInteractPressed();if(!Rail->HasRider()){Data->Stage=2;Data->StageSince=Now;}}
+        }
+        else if(Data->Stage==2&&Now-Data->StageSince>1.)
+        {
+            const bool Good=Platform==1&&Hero->Money==18&&Hero->Inventory.OrderIndependentCompareEqual(Bag)&&Hero->GetCharacterMovement()->IsMovingOnGround()&&Hero->GetActorEnableCollision()&&PC->GetViewTarget()==Hero&&Data->Furthest>50000.;
+            UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_RAIL_JOURNEY pass=%d platform=%d moved_cm=%.0f money=%d same_pawn=1"),Good?1:0,Platform,Data->Furthest,Hero->Money);World.GetTimerManager().ClearTimer(Data->Timer);FPlatformMisc::RequestExitWithStatus(false,Good?0:77);return;
+        }
+        if(Now-Data->Begin>180.||((Data->Stage==0||Data->Stage==2)&&Now-Data->StageSince>25.))
+        {
+            UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_RAIL_JOURNEY timeout stage=%d platform=%d money=%d moved_cm=%.0f location=%s"),Data->Stage,Platform,Hero->Money,Data->Furthest,*Hero->GetActorLocation().ToString());World.GetTimerManager().ClearTimer(Data->Timer);FPlatformMisc::RequestExitWithStatus(false,78);return;
+        }
+    }),.25f,true);
+}
+static void BeginAtlasSmoke(UWorld& World)
+{
+    auto* PC=Cast<AEBMController>(World.GetFirstPlayerController());auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
+    if(!PC||!Hero){FPlatformMisc::RequestExitWithStatus(false,79);return;}
+    if(Hero->bHeroPalettePicker&&!Hero->ApplyHeroPalette(0,false)){FPlatformMisc::RequestExitWithStatus(false,82);return;}
+    FTimerHandle First;World.GetTimerManager().SetTimer(First,FTimerDelegate::CreateLambda([&World,PC,Hero]()
+    {
+        int32 Buildings=0,Rail=0,Streets=0,Stations=0;for(const auto& F:EBMCityCartography::Get(&World)){
+            Buildings+=F.Category==FName(TEXT("ZermattSurvey"));Rail+=F.Category==FName(TEXT("ZermattRail"));Streets+=F.Category==FName(TEXT("ZermattWalk"));Stations+=F.Category==FName(TEXT("Transport"))&&F.Kind==EEBMCityMapKind::Landmark&&F.Center.Y>126600.;}
+        int32 W=0,H=0;PC->GetViewportSize(W,H);if(W<300||H<300){W=1280;H=720;}
+        const FEBMMiniMapOverview O(W,H);const FVector2D Target(40539.25,129072.84);const int32 Money=Hero->Money;const auto Bag=Hero->Inventory;
+        PC->ResetUnifiedAtlas(false);PC->AtlasCenter=Target;PC->AtlasZoom=30.;PC->bMiniMapExpanded=true;
+        const EBMAtlas::FView V(O,&World,PC->AtlasCenter,PC->AtlasZoom);PC->ClickUnifiedAtlas(V.Plot(Target),O);
+        const bool Selected=PC->DevAtlasTarget.IsSet()&&FVector2D::Distance(PC->DevAtlasTarget.GetValue(),Target)<100.;
+        if(Selected)PC->ClickUnifiedAtlas(FEBMDevAtlas::Button(O),O);
+        const bool Good=Buildings==1283&&Rail>100&&Streets>=130&&Stations>=6&&Selected&&FVector::Dist2D(Hero->GetActorLocation(),FVector(Target,0.))<100.&&Hero->Money==Money&&Hero->Inventory.OrderIndependentCompareEqual(Bag);
+        UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_ATLAS_SMOKE pass=%d buildings=%d railway=%d streets=%d stops=%d selected=%d player=%s"),Good?1:0,Buildings,Rail,Streets,Stations,Selected?1:0,*Hero->GetActorLocation().ToString());
+        if(!Good){FPlatformMisc::RequestExitWithStatus(false,80);return;}
+        PC->ResetUnifiedAtlas(true);PC->bMiniMapExpanded=true;
+        FTimerHandle Shot;World.GetTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([&World,PC]()
+        {
+            FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattWorldAtlas.png")),false,false);
+            FTimerHandle Local;World.GetTimerManager().SetTimer(Local,FTimerDelegate::CreateLambda([&World,PC](){PC->AtlasCenter=FVector2D(-10471.77,146018.75);PC->AtlasZoom=30.;FTimerHandle Shot2;World.GetTimerManager().SetTimer(Shot2,FTimerDelegate::CreateLambda([&World](){FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattTownAtlas.png")),false,false);FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExitWithStatus(false,0);}),3.f,false);}),3.f,false);}),3.f,false);
+        }),3.f,false);
+    }),2.f,false);
+}
+static void BeginHireTradeSmoke(UWorld& World)
+{
+    auto* PC=Cast<AEBMController>(World.GetFirstPlayerController());auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
+    const FName Tags[]={TEXT("EBM_SKI_RENT"),TEXT("EBM_SKI_RETURN"),TEXT("EBM_SKI_BUY")};TArray<TWeakObjectPtr<AActor>> Counters;Counters.SetNum(3);
+    for(TActorIterator<AActor> It(&World);It;++It)if(It->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_ART")))for(int I=0;I<3;++I)if(It->ActorHasTag(Tags[I]))Counters[I]=*It;
+    if(!Hero||!PC||!Counters[0].IsValid()||!Counters[1].IsValid()||!Counters[2].IsValid()){UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_HIRE_TRADE no shop counters"));FPlatformMisc::RequestExitWithStatus(false,83);return;}
+    if(Hero->bHeroPalettePicker&&!Hero->ApplyHeroPalette(0,false)){FPlatformMisc::RequestExitWithStatus(false,84);return;}
+    Hero->Money=100;auto State=MakeShared<int32>(0);auto Pending=MakeShared<FTimerHandle>();
+    World.GetTimerManager().SetTimer(*Pending,FTimerDelegate::CreateLambda([&World,PC,Hero,Counters,State,Pending]()
+    {
+        const int32 Stage=*State/2;const bool Use=(*State)%2==1;auto* Counter=Counters[Stage].Get();if(!Counter){FPlatformMisc::RequestExitWithStatus(false,85);return;}
+        if(!Use){
+            const FVector P=Counter->GetActorLocation()+Counter->GetActorRightVector()*130.;FHitResult H;const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattHireStand),true,Hero);
+            if(!World.LineTraceSingleByProfile(H,P+FVector(0,0,120),P-FVector(0,0,180),TEXT("Pawn"),Q)||!H.GetActor()||!H.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_FLOOR"))){UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_HIRE_TRADE floor unavailable stage=%d"),Stage);FPlatformMisc::RequestExitWithStatus(false,86);return;}
+            const FVector At=H.ImpactPoint+FVector(0,0,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.);Hero->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);PC->SetControlRotation((Counter->GetActorLocation()-At).Rotation());Hero->GetCharacterMovement()->StopMovementImmediately();Hero->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+        }else{
+            PC->BuildingInteractPressed();const int32 Rent=Hero->Inventory.FindRef(TEXT("Rental ski kit")),Own=Hero->Inventory.FindRef(TEXT("Owned ski kit"));const int32 Expected[]={84,96,66};const bool Good=Hero->Money==Expected[Stage]&&Rent==(Stage==0?1:0)&&Own==(Stage==2?1:0);
+            UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_HIRE_TRADE step=%d ok=%d money=%d rented=%d owned=%d"),Stage,Good?1:0,Hero->Money,Rent,Own);
+            if(!Good||Stage==2){World.GetTimerManager().ClearTimer(*Pending);FPlatformMisc::RequestExitWithStatus(false,Good?0:87);return;}
+        }
+        ++*State;
+    }),.65f,true);
+}
 static bool InstallForestPreview(UWorld& World)
 {
     auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));if(!Material)return false;
@@ -527,7 +616,7 @@ void VerifyStaticPreview(UWorld& World)
         {
             GroundActors+=It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))?1:0;
             if(It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TOWN"))){++TownActors; GroundQuery.AddIgnoredActor(*It);}
-            if(It->ActorHasTag(TEXT("EBM_ZERMATT_RAIL_CIVIL_PREVIEW")))GroundQuery.AddIgnoredActor(*It);
+            if(It->ActorHasTag(TEXT("EBM_ZERMATT_RAIL_CIVIL_PREVIEW"))||It->ActorHasTag(TEXT("EBM_ZERMATT_RAIL_SERVICE_PREVIEW")))GroundQuery.AddIgnoredActor(*It);
         }
         const FVector Stations[]={{-10471.77,146018.75,1580.66},{-102877.76,272369.05,18163.42},
             {-96366.09,341789.54,62411.9},{-168263.74,454472.17,99349.71},{-156421.55,576055.7,122737.41},
@@ -559,23 +648,18 @@ void VerifyStaticPreview(UWorld& World)
             UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_SEAM x=%.2f old=%d new=%d old_z=%.2f new_z=%.2f delta=%.2f"),X,OA?1:0,OB?1:0,A.ImpactPoint.Z,B.ImpactPoint.Z,B.ImpactPoint.Z-A.ImpactPoint.Z);
         }
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattApronPreview")))InstallEastApron(World,GroundQuery);
-        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStreetPreview")))InstallStreetSurfaces(World,GroundQuery);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattValleyPreview")))InstallValleyVisuals(World);
+        else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStreetPreview")))InstallStreetSurfaces(World,GroundQuery);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStreetSurvey")))SurveyWalk(World,GroundQuery);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattForestPreview")))InstallForestPreview(World);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattHirePreview")))InstallStationHire(World);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPhoto")))PreviewPhoto(World);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattWalkSmoke")))BeginSeamWalkSmoke(World);
+        else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRailJourneySmoke")))BeginRailJourneySmoke(World);
+        else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattAtlasSmoke")))BeginAtlasSmoke(World);
+        else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattHireSmoke")))BeginHireTradeSmoke(World);
         UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_GAME_SMOKE %d/8 terrain=%d town=%d; service not enabled"),Hits,GroundActors,TownActors);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticSmokeExit")))FPlatformMisc::RequestExit(false);
     }));
 }
 }
-
-
-
-
-
-
-
-
-
-
