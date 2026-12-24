@@ -80,20 +80,22 @@ def mesh(name, verts, faces, material, *, smooth=False, uvs=None):
     return obj
 
 
-def _finish(obj, center, bevel, segments):
+def _finish(obj, center, bevel, segments, profile=None):
     obj.location = center
     if bevel > 0:
         bm = bmesh.new()
         bm.from_mesh(obj.data)
+        # Keep the existing #35 meshes reproducible when no roll is specified.
+        kwargs = {} if profile is None else {"profile": profile}
         bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=segments,
-                        affect="EDGES", clamp_overlap=True)
+                        affect="EDGES", clamp_overlap=True, **kwargs)
         bm.to_mesh(obj.data)
         bm.free()
         obj.data.update()
     return obj
 
 
-def box(name, center, size, material, bevel=0, segments=1):
+def box(name, center, size, material, bevel=0, segments=1, *, profile=None):
     if min(size) <= 0:
         raise ValueError(name + " has empty dimensions")
     a, b, c = [d * .5 for d in size]
@@ -101,7 +103,7 @@ def box(name, center, size, material, bevel=0, segments=1):
                 ((-a, -b), (a, -b), (a, b), (-a, b))]
     faces = [(3, 2, 1, 0), (4, 5, 6, 7)]
     faces.extend((i, (i+1) % 4, (i+1) % 4 + 4, i+4) for i in range(4))
-    return _finish(mesh(name, vertices, faces, material), center, bevel, segments)
+    return _finish(mesh(name, vertices, faces, material), center, bevel, segments, profile)
 
 
 def cylinder(name, center, radius, depth, material, sides=12, bevel=0):

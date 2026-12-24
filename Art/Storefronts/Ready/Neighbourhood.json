@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "catalogue": "Neighbourhood",
+  "assets": {
+    "MorningStand": {
+      "size_cm": [
+        100.0,
+        42.0,
+        154.0
+      ],
+      "triangles": 8600,
+      "vertices": 15862,
+      "role": "press",
+      "source": "newsstand.py"
+    },
+    "CafeFicus": {
+      "size_cm": [
+        66.9402,
+        63.494,
+        147.8496
+      ],
+      "triangles": 14546,
+      "vertices": 15598,
+      "role": "plant",
+      "source": "planters.py"
+    },
+    "WindowFern": {
+      "size_cm": [
+        69.4517,
+        69.5507,
+        57.34
+      ],
+      "triangles": 14122,
+      "vertices": 19680,
+      "role": "plant",
+      "source": "planters.py"
+    },
+    "BreadPlinth": {
+      "size_cm": [
+        174.0,
+        88.0,
+        36.0
+      ],
+      "triangles": 5052,
+      "vertices": 10744,
+      "role": "plinth",
+      "source": "risers.py"
+    },
+    "HarvestPlinth": {
+      "size_cm": [
+        120.0,
+        84.0,
+        36.0
+      ],
+      "triangles": 3916,
+      "vertices": 8440,
+      "role": "plinth",
+      "source": "risers.py"
+    }
+  },
+  "sha256": {
+    "Neighbourhood.gltf": "a262b3c21f8de235c7cd9bbb62257b86a2fc0bca0873edfccba60535701a0009",
+    "Neighbourhood.bin": "3220d8a8ee2c75332f8cef68d488d18a97bfb9aa9ac945f30bd615fd83884cc7",
+    "Neighbourhood_BaseColor.png": "015c0b4e0754ae9049542ed2d64ff20fabd6991901eab9979cb26c52513bab0d",
+    "Neighbourhood_ARM.png": "152659f45769fcc4cefea6bef7654548a0dfa70a56acb4f261c74f2a3ba30a3f",
+    "Neighbourhood_NormalGL.png": "4e5644d0e9f41e1812a8a9a7ff4fa424609e8ef7b2a96828514d592469daf5c7"
+  }
+}

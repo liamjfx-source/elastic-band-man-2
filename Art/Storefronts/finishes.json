@@ -1,0 +1,60 @@
+{
+  "floor_tiles_06": {
+    "author": "Rob Tuytel",
+    "licence": "CC0-1.0",
+    "source": "https://polyhaven.com/a/floor_tiles_06",
+    "period_cm": 300,
+    "files": {
+      "Diffuse": {
+        "name": "floor_tiles_06_diff_2k.jpg",
+        "size": 1394898,
+        "md5": "72e61a5a191b4d5f1889a51598e481c2",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_06/floor_tiles_06_diff_2k.jpg",
+        "sha256": "fe326c219d096e8f5d31c9be6da5a617f34c58b3042d0733f7d4450a38906b37"
+      },
+      "nor_gl": {
+        "name": "floor_tiles_06_nor_gl_2k.jpg",
+        "size": 1010594,
+        "md5": "07aded52ddd8758b4703cbd831c5b17d",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_06/floor_tiles_06_nor_gl_2k.jpg",
+        "sha256": "930ee26e4018f0d44d8f011b364b141c7ccf02bd3e47b85e591cbbaeb9f47046"
+      },
+      "arm": {
+        "name": "floor_tiles_06_arm_2k.jpg",
+        "size": 267827,
+        "md5": "3c10224ffadfa7a46acee925097df243",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_06/floor_tiles_06_arm_2k.jpg",
+        "sha256": "f3dd52d2363bbc52cfb7dae100a510b5f1f10c0505f9a76b7efb723e90e352cd"
+      }
+    }
+  },
+  "red_bricks_04": {
+    "author": "Rob Tuytel",
+    "licence": "CC0-1.0",
+    "source": "https://polyhaven.com/a/red_bricks_04",
+    "period_cm": 250,
+    "files": {
+      "Diffuse": {
+        "name": "red_bricks_04_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_bricks_04/red_bricks_04_diff_2k.jpg",
+        "size": 1033535,
+        "md5": "31853e9c8519c54a0df96cbe3dd7f31f",
+        "sha256": "6f6961031e8a85dc1a09cb6e6891d63d3c9baed8a0598f917856aa863d813828"
+      },
+      "nor_gl": {
+        "name": "red_bricks_04_nor_gl_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_bricks_04/red_bricks_04_nor_gl_2k.jpg",
+        "size": 1175166,
+        "md5": "96757e0dfdb0d0f6bcd48e71d12c0d60",
+        "sha256": "408b1e35c676257d7186db82b457c669e4187a2dd7497c3d6d56b586410cc130"
+      },
+      "arm": {
+        "name": "red_bricks_04_arm_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_bricks_04/red_bricks_04_arm_2k.jpg",
+        "size": 952959,
+        "md5": "2fd33790ad5a1de62f5cbd8c33fe9f77",
+        "sha256": "b4a0bb6761ffa73074c75664f1f4ee3cc98e0bda226644aafe7239417cd56e56"
+      }
+    }
+  }
+}

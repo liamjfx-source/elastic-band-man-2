@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "catalogue": "Interior",
+  "assets": {
+    "LarchMenu": {
+      "size_cm": [
+        132.0,
+        5.0,
+        84.0
+      ],
+      "triangles": 3016,
+      "vertices": 5880,
+      "role": "signage",
+      "source": "menus.py"
+    },
+    "RiversideMenu": {
+      "size_cm": [
+        132.0,
+        5.0,
+        84.0
+      ],
+      "triangles": 3016,
+      "vertices": 5880,
+      "role": "signage",
+      "source": "menus.py"
+    },
+    "CafeTent": {
+      "size_cm": [
+        18.0,
+        6.8,
+        20.5
+      ],
+      "triangles": 664,
+      "vertices": 1360,
+      "role": "signage",
+      "source": "menus.py"
+    },
+    "BistroTable": {
+      "size_cm": [
+        70.0,
+        70.0,
+        75.0
+      ],
+      "triangles": 5932,
+      "vertices": 6410,
+      "role": "seating",
+      "source": "bistro.py"
+    },
+    "BistroChair": {
+      "size_cm": [
+        42.84,
+        46.2403,
+        87.441
+      ],
+      "triangles": 8876,
+      "vertices": 11574,
+      "role": "seating",
+      "source": "bistro.py"
+    },
+    "TablePosy": {
+      "size_cm": [
+        12.0648,
+        7.5168,
+        22.7173
+      ],
+      "triangles": 3376,
+      "vertices": 3520,
+      "role": "seating",
+      "source": "bistro.py"
+    },
+    "FloristBench": {
+      "size_cm": [
+        100.0,
+        45.0,
+        54.0
+      ],
+      "triangles": 3236,
+      "vertices": 6392,
+      "role": "flowers",
+      "source": "florist.py"
+    },
+    "TulipBucket": {
+      "size_cm": [
+        35.0194,
+        33.789,
+        61.7779
+      ],
+      "triangles": 12540,
+      "vertices": 19195,
+      "role": "flowers",
+      "source": "florist.py"
+    },
+    "DaffodilBucket": {
+      "size_cm": [
+        32.8203,
+        31.736,
+        62.6608
+      ],
+      "triangles": 12148,
+      "vertices": 16527,
+      "role": "flowers",
+      "source": "florist.py"
+    }
+  },
+  "sha256": {
+    "Interior.gltf": "318dfbe7dbbe9b3d792dab5f50d0039afd3761a625eb6ee048863bd441171138",
+    "Interior.bin": "18ab43cc74040127d8079ec0b9ee4b4a117544ce62e86e0e58c3ccc839eda68b",
+    "Interior_BaseColor.png": "2d718929a269049e1f67bdcd632da964b2daeed60106cc6ec8a75730b0594d91",
+    "Interior_ARM.png": "5da2a79a9063d7ec6ebfe7bddc87c9d783a16d6f96eba63eccd5400ce3c033b7",
+    "Interior_NormalGL.png": "ae3c15dd32110bb5ea896dc03f1b0f988f61cdb5387b9304f7aeec8daa572b6b"
+  }
+}

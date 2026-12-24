@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "catalogue": "Trim",
+  "assets": {
+    "LarchLining": {
+      "size_cm": [
+        216.0,
+        2.8,
+        112.0
+      ],
+      "triangles": 1452,
+      "vertices": 2968,
+      "role": "wall",
+      "source": "linings.py"
+    },
+    "RiverLining": {
+      "size_cm": [
+        216.0,
+        2.8,
+        112.0
+      ],
+      "triangles": 1452,
+      "vertices": 2968,
+      "role": "wall",
+      "source": "linings.py"
+    },
+    "TerraceLining": {
+      "size_cm": [
+        216.0,
+        2.8,
+        112.0
+      ],
+      "triangles": 1452,
+      "vertices": 2968,
+      "role": "wall",
+      "source": "linings.py"
+    },
+    "BreadSash": {
+      "size_cm": [
+        356.0,
+        11.0,
+        164.0
+      ],
+      "triangles": 7160,
+      "vertices": 16742,
+      "role": "surround",
+      "source": "sash.py"
+    },
+    "HarvestSash": {
+      "size_cm": [
+        356.0,
+        11.0,
+        164.0
+      ],
+      "triangles": 7160,
+      "vertices": 16742,
+      "role": "surround",
+      "source": "sash.py"
+    },
+    "TerraceDeliveryEnd": {
+      "size_cm": [
+        202.0,
+        6.0,
+        95.0
+      ],
+      "triangles": 3900,
+      "vertices": 7520,
+      "role": "surround",
+      "source": "till_ends.py"
+    },
+    "TerraceDrawerEnd": {
+      "size_cm": [
+        202.0,
+        6.0,
+        95.0
+      ],
+      "triangles": 8676,
+      "vertices": 15248,
+      "role": "surround",
+      "source": "till_ends.py"
+    }
+  },
+  "sha256": {
+    "Trim.gltf": "2ed6b60e92f4b7657f78e045fe9bf52dd6f17bd2fa4e5e3ea86f0a6a00d52543",
+    "Trim.bin": "e1eeeebbf3a304ecb90e602b5d3699c98daccad15d3ba7a5df71c43a943fbb3a",
+    "Trim_BaseColor.png": "f03c80ef8da77404f89e27227bd1c59f0509a8266b206d2fdfdbb0476dd9320a",
+    "Trim_ARM.png": "409d03042d2c4943f38a786912b7d4863f1ba493edd56d7bad8e153cb88c6060",
+    "Trim_NormalGL.png": "85dae4ab50afe47510533368588f30d25389b388cbc44ca3dcc157016c7f3bda"
+  }
+}
