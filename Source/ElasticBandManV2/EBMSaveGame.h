@@ -26,6 +26,9 @@ public:
     UPROPERTY(SaveGame) uint32 TutorialMilestones = 0;
     UPROPERTY(SaveGame) bool bTutorialEnabled = true;
     UPROPERTY(SaveGame) float CameraZoom = 480.f;
+    // The private Classic Coil donor already uses this reflected name.
+    // -1 means a pre-colour snapshot. Never persist a global picker here.
+    UPROPERTY(SaveGame) int32 HeroPaletteIndex = -1;
 
     bool IsValidSnapshot() const;
     bool Matches(const UEBMSaveGame& Other) const;
