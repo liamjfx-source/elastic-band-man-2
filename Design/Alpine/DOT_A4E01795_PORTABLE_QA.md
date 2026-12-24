@@ -9,3 +9,20 @@ Author handoff: [PR #44](https://github.com/liamjfx-source/elastic-band-man-2/pu
 ## Open acceptance
 
 The tests did not start Unreal, play physical camera input, measure a true wall-clock return, or run the PowerShell delivery/preflight parser (not installed on this host). All remain required on a free native PC slot. The latest #44 Service owns Fast5; do not stack the older #74 Tick multiplier when porting the separately verified mouse/wayfinding/showcase changes. Verify main-world return and the hospital interior layout independently before promotion. This receipt is documentation, not approval to merge #44 or #74 or change the currently running game.
+
+## Windows parser follow-up (24 December, 15:00 UTC)
+
+On the Windows host, fetched the exact public files from `a4e01795` into a dedicated source-only scratch folder; verified their Git blob SHA-1 values before use. PowerShell 7.6.9 parsed the four changed scripts without errors (Measure-R48Runtime, Measure-R48Site, Check-R48Log, Run-R48). Python 3.13.17 executed the seven original synthetic log suites using the actual PowerShell interpreter and the pinned Check-R48Log.ps1 blob `da17d9c310774d5a4da2d6cf833696b2b8a4130a`. All seven exited 0:
+
+| Synthetic fixture suite | Passed |
+|---|---:|
+| Cab optics and images | 22 |
+| Controller events | 27 |
+| Platform / ramps / walking chart / payment | 114 |
+| Panorama and images | 55 |
+| Profile integrity and statistics | 17 |
+| Route chart / input / tickets | 24 |
+| Timetable | 15 |
+| **Total** | **274** |
+
+These are synthetic positive and negative parser fixtures, not gameplay, hardware input, actual frame measurements or native acceptance. The Windows game was responsive before and after; no map, live source, editor, launcher or save was modified. The complete packaging/preflight execution, native #44 UE build, real 5× journey/return and physical acceptance remain pending. The earlier Linux-host limitation is superseded only for these parser checks.
