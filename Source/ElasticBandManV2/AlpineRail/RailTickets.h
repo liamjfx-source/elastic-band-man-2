@@ -7,6 +7,63 @@ namespace EBMRailTickets
 {
 using namespace EBMAlpine;
 
+// The disposable Entry trial has no income sources. Keep the final fare
+// for Zermatt. A rider who breaks that last trip keeps the paid remainder
+// at the same station. No balance or credit is shared with the main game.
+enum class Offer { Buy, Reserved, Continue, Empty, ReturnToStop };
+struct HomeTicket
+{
+    bool enabled=false;
+    int pausedAt=-1;
+
+    constexpr bool finalFare(int cash) const
+    {
+        return enabled && cash>=0 && cash<2*Service::Ticket;
+    }
+    constexpr Offer offer(int from,int to,int cash) const
+    {
+        if(from<0 || from>=NumStations || to<0 || to>=NumStations || from==to || cash<0)
+            return Offer::Empty;
+        if(enabled && pausedAt>0)
+        {
+            if(pausedAt!=from)return Offer::ReturnToStop;
+            return to==0 ? Offer::Continue : Offer::Reserved;
+        }
+        if(cash<Service::Ticket)return Offer::Empty;
+        return finalFare(cash) && to!=0 ? Offer::Reserved : Offer::Buy;
+    }
+    Result board(Service& train,int from,int to,int& cash,bool onPlatform,bool safe) const
+    {
+        if(!enabled)return train.board(from,to,cash,onPlatform,safe);
+        const auto choice=offer(from,to,cash);
+        if(choice==Offer::Buy)return train.board(from,to,cash,onPlatform,safe);
+        if(choice!=Offer::Continue)return Result::InsufficientFunds;
+        // Follow the normal door, direction and safety checks. The already
+        // paid fare is applied once to this leg, without touching cash.
+        int credit=Service::Ticket;
+        return train.board(from,to,credit,onPlatform,safe);
+    }
+    Result leave(Service& train,int& cash,bool clear)
+    {
+        if(!enabled)return train.exit(cash,clear);
+        const int destination=train.target(),start=train.boardedAt(),here=train.station();
+        int surrendered=0;
+        const auto result=train.exit(pausedAt>0 ? surrendered : cash,clear);
+        if(result!=Result::Accepted)return result;
+        if(here!=start)
+        {
+            pausedAt=(destination==0 && here>0 && here<start && cash<Service::Ticket) ? here : -1;
+        }
+        // Cancelling a continuation keeps its original stop and never
+        // converts a spent fare into cash. First boarding refunds as usual.
+        return result;
+    }
+    int prefer(int platform,int usual,int cash) const
+    {
+        return platform>0 && finalFare(cash) ? 0 : usual;
+    }
+};
+
 struct Times
 {
     double board=-1.;   // from now until a matching door opens

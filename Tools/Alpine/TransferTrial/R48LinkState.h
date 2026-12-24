@@ -47,12 +47,6 @@ struct Session
         return true;
     }
 
-    static constexpr bool affordable(int Destination,int Cash)
-    {
-        return Destination>=0 && Destination<EBMAlpine::NumStations && validBalance(Cash) &&
-            Cash>=(Destination==0?1:2)*EBMAlpine::Service::Ticket;
-    }
-
     bool back(int Platform,bool Occupied,bool Standing,int Cash)
     {
         if(Stage!=Phase::Platform || Platform!=0 || Occupied || !Standing ||

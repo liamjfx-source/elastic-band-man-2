@@ -1,5 +1,6 @@
 #include "R48LinkState.h"
 #include "RailData.h"
+#include "RailTickets.h"
 #include <cassert>
 #include <cstdio>
 #include <limits>
@@ -12,6 +13,7 @@ void testPurse(const EBMAlpine::Line& Line,Gate GateName)
 {
     Session Travel;
     int Balance=12;
+    const EBMRailTickets::HomeTicket Ticket{true,-1};
     assert(!Travel.arrive(Balance) && !Travel.transfer(GateName,true));
     assert(!Travel.land(Gate::Outside,true) && !Travel.land(Gate::Hire,false));
     assert(Travel.land(Gate::Hire,true));
@@ -30,8 +32,8 @@ void testPurse(const EBMAlpine::Line& Line,Gate GateName)
         for(int stop:{5,0})
         {
             const int from=5-stop;
-            assert(Session::affordable(stop,Balance));
-            assert(Train.board(from,stop,Balance,true,true)==Decision::Accepted);
+            assert(Ticket.offer(from,stop,Balance)==EBMRailTickets::Offer::Buy);
+            assert(Ticket.board(Train,from,stop,Balance,true,true)==Decision::Accepted);
             assert(!Travel.back(from,true,true,Balance));
             assert(Train.skip()==Decision::Accepted && Train.station()==stop);
             assert(!Travel.back(stop,true,false,Balance));
@@ -47,7 +49,7 @@ void testPurse(const EBMAlpine::Line& Line,Gate GateName)
     assert(Travel.transfer(GateName,true));
     Balance=12;
     assert(Travel.arrive(Balance) && Balance==0);
-    assert(!Session::affordable(0,Balance) && Travel.back(0,false,true,0));
+    assert(Ticket.offer(5,0,Balance)==EBMRailTickets::Offer::Empty && Travel.back(0,false,true,0));
     assert(Travel.land(GateName,true));
 }
 
@@ -82,9 +84,11 @@ int main()
     testPurse(Track,Gate::Hire);
     testPurse(Track,Gate::Outside);
     testGates();
+    const EBMRailTickets::HomeTicket Ticket{true,-1};
     for(int cash=-4;cash<=16;++cash)
         for(int dest=-1;dest<=6;++dest)
-            assert(R48Transfer::Session::affordable(dest,cash)==
+            assert((R48Transfer::Session::validBalance(cash) &&
+                    Ticket.offer(dest==0 ? 5:0,dest,cash)==EBMRailTickets::Offer::Buy)==
                 (cash>=2 && cash<=12 && !(cash%2) && dest>=0 && dest<=5 && (!dest || cash>=4)));
     std::puts("Transfer passed 2 entrances, 6 real fare returns, 168 cash choices, bent route and gate height.");
 }

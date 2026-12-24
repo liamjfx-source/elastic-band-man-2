@@ -1,7 +1,6 @@
 #include "EBMGornergratRail.h"
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
 #include "R48Transfer.h"
-#include "R48LinkState.h"
 #endif
 
 #include "AlpineRun.h"
@@ -175,6 +174,7 @@ struct FR48Runtime
     EBMAlpine::Line Track;
     EBMAlpine::Service Train;
     EBMNativeR48::Fare Purse;
+    EBMRailTickets::HomeTicket Homeward;
     EBMRailCamera::Head Optics;
     EBMRailProtection::Signal Caution;
     EBMRailTimetable::Audit Timetable;
@@ -449,6 +449,10 @@ void AEBMGornergratRail::BeginPlay()
     if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
     R.Purse.bPlayerWallet=!R.Scripted() && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
         FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet"));
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    R.Homeward.enabled=!R.Purse.bPlayerWallet &&
+        GetWorld()->GetPackage()->GetName()==TEXT("/Engine/Maps/Entry");
+#endif
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
     if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")))
     {
@@ -781,19 +785,26 @@ void AEBMGornergratRail::Command(ER48Command Action)
         int32 After=Before;
         auto Trial=T;
         const int32 Previous=T.boardedAt();
-        const auto ResultCode=Trial.exit(After,true);
+        auto Home=R.Homeward;
+        const auto ResultCode=Home.leave(Trial,After,true);
         if (ResultCode!=Result::Accepted) {Reject(ResultCode);return;}
         if (!R.Purse.Commit(*Hero,Before,After)) {R.Tell(TEXT("Ticket transaction cancelled."));return;}
         // Match the new platform's tangent so the player keeps looking
         // towards the doors after a change of track bearing.
         R.OriginalView.Yaw+=R.Track.station(T.station()).yaw-R.Track.station(Previous).yaw;
         T=Trial;
+        R.Homeward=Home;
         RestorePassenger(Exit);
         R.Platform=T.station();
         R.LastPlatform=R.Platform;
         R.ReturnStop=R.Platform;
-        R.Selected=Previous==R.Platform ? (R.Platform==5 ? 0:5) : Previous;
-        R.Tell(Station(R.Platform)+(Before<After ? TEXT("   |   Ticket refunded") : TEXT("   |   Journey complete")));
+        R.Selected=Home.prefer(R.Platform,Previous==R.Platform ? (R.Platform==5 ? 0:5) : Previous,After);
+        if (Home.pausedAt>0)
+        {
+            R.Tell(TEXT("Ticket kept. Continue to Zermatt GGB at no extra cost."));
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_CONTINUE held=%d cash=%d"),Home.pausedAt,After);
+        }
+        else R.Tell(Station(R.Platform)+(Before<After ? TEXT("   |   Ticket refunded") : TEXT("   |   Journey complete")));
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_EXIT stop=%d money=%d at=%s"),
                R.Platform,After,*Exit.ToCompactString());
         return;
@@ -851,6 +862,22 @@ void AEBMGornergratRail::Command(ER48Command Action)
         R.MessageUntil=0.;
         return;
     }
+    if (R.Homeward.enabled && (Action==ER48Command::Wait || Action==ER48Command::Use))
+    {
+        const auto Sale=R.Homeward.offer(R.Platform,R.Selected,R.Purse.TrialPounds);
+        if (Sale==EBMRailTickets::Offer::ReturnToStop)
+        {
+            R.Tell(TEXT("Use Home to continue from ")+Station(R.Homeward.pausedAt)+TEXT("."));
+            return;
+        }
+        if (Sale==EBMRailTickets::Offer::Reserved)
+        {
+            if (R.Platform>0) R.Selected=0;
+            R.Tell(R.Platform==0 ? TEXT("Trial ended. Relaunch for a new purse.") :
+                TEXT("Final ticket reserved for Zermatt GGB. Press Q to wait."));
+            return;
+        }
+    }
     if (Action==ER48Command::Wait)
     {
         const auto Status=T.waitFor(R.Platform,R.Selected,true);
@@ -877,15 +904,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
     if (!R.Purse.Read(*Hero,Before)) {R.Tell(TEXT("Wallet unavailable."));return;}
     int32 After=Before;
     auto Trial=T;
-#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
-    if (UR48TransferInstance::Active(GetWorld()) && R.Selected!=0 &&
-        !R48Transfer::Session::affordable(R.Selected,Before))
-    {
-        R.Tell(TEXT("Keep GBP 2 for the return to Zermatt GGB."));
-        return;
-    }
-#endif
-    const auto Status=Trial.board(R.Platform,R.Selected,After,true,bFit && !bCombat);
+    const auto Status=R.Homeward.board(Trial,R.Platform,R.Selected,After,true,bFit && !bCombat);
     if (Status!=Result::Accepted)
     {
         if (bCombat || !bFit) R.Tell(TEXT("Leave combat and recover before travelling."));
@@ -924,7 +943,8 @@ void AEBMGornergratRail::Command(ER48Command Action)
     Hero->SetActorTickEnabled(false);
     MovePassenger();
     PC->SetViewTarget(this);
-    R.Tell(TEXT("Ticket accepted   |   ")+Station(T.target()),3.);
+    R.Tell(R.Homeward.pausedAt>0 ? FString(TEXT("Return ticket resumed. No extra charge.")) :
+        TEXT("Ticket accepted   |   ")+Station(T.target()),3.);
     R.Platform=-1;
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_BOARD start=%d target=%d money=%d"),T.station(),T.target(),After);
 }
@@ -1037,6 +1057,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         R.Passenger.Reset();
         R.Caution.reset();
         R.ReturnStop=0;
+        R.Homeward.pausedAt=-1;
         T.start(R.Track);
         PlaceTrain();
         R.Tell(TEXT("Service reset after player change."));
@@ -1066,7 +1087,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
             if (S!=R.LastPlatform || R.Selected==S)
             {
                 R.LastPlatform=S;
-                R.Selected=S==NumStations-1 ? 0 : NumStations-1;
+                R.Selected=R.Homeward.prefer(S,S==NumStations-1 ? 0 : NumStations-1,R.Purse.TrialPounds);
             }
             break;
         }
@@ -1599,6 +1620,10 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     int32 Cash=0;
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     const bool Balance=Hero && R.Purse.Read(*Hero,Cash);
+    const auto Offer=R.Homeward.offer(R.Platform,R.Selected,Balance?Cash:-1);
+    const bool Resume=Offer==EBMRailTickets::Offer::Continue;
+    const bool Reserved=Offer==EBMRailTickets::Offer::Reserved;
+    const bool CanPay=Resume || Offer==EBMRailTickets::Offer::Buy;
     const FString End=Station(T.way()>0 ? 5:0);
     const FString State=R.Caution.stopped ? TEXT("Stopped") : R.Caution.warning ? TEXT("Braking") :
                  T.held() ? TEXT("Holding") : T.doorsOpen() ? TEXT("Doors open") :
@@ -1619,7 +1644,10 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
             const bool Here=S==R.Platform,Chosen=S==R.Selected;
             const auto Times=EBMRailTickets::quote(T,R.Track,R.Platform,S);
             if (Chosen) SelectedTimes=Times;
+            const auto TicketType=R.Homeward.offer(R.Platform,S,Balance?Cash:-1);
             const FString Duration=Here ? FString(TEXT("You are here")) :
+                TicketType==EBMRailTickets::Offer::Continue ? FString(TEXT("Paid return")) :
+                TicketType==EBMRailTickets::Offer::Reserved ? FString(TEXT("Return only")) :
                 Times.available() ? FString(TEXT("Ride "))+Clock(Times.ride) : FString(TEXT("On hold"));
             Rect(Tile.left,Tile.top,Tile.width,Tile.height,Chosen?Teal:Here?Ink:Panel);
             Label(Tile.left+6.,Tile.top+4.,Station(S),16.,Chosen?Ink:Here?Gold:White,Tile.width-12.);
@@ -1648,7 +1676,7 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     if (On)
         Label(Width*(Narrow?.75:.68),35.,FString::Printf(TEXT("%.1f km/h"),FMath::Abs(T.velocity())*.036),
               17.,Gold,Width*(Narrow?.25:.32)-15.);
-    else if (Near) Label(Width*(Narrow?.75:.68),35.,TEXT("GBP 2"),17.,Gold,Width*.25-16.);
+    else if (Near) Label(Width*(Narrow?.75:.68),35.,Resume?TEXT("PAID"):TEXT("GBP 2"),17.,Gold,Width*.25-16.);
     const double RailW=Width-44.;
     const double RouteLength=R.Track.stop.back()-R.Track.stop.front();
     const auto Along=[&](double D){return 22.+RailW*(D-R.Track.stop.front())/RouteLength;};
@@ -1665,8 +1693,15 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     else if (!On && !Near) Hint=TEXT("Walk to the door markers   /   WASD to move   /   right-drag to look");
     else if (!On && Near)
     {
-        if (!Balance || Cash<Service::Ticket) Hint=TEXT("You need GBP 2 for a ticket.");
+        if (Offer==EBMRailTickets::Offer::ReturnToStop)
+            Hint=TEXT("Press Home to use your paid ticket from ")+Station(R.Homeward.pausedAt)+TEXT(".");
+        else if ((Reserved || !CanPay) && R.Platform==0 && R.Homeward.enabled && Balance)
+            Hint=TEXT("Trial purse spent. Relaunch to start a new journey.");
+        else if (Reserved) Hint=TEXT("Last fare reserved. Choose Zermatt GGB for the return.");
+        else if (!CanPay) Hint=TEXT("You need GBP 2 for a ticket.");
         else if (!SelectedTimes.available()) Hint=TEXT("Service held. Wait for the platform to clear.");
+        else if (Resume) Hint=SelectedTimes.board>0. ? TEXT("Paid return to Zermatt GGB   /   Q to wait") :
+            TEXT("Return paid   /   E to continue at no extra cost");
         else if (SelectedTimes.board>0.)
             Hint=TEXT("Board in ")+Clock(SelectedTimes.board)+TEXT("   /   Q skips the wait");
         else
@@ -1688,7 +1723,8 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     {
         const double Each=(Width-46.)/3.;
         const bool bRefund=T.doorsOpen() && T.boardedAt()==T.station();
-        Button(16.,112.,Each,bRefund ? TEXT("E   Refund") : T.doorsOpen()?TEXT("E   Get off"):TEXT("E   Locked"),
+        Button(16.,112.,Each,bRefund ? (R.Homeward.pausedAt>0?TEXT("E   Step off"):TEXT("E   Refund")) :
+               T.doorsOpen()?TEXT("E   Get off"):TEXT("E   Locked"),
                ER48Command::Use,T.doorsOpen());
         Button(23.+Each,112.,Each,TEXT("C   View"),ER48Command::Camera,false);
         Button(30.+2.*Each,112.,Each,TEXT("K   Skip ride"),ER48Command::Skip,!T.doorsOpen());
@@ -1704,8 +1740,10 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         const double X=Narrow?16.:30.+2.*Small;
         const double Y=Narrow?156.:112.;
         const double Large=(Width-X-23.)*.5;
-        Button(X,Y,Large,TEXT("Q   Wait"),ER48Command::Wait,!Ready);
-        Button(X+Large+7.,Y,Large,TEXT("E   Board"),ER48Command::Use,Ready && Balance && Cash>=Service::Ticket);
+        Button(X,Y,Large,TEXT("Q   Wait"),ER48Command::Wait,!Ready && CanPay);
+        const TCHAR* ActionText=Resume ? TEXT("E   Continue") :
+            Reserved && R.Platform>0 ? TEXT("E   Select return") : TEXT("E   Board");
+        Button(X+Large+7.,Y,Large,ActionText,ER48Command::Use,Ready && CanPay);
     }
     else
     {

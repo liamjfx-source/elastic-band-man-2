@@ -79,3 +79,9 @@ python Tests/Alpine/test_rail_timetable_log.py --pwsh pwsh
 ```
 
 The default portable test drives the real C++ service with 12 simulated frame sequences and failure injection. For a paced host-only check run `/tmp/r48-clock --wall-clock`. It uses a monotonic clock and does not load Unreal. Report that outcome separately from any Win64 native evidence.
+
+## Keeping the last trip home usable
+
+The standalone Entry trial has no income. It keeps the final £2 for a journey to Zermatt. If you leave this paid journey at an intermediate stop, the platform shows **Paid return**. Board again from that same stop towards Zermatt using Q and E. Repeated breaks further downhill are allowed. Before leaving the original boarding platform a cancellation returns the £2. Stepping off a resumed ride keeps the existing credit and returns no cash. Credit expires when the journey reaches Zermatt, the player is replaced or the process closes. The transfer back to ski hire remains free. Only the isolated trial uses this rule. A real wallet follows the existing fare rules.
+
+The ticket test above exercises all 31 combinations of a final return from one of five origins with stops along the way. It tries interruptions with closed doors, blocked platforms, wrong stations, uphill destinations and repeated cancellations. The same 30-pair Matrix must still end at Zermatt with no money and reject a new journey. A native check should spend £8 on two return trips, buy a £2 ticket to Gornergrat, then use the last £2 to come back. Stop at Rotenboden and Riffelberg on the way back and confirm £0 throughout. Check that the active ticket survives a cancelled continuation and that no credit remains at Zermatt.

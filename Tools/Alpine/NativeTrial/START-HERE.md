@@ -81,3 +81,7 @@ Compare the step edge, paint, window reflection and tyre seals at Zermatt, the s
 ## Full timetable check
 
 Use `.\Run-R48.ps1 -Mode Timetable` in a free test window with about 70 minutes available. Leave it running without input or sleep. It takes both scheduled journeys at 1× with ten timestamped arrivals, two paid tickets and normal exit controls. It does not use the skip or wait commands. A bad time, long hitch or missed arrival fails the check. Use RoundTrip for normal short regressions. Ride remains the mode for playing yourself.
+
+## Your last return ticket
+
+The trial keeps the last £2 for Zermatt. Get off early on that last trip and you can continue from the same platform without paying again. Select Zermatt GGB, use Q for a downhill train and press E when the doors open. The panel shows **Paid return**. Cancelling a resumed boarding keeps the ticket and refunds no cash. Arriving at Zermatt uses up the ticket.

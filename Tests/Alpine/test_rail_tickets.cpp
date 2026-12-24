@@ -77,6 +77,86 @@ void destinations()
     for(bool visited:seen)test(visited,"cover each phase");
 }
 
+void homeTickets()
+{
+    const auto line=EBMRailData::makeLine();
+    HomeTicket ordinary;
+    for(int funds=0;funds<=64;++funds)
+    for(int from=0;from<NumStations;++from)
+    for(int to=0;to<NumStations;++to)
+    {
+        if(from==to)continue;
+        HomeTicket ticket{true,-1};
+        const bool paid=funds>=Service::Ticket;
+        const bool can=paid && (to==0 || funds>=2*Service::Ticket);
+        test(ticket.offer(from,to,funds)==(can?Offer::Buy:paid?Offer::Reserved:Offer::Empty),
+             "final fare display");
+        test(ordinary.offer(from,to,funds)==(paid?Offer::Buy:Offer::Empty),"live wallet not reserved");
+        test(ticket.prefer(from,to,funds)==((from>0 && funds<4)?0:to),"default return");
+        Service train;
+        test(train.start(line) && train.waitFor(from,to,true)==Result::Accepted,"find outgoing");
+        int cash=funds;
+        auto before=train;
+        test((ticket.board(train,from,to,cash,true,true)==Result::Accepted)==can,"display agrees with gate");
+        test(train.riding()==can && cash==funds-(can?2:0),"only valid fare charged");
+        if(can)
+        {
+            test(ticket.leave(train,cash,true)==Result::Accepted && cash==funds &&
+                 ticket.pausedAt==-1,"ordinary pre-departure cancellation");
+        }
+        int live=funds;
+        test((ordinary.board(before,from,to,live,true,true)==Result::Accepted)==paid,"normal funds apply");
+    }
+    // Every subset of the possible breaks between the boarding point
+    // and Zermatt. Repeated cancellation cannot cash a used ticket.
+    int itineraries=0;
+    for(int first=1;first<NumStations;++first)
+    for(int mask=0;mask<(1<<(first-1));++mask)
+    {
+        HomeTicket ticket{true,-1};
+        Service train;
+        int cash=2;
+        test(train.start(line) && train.waitFor(first,0,true)==Result::Accepted,"last fare");
+        test(ticket.board(train,first,0,cash,true,true)==Result::Accepted && cash==0,"paid once");
+        for(int stop=first-1;stop>=0;--stop)
+        {
+            train.advance(train.remaining()+Schedule::DoorTime+2.);
+            test(!train.doorsOpen() && ticket.leave(train,cash,true)==Result::DoorsShut,"motion locked");
+            train.advance(train.secondsToNextOpen()+.001);
+            test(train.station()==stop && train.doorsOpen(),"intermediate arrival");
+            if(stop>0 && !(mask & (1<<(stop-1))))continue;
+            const int saved=ticket.pausedAt;
+            test(ticket.leave(train,cash,false)==Result::Unsafe && train.riding() &&
+                 ticket.pausedAt==saved && cash==0,"obstructed exit keeps ticket");
+            test(ticket.leave(train,cash,true)==Result::Accepted && !train.riding() && cash==0,
+                 "clear exit no refund mid-journey");
+            if(!stop)break;
+            test(ticket.pausedAt==stop && ticket.offer(stop,0,0)==Offer::Continue,"continuation saved");
+            test(ticket.offer(stop+1,0,0)==Offer::ReturnToStop,"no station hopping");
+            test(ticket.board(train,stop+1,0,cash,true,true)!=Result::Accepted,"wrong platform rejected");
+            test(ticket.board(train,stop,stop+1,cash,true,true)!=Result::Accepted,"no free uphill");
+            test(ticket.board(train,stop,0,cash,false,true)==Result::NoPlatform,"requires door zone");
+            test(ticket.board(train,stop,0,cash,true,false)==Result::Unsafe,"combat blocks resumption");
+            train.advance(39.);
+            test(ticket.board(train,stop,0,cash,true,true)==Result::DoorsShut,"cannot catch moving train");
+            test(train.waitFor(stop,0,true)==Result::Accepted,"next downhill service");
+            for(int repeat=0;repeat<3;++repeat)
+            {
+                test(ticket.board(train,stop,0,cash,true,true)==Result::Accepted && cash==0,"reboard paid leg");
+                test(ticket.leave(train,cash,true)==Result::Accepted && cash==0 &&
+                     ticket.pausedAt==stop,"no refund farming");
+            }
+            test(ticket.board(train,stop,0,cash,true,true)==Result::Accepted && cash==0,
+                 "continued after three cancellations");
+        }
+        test(ticket.pausedAt==-1 && !train.riding() && train.station()==0 && cash==0,
+             "ticket surrendered at Zermatt");
+        test(ticket.board(train,0,5,cash,true,true)==Result::InsufficientFunds,"spent once");
+        ++itineraries;
+    }
+    test(itineraries==31,"all final return itineraries");
+}
+
 void touch()
 {
     const auto line=EBMRailData::makeLine();
@@ -121,5 +201,6 @@ int main()
 {
     destinations();
     touch();
-    std::printf("PASS %d ticket and platform checks, 30 pairs, four phases, 77 viewport sizes\n",checks);
+    homeTickets();
+    std::printf("PASS %d ticket and platform checks, 30 pairs, four phases, 77 viewport sizes, 31 broken returns\n",checks);
 }
