@@ -119,14 +119,15 @@ struct Crossing
     double distance=0.,timer=0.,rest=0.;
     int steps=0;
     Stage state=Stage::Start;
-    bool gap=false;
-    bool begin(int stop,const Observation& at)
+    bool gap=false,fromB=false;
+    bool begin(int stop,const Observation& at,bool reverse=false)
     {
         if(state!=Stage::Start || stop<0 || stop>Last || !at.walking ||
            at.active!=stop || !at.feet.finite() || !std::isfinite(at.speed) ||
-           std::abs(at.feet.x-Door)>12. || std::abs(at.feet.y-Waiting)>12. ||
+           std::abs(at.feet.x-(reverse?-Door:Door))>12. || std::abs(at.feet.y-Waiting)>12. ||
            std::abs(at.feet.z)>6. || at.speed<0. || at.speed>8.)return false;
         previous=at.feet;
+        fromB=reverse;
         state=Stage::ToBoard;
         return true;
     }
@@ -153,7 +154,7 @@ struct Crossing
         distance+=step;
         ++steps;
         const bool first=state==Stage::ToBoard;
-        const auto aim=first?picture(stop):Position{-Door,Waiting,0.};
+        const auto aim=first?picture(stop):Position{fromB?Door:-Door,Waiting,0.};
         const double x=aim.x-at.feet.x,y=aim.y-at.feet.y;
         const double range=std::hypot(x,y);
         if(range<=8. && at.speed<=5.)

@@ -58,6 +58,7 @@ private:
     void PrepareFirstPlatform();
     bool SafeExit(int32 Stop,FVector& Out,float Gap=5.f) const;
     bool AtReturnGate(ACharacter* Hero) const;
+    int32 BoardingSide(ACharacter* Hero) const;
     void Smoke(float Seconds);
     void CheckJourneys(float Seconds);
     void CheckViews(float Seconds);

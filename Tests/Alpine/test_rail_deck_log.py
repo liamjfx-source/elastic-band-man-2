@@ -35,11 +35,12 @@ def fixture(coil,signals,ramps=False):
                            f'file={s+1:02}-{view}.png')
         records.append(f'CROSS stop={s} from=A via=gap to=B accepted=0 distance_cm=972.25 samples=750')
         if coil:records.append('SEAT coil=1 attached=1 fitted=1')
-        records.append(f'BOARD start={s} target={to} money={money-2}')
+        records.append(f'BOARD start={s} target={to} money={money-2} car=B')
         if signals and to in (5,0):records.append((DOWN if to==5 else UP)[8:])
         records.append(f'SKIP stop={to} arrivals={calls}')
         if coil:records.append('UNSEAT restored=1')
         records.append(f'EXIT stop={to} money={money-2} at=(fixture)')
+        records.append(f'BAY stop={to} car=B camera=1 exit=B via=gap to=A distance_cm=970.50 samples=899')
     if ramps:records.append('RAMPS_PASS stations=6 walks=12 frames=18 arrivals=10 paid=12 money=0 restored=1')
     else:records.append('PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1')
     return raw+''.join(prefix+v+'\n' for v in records)
@@ -67,7 +68,8 @@ def main(pwsh):
             if (run.returncode==0)!=ok:raise AssertionError(f'check {num} '+run.stdout+run.stderr)
             if ok:
                 assert '5833.5 cm' in run.stdout
-                total=61 if signals else 60 if coil else 40
+                assert '5823 cm' in run.stdout
+                total=67 if signals else 66 if coil else 46
                 if ramps:
                     assert 'Eighteen unique PNG' in run.stdout and '29191.2 cm' in run.stdout
                     total+=12
@@ -80,6 +82,9 @@ def main(pwsh):
         good=fixture(True,True)
         check(good,True)
         for key,replace in (('at=A','at=B'),('from=A','from=B'),('via=gap','via=A'),('accepted=0','accepted=1'),
+                            ('car=B','car=A'),('camera=1','camera=0'),('exit=B','exit=A'),('BAY stop=3','BAY stop=1'),
+                            ('to=A distance','to=B distance'),('970.50','500.00'),('970.50','1100.01'),
+                            ('samples=899','samples=7'),('samples=899','samples=100001'),
                             ('small=1','small=0'),(' small=1 file=04-Door',' file=04-Door'),
                             ('closes=24','closes=15'),('closes=15','closes=14'),('972.25','902.00'),
                             ('972.25','1100.10'),('samples=750','samples=4'),('restored=1','restored=0'),

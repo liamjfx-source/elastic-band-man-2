@@ -193,6 +193,8 @@ struct FR48Runtime
     EBMNativeR48::Fare Purse;
     EBMRailTickets::HomeTicket Homeward;
     EBMRailCamera::Head Optics;
+    EBMRailPlatforms::PassengerCar Car;
+    int32 PressDoor=0;
     EBMRailProtection::Signal Caution;
     EBMRailTimetable::Audit Timetable;
     int32 ReturnStop=0,PassengerWay=1;
@@ -835,7 +837,8 @@ bool AEBMGornergratRail::SafeExit(int32 Stop,FVector& Out,float Gap) const
     const FCollisionShape Shape=FCollisionShape::MakeCapsule(Radius,Half);
     // Both door landings are tested at full capsule size. A hit on a rock,
     // an unloading cell, the train shell or a roof is not an exit.
-    for (double X:{485.,-485.})
+    const double Preferred=HasRider()?Run->Car.door():EBMRailPlatforms::Door;
+    for (double X:{Preferred,-Preferred})
     for (double Y:{360.,425.,310.})
     {
         const FVector Foot=GetActorLocation()+WalkOffset(Run->Track,Stop,X,Y);
@@ -890,7 +893,7 @@ void AEBMGornergratRail::MovePassenger()
     if (!HasRider()) return;
     auto& R=*Run;
     auto* Hero=R.Passenger.Get();
-    const auto Pose=R.Track.coach(R.Train.distance(),true);
+    const auto Pose=R.Car.frame(R.Track,R.Train.distance());
     const auto Facing=EBMNativeR48::Angles(Pose);
     const FVector Deck=GetActorLocation()+EBMNativeR48::Point(Pose.point)+Facing.RotateVector(FVector(485.,12.,58.));
     const double HH=Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
@@ -946,6 +949,14 @@ void AEBMGornergratRail::EndPlay(const EEndPlayReason::Type Reason)
 #endif
     Run.Reset();
     Super::EndPlay(Reason);
+}
+
+int32 AEBMGornergratRail::BoardingSide(ACharacter* Hero) const
+{
+    if(!Run || !Hero || !Hero->GetCapsuleComponent() || HasRider())return 0;
+    const auto Feet=Hero->GetActorLocation()-GetActorLocation()-
+        FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    return EBMRailPlatforms::boardingSide(Run->Track,Run->Platform,{Feet.X,Feet.Y,Feet.Z});
 }
 
 bool AEBMGornergratRail::AtReturnGate(ACharacter* Hero) const
@@ -1062,7 +1073,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
         {
             R.View=(R.View+1)%FR48Runtime::Views;
             R.Optics.reset();
-            R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : R.View==3 ? TEXT("Aisle view") : R.View==4 ? TEXT("Passenger seat") : TEXT("Window seat"),1.8);
+            R.Tell(R.View==1 ? TEXT("Opposite window") : R.View==2 ? TEXT("Tracking view") : R.View==3 ? TEXT("Aisle view") : R.View==4 ? TEXT("Passenger seat") : TEXT("Window seat"),1.8);
             return;
         }
         if (Action==ER48Command::NextCall)
@@ -1219,7 +1230,8 @@ void AEBMGornergratRail::Command(ER48Command Action)
     if (Action!=ER48Command::Use) return;
     FVector Landing;
     auto* Movement=Hero->GetCharacterMovement();
-    if (!Movement->IsMovingOnGround() || !SafeExit(R.Platform,Landing))
+    const int32 EntryDoor=BoardingSide(Hero);
+    if (!EntryDoor || !Movement->IsMovingOnGround() || !SafeExit(R.Platform,Landing))
     {
         R.Tell(TEXT("Wait for a clear platform and stand on the ground."));
         return;
@@ -1240,8 +1252,9 @@ void AEBMGornergratRail::Command(ER48Command Action)
         else Reject(Status);
         return;
     }
+    const EBMRailPlatforms::PassengerCar ChosenCar{EntryDoor<0};
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
-    if (!R.Seat.Sit(*Hero,R.Parts[0].Get()))
+    if (!R.Seat.Sit(*Hero,R.Parts[ChosenCar.part()].Get(),ChosenCar.second))
     {
         R.Tell(TEXT("Seat unavailable. Your balance is unchanged."));
         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL approved seat unavailable"));
@@ -1259,6 +1272,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
     T=Trial;
     R.Caution.reset();
     R.Passenger=Hero;
+    R.Car=ChosenCar;
     // The service reverses its scheduled direction when motion stops.
     // Retain the passenger's viewing end through the door opening.
     R.PassengerWay=T.way();
@@ -1278,7 +1292,8 @@ void AEBMGornergratRail::Command(ER48Command Action)
     R.Tell(R.Homeward.pausedAt>0 ? FString(TEXT("Return ticket resumed. No extra charge.")) :
         TEXT("Ticket accepted   |   ")+Station(T.target()),3.);
     R.Platform=-1;
-    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_BOARD start=%d target=%d money=%d"),T.station(),T.target(),After);
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_BOARD start=%d target=%d money=%d car=%s"),
+           T.station(),T.target(),After,R.Car.second?TEXT("B"):TEXT("A"));
 }
 
 void AEBMGornergratRail::RiderInput(double MouseX,double MouseY,double Wheel,double StickX,
@@ -1339,7 +1354,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
         return;
     }
 #endif
-    const auto Pose=R.Track.coach(R.Train.distance(),true);
+    const auto Pose=R.Car.frame(R.Track,R.Train.distance());
     const auto Body=Angles(Pose);
     const auto At=[&](const FVector& Local)
     {
@@ -1670,7 +1685,7 @@ void AEBMGornergratRail::Smoke(float Seconds)
             R.Passenger->GetActorEnableCollision() || R.Passenger->IsActorTickEnabled())
         {Fail(TEXT("missing passenger or camera handoff"));return;}
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
-        if (!R.Seat.Active(R.Parts[0].Get())) {Fail(TEXT("missing animated coil seat"));return;}
+        if (!R.Seat.Active(R.Parts[R.Car.part()].Get())) {Fail(TEXT("missing animated coil seat"));return;}
 #endif
         for (int32 Cycle=0;Cycle<FR48Runtime::Views;++Cycle)
         {
@@ -1997,6 +2012,7 @@ void AEBMGornergratRail::PressPanel(float X,float Y)
     for (const auto& B:Run->Buttons)
     {
         if (!B.Bounds.IsInside(FVector2D(X,Y))) continue;
+        Run->PressDoor=BoardingSide(UGameplayStatics::GetPlayerCharacter(this,0));
         Run->Pressed=EBMRailTickets::Press{static_cast<unsigned>(B.Action),Run->Platform,
             Run->Selected,Run->Train.riding(),Run->Train.arrivals()};
         return;
@@ -2011,6 +2027,7 @@ void AEBMGornergratRail::ReleasePanel(float X,float Y)
     for (const auto& B:Run->Buttons)
     {
         if (B.Bounds.IsInside(FVector2D(X,Y)) &&
+            (B.Action!=ER48Command::Use || Run->PressDoor==BoardingSide(UGameplayStatics::GetPlayerCharacter(this,0))) &&
             Previous.matches(static_cast<unsigned>(B.Action),Run->Platform,Run->Selected,Run->Train))
         {
             Command(B.Action);
@@ -2093,8 +2110,8 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     const auto SelectedTimes=(!On && Near) ? EBMRailTickets::quote(T,R.Track,R.Platform,R.Selected):
         EBMRailTickets::Times{};
     FString Title;
-    if (On) Title=Station(Parked?T.station():T.next())+TEXT("   /   ")+State;
-    else if (Near) Title=Station(R.Platform)+TEXT("  >  ")+Station(R.Selected);
+    if (On) Title=FString(R.Car.second?TEXT("Car B  /  "):TEXT("Car A  /  "))+Station(Parked?T.station():T.next())+TEXT("   /   ")+State;
+    else if (Near) Title=FString(BoardingSide(Hero)<0?TEXT("B  /  "):TEXT("A  /  "))+Station(R.Platform)+TEXT("  >  ")+Station(R.Selected);
     else if (Transfer) Title=TEXT("Zermatt GGB   /   Exit");
     else Title=Parked ? Station(T.station())+TEXT("   /   ")+State : TEXT("Next stop   ")+Station(T.next());
     FString Hint;

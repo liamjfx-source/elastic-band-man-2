@@ -8,7 +8,42 @@
 using namespace R48Deck;
 namespace
 {
-int transitions=0;
+int transitions=0,repositions=0;
+double shortestBack=1.e6,longestBack=0.;
+
+Observation crossBack(int stop,int hz,double maxSpeed)
+{
+    Crossing cross;
+    Observation now{{-Door,Waiting,2.15},0.,true,stop};
+    assert(!cross.begin(stop,now));
+    assert(cross.begin(stop,now,true));
+    Position speed;
+    for(int frame=0;;++frame)
+    {
+        const double dt=hz ? 1./hz:(10+frame%50)/1000.;
+        const auto phase=cross.update(stop,now,dt);
+        assert(phase!=Stage::Failed);
+        if(phase==Stage::AtBoard)
+        {
+            assert(now.active==-1 && cross.gap && cross.fromB);
+            assert(cross.resume());
+        }
+        if(phase==Stage::AtDoor)
+        {
+            assert(now.active==stop && now.feet.x>470. && now.speed<=5.);
+            shortestBack=std::min(shortestBack,cross.distance);
+            longestBack=std::max(longestBack,cross.distance);
+            ++repositions;
+            return now;
+        }
+        const double upcoming=hz?1./hz:(10+(frame+1)%50)/1000.;
+        const auto change=cross.input*maxSpeed-speed;
+        speed=speed+change*std::min(1.,upcoming*1800./std::max(.0001,change.length()));
+        now.feet=now.feet+speed*upcoming;
+        now.speed=speed.length();
+        now.active=eligible(now.feet.x,now.feet.y,now.feet.z)?stop:-1;
+    }
+}
 double trial(const Line& track,int hz,double maxSpeed)
 {
     Service train;
@@ -17,6 +52,7 @@ double trial(const Line& track,int hz,double maxSpeed)
     ticket.enabled=true;
     int pounds=12;
     double sum=0.;
+    Observation now{{Door,Waiting,2.15},0.,true,0};
     for(int stop=0;stop<NumStations;++stop)
     {
         const int to=target(stop);
@@ -25,7 +61,6 @@ double trial(const Line& track,int hz,double maxSpeed)
         const auto notice=departure(train,stop,false);
         assert(notice.end==(stop==Last?0:Last) && notice.seconds==(stop==Last || stop==0?24:15));
         Crossing trace;
-        Observation now{{Door,Waiting,2.15},0.,true,stop};
         assert(trace.begin(stop,now) && !trace.begin(stop,now) && !trace.resume());
         Position velocity;
         for(int frame=0;;++frame)
@@ -51,6 +86,7 @@ double trial(const Line& track,int hz,double maxSpeed)
                 assert(departure(train,to,false).state==State::Alighting);
                 assert(ticket.leave(train,pounds,true)==Result::Accepted && pounds==cash(stop+1));
                 sum+=trace.distance;
+                now=crossBack(to,hz,maxSpeed);
                 ++transitions;
                 break;
             }
@@ -172,6 +208,8 @@ int main()
         lo=std::min(lo,cm);
         hi=std::max(hi,cm);
     }
+    assert(repositions==216);
+    std::printf("PASS %d walks from B to A, %.2f to %.2f m. ",repositions,shortestBack*.01,longestBack*.01);
     std::printf("PASS 216 ramp walks, 9 rejected, %.2f to %.2f m per stop. ",minAccess*.01,maxAccess*.01);
     std::printf("PASS 36 six-ticket returns, %d transitions, 10 rejected walks, %.2f to %.2f m per test.\n",
                 transitions,lo*.01,hi*.01);

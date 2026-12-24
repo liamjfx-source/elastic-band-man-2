@@ -26,7 +26,7 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
     R.QaWait+=Seconds;
     R.QaTime+=Seconds;
     if(!R.bViews || !R.bPlatformStudy || R.Purse.bPlayerWallet || R.QaTime>(R.bRampStudy?630.:300.) ||
-       R.QaWait>(R.bRampStudy && Phase==1 ? 90.:25.) || S<0 || S>Walk::NumStations || Phase<0 || Phase>7)
+       R.QaWait>(R.bRampStudy && Phase==1 ? 90.:25.) || S<0 || S>Walk::NumStations || Phase<0 || Phase>8)
         return Fail(TEXT("platform_timeout"));
     if(!PC || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent())return;
     auto* Move=Hero->GetCharacterMovement();
@@ -50,6 +50,38 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
         if(auto* Arm=Hero->FindComponentByClass<USpringArmComponent>())
             Arm->TargetArmLength=Sign?130.f:430.f;
     };
+    // Alighting at the same end that was used to board leaves the player
+    // at B. Cross the actual platform before testing its A-side ramp.
+    if(Phase==8)
+    {
+        if(T.riding() || HasRider() || !R.Car.second || !T.doorsOpen() || T.station()!=Stop ||
+           T.arrivals()!=static_cast<unsigned>(Walk::calls(S)) || R.Purse.TrialPounds!=Walk::cash(S))
+            return Fail(TEXT("coach_B_exit"));
+        if(Trip.state==State::Start)
+        {
+            if(R.QaWait<.5 || !Standing || R.Platform!=Stop || Seen.speed>8.)return;
+            if(!Trip.begin(Stop,Seen,true) || BoardingSide(Hero)!=-1)
+                return Fail(TEXT("missed_B_exit"));
+            PC->SetControlRotation(FRotator(-26.,Pose.yaw,0.));
+            return;
+        }
+        const auto Leg=Trip.update(Stop,Seen,Seconds);
+        if(Leg==State::Failed)return Fail(TEXT("cross_from_B"));
+        if(Leg==State::AtBoard && !Trip.resume())return Fail(TEXT("missed_gap_from_B"));
+        if(Leg==State::AtDoor)
+        {
+            if(BoardingSide(Hero)!=1 || !Trip.gap || !Trip.fromB)return Fail(TEXT("cross_to_A"));
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_BAY stop=%d car=B camera=1 exit=B via=gap to=A distance_cm=%.2f samples=%d"),
+                   Stop,Trip.distance,Trip.steps);
+            Trip=Walk::Crossing{};
+            R.PlatformStep=0;
+            R.QaWait=0.;
+            return;
+        }
+        const auto Push=Aligned.RotateVector(EBMNativeR48::Point(Trip.input));
+        if(!Push.IsNearlyZero())Hero->AddMovementInput(Push.GetSafeNormal(),static_cast<float>(Push.Size()));
+        return;
+    }
     if(Phase==0)
     {
         if(R.QaWait<.5 || !Standing || R.Platform!=Stop || Seen.speed>8.)return;
@@ -254,9 +286,24 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
        T.target()!=To || T.boardedAt()!=S || R.Purse.TrialPounds!=Walk::cash(S+1))
         return Fail(TEXT("boarding_B"));
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
-    if(!R.Seat.Active(R.Parts[0].Get()))return Fail(TEXT("missing_rider"));
+    if(!R.Seat.Active(R.Parts[1].Get()))return Fail(TEXT("missing_rider"));
 #endif
     if(R.QaWait<.25)return;
+    if(!R.Car.second || R.View!=0 || R.bCab)return Fail(TEXT("wrong_car"));
+    const auto Back=EBMRailMotion::Basis(R.Track.coach(T.distance(),false));
+    const auto ToCar=[&](FVector At)
+    {
+        const auto V=At-GetActorLocation();
+        return Back.local({V.X,V.Y,V.Z});
+    };
+    const auto Vest=ToCar(Hero->GetActorLocation()-
+        FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+    FMinimalViewInfo Lens;
+    CalcCamera(0.f,Lens);
+    const auto Window=ToCar(Lens.Location);
+    const double GlassY=FR48Runtime::Views==5?-92.:-57.;
+    if((Vest-Walk::Position{-485.,-12.,58.}).length()>.2 ||
+       (Window-Walk::Position{-805.,GlassY,202.}).length()>.2)return Fail(TEXT("coach_B_frame"));
     if(Phase==6)
     {
         Command(ER48Command::Skip);
@@ -271,7 +318,7 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
     Trip=Walk::Crossing{};
     R.AccessWalk=Walk::Excursion{};
     ++R.QaStep;
-    R.PlatformStep=0;
+    R.PlatformStep=8;
     R.QaWait=0.;
 }
 

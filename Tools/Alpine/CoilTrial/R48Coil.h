@@ -28,7 +28,7 @@ struct FR48CoilSeat
                UEBMCoilAnim::Find(*Player)!=nullptr;
     }
 
-    bool Sit(ACharacter& Hero,USceneComponent* Coach)
+    bool Sit(ACharacter& Hero,USceneComponent* Coach,bool bSecond)
     {
         if(!Coach || !Ready(Hero) || Seat.IsValid())return false;
         auto* Player=Cast<AEBMCharacter>(&Hero);
@@ -64,6 +64,15 @@ struct FR48CoilSeat
         // dedicated sequence accounts for the rest of the leg reach.
         FTransform Pose=Rider->GetRelativeTransform();
         Pose.AddToTranslation(FVector(769.5,54.4,bFitted?136.75:141.7)-FVector(-8.,0.,-46.));
+        // Coach B is turned about the local vertical, not reflected.
+        // Rotate the whole fitted transform, including the mesh offset.
+        bCarB=bSecond;
+        if(bCarB)
+        {
+            const FQuat Turn=FRotator(0.,180.,0.).Quaternion();
+            Pose.SetTranslation(Turn.RotateVector(Pose.GetTranslation()));
+            Pose.SetRotation(Turn*Pose.GetRotation());
+        }
         Rider->SetRelativeTransform(Pose);
         if(!Active(Coach))
         {
@@ -98,7 +107,7 @@ struct FR48CoilSeat
         for(const auto& Vertex:Skin)
         {
             const FVector Point=Local.TransformPosition(FVector(Vertex.Position));
-            Reading.sample(Point.X,Point.Y,Point.Z);
+            Reading.sample(bCarB?-Point.X:Point.X,bCarB?-Point.Y:Point.Y,Point.Z);
         }
         if(!Reading.usable())
         {
@@ -133,7 +142,7 @@ struct FR48CoilSeat
         return false;
     }
 private:
-    bool bVisible=true,bFitted=false;
+    bool bVisible=true,bFitted=false,bCarB=false;
     TWeakObjectPtr<USkeletalMeshComponent> Original;
     TWeakObjectPtr<USkinnedMeshComponent> Seat;
 };

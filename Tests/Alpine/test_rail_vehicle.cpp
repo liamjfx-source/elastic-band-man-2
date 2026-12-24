@@ -1,9 +1,85 @@
 #include "R48StockFormat.h"
 #include "RailData.h"
+#include "RailPlatforms.h"
+#include "RailCamera.h"
+#include <map>
+#include <tuple>
 #include <cassert>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+
+// Check the exported seat envelope, independent of how the artist model
+// was built. A reversed seat must present the same floor and cushion in
+// local coordinates. Compare face corners by finish to a tenth of a mm.
+void bothCoaches(const R48StockFormat::Data& model,const EBMAlpine::Line& line)
+{
+    using namespace EBMRailMotion;
+    using namespace EBMRailPlatforms;
+    using Eye=EBMRailCamera::Head;
+    using Corner=std::tuple<std::uint32_t,std::uint32_t,long,long,long>;
+    std::map<Corner,int> bay[2];
+    int points[2]{};
+    for(const auto& section:model.sections)
+    {
+        if(section.part>1)continue;
+        const PassengerCar car{section.part==1};
+        for(auto i:section.indices)
+        {
+            const auto& v=section.points[i];
+            const auto p=car.local({v.x,v.y,v.z});
+            if(p.x<688. || p.x>883. || p.y<20. || p.y>118. || p.z<76. || p.z>246.)continue;
+            const Corner key{section.paint,section.kind,std::lround(p.x*100.),
+                             std::lround(p.y*100.),std::lround(p.z*100.)};
+            ++bay[car.part()][key];
+            ++points[car.part()];
+        }
+    }
+    assert(points[0]==8069 && points[1]==8069 && bay[0].size()==1871 && bay[0]==bay[1]);
+    Eye optics;
+    int frames=0,calls=0;
+    for(bool second:{false,true})
+    {
+        const PassengerCar car{second};
+        const int sign=second?-1:1;
+        assert(car.door()==sign*485. && car.part()==int(second));
+        for(int station=0;station<NumStations;++station)
+        {
+            const auto pose=line.station(station);
+            for(double dx:{-250.,0.,250.})
+            for(double dy:{-130.,0.,130.})
+            {
+                const auto above=pose.platform(car.door()+dx,Waiting+dy,60.15);
+                for(int s=0;s<NumStations;++s)
+                    assert(boardingSide(line,s,above)==(s==station?sign:0));
+                assert(boardingSide(line,station,above+Position{0.,0.,42.})==0);
+                assert(boardingSide(line,station,above-Position{0.,0.,42.})==0);
+                ++calls;
+            }
+            assert(boardingSide(line,station,pose.platform(0.,Waiting))==0);
+        }
+        const auto length=line.stop.back()-line.stop.front();
+        for(int n=0;n<=static_cast<int>(std::ceil(length/25.));++n)
+        {
+            const auto d=std::min(line.stop.back(),line.stop.front()+25.*n);
+            const Basis real(line.coach(d,!second)),view(car.frame(line,d));
+            assert(dot(view.up,real.up)>.99999999 && dot(view.forward,real.forward)*sign>.99999999);
+            for(const auto p:{Position{485.,12.,58.},Position{769.5,54.4,136.75},Position{545.,0.,217.},
+                              Eye::window(1.,true),Eye::window(-1.,true),Eye::seatEye(true),
+                              Eye::seatEye(false),optics.seatFocus(true),optics.seatFocus(false)})
+            {
+                const auto actual=real.local(view.world(p));
+                assert((actual-Position{p.x*sign,p.y*sign,p.z}).length()<1.e-6);
+                assert((car.local(actual)-p).length()<1.e-6);
+                ++frames;
+            }
+        }
+    }
+    assert(boardingSide(line,-1,{})==0 && boardingSide(line,6,{})==0);
+    assert(boardingSide({},0,{})==0);
+    std::cout<<"PASS matching coach seats "<<points[0]<<" corners, "<<bay[0].size()
+             <<" unique points, "<<frames<<" camera and attachment checks, "<<calls<<" boarding positions. ";
+}
 
 int main(int argc,char** argv)
 {
@@ -62,6 +138,7 @@ int main(int argc,char** argv)
     }
     for(int arm=0;arm<6;++arm)assert(minStrip[arm]<-23.8 && maxStrip[arm]>23.8);
     const auto line=EBMRailData::makeLine();
+    bothCoaches(model,line);
     Guide guide;
     assert(guide.fit(line));
     Rig rig;

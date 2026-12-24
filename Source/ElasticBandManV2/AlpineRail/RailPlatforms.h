@@ -19,6 +19,31 @@ inline bool eligible(double x,double y,double z)
 {
     return std::abs(std::abs(x)-Door)<=Span && y>=NearEdge && y<=FarEdge && std::abs(z)<=28.;
 }
+// The two mirrored seating bays face their respective cab ends. Select
+// by the door actually used, independent of the current service direction.
+// Turning the local frame by 180 degrees negates pitch on an incline.
+struct PassengerCar
+{
+    bool second=false;
+    constexpr int part() const {return second?1:0;}
+    constexpr double door() const {return second?-Door:Door;}
+    constexpr Position local(Position v) const {return second?Position{-v.x,-v.y,v.z}:v;}
+    Orientation frame(const Line& line,double distance) const
+    {
+        const auto car=line.coach(distance,!second);
+        return second?Orientation{car.point,car.yaw+180.,-car.pitch}:car;
+    }
+};
+
+inline int boardingSide(const Line& route,int station,Position feet)
+{
+    if(!route.ready || !feet.finite() || station<0 || station>=NumStations)return 0;
+    const auto base=route.station(station);
+    const auto p=EBMRailMotion::Basis({base.point,base.yaw,0.}).local(feet);
+    const double height=p.z-58.-p.x*std::tan(base.pitch/DegPerRad);
+    return eligible(p.x,p.y,height) ? (p.x<0.?-1:1):0;
+}
+
 inline bool obstructs(double x,double y,double z)
 {
     return y>98. && y<206. && std::abs(std::abs(x)-Door)<127. && std::abs(z)<170.;

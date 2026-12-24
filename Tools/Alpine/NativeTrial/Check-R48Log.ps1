@@ -38,7 +38,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:RAMP_LAND|RAMP_BACK|RAMPS_PASS|CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|CALL|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:RAMP_LAND|RAMP_BACK|RAMPS_PASS|CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|BAY|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|CALL|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -143,10 +143,11 @@ if ($Mode -eq 'RouteMap') {
         $required+="CROSS stop=$s from=A via=gap to=B accepted=0 distance_cm=\d+\.\d{2} samples=\d+\b"
         $cash-=2
         if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
-        $required+="BOARD start=$s target=$to money=$cash\b"
+        $required+="BOARD start=$s target=$to money=$cash car=B\b"
         $required+="SKIP stop=$to arrivals=$calls\b"
         if ($Coil) { $required+='UNSEAT restored=1\b' }
         $required+="EXIT stop=$to money=$cash at="
+        $required+="BAY stop=$to car=B camera=1 exit=B via=gap to=A distance_cm=\d+\.\d{2} samples=\d+\b"
     }
     if ($ramps) {
         $required+='RAMPS_PASS stations=6 walks=12 frames=18 arrivals=10 paid=12 money=0 restored=1\b'
@@ -390,7 +391,18 @@ if ($ramps) {
 if ($Mode -eq 'Platforms') {
     $distances=0.
     $crossings=[regex]::Matches($record,'EBM_R48_CROSS\b[^\r\n]+')
-    if ($crossings.Count -ne 6) { throw 'Missing a station crossing.' }
+    $reverses=[regex]::Matches($record,'EBM_R48_BAY\b[^\r\n]+')
+    if ($crossings.Count -ne 6 -or $reverses.Count -ne 6) { throw 'Missing a station crossing.' }
+    $fromB=0.
+    foreach ($walk in $reverses) {
+        if ($walk.Value -cnotmatch 'distance_cm=([0-9]+\.[0-9]{2}) samples=(\d+)$' -or
+            [double]$Matches[1] -lt 944 -or [double]$Matches[1] -gt 1100 -or
+            [int]$Matches[2] -lt 10 -or [int]$Matches[2] -gt 100000) {
+            throw 'Invalid exit from coach B.'
+        }
+        $fromB+=[double]$Matches[1]
+    }
+    Write-Host "All six coach B exits and return walks, total horizontal travel $fromB cm"
     foreach ($walk in $crossings) {
         if ($walk.Value -cnotmatch 'distance_cm=([0-9]+\.[0-9]{2}) samples=(\d+)\b' -or
             [double]$Matches[1] -lt 944 -or [double]$Matches[1] -gt 1100 -or

@@ -145,3 +145,15 @@ With a Blender executable, substitute `blender -b --factory-startup --python-exi
 ## Separate two-way transfer trial
 
 For the optional free level transfer between High Ridge and Zermatt GGB, use the [combined private test](CONNECTION.md) after both individual trials. It requires a fresh output directory and an intact two-way walk receipt. Original projects and existing launch targets remain unchanged.
+
+## Boarding by coach
+
+In a new trial choose A or B by standing at its painted entrance. Check the letter next to the route before boarding, then the car name on the ticket after boarding. Both have the same fare. The seated player, window views, aisle view and streaming character follow the corresponding articulated half. A always faces the uphill cab and B always faces the downhill cab. Service reversal changes the driver’s end, without turning seated passengers around. The view across the aisle stays with the passenger.
+
+The game first checks the three disembark positions at the same door. If all three are obstructed it checks the other door. A fully blocked platform still holds the train. The gold High Ridge return works at either Zermatt door in the connected copy. A press that starts at one door and ends at the other cannot purchase a ticket.
+
+### Evidence to collect
+
+Use the [portable test instructions](PORTABLE.md) with `--case vehicle --case deck --case camera --case motion`. The POLARIS 3091 geometry has 8,069 face corners covering 1,871 distinct position and finish combinations around each seat at 0.1 mm precision. A half-turn about coach-local up matches these two sets exactly. The portable check samples both car frames at 25 cm intervals plus the terminal, comparing 676,350 eye, focus, seat and streaming coordinates to the actual coach transforms. It also checks 108 boarding positions. No private mesh is needed for this geometry check.
+
+The updated Platforms and Ramps checks require six B purchases, six B exits and six return walks through the unmarked gap to A with normal movement. The capsule and default window have a 2 mm tolerance relative to coach B before and after each skip. The portable controller completed 216 reverse walks of 9.69–9.72 m and 216 ramp circuits under varied time steps and walking rates. Never reuse previous UE receipts for this change. Re-check current Win64 camera, attachment, restoration and sole contact. Existing desktop copies retain their earlier seating behaviour.
