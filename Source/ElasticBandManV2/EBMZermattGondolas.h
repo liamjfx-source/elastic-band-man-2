@@ -7,5 +7,6 @@ bool InstallGondolas(UWorld& World);
 AActor* GondolaPrompt(AEBMController& PC);
 bool UseGondola(AEBMController& PC);
 void BeginGondolaSmoke(UWorld& W);
+void BeginGondolaConnectionSmoke(UWorld& W);
 bool TickGondola(AEBMController& PC,float DeltaSeconds);
 }
