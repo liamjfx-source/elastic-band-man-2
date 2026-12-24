@@ -1,0 +1,89 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "EBMProfileStore.h"
+#include "EBMStartMenu.generated.h"
+
+class AEBMController;
+struct FKeyEvent;
+class SBox;
+class SButton;
+class SWidget;
+class UGameViewportClient;
+
+// The Windows game also has a tutorial, equipment, map and ride controllers.
+// Its adapter supplies non-capturing callbacks without copying its private world.
+struct FEBMMenuHooks
+{
+    bool (*OtherUI)(AEBMController&, AEBMCharacter&) = nullptr;
+    bool (*Busy)(AEBMController&, AEBMCharacter&) = nullptr;
+    void (*Read)(AEBMController&, AEBMCharacter&, EBMLocalSave::FPreferences&) = nullptr;
+    void (*Apply)(AEBMController&, AEBMCharacter&, const EBMLocalSave::FPreferences&, int32) = nullptr;
+    void (*Saved)(AEBMCharacter&) = nullptr;
+};
+
+// A single local controller owns both the menu and the displayed save revision.
+// Only the opt-in standalone Woodland game creates an instance.
+UCLASS(Transient)
+class ELASTICBANDMANV2_API UEBMStartMenu final : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    UEBMStartMenu();
+    static bool Enabled(const UWorld* World);
+    static bool Route(AEBMController& Controller, AEBMCharacter& Player,
+                      const FEBMMenuHooks& Hooks = FEBMMenuHooks{});
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+private:
+    enum class EPage : uint8
+    {
+        Starting, Title, Slots, Colours, Playing, Pause, Help, Reload, Return, Quit, Off
+    };
+    enum class EAction : uint8
+    {
+        Pause, Resume, NewGame, Continue, Slots, Slot, Colour, Create, Save, Reload,
+        Return, Help, Quit, Accept, Back
+    };
+
+    UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
+    UPROPERTY(Transient) TObjectPtr<AEBMController> Local;
+    UPROPERTY(Transient) TObjectPtr<UGameViewportClient> Viewport;
+    FEBMMenuHooks Bridge;
+    EPage Page = EPage::Starting;
+    EPage ColourSource = EPage::Title;
+    EBMProfiles::FCard Cards[EBMProfiles::Count];
+    EBMProfiles::FCard Active;
+    EBMLocalSave::FPreferences Settings;
+    int32 NewSlot = INDEX_NONE;
+    int32 Selection = 0;
+    double WaitUntil = 0.0;
+    bool bOwnsPause = false;
+    bool bCursorBefore = false;
+    bool bBlockRelease = false;
+    bool bHandling = false;
+    uint32 Generation = 0;
+    FString Message;
+    TSharedPtr<SBox> Layer;
+    TArray<TWeakPtr<SButton>> Choices;
+
+    bool Step();
+    bool CanPause() const;
+    bool Open(EPage Next);
+    bool Leave();
+    void Detach();
+    void Display(EPage Next, const FString& Status = FString());
+    void Back();
+    void Handle(EAction Action, int32 Value = INDEX_NONE);
+    void Enter(const EBMProfiles::FCard& Card, bool bNew);
+    void Store();
+    void SelectSlot(int32 Number);
+    void RefreshCards();
+    int32 FirstFree() const;
+    int32 Latest() const;
+    void Rebuild();
+    bool Shortcut(const FKeyEvent& Event);
+    static const TCHAR* ColourName(int32 Index);
+};

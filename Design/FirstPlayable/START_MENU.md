@@ -2,6 +2,16 @@
 
 Liam's task 1 covers the start menu, six Classic Coil colours and local saving. This branch builds on the existing adventure rules and v3 save work in #25 and #26. The native owner is Dot. Keep the current Windows session, hero master, original level, launchers and personal saves intact.
 
+## Start and pause
+
+Use `-EBMStartMenu` only in the isolated native candidate with the installed `-EBMClassicCoil` hero. Launch the same Woodland map in standalone game mode. The switch is off by default. PIE, unattended automation, NullRHI, the original hero smoke run, multiplayer and other game modes bypass this entry point. There is no alternate map or launcher replacement. The public module alone does not supply the private Classic Coil rig or materials.
+
+The controller waits for the original spawn to settle. It opens the menu at the bound camp and pauses the world. If camp binding or pausing fails, leave the existing game running without opening a profile. Continue uses the most recently saved readable slot. All adventures opens the list, including any empty or protected slots. New game offers the first free slot. A player can also choose a specific empty slot from the list. The six materials are `/Game/Characters/ClassicCoil/M_Classic`, `M_Candy`, `M_Ocean`, `M_Galaxy`, `M_Sunset` and `M_Forest`. They belong to material slot 0 on `/Game/Characters/ClassicCoil/SK_Coil`. If the rig or selected material is unavailable, keep progress untouched. Selection is provisional until Start adventure.
+
+Mouse and touch use the same Slate actions. Use arrows, Tab or the D-pad for focus, Enter or the south face button to select, Escape or the east button to return. Numbers 1–6 select a colour. The Pause button, Escape or controller Start pauses gameplay. Save progress is explicit. Reload at camp requires confirmation and the original tagged spawn. Main menu asks before re-opening this same level with its current travel options so one hero cannot inherit another's progress. Desktop Quit asks first. The safe confirmation default is Cancel. The question screen shows the last save, not the current unsaved balance.
+
+The layer owns its pause, removes itself on controller teardown and ignores stale widget actions. The menu never consumes gameplay input without the switch. The only public controller hook is the early call to `UEBMStartMenu::Route` in PlayerTick. Keep the private donor's existing controller and merge the optional hooks described below. Do not substitute the public controller for the donor.
+
 ## Storage contract
 
 Each of three local adventures has its own pair of slots in user index 0, named `EBMV2_Adventure_1_A` through `EBMV2_Adventure_3_B`. Three is an initial menu choice. No erase or replace action is provided. Creation requires an unused number and a fresh, grounded hero at the tagged campsite with £0, full health and energy, six level-one skills at zero XP and an empty pack. The first verified write establishes the adventure. The following save creates the second copy. Later saves rotate into the older copy.

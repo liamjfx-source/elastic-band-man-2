@@ -1,0 +1,351 @@
+#include "EBMStartMenu.h"
+
+#include "EBMWorld.h"
+#include "EBMWoodlandGameMode.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerInput.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UObject/StrongObjectPtr.h"
+#include "Widgets/Layout/SBox.h"
+
+UEBMStartMenu::UEBMStartMenu()
+{
+    PrimaryComponentTick.bCanEverTick = false;
+}
+
+bool UEBMStartMenu::Enabled(const UWorld* World)
+{
+    static const bool Requested = FParse::Param(FCommandLine::Get(), TEXT("EBMStartMenu")) &&
+        !FParse::Param(FCommandLine::Get(), TEXT("EBMHeroSmoke")) &&
+        !FParse::Param(FCommandLine::Get(), TEXT("NullRHI")) && !FApp::IsUnattended();
+    return Requested && World && World->WorldType == EWorldType::Game &&
+        World->GetNetMode() == NM_Standalone && World->GetAuthGameMode<AEBMWoodlandGameMode>() &&
+        World->GetNumPlayerControllers() == 1;
+}
+
+bool UEBMStartMenu::Route(AEBMController& Controller, AEBMCharacter& Player, const FEBMMenuHooks& Hooks)
+{
+    UWorld* World = Controller.GetWorld();
+    if (!Enabled(World) || !Controller.IsLocalController()) return false;
+    auto* Menu = Controller.FindComponentByClass<UEBMStartMenu>();
+    if (!Menu)
+    {
+        if (!World->HasBegunPlay() || !World->GetGameViewport()) return true;
+        Menu = NewObject<UEBMStartMenu>(&Controller);
+        Menu->Local = &Controller;
+        Menu->Hero = &Player;
+        Menu->Viewport = World->GetGameViewport();
+        Menu->Bridge = Hooks;
+        Menu->WaitUntil = World->GetRealTimeSeconds() + 8.0;
+        Controller.AddInstanceComponent(Menu);
+        Menu->RegisterComponent();
+    }
+    if (Menu->Hero != &Player)
+    {
+        // A new possession is not permission to overwrite the previous hero.
+        Menu->Detach();
+        return false;
+    }
+    return Menu->Step();
+}
+
+bool UEBMStartMenu::CanPause() const
+{
+    return IsValid(Local) && IsValid(Hero) && IsValid(Viewport) && Local->GetPawn() == Hero &&
+        !Hero->bCharging && !Hero->bGrappling && !UGameplayStatics::IsGamePaused(this) &&
+        !(Bridge.OtherUI && Bridge.OtherUI(*Local, *Hero));
+}
+
+bool UEBMStartMenu::Step()
+{
+    if (Page == EPage::Off) return false;
+    if (Page == EPage::Starting)
+    {
+        // Let gravity settle the original spawn before pausing. Never teleport
+        // a player to make an unsupported level appear to be a valid campsite.
+        const auto* Move = Hero->GetCharacterMovement();
+        const bool Settled = Move && Move->IsMovingOnGround() && Hero->GetVelocity().SizeSquared() < 100.;
+        if ((!Settled || !CanPause()) && GetWorld()->GetRealTimeSeconds() < WaitUntil) return true;
+        FString Why;
+        if (!Settled || !CanPause() || !EBMProfiles::AtRest(*Hero, true, Why) || !Open(EPage::Title))
+        {
+            Hero->Notify(Why.IsEmpty() ? TEXT("Menu unavailable at this start. No adventure opened.") : Why);
+            Detach();
+            return false;
+        }
+        return true;
+    }
+    if (Page != EPage::Playing) return true;
+    if (bBlockRelease)
+    {
+        bBlockRelease = false;
+        return true;
+    }
+    if (CanPause() && (Local->WasInputKeyJustPressed(EKeys::Escape) ||
+                       Local->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)))
+        return Open(EPage::Pause);
+    return false;
+}
+
+bool UEBMStartMenu::Open(EPage Next)
+{
+    if (!CanPause() || !Local->SetPause(true)) return false;
+    bOwnsPause = true;
+    bCursorBefore = Local->bShowMouseCursor;
+    if (!Layer)
+    {
+        Layer = SNew(SBox).Visibility(EVisibility::SelfHitTestInvisible);
+        Viewport->AddViewportWidgetContent(Layer.ToSharedRef(), 70);
+    }
+    Local->bShowMouseCursor = true;
+    if (Local->PlayerInput) Local->PlayerInput->FlushPressedKeys();
+    if (Next == EPage::Title) RefreshCards();
+    Display(Next);
+    return true;
+}
+
+bool UEBMStartMenu::Leave()
+{
+    if (!bOwnsPause || !IsValid(Local)) return false;
+    if (UGameplayStatics::IsGamePaused(this) && !Local->SetPause(false) &&
+        UGameplayStatics::IsGamePaused(this)) return false;
+    bOwnsPause = false;
+    Local->bShowMouseCursor = bCursorBefore;
+    if (bCursorBefore)
+        Local->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+    else
+        Local->SetInputMode(FInputModeGameOnly());
+    if (Local->PlayerInput) Local->PlayerInput->FlushPressedKeys();
+    Local->WasMouse = Local->WasRight = Local->WasSpace = false;
+    Local->WasHeal = Local->WasSpecial = Local->WasRun = false;
+    for (auto& Pressed : Local->WasMode) Pressed = false;
+    for (auto& Down : Local->TouchDown) Down = false;
+    for (auto& Role : Local->TouchRole) Role = 0;
+    Local->PinchDistance = 0;
+    bBlockRelease = true;
+    return true;
+}
+
+void UEBMStartMenu::Detach()
+{
+    if (Page == EPage::Off) return;
+    ++Generation;
+    if (bOwnsPause && GetWorld() && !GetWorld()->bIsTearingDown) Leave();
+    if (IsValid(Viewport) && Layer) Viewport->RemoveViewportWidgetContent(Layer.ToSharedRef());
+    Layer.Reset();
+    Choices.Reset();
+    Page = EPage::Off;
+}
+
+void UEBMStartMenu::EndPlay(const EEndPlayReason::Type Reason)
+{
+    Detach();
+    Super::EndPlay(Reason);
+}
+
+void UEBMStartMenu::RefreshCards()
+{
+    for (int32 I = 0; I < EBMProfiles::Count; ++I) Cards[I] = EBMProfiles::Inspect(I);
+}
+
+int32 UEBMStartMenu::FirstFree() const
+{
+    for (const auto& Card : Cards) if (Card.Empty()) return Card.Number;
+    return INDEX_NONE;
+}
+
+int32 UEBMStartMenu::Latest() const
+{
+    int32 Best = INDEX_NONE;
+    for (const auto& Card : Cards)
+        if (Card.Readable() && (Best == INDEX_NONE || Card.SavedUtcTicks > Cards[Best].SavedUtcTicks))
+            Best = Card.Number;
+    return Best;
+}
+
+const TCHAR* UEBMStartMenu::ColourName(int32 Index)
+{
+    static const TCHAR* const Names[] = {
+        TEXT("Classic"), TEXT("Candy"), TEXT("Ocean"), TEXT("Galaxy"), TEXT("Sunset"), TEXT("Forest")
+    };
+    static_assert(UE_ARRAY_COUNT(Names) == EBMProfiles::Colours);
+    return EBMProfiles::ValidColour(Index) ? Names[Index] : TEXT("Unknown");
+}
+
+void UEBMStartMenu::Display(EPage Next, const FString& Status)
+{
+    Page = Next;
+    Message = Status;
+    ++Generation;
+    Rebuild();
+}
+
+void UEBMStartMenu::SelectSlot(int32 Number)
+{
+    if (!EBMProfiles::ValidNumber(Number)) return;
+    const auto& Card = Cards[Number];
+    if (Card.Readable()) { Enter(Card, false); return; }
+    if (!Card.Empty()) { Display(EPage::Slots, EBMProfiles::Problem(Card)); return; }
+    NewSlot = Number;
+    Selection = 0;
+    ColourSource = Page;
+    Display(EPage::Colours);
+}
+
+void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
+{
+    if (Active.Readable() && (bNew || !Active.SameRevision(Card))) return;
+    if (Bridge.Busy && Bridge.Busy(*Local, *Hero))
+    {
+        Display(Page == EPage::Reload ? EPage::Pause : Page, TEXT("Finish your current activity first."));
+        return;
+    }
+    const int32 Colour = bNew ? Selection : Card.Colour;
+    if (!EBMProfiles::ValidColour(Colour)) return;
+    auto* Mesh = Hero->GetMesh();
+    const auto* Asset = Mesh ? Mesh->GetSkeletalMeshAsset() : nullptr;
+    // Do not paint the fallback proxy or a different rig. Resolve the actual
+    // material before any gameplay mutation or file write.
+    if (!Asset || Asset->GetPathName() != TEXT("/Game/Characters/ClassicCoil/SK_Coil.SK_Coil") ||
+        Mesh->GetNumMaterials() < 1)
+    {
+        Display(Page, TEXT("Classic Coil is missing. No progress has changed."));
+        return;
+    }
+    const auto Name = ColourName(Colour);
+    const FString Path = FString::Printf(TEXT("/Game/Characters/ClassicCoil/M_%s.M_%s"), Name, Name);
+    TStrongObjectPtr<UMaterialInterface> Material(LoadObject<UMaterialInterface>(nullptr, *Path));
+    if (!Material.IsValid())
+    {
+        Display(Page, FString::Printf(TEXT("Missing %s material. No progress has changed."), Name));
+        return;
+    }
+
+    FString Why;
+    auto Selected = Card;
+    EBMLocalSave::FPreferences Incoming;
+    if (bNew)
+    {
+        if (Hero->Arm) Incoming.CameraZoom = Hero->Arm->TargetArmLength;
+        if (Bridge.Read) Bridge.Read(*Local, *Hero, Incoming);
+    }
+    const bool Ready = bNew ? EBMProfiles::Create(*Hero, Selected, Colour, Incoming, Why)
+                            : EBMProfiles::Load(*Hero, Selected, Incoming, Why);
+    if (!Ready)
+    {
+        if (!Active.Readable()) RefreshCards();
+        Display(Active.Readable() ? EPage::Pause : EPage::Slots, Why);
+        return;
+    }
+    Active = Selected;
+    Settings = Incoming;
+    Mesh->SetMaterial(0, Material.Get());
+    if (Hero->Arm) Hero->Arm->TargetArmLength = Settings.CameraZoom;
+    if (Bridge.Apply) Bridge.Apply(*Local, *Hero, Settings, Active.Colour);
+    if (!Leave()) { Display(EPage::Pause, TEXT("Adventure ready. Select Resume to play.")); return; }
+    Display(EPage::Playing);
+    Hero->Notify(!Active.Writable() ? EBMProfiles::Problem(Active) :
+        bNew ? TEXT("Adventure created. Save progress from the pause menu.") :
+        Active.bOlder ? TEXT("Earlier progress loaded. Save to keep a separate menu copy.") :
+                        TEXT("Welcome back. Unsecured loot is still at risk."));
+}
+
+void UEBMStartMenu::Store()
+{
+    if (!Active.Writable()) { Display(EPage::Pause, EBMProfiles::Problem(Active)); return; }
+    if (Bridge.Busy && Bridge.Busy(*Local, *Hero))
+    {
+        Display(EPage::Pause, TEXT("Finish your current activity first."));
+        return;
+    }
+    auto Outgoing = Settings;
+    if (Hero->Arm) Outgoing.CameraZoom = Hero->Arm->TargetArmLength;
+    if (Bridge.Read) Bridge.Read(*Local, *Hero, Outgoing);
+    FString Why;
+    if (!EBMProfiles::Save(*Hero, Active, Outgoing, Why)) { Display(EPage::Pause, Why); return; }
+    Settings = Outgoing;
+    if (Bridge.Saved) Bridge.Saved(*Hero);
+    Display(EPage::Pause, FString::Printf(TEXT("Saved to adventure %d. Continue at the tent."), Active.Number + 1));
+}
+
+void UEBMStartMenu::Back()
+{
+    switch (Page)
+    {
+    case EPage::Title: Display(EPage::Quit); break;
+    case EPage::Colours: Display(ColourSource); break;
+    case EPage::Pause:
+        if (Leave()) Display(EPage::Playing);
+        else Display(EPage::Pause, TEXT("The game is still paused. Try Resume again."));
+        break;
+    default: Display(Active.Readable() ? EPage::Pause : EPage::Title); break;
+    }
+}
+
+void UEBMStartMenu::Handle(EAction Action, int32 Value)
+{
+    if (bHandling || Page == EPage::Off || !IsValid(Local) || !IsValid(Hero) ||
+        Local->GetPawn() != Hero || !Enabled(GetWorld())) return;
+    TGuardValue<bool> Guard(bHandling, true);
+    if (Page == EPage::Playing)
+    {
+        if (Action == EAction::Pause) Open(EPage::Pause);
+        return;
+    }
+    if (!bOwnsPause) return;
+    switch (Action)
+    {
+    case EAction::Back: Back(); break;
+    case EAction::Resume: if (Page == EPage::Pause) Back(); break;
+    case EAction::NewGame: if (Page == EPage::Title) SelectSlot(FirstFree()); break;
+    case EAction::Continue: if (Page == EPage::Title) SelectSlot(Latest()); break;
+    case EAction::Slots:
+        if (Page == EPage::Title) { RefreshCards(); Display(EPage::Slots); }
+        break;
+    case EAction::Slot: if (Page == EPage::Slots) SelectSlot(Value); break;
+    case EAction::Colour:
+        if (Page == EPage::Colours && EBMProfiles::ValidColour(Value))
+        {
+            Selection = Value;
+            Display(EPage::Colours);
+        }
+        break;
+    case EAction::Create:
+        if (Page == EPage::Colours && EBMProfiles::ValidNumber(NewSlot)) Enter(Cards[NewSlot], true);
+        break;
+    case EAction::Save: if (Page == EPage::Pause) Store(); break;
+    case EAction::Reload: if (Page == EPage::Pause) Display(EPage::Reload); break;
+    case EAction::Return: if (Page == EPage::Pause) Display(EPage::Return); break;
+    case EAction::Help: Display(EPage::Help); break;
+    case EAction::Quit: Display(EPage::Quit); break;
+    case EAction::Accept:
+        if (Page == EPage::Reload) Enter(Active, false);
+        else if (Page == EPage::Return && Active.Readable())
+        {
+            // A different adventure must get a fresh pawn and world. The
+            // standalone engine keeps the current map and its travel options.
+            const FName Level(*GetWorld()->GetOutermost()->GetName());
+            if (!Leave()) { Display(EPage::Pause, TEXT("Could not leave the current pause.")); break; }
+            Display(EPage::Playing);
+            UGameplayStatics::OpenLevel(this, Level, false);
+        }
+        else if (Page == EPage::Quit)
+        {
+            UKismetSystemLibrary::QuitGame(this, Local, EQuitPreference::Quit, false);
+            Display(Active.Readable() ? EPage::Pause : EPage::Title);
+        }
+        break;
+    default: break;
+    }
+}
