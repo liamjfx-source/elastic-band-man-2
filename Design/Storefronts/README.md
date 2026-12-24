@@ -16,6 +16,15 @@ with the review command below using `--view market --width 1750 --samples 72`
 or `--view coffee --width 1440 --samples 54`. The walls, floor and studio
 lighting belong to the review scene.
 
+[Larch Bakery](Previews/Larch-Bakery.png) ·
+[Riverside Coffee](Previews/Riverside-Coffee.png)
+
+These two Blender 5.2.6 Cycles views replay the checked shop placements
+from `7af505a` in a studio setting at 1750 × 1094 and 56 samples.
+The original cabinets and stock use Dot’s recorded transforms. The
+floor, walls and ceiling stand in for the private map. Reproduce the
+images with the room review commands below at that revision.
+
 Dot's [UE 5.9 receipt at f8e6af2](https://github.com/liamjfx-source/elastic-band-man-2/blob/f8e6af22cda09cd059641876fad9fbc1d86859a3/Design/Storefronts/NATIVE_INTEGRATION.md)
 records the native placement of 19 pieces in Larch Bakery and 6 in Riverside
 Coffee from art revision `1acbd80`. The ten aisle probes passed before and
