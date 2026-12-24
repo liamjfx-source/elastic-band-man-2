@@ -1,6 +1,8 @@
 #include "R48Ground.h"
 
 #include "R48SurfaceFormat.h"
+#include "R48Chart.h"
+#include "Engine/Texture2D.h"
 #if defined(EBM_RAIL_FOREST) && EBM_RAIL_FOREST
 #include "R48Forest.h"
 #include "R48Scree.h"
@@ -49,7 +51,7 @@ struct Section
 };
 }
 
-bool Install(AActor& Railway)
+bool Install(AActor& Railway,UTexture2D*& Map)
 {
     const FString File=FPaths::Combine(FPaths::ProjectContentDir(),TEXT("RailTrial/R48Ground.r48"));
     TArray<uint8> Buffer;
@@ -57,6 +59,25 @@ bool Install(AActor& Railway)
     if (!FFileHelper::LoadFileToArray(Buffer,*File) ||
         !Terrain.decode(Buffer.GetData(),static_cast<std::size_t>(Buffer.Num()))) return false;
     Buffer.Empty();
+    // Build a non-persistent HUD texture while the verified terrain is in
+    // memory. The service remains usable if there is no display resource.
+    Map=nullptr;
+    {
+        R48Chart::Raster Raster;
+        if(R48Chart::render(Terrain,EBMRailData::makeLine(),Raster))
+        {
+            const TConstArrayView64<uint8> Bytes(reinterpret_cast<const uint8*>(Raster.data()),
+                static_cast<int64>(Raster.size()*sizeof(R48Chart::Pixel)));
+            Map=UTexture2D::CreateTransient(R48Chart::Pixels,R48Chart::Pixels,PF_B8G8R8A8,NAME_None,Bytes);
+            if(Map)
+            {
+                Map->SRGB=true;
+                Map->UpdateResource();
+                UE_LOG(LogTemp,Display,TEXT("EBM_R48_RELIEF pixels=%d metres=5500 stops=6"),R48Chart::Pixels);
+            }
+        }
+        if(!Map)UE_LOG(LogTemp,Warning,TEXT("EBM_R48_NO_RELIEF continuing with ticket panel"));
+    }
     static const FColor Paint[]={
         {81,78,80},{123,117,116},{117,130,96},{70,96,81},{115,134,114},
         {188,199,196},{188,197,209},{218,230,242},{228,235,241},{245,246,247}

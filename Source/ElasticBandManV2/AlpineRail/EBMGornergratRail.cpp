@@ -27,6 +27,8 @@
 #include "R48Controls.h"
 #include "R48Film.h"
 #include "R48Deck.h"
+#include "R48RouteUI.h"
+#include "Engine/Texture2D.h"
 #include "Misc/App.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
@@ -178,6 +180,10 @@ FVector WalkOffset(const Line& Track, int32 Stop, double Along=485., double Late
 }
 } // namespace EBMNativeR48
 
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+#include "R48RouteUI.inl"
+#endif
+
 struct FR48Runtime
 {
     EBMAlpine::Line Track;
@@ -188,7 +194,7 @@ struct FR48Runtime
     EBMRailProtection::Signal Caution;
     EBMRailTimetable::Audit Timetable;
     int32 ReturnStop=0,PassengerWay=1;
-    bool bScenic=false,bCab=false,bSignals=false,bCabStudy=false;
+    bool bScenic=false,bCab=false,bSignals=false,bCabStudy=false,bRoute=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
     FString ViewFolder,PendingFrame;
@@ -589,12 +595,14 @@ void AEBMGornergratRail::BeginPlay()
         return;
     }
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
-    if (!R48Ground::Install(*this))
+    UTexture2D* GeneratedMap=nullptr;
+    if (!R48Ground::Install(*this,GeneratedMap))
     {
         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL trial surface missing or rejected"));
         EBMNativeR48::EndScript(GetWorld());
         return;
     }
+    RoutePaper=GeneratedMap;
 #endif
     R.bReady=true;
     PlaceTrain();
@@ -824,6 +832,7 @@ void AEBMGornergratRail::RestorePassenger(const FVector& Exit)
     R.bCab=false;
     R.Optics.reset();
     R.bScenic=false;
+    R.bRoute=false;
     R.Pressed.Reset();
     R.Buttons.Reset();
     R.RetryTime=0.;
@@ -856,6 +865,25 @@ void AEBMGornergratRail::Command(ER48Command Action)
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     auto* PC=Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
     if (!PC || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent()) return;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (Action==ER48Command::Route)
+    {
+        if (!RoutePaper || (!R.bRoute && (R.Caution.warning ||
+            (!HasRider() && !Hero->GetCharacterMovement()->IsMovingOnGround()))))return;
+        R.bRoute=!R.bRoute;
+        R.Pressed.Reset();
+        R.Buttons.Reset();
+        return;
+    }
+    if (R.bRoute)
+    {
+        // The chart is a destination picker only. A hidden panel or key
+        // cannot charge, skip, recover, transfer, or cancel a ticket.
+        const bool Choice=(Action>=ER48Command::ToZermatt && Action<=ER48Command::ToGornergrat) ||
+            Action==ER48Command::Next || Action==ER48Command::Previous;
+        if (!Choice || R.Platform<0 || HasRider())return;
+    }
+#endif
     if (Action==ER48Command::HighRidge)
     {
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
@@ -1260,6 +1288,9 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         else R.Seat.Stand();
 #endif
         R.Passenger.Reset();
+        R.bRoute=false;
+        R.Pressed.Reset();
+        R.Buttons.Reset();
         R.Caution.reset();
         R.ReturnStop=0;
         R.Homeward.pausedAt=-1;
@@ -1373,6 +1404,13 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #endif
     if (Before!=Phase::Open || T.phase()!=Phase::Open || Previous!=T.arrivals()) PlaceTrain();
     if (!R.bReady) return;
+    if (R.bRoute && (R.Caution.warning || T.requestedExit() ||
+        (!HasRider() && !Hero->GetCharacterMovement()->IsMovingOnGround())))
+    {
+        R.bRoute=false;
+        R.Pressed.Reset();
+        R.Buttons.Reset();
+    }
     if (T.arrivals()!=Previous)
     {
         R.bScenic=false;
@@ -1670,6 +1708,11 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     auto* Hero=Cast<ACharacter>(GetPawn());
     if (!Rail || !Hero || !IsLocalController() || UGameplayStatics::IsGamePaused(this)) return;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (WasInputKeyJustPressed(EKeys::M) || WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
+    {
+        Rail->Command(ER48Command::Route);
+        return;
+    }
     // Observe the same pressed and released edges that reach this game's
     // bindings. InputKey's return value alone does not establish delivery.
     if (Rail->Run && Rail->Run->bControls)
@@ -1713,6 +1756,7 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
         if (WasInputKeyJustReleased(EKeys::LeftMouseButton)) Rail->ReleasePanel(MX,MY);
     }
     bWasTouching=bTouching;
+    if (Rail->Run && Rail->Run->bRoute) return;
     float DX=0.f,DY=0.f;
     if (IsInputKeyDown(EKeys::RightMouseButton)) GetInputMouseDelta(DX,DY);
     if (Rail->HasRider())
@@ -1801,10 +1845,23 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     auto& R=*Run;
     auto& T=R.Train;
     R.Buttons.Reset();
-    if (HasRider() && R.bScenic) return;
+    if (HasRider() && R.bScenic && !R.bRoute) return;
     UFont* Font=GEngine->GetMediumFont();
     if (!Font) return;
     const float W=Surface->ClipX,H=Surface->ClipY;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (R.bRoute && RoutePaper)
+    {
+        int32 Money=0;
+        auto* Visitor=UGameplayStatics::GetPlayerCharacter(this,0);
+        const bool Valid=Visitor && R.Purse.Read(*Visitor,Money);
+        Painter->DrawRect(FLinearColor(0.f,.01f,.022f,.74f),0.f,0.f,W,H);
+        R48RouteUI::CanvasPainter Art{*Painter,*Surface,*Font,*RoutePaper,R.Buttons,R48RouteUI::Layout(W,H)};
+        const R48RouteUI::Visit Page{R.Platform,R.Selected,Valid?Money:-1,R.Caution.warning,R.Homeward};
+        R48RouteUI::paint(Art,Art.Ui,R.Track,T,Page);
+        return;
+    }
+#endif
     const bool Narrow=W<720.f;
     const double Ui=FMath::Clamp(FMath::Min(W/(Narrow?385.:950.),H/545.),.54,1.65);
     const double Width=FMath::Min(Narrow ? 366. : 735.,W/Ui-16.);
@@ -1884,7 +1941,18 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     const double Height=Narrow?212.:166.;
     Rect(0.,0.,Width,Height,Ink);
     Rect(0.,0.,5.,Height,Gold);
-    Label(18.,10.,TEXT("R48   /   GORNERGRAT BAHN"),16.,Teal,Width*.53);
+    Label(18.,10.,TEXT("R48   /   GORNERGRAT BAHN"),16.,Teal,Width*.415-22.);
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (RoutePaper)
+    {
+        const double X=Width*.425;
+        const double Size=Width*.153;
+        Rect(X,4.,Size,25.,Panel);
+        Label(X+6.,9.,TEXT("M    Map"),15.,White,Size-12.);
+        R.Buttons.Add(ActionBox{
+            FBox2D(FVector2D(L+Ui*X,B+Ui*4.),FVector2D(L+Ui*(X+Size),B+Ui*29.)),ER48Command::Route});
+    }
+#endif
     if (Balance)
         Label(Width*.6,10.,FString::Printf(TEXT("%s   GBP %d"),R.Purse.bPlayerWallet?TEXT("Wallet"):TEXT("Trial purse"),Cash),
               15.,Mist,Width*.4-14.);

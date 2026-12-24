@@ -1,8 +1,10 @@
 # R48 • offline views and route profile
 
-These review files are **Blender renders and a plotted route profile**. The passenger code supplies motion, the opening and closing sequence, station timing and display values. Unreal rendering, movement controls, collision and performance require separate tests. See [the Windows test records](../../../Design/Alpine/NATIVE.md) and the [character test](../../../Design/Alpine/COIL_TRIAL.md) for native evidence. No private Unreal frames or character assets are published here.
+These review files include Blender renders, a plotted route profile and [portable route map previews](../../../Design/Alpine/ROUTE_MAP.md). The passenger code supplies motion, the opening and closing sequence, station timing and display values. Unreal rendering, movement controls, collision and performance require separate tests. See [the Windows test records](../../../Design/Alpine/NATIVE.md) and the [character test](../../../Design/Alpine/COIL_TRIAL.md) for native evidence. No private Unreal frames or character assets are published here.
 
 [Watch the 18-second Rotenboden departure](Rotenboden-Departure.mp4) • [Ride profile](Route-profile.png) • [Interior](POLARIS-R48-Interior.png) • [Window](Window-check.png) • [Tree line](R48-Plateau.png) • [Valley](R48-Valley.png)
+
+[Departure map](R48-Route-Station.png) • [Riding to Gornergrat](R48-Route-Riding.png) • [Portrait layout](R48-Route-Portrait.png). Keep the [data credits](../../../Design/Alpine/SOURCES.md) with the generated maps.
 
 ![POLARIS 3091 and the mountain, offline Blender view](POLARIS-Matterhorn.png)
 

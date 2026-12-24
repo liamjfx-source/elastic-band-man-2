@@ -9,6 +9,7 @@
 
 class ACharacter;
 class UCanvas;
+class UTexture2D;
 struct FR48Runtime;
 struct FMinimalViewInfo;
 
@@ -16,7 +17,7 @@ UENUM(BlueprintType)
 enum class ER48Command : uint8
 {
     Previous, Next, Wait, Use, Skip, Camera, CentreView, Scenic, ReturnToPlatform,
-    ToZermatt, ToFindelbach, ToRiffelalp, ToRiffelberg, ToRotenboden, ToGornergrat, HighRidge, Cab
+    ToZermatt, ToFindelbach, ToRiffelalp, ToRiffelberg, ToRotenboden, ToGornergrat, HighRidge, Cab, Route
 };
 
 // Local passenger service. The existing gameplay maps never spawn this class.
@@ -46,6 +47,8 @@ public:
 
 private:
     TSharedPtr<FR48Runtime> Run;
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> RoutePaper;
     bool MakeGeometry();
     void PlaceTrain();
     void UpdateBoards();
