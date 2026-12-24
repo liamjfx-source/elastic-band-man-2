@@ -1,4 +1,5 @@
 #include "R48Transfer.h"
+#include "Components/InputComponent.h"
 
 #include "R48LinkState.h"
 #include "R48Coil.h"
@@ -374,6 +375,14 @@ void AR48TransferController::BeginPlay()
     SetInputMode(Mode);
 }
 
+void AR48TransferController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+    if(!InputComponent)return;
+    for(const FKey& Key : {EKeys::MouseX,EKeys::MouseY,EKeys::MouseWheelAxis,EKeys::Gamepad_RightX,EKeys::Gamepad_RightY})
+        InputComponent->BindAxisKey(Key).bConsumeInput=false;
+}
+
 void AR48TransferController::PlayerTick(float DeltaTime)
 {
     Super::PlayerTick(DeltaTime);
@@ -392,7 +401,30 @@ void AR48TransferController::PlayerTick(float DeltaTime)
         Link->Transit->Walk.Sign*=-1;
 
     float DX=0.f,DY=0.f;
-    if(IsInputKeyDown(EKeys::RightMouseButton))GetInputMouseDelta(DX,DY);
+    const bool bDrag=IsInputKeyDown(EKeys::RightMouseButton)||IsInputKeyDown(EKeys::MiddleMouseButton)||IsInputKeyDown(EKeys::LeftMouseButton);
+    float OrbitX=0.f,OrbitY=0.f;
+    const bool bPosition=GetMousePosition(OrbitX,OrbitY);
+    const FVector2D OrbitNow(OrbitX,OrbitY);
+    if(bDrag && bOrbitHeld)
+    {
+        GetInputMouseDelta(DX,DY);
+        if(FMath::IsNearlyZero(DX) && FMath::IsNearlyZero(DY) && bPosition && bOrbitPointer)
+        {
+            const FVector2D Diff=OrbitNow-OrbitPrev;
+            if(Diff.SizeSquared()<=22500.){DX=static_cast<float>(Diff.X);DY=static_cast<float>(Diff.Y);}
+        }
+        if(!bOrbitReported && (!FMath::IsNearlyZero(DX)||!FMath::IsNearlyZero(DY)))
+        {
+            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT mode=R48Transfer dx=%.2f dy=%.2f"),DX,DY);
+            bOrbitReported=true;
+        }
+    }
+    if(!bDrag)bOrbitReported=false;
+    bOrbitHeld=bDrag;
+    bOrbitPointer=bPosition;
+    OrbitPrev=OrbitNow;
+    DX+=static_cast<float>((IsInputKeyDown(EKeys::Right)?1.f:0.f)-(IsInputKeyDown(EKeys::Left)?1.f:0.f))*520.f*DeltaTime;
+    DY+=static_cast<float>((IsInputKeyDown(EKeys::Down)?1.f:0.f)-(IsInputKeyDown(EKeys::Up)?1.f:0.f))*400.f*DeltaTime;
     FRotator View=GetControlRotation();
     View.Yaw+=DX*.23+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaTime;
     View.Pitch=FMath::Clamp(FRotator::NormalizeAxis(View.Pitch)-DY*.23+

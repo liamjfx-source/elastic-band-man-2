@@ -82,10 +82,14 @@ class ELASTICBANDMANV2_API AEBMGornergratController : public APlayerController
     GENERATED_BODY()
 public:
     virtual void BeginPlay() override;
+    virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaSeconds) override;
 private:
     bool bWasTouching = false;
     FVector2D LastContact = FVector2D::ZeroVector;
+private:
+    FVector2D OrbitPrev=FVector2D::ZeroVector;
+    bool bOrbitPointer=false, bOrbitHeld=false, bOrbitReported=false;
 };
 
 UCLASS()

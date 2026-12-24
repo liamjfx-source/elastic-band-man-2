@@ -50,7 +50,11 @@ class ELASTICBANDMANV2_API AR48TransferController final : public APlayerControll
     GENERATED_BODY()
 public:
     virtual void BeginPlay() override;
+    virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaTime) override;
+private:
+    FVector2D OrbitPrev=FVector2D::ZeroVector;
+    bool bOrbitPointer=false, bOrbitHeld=false, bOrbitReported=false;
 };
 
 UCLASS(Transient,NotBlueprintable)

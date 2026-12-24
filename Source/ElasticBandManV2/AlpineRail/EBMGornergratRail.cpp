@@ -1,4 +1,5 @@
 #include "EBMGornergratRail.h"
+#include "Components/InputComponent.h"
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
 #include "R48Transfer.h"
 #endif
@@ -1532,6 +1533,14 @@ void AEBMGornergratController::BeginPlay()
     SetInputMode(Mode);
 }
 
+void AEBMGornergratController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+    if(!InputComponent)return;
+    for(const FKey& Key : {EKeys::MouseX,EKeys::MouseY,EKeys::MouseWheelAxis,EKeys::Gamepad_RightX,EKeys::Gamepad_RightY})
+        InputComponent->BindAxisKey(Key).bConsumeInput=false;
+}
+
 void AEBMGornergratController::PlayerTick(float DeltaSeconds)
 {
     Super::PlayerTick(DeltaSeconds);
@@ -1583,7 +1592,30 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     }
     bWasTouching=bTouching;
     float DX=0.f,DY=0.f;
-    if (IsInputKeyDown(EKeys::RightMouseButton)) GetInputMouseDelta(DX,DY);
+    const bool bDrag=IsInputKeyDown(EKeys::RightMouseButton)||IsInputKeyDown(EKeys::MiddleMouseButton);
+    float OrbitX=0.f,OrbitY=0.f;
+    const bool bPosition=GetMousePosition(OrbitX,OrbitY);
+    const FVector2D OrbitNow(OrbitX,OrbitY);
+    if(bDrag && bOrbitHeld)
+    {
+        GetInputMouseDelta(DX,DY);
+        if(FMath::IsNearlyZero(DX) && FMath::IsNearlyZero(DY) && bPosition && bOrbitPointer)
+        {
+            const FVector2D Diff=OrbitNow-OrbitPrev;
+            if(Diff.SizeSquared()<=22500.){DX=static_cast<float>(Diff.X);DY=static_cast<float>(Diff.Y);}
+        }
+        if(!bOrbitReported && (!FMath::IsNearlyZero(DX)||!FMath::IsNearlyZero(DY)))
+        {
+            UE_LOG(LogTemp,Display,TEXT("EBM_R48_MOUSE_ORBIT mode=EBMGornergratRail dx=%.2f dy=%.2f"),DX,DY);
+            bOrbitReported=true;
+        }
+    }
+    if(!bDrag)bOrbitReported=false;
+    bOrbitHeld=bDrag;
+    bOrbitPointer=bPosition;
+    OrbitPrev=OrbitNow;
+    DX+=((IsInputKeyDown(EKeys::L)?1.f:0.f)-(IsInputKeyDown(EKeys::J)?1.f:0.f))*520.f*DeltaSeconds;
+    DY+=((IsInputKeyDown(EKeys::U)?1.f:0.f)-(IsInputKeyDown(EKeys::I)?1.f:0.f))*400.f*DeltaSeconds;
     if (Rail->HasRider())
     {
         if (WasInputKeyJustPressed(EKeys::V) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))
