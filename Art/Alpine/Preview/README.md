@@ -1,0 +1,41 @@
+# R48 • offline views and route profile
+
+These review files are **Blender renders and a plotted route profile**. The passenger code supplies motion, the opening and closing sequence, station timing and display values. Unreal rendering, movement controls, collision and performance require separate tests. See [the Windows test records](../../../Design/Alpine/NATIVE.md) and the [character test](../../../Design/Alpine/COIL_TRIAL.md) for native evidence. No private Unreal frames or character assets are published here.
+
+[Watch the 18-second Rotenboden departure](Rotenboden-Departure.mp4) • [Ride profile](Route-profile.png) • [Interior](POLARIS-R48-Interior.png) • [Window](Window-check.png) • [Tree line](R48-Plateau.png) • [Valley](R48-Valley.png)
+
+![POLARIS 3091 and the mountain, offline Blender view](POLARIS-Matterhorn.png)
+
+## Rebuild a view
+
+Fetch the Git LFS inputs with `git lfs pull --include="Art/Alpine/Train/*,Art/Alpine/Preview/*"`. Verify these published files with `sha256sum --check SHA256SUMS` in this folder. Follow the [POLARIS replay instructions](../../../Design/Alpine/POLARIS.md) from the repository root for the survey, departure, civil and camera data. Use the [woodland recipe](../../../Design/Alpine/WOODLAND.md) to export the terrain paint and trees. Keep all temporary data outside Git.
+
+```sh
+REPLAY=../r48-replay
+"$REPLAY/replay" panels > "$REPLAY/panels.tsv"
+"$REPLAY/replay" boards 4 5 24 32 > "$REPLAY/departure-boards.tsv"
+"$REPLAY/replay" frames 0 5 2 2100 > "$REPLAY/up.tsv"
+python Tools/Alpine/rail_profile.py --check --plot "$REPLAY/Route-profile.png"
+blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- \
+  "$REPLAY" "$REPLAY/Zermatt_R48_4033.png" "$REPLAY/POLARIS-R48-Interior.png" \
+  --frame 560 --camera aisle --information --width 1280 --samples 7
+```
+
+| File | Replay settings |
+| --- | --- |
+| POLARIS-Matterhorn.png | Departure frame 132, arrival, width 1600, eight samples |
+| POLARIS-R48-Interior.png | Departure frame 560, aisle, information display, width 1280 |
+| Window-check.png | Departure frame 560, window, width 720 |
+| R48-Plateau.png | Uphill frame 1160, bend, woodland, fitted surface, width 960, three samples |
+| R48-Valley.png | Uphill frame 1160, crossing, woodland, fitted surface, width 1200, five samples |
+| Rotenboden-Departure.mp4 | Departure frames 0 through 431, 24 fps, 832 × 468, two samples, stride 12, silent H.264 |
+
+For the two uphill views add `--sequence up --woodland --surface "$CACHE/R48Ground.r48"`. The film follows the last 2.5 s of the dwell, door closure and initial acceleration at normal service speed. The passenger camera in Window-check is the visitor version. The placed trees use the same distribution as the scenic trial. Terrain materials and shadow calculations in Blender are illustrative. Image encoders and render versions may produce different bytes.
+
+## Attribution
+
+Route and woodland © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Machine-readable route and woodland data](../Data). Swiss elevation by the Federal Office of Topography swisstopo, swissALTI3D. Retain [the source notices and licence terms](../../../Design/Alpine/SOURCES.md) with these views or any derivative.
+
+produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+
+The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
