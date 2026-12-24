@@ -1,0 +1,40 @@
+# Zermatt at street level
+
+**Review study · V2-023B · 24 December 2026**
+
+Liam asked how close we can get to enterable Zermatt and the real ski runs. We can keep real-world scale and the measured shape of a building, then fit a playable interior. Exact room layouts need separate permission and reliable plans. Select a season for piste comparisons. Grooming width, snow depth, changes in the glaciers and open routes vary. Preserve the live game, original art, R48 service and High Ridge while reviewing the idea.
+
+## A station-area building
+
+The [station study](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/STATION_SETTING.md) retains 1,309 building exteriors. The [existing town render](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Art/Alpine/Preview/R48-Zermatt-Study.png) is a Blender reference. The [building sample](../../Art/Alpine/Resort/Source/Building111194.json) is group 111194 in the two-tile conversion. Its survey year is **2012** in the 2020 release. The body and matching roof have 96 and 44 triangles respectively. The plan is about 12.73 by 11.82 metres and the centre is roughly 82 metres in plan from the Zermatt GGB rail marker. That distance is not a walking route.
+
+The design study proposes a ski-hire shop for this footprint. Its use, doors, fit-out and window pattern are game design choices. The survey supplies none of them. The separate [Hotel Hemizeus markers](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Art/Alpine/Preview/R48-Hemizeus-References.png) are about 68 metres apart. Neither marker identifies a doorway. Keep them separate until the building group, frontage and publicly accessible entrance can be established.
+
+## A measured lift and descent
+
+The [Riffelberg source](../../Art/Alpine/Resort/Source/Riffelberg.json) keeps the original way vertices. Begin with the Gifthittli chair and the lower part of piste 36. These four source lines share endpoints in the selected direction. The figures below are horizontal polyline lengths, not cable or snow-surface distances.
+
+| Leg | OSM way | Plan length |
+| --- | --- | ---: |
+| M · Gifthittli chair | [22338265](https://www.openstreetmap.org/way/22338265) | 1,806.54 m |
+| 36 · main return | [22941635](https://www.openstreetmap.org/way/22941635) | 2,013.70 m |
+| 36 · lower turn | [332911416](https://www.openstreetmap.org/way/332911416) | 13.03 m |
+| 36 · chair approach | [332911417](https://www.openstreetmap.org/way/332911417) | 96.14 m |
+
+The descent totals **2,122.87 m**. The line up from the valley on the Gornergrat Bahn is a different service. Retain all six existing stops. Leave the lift approach from the Riffelberg platform for a separate pedestrian and snow survey. Keep the higher part of 36, the two lines of 38, the 39 branches, gondola Q and its connectors separate. A matching name is insufficient evidence that two endpoints should be joined. The source excludes explicitly closed ways. Do not treat its 261 mapped downhill segments as 261 complete or open pistes.
+
+## Reproduce the source subsets
+
+The inputs are public geometry. The base for the review branch is main `da4d6cbe88155446c84bf5cdd9e30a8a4be8d278`. The data dependency is [PR #44](https://github.com/liamjfx-source/elastic-band-man-2/pull/44) at `a4e01795248303a942369d6e4e3620b5f3dc9097`. Use its [building conversion](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/STATION_SETTING.md#reproduce) to obtain the original numeric valley.npz. For a fresh extraction use Python 3.11+ and NumPy in the authoring checkout. The output directory must be new.
+
+```sh
+python3 Tools/Alpine/Resort/extract.py "$R48/Art/Alpine/Data" "$CACHE/valley.npz" "$OUT/Source"
+```
+
+The building source is millimetres east, north and up from LV95/LN02 2,624,080 / 1,094,420 / 2,800 metres. The route source is centimetres east and **south** in the R48 plan frame. Its street line was converted from the north-positive valley layer once. No elevations, world-partition positions, property rights or walkable street widths are implied. Neither source file installs anything in Unreal.
+
+## Source notices
+
+Federal Office of Topography swisstopo. [swissBUILDINGS3D 3.0 Beta](https://www.swisstopo.admin.ch/en/landscape-model-swissbuildings3d-3-0-beta), tile 1348-11, 2020 edition, [terms of use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices). Keep this credit with distributed geometry and views. The tile identifier, URL, source year and digest are in Building111194.json.
+
+The separate Riffelberg.json database is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), Geofabrik Switzerland snapshot of 23 December 2026 at 21:21:27 UTC. Retain attribution, a link to the copyright page, licence and access to the database when distributing derived material. See the [upstream notices](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/SOURCES.md) for the wider map and Swiss terrain obligations. This reference is for game authoring only. Do not use it for navigation. No private map, photos, licensed art, operator marks or user data are included.
