@@ -16,6 +16,7 @@
 namespace MeridianDrive
 {
 constexpr double Ride=83;
+constexpr double FlightHalfWidth=161;
 constexpr double Slow=30;
 constexpr double ServiceRadius=850;
 constexpr double MaxLift=1700;
@@ -256,13 +257,16 @@ void AEBMMeridianCar::Step(double Dt,double Throttle,double Steer,double Lift,bo
         FCollisionQueryParams Q(SCENE_QUERY_STAT(MeridianTakeoff),false,this);
         Q.AddIgnoredActor(Driver);
         const bool bCeiling=GetWorld()->SweepSingleByChannel(Up,Position,Position+FVector(0,0,350),
-            Yaw.Quaternion(),ECC_Vehicle,FCollisionShape::MakeBox(Hull->GetScaledBoxExtent()),Q);
+            Yaw.Quaternion(),ECC_Vehicle,
+            FCollisionShape::MakeBox(FVector(231,FlightHalfWidth,73)),Q);
         if(bCeiling||Position.Z+350>FlightCeiling)
         {
             Note(TEXT("Move clear of the overhead obstruction"),.8);
         }
         else
         {
+            // Include the swept envelope of the four extending fan ducts.
+            Hull->SetBoxExtent(FVector(231,FlightHalfWidth,73));
             bFlying=true;
             LiftGlow->SetVisibility(true);
             Climb=300;
@@ -280,10 +284,11 @@ void AEBMMeridianCar::Step(double Dt,double Throttle,double Steer,double Lift,bo
         {
             double Floor=0;
             const bool bPad=Support(Position,Yaw,Ride-Rise+36,true,Floor);
-            if(bPad&&Position.Z+Rise<=Floor+Ride+1&&FMath::Abs(Speed)<270)
+            if(bPad&&Position.Z+Rise<=Floor+Ride+1&&FMath::Abs(Speed)<270&&FanTilt<=1.)
             {
                 if(MoveSwept(FVector(0,0,Floor+Ride-Position.Z)))
                 {
+                    Hull->SetBoxExtent(FVector(231,105,73));
                     bFlying=false;
                     Speed=Climb=0;
                     LiftGlow->SetVisibility(false);
@@ -481,12 +486,20 @@ void AEBMMeridianCar::Tick(float DeltaSeconds)
 
     // A single set of wheel assemblies rotates into lift fans in the air.
     WheelAngle=FMath::Fmod(WheelAngle+(bFlying?980.:Speed*180./(PI*34.))*Dt,360.);
-    FanTilt=MeridianDrive::Approach(FanTilt,bFlying?90.:0.,Dt*220.);
+    const bool bFold=!bFlying||(Lift<0&&FMath::Abs(Speed)<270&&[&]()
+    {
+        FHitResult Surface;
+        return FloorAt(GetActorLocation(),0,360,Surface)&&
+            Surface.GetActor()->ActorHasTag(TEXT("Meridian_Landable"));
+    }());
+    FanTilt=MeridianDrive::Approach(FanTilt,bFold?0.:90.,Dt*220.);
     for(int32 I=0;I<Wheels.Num();++I)
     {
         auto* Wheel=Wheels[I].Get();
         const double Side=I%2?1.:-1.;
         const double Tilt=Side*FanTilt;
+        const double Extension=FMath::Sin(FMath::DegreesToRadians(FanTilt));
+        Wheel->SetRelativeLocation(FVector(I<2?145:-145,Side*(94.+31.*Extension),-49.+17.*Extension));
         const FQuat Spin(FVector::RightVector,FMath::DegreesToRadians(WheelAngle));
         Wheel->SetRelativeRotation(FRotator(0,I<2&&!bFlying?Steer*22.:0.,Tilt).Quaternion()*Spin);
     }
