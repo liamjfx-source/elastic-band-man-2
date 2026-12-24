@@ -927,9 +927,10 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
     if (R.View==EBMRailCamera::Head::Seat)
     {
-        const auto Eye=EBMRailCamera::Head::seatEye();
+        const bool bFitted=R.Seat.Fitted();
+        const auto Eye=EBMRailCamera::Head::seatEye(bFitted);
         OutResult.Location=At(Point(Eye));
-        FRotator Look=Point(R.Optics.seatFocus()-Eye).Rotation();
+        FRotator Look=Point(R.Optics.seatFocus(bFitted)-Eye).Rotation();
         Look.Yaw+=R.Optics.yaw();
         Look.Pitch+=R.Optics.pitch();
         OutResult.Rotation=(Body.Quaternion()*Look.Quaternion()).Rotator();

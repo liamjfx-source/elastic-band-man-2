@@ -114,3 +114,30 @@ The optional scan requires the private POLARIS Views test. It reads the current 
 The new finishes use the same 265 sections, triangles, instancing and model hash. `python Tools/Alpine/rail_finishes.py` checks the runtime table against the reviewed GLB. Use `--write` only to regenerate the header. Where surface classes share a colour and draw pass, the authored finish with the highest total source triangle area wins. This resolves four ambiguous keys while preserving the 63 existing material instances. The glazing keeps its Fresnel opacity, the aisle lights retain their tunnel logic and each scalar is read back before the setup is logged. A non-default selection requires newly generated material parents in this isolated extraction. The Snow comparison uses a linear RGB lower-hemisphere value of (0.14, 0.16, 0.18) on the single Woodland skylight. This is a tunable approximation.
 
 Portable checks use `python Tests/Alpine/test_rail_finishes.py` and C++17 `Tests/Alpine/test_rail_footing.cpp` with include directory `Tools/Alpine/CoilTrial`. They exercise all 265 groups, scalar defaults and synthetic foot contacts. Only an actual private render can establish the visible result.
+
+## Fitted train pose
+
+The [#66 native measurement](https://github.com/liamjfx-source/elastic-band-man-2/pull/66) found up to 10.79 cm of clearance below the shoes and 4.91–5.05 cm below the seated body. The train pose lowers the seated hip from 141.7 to 136.75 cm and solves a new leg chain around the front of the cushion with fixed ankles. The 47-bone motion keeps the original chairlift torso, hand, finger and head movement. Only the lower elastic chain gains reach. A higher seat camera clears the armrest. The unchanged stock camera and Lift clip remain the default.
+
+Use a Python process with the same Blender bpy and NumPy packages as the approved rig or use background Blender. No character master or other .blend input is needed. Use the private donor and Passenger inputs above. The new paths must be outside all projects and checkouts. From the exact railway source checkout run the following with a new scratch folder each time.
+
+```powershell
+python Tools/Alpine/rail_pose.py "$work/TrainMotion"
+$seatClip = "$work/TrainMotion/AN_Coil_R48Seat.fbx"
+python Tools/Alpine/coil_candidate.py "$source" "$work/Passenger" "$work/CoilFitted" --scenic --seat "$seatClip"
+python Tools/Alpine/coil_candidate.py "$source" "$work/Passenger" "$work/CoilFitted" --scenic --seat "$seatClip" --stage
+Push-Location "$work/CoilFitted"
+.\Run-R48.ps1 -Mode Verify -Pose Train
+.\Run-R48.ps1 -Mode Materials
+.\Run-R48.ps1 -Mode Verify -Pose Train
+.\Run-R48.ps1 -Mode Views -Finish Snow -Pose Original -SeatScan
+.\Run-R48.ps1 -Mode Views -Finish Snow -Pose Train -SeatScan
+.\Run-R48.ps1 -Mode Smoke -Finish Snow -Pose Train
+.\Run-R48.ps1 -Mode RoundTrip -Finish Snow -Pose Train
+.\Run-R48.ps1 -Mode Matrix -Finish Snow -Pose Train
+Pop-Location
+```
+
+Check exit codes at every step. If an import fails keep the earlier build and the detailed log. Never overwrite any existing clip. Materials imports the isolated animation under `/Game/RailTrial/Passenger` using the existing Classic Coil skeleton. It rejects another skeleton or a period other than 2.4 seconds. The launch manifest covers the FBX, import script, original character packages and C++ hook. Compare all eight signed clearances, actual contact, any knee or armrest intersection, head clearance, torso motion, both shoes and all camera modes with the previous build. Report the frame extrema and any clipping. Retain FBX, frames and materials locally. No changes to the original Lift, Coaster, saves, controls or live project.
+
+With a Blender executable, substitute `blender -b --factory-startup --python-exit-code 1 --python Tools/Alpine/rail_pose.py -- "$work/TrainMotion"` for the first command. Verify authoring and round-trip import independently using `Tests/Alpine/test_rail_pose.py` under factory background Blender. Compile `test_rail_camera.cpp` with the AlpineRail include directory and pipe the `--fitted` output into a local TSV. Pass its path and `--fitted` after the separator when running `test_rail_posture.py` in background Blender. The original `--framing` check remains available without the fitted flag. These checks do not use the private skin. Only actual game measurements and player-level images can establish contact.

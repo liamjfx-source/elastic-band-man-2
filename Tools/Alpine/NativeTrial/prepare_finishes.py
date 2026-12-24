@@ -104,6 +104,11 @@ def landscape():
         raise RuntimeError('Could not save the R48 slope finish')
 
 
+if META.get('seat'):
+    import runpy
+    runpy.run_path(str(ROOT/'prepare_seat.py'))
+
+
 make('M_R48_Paint',False)
 make('M_R48_Glass',True)
 if (ROOT/'Content/RailTrial/R48Forest.r48f').is_file():

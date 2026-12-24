@@ -31,3 +31,5 @@ Only a copy staged with `coil_candidate.py --scenic` includes this option. Verif
 ```
 
 Each run must capture ten different frames and restore the hero. In 03 compare head and feet, then check the 09 right window, 02 and 05 in the aisle, 01 and 10 on foot. The animation should remain seated on the blue cushion. In Woodland require the tree and slope events. Open must still pass without those two events. Inspect tree contact, mountain shadows, terrain, seat exposure, framing and timing. Earlier standalone shortcuts stay separate.
+
+When staged with `--seat`, this folder also holds one private, animation-only train FBX in Pose. Run Materials once on the fresh copy to import it on the existing skeleton. Choose `-Pose Train` for the new seated animation. Use `-Pose Original` to compare the chairlift posture in the same vehicle. Run Views with `-SeatScan` for the local clearance report. Keep the trials separate and never copy an FBX or generated package to a public branch.

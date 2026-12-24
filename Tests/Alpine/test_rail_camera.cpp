@@ -97,9 +97,9 @@ void orbit()
         }
     }
 }
-void composition(bool write)
+void composition(bool write,bool fitted=false)
 {
-    const Position eye=Head::seatEye(),window=Head::window(1.,true);
+    const Position eye=Head::seatEye(fitted),window=Head::window(1.,true);
     test((Head::window(-1.,true)-Head::window(-1.,false)).length()==0.,"opposite window unchanged");
     test(close(window.y-Head::window(1.,false).y,35.),"occupied window clears passenger");
     for (int k=0;k<=8;++k)
@@ -107,16 +107,18 @@ void composition(bool write)
         Head h;
         h.input(Head::Seat,0.,0.,k,0.,0.,0.,1./60.);
         h.advance(4.);
-        const Position focus=h.seatFocus();
-        test((focus-eye).length()>165. && (focus-eye).length()<180.,"eye spacing");
-        test(close(focus.x,790.-23.*k/8.) && close(focus.z,168.+31.*k/8.),
+        const Position focus=h.seatFocus(fitted);
+        const double distance=(focus-eye).length();
+        test(fitted?(distance>150. && distance<165.):(distance>165. && distance<180.),"eye spacing");
+        test(close(focus.x,790.-23.*k/8.) &&
+             close(focus.z,fitted?166.5+27.5*k/8.:168.+31.*k/8.),
              "lift focus with zoom");
         if (write)
             std::printf("%.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
                 eye.x,eye.y,eye.z,focus.x,focus.y,focus.z,h.fov(Head::Seat),Head::seatAspect,
                 window.x,window.y,window.z);
         h.reset();
-        test(close(h.seatFocus().z,168.) && close(h.fov(Head::Seat),84.),"composed reset");
+        test(close(h.seatFocus(fitted).z,fitted?166.5:168.) && close(h.fov(Head::Seat),84.),"composed reset");
     }
 }
 void rays()
@@ -137,8 +139,10 @@ int main(int argc,char** argv)
 {
     if (argc==2 && std::string_view(argv[1])=="--rays") {rays();return 0;}
     if (argc==2 && std::string_view(argv[1])=="--framing") {composition(true);return 0;}
+    if (argc==2 && std::string_view(argv[1])=="--fitted") {composition(true,true);return 0;}
     limits();
     composition(false);
+    composition(false,true);
     orbit();
     std::printf("Camera passed %ld checks over 72002 bidirectional poses\n",checks);
 }

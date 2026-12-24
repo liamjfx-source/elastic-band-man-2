@@ -120,7 +120,7 @@ def digest(p):
         return hashlib.file_digest(stream,'sha256').hexdigest()
 
 
-def derive(source,surface,destination,stage=False,scenic=False):
+def derive(source,surface,destination,stage=False,scenic=False,seat=None):
     src,terrain,dst=map(local,(source,surface,destination))
     if dst.exists():raise ValueError('Destination must be new')
     if any(dst.is_relative_to(p) for p in (src,ROOT,terrain)):
@@ -146,6 +146,17 @@ def derive(source,surface,destination,stage=False,scenic=False):
     for name in ('R48Coil.h','R48Footing.h'):
         public[(MODULE/'AlpineRail'/name).as_posix()]=(ROOT/'Tools/Alpine/CoilTrial'/name).read_bytes()
     public['PRIVATE-TEST.md']=(ROOT/'Tools/Alpine/CoilTrial/PRIVATE-TEST.md').read_bytes()
+    if seat is not None:
+        clip=local(seat)
+        if (clip.name!='AN_Coil_R48Seat.fbx' or not clip.is_file() or clip.stat().st_nlink!=1 or
+            not 90000<clip.stat().st_size<3000000 or clip.is_relative_to(src) or clip.is_relative_to(ROOT)):
+            raise ValueError('Use only the new private AN_Coil_R48Seat.fbx export')
+        data=clip.read_bytes()
+        if (not data.startswith(b'Kaydara FBX Binary') or b'Geometry' in data or
+            not all(key in data for key in (b'Armature',b'thigh_l',b'foot_r',b'AN_Coil_R48Seat'))):
+            raise ValueError('Missing train-only animation identity')
+        public['Pose/AN_Coil_R48Seat.fbx']=data
+        public['prepare_seat.py']=(ROOT/'Tools/Alpine/CoilTrial/prepare_seat.py').read_bytes()
     sources={**public,**private}
     if len(sources)!=len(public)+len(private) or len({k.lower() for k in sources})!=len(sources):
         raise ValueError('Ambiguous staged file names')
@@ -165,6 +176,7 @@ def derive(source,surface,destination,stage=False,scenic=False):
         raise ValueError('Not enough space for the source trial')
     result=dict(schema=1,build=trial.FOLDER,engine='5.9',private=True,files=receipt)
     if scenic:result['scenic']=True
+    if seat is not None:result['seat']='AN_Coil_R48Seat'
     if stage:
         dst.mkdir(mode=0o700,exist_ok=False)
         for item in receipt:
@@ -191,5 +203,6 @@ if __name__=='__main__':
     cli.add_argument('--stage',action='store_true',help='Create a new extracted local test folder')
     cli.add_argument('--scenic',action='store_true',
                      help='Include the independent woodland option and terrain finish')
+    cli.add_argument('--seat',type=Path,help='Private animation-only FBX from rail_pose.py')
     args=cli.parse_args()
-    derive(args.source,args.surface,args.destination,args.stage,args.scenic)
+    derive(args.source,args.surface,args.destination,args.stage,args.scenic,args.seat)

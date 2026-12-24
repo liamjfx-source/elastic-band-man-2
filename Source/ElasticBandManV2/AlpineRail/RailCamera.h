@@ -23,13 +23,19 @@ public:
     {
         return {805.,side*(occupied && side>0.?92.:57.),202.};
     }
-    static constexpr Position seatEye() {return {793.,-112.,207.};}
+    static constexpr Position seatEye(bool fitted=false)
+    {
+        // Lift the eye line over the folding armrest when the rider sits
+        // deeper in the seat with both soles down.
+        return fitted ? Position{795.,-91.,235.}:Position{793.,-112.,207.};
+    }
     static constexpr double seatAspect=1.60;
-    Position seatFocus() const
+    Position seatFocus(bool fitted=false) const
     {
         // Begin with head and boots in frame. A deliberate zoom favours
         // the face instead of progressively cropping the top of the head.
-        return {790.-23.*current.zoom,54.4,168.+31.*current.zoom};
+        const double height=fitted?166.5+27.5*current.zoom:168.+31.*current.zoom;
+        return {790.-23.*current.zoom,54.4,height};
     }
 
     // Mouse deltas and wheel notches have already been integrated. Only

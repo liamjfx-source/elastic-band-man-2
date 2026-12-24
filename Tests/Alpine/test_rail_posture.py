@@ -20,6 +20,8 @@ def main():
     from motion import pose,CLIPS
     from skin import rig
     import rail_vehicle
+    import rail_pose
+    fitted='--fitted' in sys.argv
 
     modes=np.loadtxt(sys.argv[sys.argv.index('--')+1])
     assert modes.shape==(9,11) and CLIPS['Lift']==72
@@ -27,18 +29,29 @@ def main():
     assert len(arm.data.bones)==47
 
     def joints(t):
-        for name,matrix in pose(arm,'Lift',t).world.items():
+        key=rail_pose.train_pose(arm,t) if fitted else pose(arm,'Lift',t)
+        for name,matrix in key.world.items():
             if name=='root':continue
             def centre(p):
                 # The source skeleton faces -Y. Seat it facing +X with its
                 # 80 cm rest pelvis projected onto the real cushion anchor.
-                return V((769.5-p.y,54.4-p.x,141.7+p.z-80.))
+                return V((769.5-p.y,54.4-p.x,(rail_pose.PELVIS_Z if fitted else 141.7)+p.z-80.))
             yield name,centre(matrix.translation)
             if name in ('head','ball_l','ball_r'):
                 yield name+'_end',centre(matrix @ V((0.,arm.data.bones[name].length,0.)))
 
     loop=[dict(joints(n/72.)) for n in range(73)]
     assert all((p-loop[-1][key]).length<.001 for key,p in loop[0].items())
+    if fitted:
+        for s in ('_l','_r'):
+            for sample in loop:
+                foot=sample['foot'+s]
+                knee=sample['calf'+s]
+                assert (foot-loop[0]['foot'+s]).length<.0001
+                assert 90.<foot.z<92. and 134.<knee.z<136. and 804.<knee.x<813.
+                assert abs((sample['thigh'+s]-knee).length-arm.data.bones['thigh'+s].length)<.001
+                ratio=(foot-knee).length/arm.data.bones['calf'+s].length
+                assert 1.25<ratio<1.43,ratio
     vertices=[]
     faces=[]
     for (g,_,kind),v,f in rail_vehicle.batches(rail_vehicle.GLB):

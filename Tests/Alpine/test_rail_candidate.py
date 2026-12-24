@@ -43,7 +43,7 @@ def snapshot(src):
     return {p.relative_to(src).as_posix():candidate.digest(p) for p in src.rglob('*') if p.is_file()}
 
 
-def check(surface,pwsh,folder):
+def check(surface,pwsh,folder,seat_clip=None):
     src=folder/'private source'
     out=folder/'fresh local copy'
     make_fixture(src)
@@ -178,6 +178,20 @@ def check(surface,pwsh,folder):
     shell('Run-R48.ps1',['-Mode','Verify','-Scenery','Open'],True,'Scenery Open',scene)
     shell('Run-R48.ps1',['-Mode','Verify','-Scenery','Woodland','-Stock','Light'],False,
           'Woodland requires',scene)
+    shell('Run-R48.ps1',['-Mode','Verify','-Pose','Train'],False,'Train pose requires',scene)
+    fitted=folder/'new fitted passenger'
+    art=folder/'AN_Coil_R48Seat.fbx'
+    if seat_clip is None:
+        art.write_bytes(b'Kaydara FBX Binary Armature thigh_l foot_r AN_Coil_R48Seat'+bytes(125000))
+    else:
+        art.write_bytes(seat_clip.read_bytes())
+    clip=candidate.derive(src,surface,fitted,stage=True,scenic=True,seat=art)
+    assert clip['seat']=='AN_Coil_R48Seat'
+    assert (fitted/'Pose'/art.name).read_bytes()==art.read_bytes()
+    assert (fitted/'prepare_seat.py').is_file() and snapshot(src)==original
+    assert set(snapshot(fitted))-set(scenic)=={'Pose/AN_Coil_R48Seat.fbx','prepare_seat.py'}
+    shell('Run-R48.ps1',['-Mode','Verify','-Pose','Train'],True,'Scenery Woodland',fitted)
+    shell('Run-R48.ps1',['-Mode','Verify','-Pose','Train','-Stock','Light'],False,'Train pose requires',fitted)
     fake=folder/'synthetic-fixtures-only.log'
 
     def scenic_events(raw):
@@ -206,6 +220,12 @@ def check(surface,pwsh,folder):
            'EBM_R48_REFLECT lower=14,16,18 skylights=1\nEBM_R48_SLOPE'))
     fake.write_text(scans)
     shell('Check-R48Log.ps1',extra,True,'FOOT id=9',scene)
+    fitted_args=extra+['-Pose','Train']
+    shell('Check-R48Log.ps1',fitted_args,False,'Missing or mismatched',fitted)
+    fake.write_text(scans.replace('coil=1 attached=1','coil=1 attached=1 fitted=1'))
+    shell('Check-R48Log.ps1',fitted_args,True,'FOOT id=9',fitted)
+    shell('Check-R48Log.ps1',extra,False,'Unexpected train pose',fitted)
+    fake.write_text(scans)
     shell('Check-R48Log.ps1',photoargs+['-Finish','Snow'],False,'Wrong event count',scene)
     fake.write_text(scans.replace('id=2 aisle_cm=5.75','id=2 aisle_cm=NaN'))
     shell('Check-R48Log.ps1',extra,False,'Failed R48 event',scene)
@@ -249,5 +269,6 @@ if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('surface',type=Path)
     cli.add_argument('--pwsh',default='pwsh')
+    cli.add_argument('--seat',type=Path)
     args=cli.parse_args()
-    with TemporaryDirectory(prefix='R48-host-fixture-') as tmp:check(args.surface,args.pwsh,Path(tmp))
+    with TemporaryDirectory(prefix='R48-host-fixture-') as tmp:check(args.surface,args.pwsh,Path(tmp),args.seat)

@@ -2,6 +2,11 @@
 
 #include "../EBMWorld.h"
 #include "../EBMCoilAnim.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UObject/UObjectGlobals.h"
 #include "Components/SkinnedMeshComponent.h"
 #if WITH_EDITOR
 #include "SkeletalRenderPublic.h"
@@ -27,6 +32,16 @@ struct FR48CoilSeat
     {
         if(!Coach || !Ready(Hero) || Seat.IsValid())return false;
         auto* Player=Cast<AEBMCharacter>(&Hero);
+        UAnimSequence* TrainPose=nullptr;
+        const bool bUseFit=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFitted"));
+        if(bUseFit)
+        {
+            TrainPose=LoadObject<UAnimSequence>(nullptr,
+                TEXT("/Game/RailTrial/Passenger/AN_Coil_R48Seat.AN_Coil_R48Seat"));
+            const auto* Body=Player->GetMesh()->GetSkeletalMeshAsset();
+            if(!Body || !TrainPose || TrainPose->GetSkeleton()!=Body->GetSkeleton() ||
+               FMath::Abs(static_cast<double>(TrainPose->GetPlayLength())-2.4)>.002)return false;
+        }
         auto* Anim=UEBMCoilAnim::Find(*Player);
         if(!Anim->Seat(*Player,false,bVisible,Seat))return false;
         Original=Player->GetMesh();
@@ -36,20 +51,30 @@ struct FR48CoilSeat
             Stand();
             return false;
         }
-        // The Lift animation places the reference pelvis at (-8,0,-46)
-        // relative to its original base. Fit it to the first uphill aisle seat.
-        // Cushion top 127.7, floor 82. The 14 cm allowance is for the hip.
+        // Only this disposable seat component switches its animation.
+        // The native chairlift and coaster clips keep their original roles.
+        bFitted=bUseFit;
+        if(TrainPose)
+        {
+            auto* Animated=Cast<USkeletalMeshComponent>(Rider);
+            if(!Animated){Stand();return false;}
+            Animated->PlayAnimation(TrainPose,true);
+        }
+        // #66 measured 4.91 to 5.05 cm of air above the cushion. The
+        // dedicated sequence accounts for the rest of the leg reach.
         FTransform Pose=Rider->GetRelativeTransform();
-        Pose.AddToTranslation(FVector(769.5,54.4,141.7)-FVector(-8.,0.,-46.));
+        Pose.AddToTranslation(FVector(769.5,54.4,bFitted?136.75:141.7)-FVector(-8.,0.,-46.));
         Rider->SetRelativeTransform(Pose);
         if(!Active(Coach))
         {
             Stand();
             return false;
         }
-        UE_LOG(LogTemp,Display,TEXT("EBM_R48_SEAT coil=1 attached=1"));
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_SEAT coil=1 attached=1 fitted=%d"),bFitted?1:0);
         return true;
     }
+
+    bool Fitted()const {return bFitted && Seat.IsValid();}
 
     bool Active(const USceneComponent* Coach)const
     {
@@ -108,7 +133,7 @@ struct FR48CoilSeat
         return false;
     }
 private:
-    bool bVisible=true;
+    bool bVisible=true,bFitted=false;
     TWeakObjectPtr<USkeletalMeshComponent> Original;
     TWeakObjectPtr<USkinnedMeshComponent> Seat;
 };

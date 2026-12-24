@@ -10,6 +10,7 @@ param(
     [string]$ViewFolder='',
     [switch]$Glass,
     [switch]$Forest,
+    [ValidateSet('Original','Train')][string]$Pose='Original',
     [switch]$SeatScan,
     [switch]$Coil
 )
@@ -48,6 +49,13 @@ if ($Finish -ne 'Original') {
     if ($Stock -ne 'Polaris' -or !$Glass) { throw 'Missing full POLARIS materials.' }
     $required=@('SURFACE setup=PBR palette=63\b')+$required
 }
+$fitted=[regex]::Matches($record,'EBM_R48_SEAT coil=1 attached=1 fitted=1\b')
+if ($Pose -eq 'Train') {
+    $seated=[regex]::Matches($record,'EBM_R48_SEAT coil=1 attached=1\b')
+    if (!$Coil -or $Stock -ne 'Polaris' -or $fitted.Count -eq 0 -or $fitted.Count -ne $seated.Count) {
+        throw 'Missing or mismatched fitted seat.'
+    }
+} elseif ($fitted.Count) { throw 'Unexpected train pose.' }
 if ($SeatScan -and (!$Coil -or $Stock -ne 'Polaris' -or $Mode -ne 'Views')) {
     throw 'SeatScan requires private POLARIS Views.'
 }

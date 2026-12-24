@@ -10,6 +10,7 @@ param(
     [string]$Finish='Original',
     [ValidateSet('Auto','Open','Woodland')]
     [string]$Scenery='Auto',
+    [ValidateSet('Original','Train')][string]$Pose='Original',
     [switch]$SeatScan,
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
@@ -49,6 +50,14 @@ if ($coil -and (!$validated.ContainsKey('Source/ElasticBandManV2/EBMCoilAnim.cpp
     throw 'The private character trial is incomplete.'
 }
 if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
+$seatSource=$validated.ContainsKey('Pose/AN_Coil_R48Seat.fbx')
+if ($seatSource -ne $validated.ContainsKey('prepare_seat.py') -or
+    ($seatSource -and (!$coil -or $receipt.seat -ne 'AN_Coil_R48Seat'))) {
+    throw 'Inconsistent train animation manifest.'
+}
+if ($Pose -eq 'Train' -and (!$seatSource -or !$coil -or $Stock -ne 'Polaris')) {
+    throw 'Train pose requires an isolated POLARIS candidate with the new seat clip.'
+}
 if ($SeatScan -and (!$coil -or $Stock -ne 'Polaris' -or $Mode -ne 'Views')) {
     throw 'SeatScan requires private POLARIS Views.'
 }
@@ -106,29 +115,35 @@ if ($Mode -eq 'Build') { return }
 $paintAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Paint.uasset'
 $glassAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Glass.uasset'
 $slopeAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Finishes\M_R48_Slope.uasset'
+$seatAsset=Join-Path $PSScriptRoot 'Content\RailTrial\Passenger\AN_Coil_R48Seat.uasset'
+$hasSeat=Test-Path -LiteralPath $seatAsset -PathType Leaf
 $hasSlope=Test-Path -LiteralPath $slopeAsset -PathType Leaf
 $hasPaint=Test-Path -LiteralPath $paintAsset -PathType Leaf
 $hasGlass=Test-Path -LiteralPath $glassAsset -PathType Leaf
 if ($Mode -eq 'Materials') {
     $expected=if ($found) {3} else {2}
-    if ($hasGlass -or $hasPaint -or $hasSlope) { throw 'Finishes already present. Use a clean trial for regeneration.' }
+    if ($hasGlass -or $hasPaint -or $hasSlope -or $hasSeat) { throw 'Finishes already present. Use a clean trial for regeneration.' }
     $commandlet=Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     $script=Join-Path $PSScriptRoot 'prepare_finishes.py'
     $job=@(('"{0}"' -f $project),'-run=pythonscript',('-script="{0}"' -f $script),
         '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities','-DisablePlugins=AndroidFileServer','-unattended','-NoSplash',
         '-NoLiveCoding','-NoSound','-AllowCommandletRendering','-d3d12','-sm6',('-abslog="{0}"' -f $log))
     $process=Start-Process -FilePath $commandlet -WorkingDirectory $PSScriptRoot -ArgumentList $job -PassThru
-    $waitMs=if ($Mode -eq 'Timetable') {5100000} else {900000}
-if (!$process.WaitForExit($waitMs)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
+    if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
     if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $paintAsset -PathType Leaf) -or
         !(Test-Path -LiteralPath $glassAsset -PathType Leaf) -or
         ($found -gt 0 -and !(Test-Path -LiteralPath $slopeAsset -PathType Leaf)) -or
         (Get-Content -Raw -LiteralPath $log) -notmatch "EBM_R48_MATERIALS count=$expected\b") {
         throw "Material generation failed. Use a clean trial copy. See $log"
     }
+    if ($seatSource -and (!(Test-Path -LiteralPath $seatAsset -PathType Leaf) -or
+        (Get-Content -Raw -LiteralPath $log) -notmatch 'EBM_R48_POSE_IMPORTED skeleton=1 duration_ms=2400\b')) {
+        throw "Train animation import unverified. Keep the previous trial. See $log"
+    }
     Write-Host "$expected local R48 materials generated in this trial."
     return
 }
+if ($Pose -eq 'Train' -and !$hasSeat) { throw 'Run Materials before selecting the train pose.' }
 if ($Stock -eq 'Polaris' -and (($hasPaint -ne $hasGlass) -or ($forest -and ($hasSlope -ne $hasGlass)))) {
     throw 'Partial material result. Use a clean trial or select Light.'
 }
@@ -142,6 +157,7 @@ if ($Stock -eq 'Polaris') { $arguments+='-EBMRailPolaris' }
 if ($Finish -ne 'Original') { $arguments+='-EBMRailPBR' }
 if ($Finish -eq 'Snow') { $arguments+='-EBMRailSnowFill' }
 if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }
+if ($Pose -eq 'Train') { $arguments+='-EBMRailFitted' }
 if ($SeatScan) { $arguments+='-EBMRailSeatScan' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($forest) { $arguments+='-EBMRailForest' }
@@ -172,7 +188,7 @@ if ($Mode -eq 'Ride') {
 $waitMs=if ($Mode -eq 'Timetable') {5100000} else {900000}
 if (!$process.WaitForExit($waitMs)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
-& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
+& (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
 if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
 if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."
