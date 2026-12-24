@@ -337,7 +337,7 @@ public:
             // The first/last frames match the Carry and Ready idle poses.
             Cycle = Breath = Stride = Push = 0.f;
         }
-        else if (On) Mounted(In,Dt,Fresh || !WasMounted);
+        else if (On) Mounted(In,Dt,Fresh || !WasMounted,Out);
         else Walk(In,Dt,Out);
         WasMounted = On;
         WasSupported = In.Supported;
