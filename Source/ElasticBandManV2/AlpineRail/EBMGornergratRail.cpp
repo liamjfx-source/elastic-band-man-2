@@ -9,6 +9,7 @@
 #include "RailEntry.h"
 #include "RailProtection.h"
 #include "RailJourneys.h"
+#include "RailTimetable.h"
 #include "Camera/CameraTypes.h"
 #include "Camera/CameraComponent.h"
 #include "Components/LightComponent.h"
@@ -172,6 +173,7 @@ struct FR48Runtime
     EBMNativeR48::Fare Purse;
     EBMRailCamera::Head Optics;
     EBMRailProtection::Signal Caution;
+    EBMRailTimetable::Audit Timetable;
     int32 ReturnStop=0;
     bool bScenic=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
@@ -401,6 +403,18 @@ void AEBMGornergratRail::BeginPlay()
     R.bAutomatic=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"));
     R.bMatrix=FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"));
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailTimetable")))
+    {
+        if (!R.bAutomatic || R.bQa || R.bMatrix || GetWorld()->WorldType!=EWorldType::Game ||
+            GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry") ||
+            !FParse::Param(FCommandLine::Get(),TEXT("EBMRailExit")))
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid timetable request"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
+        R.Timetable.enabled=true;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailViews")))
     {
         FString Token;
@@ -1052,7 +1066,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     const auto Previous=T.arrivals();
     const auto Before=T.phase();
     // Only explicit, isolated QA can accelerate the timetable.
-    const double Rate=R.bAutomatic && T.riding() ? 60. : 1.;
+    const double Rate=R.bAutomatic && !R.Timetable.enabled && T.riding() ? 60. : 1.;
     // Views leaves the game rendering at full frame rate while the paid
     // timetable is advanced to explicit, repeatable camera samples.
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
@@ -1074,6 +1088,26 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
             UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_CAUTION stopped=%d chainage=%.1f"),
                 R.Caution.stopped?1:0,T.distance());
     }
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (R.Timetable.active)
+    {
+        auto& ClockRun=R.Timetable;
+        const auto Outcome=ClockRun.tick(T,R.Track,DeltaSeconds,FPlatformTime::Seconds());
+        if (Outcome==EBMRailTimetable::Verdict::Failure)
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL timetable calls=%d game=%.3f wall=%.3f"),
+                ClockRun.legs,ClockRun.elapsed,ClockRun.wall);
+            R.bQaFinished=true;
+            EndScript(GetWorld());
+            return;
+        }
+        if (Outcome==EBMRailTimetable::Verdict::Arrival)
+        {
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_TIME id=%d stop=%d game=%.3f wall=%.3f frames=%d peak=%.3f"),
+                ClockRun.legs,T.station(),ClockRun.elapsed,ClockRun.wall,ClockRun.frames,ClockRun.peak);
+        }
+    }
+#endif
     if (Before!=Phase::Open || T.phase()!=Phase::Open || Previous!=T.arrivals()) PlaceTrain();
     if (!R.bReady) return;
     if (T.arrivals()!=Previous)
@@ -1126,7 +1160,7 @@ void AEBMGornergratRail::Smoke(float Seconds)
         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL step=%d reason=%s"),R.QaStep,Why);
         R.bQaFinished=true;
     };
-    if (R.QaTime>(R.bAutomatic?240.:55.)) {Fail(TEXT("timeout"));return;}
+    if (R.QaTime>(R.Timetable.enabled?4150.:(R.bAutomatic?240.:55.))) {Fail(TEXT("timeout"));return;}
     if (T.door()>.0001 && FMath::Abs(T.velocity())>.001) {Fail(TEXT("open while moving"));return;}
     if (R.QaWait<.75) return;
     const auto Next=[&R](){ ++R.QaStep; R.QaWait=0.; };
@@ -1139,8 +1173,12 @@ void AEBMGornergratRail::Smoke(float Seconds)
             FVector Landing;
             if (!SafeExit(S,Landing)) {Fail(TEXT("station landing"));return;}
         }
-        Command(ER48Command::Wait);
+        if (!R.Timetable.enabled) Command(ER48Command::Wait);
         Command(ER48Command::Use);
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        if (R.Timetable.enabled && !R.Timetable.arm(T,FPlatformTime::Seconds()))
+        {Fail(TEXT("timetable origin"));return;}
+#endif
         if (!HasRider() || T.target()!=5 || R.Purse.TrialPounds!=10) {Fail(TEXT("uphill boarding"));return;}
         Next(); break;
     case 1:
@@ -1197,8 +1235,12 @@ void AEBMGornergratRail::Smoke(float Seconds)
     case 2:
         if (HasRider() || R.Platform!=5) return;
         if (T.arrivals()!=5 || R.Selected!=0 || T.way()!=-1) {Fail(TEXT("terminal reversal"));return;}
-        Command(ER48Command::Wait);
+        if (!R.Timetable.enabled) Command(ER48Command::Wait);
         Command(ER48Command::Use);
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        if (R.Timetable.enabled && !R.Timetable.arm(T,FPlatformTime::Seconds()))
+        {Fail(TEXT("timetable origin"));return;}
+#endif
         if (!HasRider() || T.target()!=0 || R.Purse.TrialPounds!=8) {Fail(TEXT("return boarding"));return;}
         Next(); break;
     case 4:
@@ -1216,9 +1258,11 @@ void AEBMGornergratRail::Smoke(float Seconds)
             {Fail(TEXT("hero state not restored"));return;}
         }
         else {Fail(TEXT("missing hero"));return;}
+        if (R.Timetable.enabled && (R.Timetable.active || R.Timetable.legs!=10))
+        {Fail(TEXT("incomplete timetable"));return;}
         R.bQaFinished=true;
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PASS mode=%s stops=6 arrivals=10 paid=4 restored=1 seconds=%.2f"),
-               R.bAutomatic?TEXT("accelerated"):TEXT("skip"),R.QaTime);
+               R.Timetable.enabled?TEXT("timetable"):(R.bAutomatic?TEXT("accelerated"):TEXT("skip")),R.QaTime);
         break;
     default: Fail(TEXT("unknown step")); break;
     }

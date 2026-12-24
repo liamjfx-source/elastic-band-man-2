@@ -63,3 +63,19 @@ The offer samples a copy of the real timetable. Tapping one destination, moving 
 g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_tickets.cpp -o /tmp/r48-tickets
 /tmp/r48-tickets
 ```
+
+## Normal-speed service audit
+
+Use an empty native slot with about 70 minutes available. Leave existing shortcuts, saves, builds and the live game alone. In a clean, verified standalone trial, choose the same stock, cabin, finish and scenery used for the quick round trip. Run `.\Run-R48.ps1 -Mode Timetable` once. Do not pause, send input or suspend the machine. A long pause can invalidate the measurement. The launcher allows 85 minutes including application start. On timeout it leaves the process alone for inspection.
+
+The character boards uphill without using the waiting command and pays for both trips. The arrival test uses ordinary Tick time. It never advances the clock manually or selects Skip. Two 33-minute passenger runs, two 24-second terminal dwells and the final exit delay take about 4,009 seconds. Subtracting the remaining terminal dwell on boarding gives a consistent journey clock from door closing to arrival. Check the ten TIME and OPEN event pairs, direction, fare, safe exit and normal return to walking. A separate count and time check prevents accepting a quick round trip or a truncated log.
+
+The observer integrates the supplied game deltas, tracks a separate monotonic clock and derives the expected time at each station from its share of the 1,844-second distance budget plus powered doors, ramps and calls. It requires a single arrival per event and validates direction, chainage, closed doors while moving, zero speed on arrival, time and speed limits. It rejects a skipped interval longer than half a second and reports sustained wall time divergence over 2.5% plus 2 seconds. This is a scripted endurance check. It cannot establish human input quality, platform accessibility or mobile frame rate.
+
+```sh
+g++ -std=c++17 -pthread -O2 -Wall -Wextra -Werror -Wpedantic -fno-exceptions -fno-rtti -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_timetable.cpp -o /tmp/r48-clock
+/tmp/r48-clock
+python Tests/Alpine/test_rail_timetable_log.py --pwsh pwsh
+```
+
+The default portable test drives the real C++ service with 12 simulated frame sequences and failure injection. For a paced host-only check run `/tmp/r48-clock --wall-clock`. It uses a monotonic clock and does not load Unreal. Report that outcome separately from any Win64 native evidence.

@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Matrix','Views','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('Smoke','RoundTrip','Timetable','Matrix','Views','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -16,11 +16,11 @@ param(
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $record=Get-Content -Raw -LiteralPath $LogPath
-$kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
+$kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -165,6 +165,9 @@ foreach ($j in 0,1) {
         for ($i=1; $i -le 5; $i++) {
             $stop=$source+(1-2*$j)*$i
             $arrival=5*$j+$i
+            if ($Mode -eq 'Timetable') {
+                $required+="TIME id=$arrival stop=$stop game=\d+\.\d{3} wall=\d+\.\d{3} frames=\d+ peak=\d+\.\d{3}\b"
+            }
             $required+="OPEN stop=$stop arrivals=$arrival z_cm=-?\d+\.\d+ speed=0\.000\b"
         }
     }
@@ -180,6 +183,34 @@ for ($i=0; $i -lt $required.Count; ++$i) {
     $pattern='^EBM_R48_'+$required[$i]
     if ($events[$i].Value -cnotmatch $pattern) {
         throw "Failed R48 event $i. Expected $pattern. See $LogPath"
+    }
+}
+if ($Mode -eq 'Timetable') {
+    $due=@(350.950,842.268,1349.780,1661.334,1980.000,303.666,615.220,1122.732,1614.050,1980.000)
+    $records=@($events | Where-Object { $_.Value.StartsWith('EBM_R48_TIME ') })
+    if ($records.Count -ne 10) { throw 'Expected ten timed arrivals.' }
+    for ($j=0;$j -lt 10;$j++) {
+        if ($j % 5 -eq 0) { $prior=0; $priorWall=0. }
+        $data=$records[$j].Value
+        if ($data -cnotmatch ' game=([\d.]+) wall=([\d.]+) frames=(\d+) peak=([\d.]+)\b') {
+            throw 'Missing timetable numbers.'
+        }
+        $game=[double]$Matches[1]
+        $wall=[double]$Matches[2]
+        $frames=[long]$Matches[3]
+        $peak=[double]$Matches[4]
+        if ($game -lt $due[$j]-.003 -or $game -gt $due[$j]+.505 -or
+            [Math]::Abs($wall-$game) -gt (2.01+.025*$game) -or $wall -le $priorWall -or
+            $frames -le $prior -or $frames -lt 2.*$game -or [Math]::Abs($peak-509.398) -gt .01) {
+            throw "Timetable mismatch at call $($j+1). Keep the original receipt."
+        }
+        $prior=$frames
+        $priorWall=$wall
+        Write-Host $data
+    }
+    if ($events[-1].Value -cnotmatch 'seconds=(\d+\.\d+)\b' -or
+        [double]$Matches[1] -lt 4007.99 -or [double]$Matches[1] -gt 4015.) {
+        throw 'Unexpected return time.'
     }
 }
 if ($Mode -in @('Profile','Views')) {

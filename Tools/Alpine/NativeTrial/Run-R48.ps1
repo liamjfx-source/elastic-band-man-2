@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Matrix','Views','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Smoke','RoundTrip','Timetable','Matrix','Views','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -118,7 +118,8 @@ if ($Mode -eq 'Materials') {
         '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities','-DisablePlugins=AndroidFileServer','-unattended','-NoSplash',
         '-NoLiveCoding','-NoSound','-AllowCommandletRendering','-d3d12','-sm6',('-abslog="{0}"' -f $log))
     $process=Start-Process -FilePath $commandlet -WorkingDirectory $PSScriptRoot -ArgumentList $job -PassThru
-    if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
+    $waitMs=if ($Mode -eq 'Timetable') {5100000} else {900000}
+if (!$process.WaitForExit($waitMs)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
     if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $paintAsset -PathType Leaf) -or
         !(Test-Path -LiteralPath $glassAsset -PathType Leaf) -or
         ($found -gt 0 -and !(Test-Path -LiteralPath $slopeAsset -PathType Leaf)) -or
@@ -156,6 +157,10 @@ if ($Mode -ne 'Ride') {
         $arguments+=@('-EBMRailViews',"-EBMRailProof=$proof")
         if ($Mode -eq 'Profile') { $arguments+=@('-EBMRailProfile','-NoVSync') }
     }
+    elseif ($Mode -eq 'Timetable') {
+        $arguments+=@('-EBMRailFull','-EBMRailTimetable')
+        Write-Host 'Normal time. Keep this game running for about 67 minutes. Do not pause or send input.'
+    }
     else { $arguments+='-EBMRailFull' }
 }
 Write-Host "Launching $Mode. Engine log $log"
@@ -164,7 +169,8 @@ if ($Mode -eq 'Ride') {
     Write-Host "Window started with PID $($process.Id). Native play has not yet been verified."
     return
 }
-if (!$process.WaitForExit(900000)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
+$waitMs=if ($Mode -eq 'Timetable') {5100000} else {900000}
+if (!$process.WaitForExit($waitMs)) { throw "Timed out. Inspect PID $($process.Id) and $log. No process was terminated." }
 if ($process.ExitCode -ne 0) { throw "Native exit $($process.ExitCode). See $log" }
 & (Join-Path $PSScriptRoot 'Check-R48Log.ps1') -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
 if ($Mode -eq 'Views') { Write-Host "Inspect the ten local game frames in $proofFolder" }
