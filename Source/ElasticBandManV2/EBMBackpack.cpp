@@ -36,7 +36,7 @@ const TCHAR* HowToTrain(int32 Index)
     case EEBMSkill::Capacity: return TEXT("Deal damage to earn XP. Each new level adds 10 to your maximum bands.");
     case EEBMSkill::Gathering: return TEXT("Gather logs or stone for 12 XP each. Equip the axe for faster wood gathering.");
     case EEBMSkill::Salvaging: return TEXT("Recover scrap metal for 12 XP per piece. Higher levels shorten the wait between pieces.");
-    case EEBMSkill::Crafting: return TEXT("Mill logs for 10 XP each or craft an axe for 50 XP. Woodland recipes keep the same costs.");
+    case EEBMSkill::Crafting: return TEXT("Mill logs for 10 XP each or craft an axe for 50 XP. The rating does not change Woodland recipes.");
     case EEBMSkill::Construction: return TEXT("For building and renovating. The Woodland workshop has no building jobs yet.");
     default: return TEXT("");
     }

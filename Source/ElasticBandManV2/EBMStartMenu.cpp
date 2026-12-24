@@ -336,7 +336,13 @@ void UEBMStartMenu::Back()
     {
     case EPage::Title: Display(EPage::Quit); break;
     case EPage::Colours: Display(ColourSource); break;
-    case EPage::Checklist: Display(EPage::Journal); break;
+    case EPage::Checklist:
+    case EPage::Drills: Display(EPage::Journal); break;
+    case EPage::Backpack:
+        if (PackSource != EPage::Playing) Display(PackSource);
+        else if (Leave()) Display(EPage::Playing);
+        else Display(EPage::Backpack, TEXT("The game is still paused. Try Resume again."));
+        break;
     case EPage::Pause:
         if (Leave()) Display(EPage::Playing);
         else Display(EPage::Pause, TEXT("The game is still paused. Try Resume again."));
@@ -350,6 +356,7 @@ void UEBMStartMenu::Handle(EAction Action, int32 Value)
     if (bHandling || Page == EPage::Off || !IsValid(Local) || !IsValid(Hero) ||
         Local->GetPawn() != Hero || !Enabled(GetWorld())) return;
     TGuardValue<bool> Guard(bHandling, true);
+    if (Action == EAction::Backpack) { OpenBackpack(Value); return; }
     if (Page == EPage::Playing)
     {
         if (Action == EAction::Pause) Open(EPage::Pause);
@@ -359,8 +366,11 @@ void UEBMStartMenu::Handle(EAction Action, int32 Value)
     switch (Action)
     {
     case EAction::Back: Back(); break;
+    case EAction::Pause:
+        if (Page == EPage::Backpack) Display(EPage::Pause);
+        break;
     case EAction::Resume:
-        if (Page == EPage::Pause || Page == EPage::Journal)
+        if (Page == EPage::Pause || Page == EPage::Journal || Page == EPage::Backpack)
         {
             if (Leave()) Display(EPage::Playing);
             else Display(Page, TEXT("The game is still paused. Try Resume again."));
@@ -399,6 +409,20 @@ void UEBMStartMenu::Handle(EAction Action, int32 Value)
         break;
     case EAction::Checklist:
         if (Page == EPage::Journal && Guide) Display(EPage::Checklist);
+        break;
+    case EAction::Drills:
+        if (Guide && Page == EPage::Journal) Display(EPage::Drills);
+        break;
+    case EAction::PackTab:
+    case EAction::PackItem:
+    case EAction::PackPage:
+    case EAction::PackSkill:
+    case EAction::PackPin:
+    case EAction::PackCompare:
+    case EAction::PackAxe:
+    case EAction::PackHeal:
+    case EAction::PackReady:
+        if (Guide && Page == EPage::Backpack) PackAction(Action, Value);
         break;
     case EAction::Practise:
         if (Page == EPage::Journal && Guide) Practise(Value);

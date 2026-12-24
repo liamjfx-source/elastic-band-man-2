@@ -7,6 +7,16 @@ class AEBMCharacter;
 
 namespace EBMBackpack
 {
+struct FPanel
+{
+    ETab Tab = ETab::Items;
+    TArray<FString> Keys;
+    FString Selected;
+    int32 Offset = 0;
+    int32 Skill = INDEX_NONE;
+    bool bCompare = false;
+};
+
 FStock ReadStock(const AEBMCharacter& Player);
 const TCHAR* SkillName(int32 Index);
 const TCHAR* HowToTrain(int32 Index);

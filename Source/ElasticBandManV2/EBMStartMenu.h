@@ -4,6 +4,7 @@
 #include "Components/ActorComponent.h"
 #include "Engine/EngineBaseTypes.h"
 #include "EBMProfileStore.h"
+#include "EBMBackpack.h"
 #include "EBMWoodlandGuideRules.h"
 #include "EBMStartMenu.generated.h"
 
@@ -50,12 +51,13 @@ public:
 private:
     enum class EPage : uint8
     {
-        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Help, Reload, Return, Quit, Off
+        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Drills, Backpack, Help, Reload, Return, Quit, Off
     };
     enum class EAction : uint8
     {
         Pause, Resume, NewGame, Continue, Slots, Slot, Colour, Create, Save, Reload,
-        Return, Guide, Journal, Checklist, Practise, Help, Quit, Accept, SaveAndLeave, Back
+        Return, Guide, Journal, Checklist, Drills, Practise, Help, Quit, Accept, SaveAndLeave, Back,
+        Backpack, PackTab, PackItem, PackPage, PackSkill, PackPin, PackCompare, PackAxe, PackHeal, PackReady
     };
 
     UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
@@ -65,6 +67,8 @@ private:
     TSharedPtr<EBMWoodlandGuide::FRuntime> Guide;
     EPage Page = EPage::Starting;
     EPage ColourSource = EPage::Title;
+    EPage PackSource = EPage::Pause;
+    EBMBackpack::FPanel Pack;
     EBMProfiles::FCard Cards[EBMProfiles::Count];
     EBMProfiles::FCard Active;
     EBMLocalSave::FPreferences Settings;
@@ -89,6 +93,9 @@ private:
     bool Step();
     void UpdateGuide(bool bForce);
     void Practise(int32 Hint);
+    void OpenBackpack(int32 TabIndex);
+    void PackAction(EAction Action, int32 Value);
+    TSharedRef<SWidget> MakeBackpack(TSharedPtr<SButton>& Focus, bool bPortrait);
     bool CanPause() const;
     bool Open(EPage Next);
     bool Leave();
