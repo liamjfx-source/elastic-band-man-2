@@ -26,6 +26,7 @@ Check a continuous, ordinary-speed ride with real input. Q waits, E boards or le
 - [RailMotion.h](../../Source/ElasticBandManV2/AlpineRail/RailMotion.h) fits the three bogie tangents, six wheelsets, five coaxial two-plate pinions and six roof collectors. Wheel phase comes from signed distance to the originating platform. The plate pitch is 12 cm with 16 teeth. The two rows of upper rack teeth are offset by half a pitch. The detailed test keeps a 115 m buffer each side of the train and refreshes it every 16 m. The base bars remain in place. The visual system assumes a constrained path and does not simulate motor torque or gear forces.
 - Roof contact is computed where each collector plane meets its wire, including horizontal offsets on the bends. Each strip spans 48 cm. The simplified moving arm changes height about its roof pivot and lets the wire move laterally on its contact strip. The physical linkages use the artist silhouette. Their kinematics and dimensions are approximate.
 - The window view is 1.20 m above the raised floor. The original higher centreline view caught the upper slider in five of 25 central rays. The checked view at local `(805, ±57, 202)` clears the 25-ray grid on both sides of the detailed train and passes the proxy box tests. A native image is still needed to confirm glass and reflections.
+- In the two window views use right-drag or the right stick to look around. A 32° turn to either side and a local pitch of −15° to +17° avoid centring on the mullions, overhead slider or luggage shelf. The scroll wheel or triggers vary horizontal FOV from 87° to 32°. The tracking camera can orbit fully in either direction. A sphere sweep and two separate body checks divert an obstructed chase to a neutral window. F or a right-stick press resets the view. H or the left shoulder hides the panel until an arrival or exit request. Manual controls and the collision fallback still need an engine pass.
 - The basic installation uses clear apertures, so its expected geometry log has `faces=322952 glass=0 paint=0`. With the material pass the expected count is `faces=329224 glass=1 paint=1`. The two generated finishes are an opaque tinted surface with an emissive control and a translucent Fresnel window material. The baked artist palette supplies the colours. Transparent sorting, low-light exposure, draw calls, memory and shader behaviour need inspection in the engine.
 - The lower-detail path uses the stock proxy with no extra mesh load, rack tooth buffer, glass shader or individual cabin lights. It is a comparison target. No mobile performance claim has been made. Both choices keep the same player collision envelopes and station logic.
 
@@ -35,7 +36,11 @@ Run after building the passenger surface. The generated stock, overlays, staging
 
 ```sh
 python Tools/Alpine/rail_vehicle.py ../Passenger
-python Tests/Alpine/test_rail_sightlines.py
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -fno-exceptions -fno-rtti \
+  -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_camera.cpp -o /tmp/r48-camera
+/tmp/r48-camera
+/tmp/r48-camera --rays > /tmp/r48-angles.tsv
+R48_CAMERA_RAYS=/tmp/r48-angles.tsv python Tests/Alpine/test_rail_sightlines.py
 python Tests/Alpine/test_rail_delivery.py ../Passenger --polaris
 g++ -std=c++17 -O3 -Wall -Wextra -Werror -Wpedantic -fno-exceptions -fno-rtti \
   -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_motion.cpp -o /tmp/r48-motion
@@ -47,6 +52,8 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -fno-exceptions -fno-rtti \
 ```
 
 The 93,934 sampled poses gave a maximum bogie angle of 6.743° relative to the car and a peak wire offset of 20.473 cm on a 24 cm half-strip. The highest sampled rack elevation in the body frame was 22.103 cm. The operational body starts at 24.579 cm. These are sampled clearances, not an engine collision measurement or vehicle engineering guidance. All triangles passed the area and winding check. The native log parser is independently tested with synthetic events, including a missing model, incomplete restoration evidence, tampered source and wrong stop order.
+
+The camera test checks 72,002 track poses in both directions, automatic damping across the yaw discontinuity, dead zones, invalid input, zoom, reset and clearance from the coach centreline. The 289 swept sight lines per side must hit glazing and avoid opaque stock. The extra player-view camera in `Art/Alpine/rail_view.py` follows the replayed front body at exactly the same eye point. Use `--camera window` or `--camera opposite` with `--turn`, `--look` and `--zoom` for a Blender preview. A render cannot verify Unreal's frame time, lighting, materials or actor handoff.
 
 ## Rollback
 

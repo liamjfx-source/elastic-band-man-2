@@ -3,6 +3,7 @@
 #include "AlpineRun.h"
 #include "RailCoach.h"
 #include "RailData.h"
+#include "RailCamera.h"
 #include "RailJourneys.h"
 #include "Camera/CameraTypes.h"
 #include "Camera/CameraComponent.h"
@@ -149,6 +150,8 @@ struct FR48Runtime
     EBMAlpine::Line Track;
     EBMAlpine::Service Train;
     EBMNativeR48::Fare Purse;
+    EBMRailCamera::Head Optics;
+    bool bScenic=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
 #endif
@@ -491,6 +494,10 @@ void AEBMGornergratRail::RestorePassenger(const FVector& Exit)
     }
     R.Passenger.Reset();
     R.View=0;
+    R.Optics.reset();
+    R.bScenic=false;
+    R.Pressed.Reset();
+    R.Buttons.Reset();
     R.RetryTime=0.;
 }
 
@@ -534,12 +541,26 @@ void AEBMGornergratRail::Command(ER48Command Action)
     if (HasRider())
     {
         if (Hero!=R.Passenger.Get()) return;
+        if (Action==ER48Command::Scenic)
+        {
+            R.bScenic=!R.bScenic;
+            R.Pressed.Reset();
+            R.Buttons.Reset();
+            return;
+        }
+        if (Action==ER48Command::CentreView)
+        {
+            R.Optics.reset();
+            return;
+        }
         if (Action==ER48Command::Camera)
         {
             R.View=(R.View+1)%FR48Runtime::Views;
+            R.Optics.reset();
             R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : R.View==3 ? TEXT("Passenger seat") : TEXT("Window seat"),1.8);
             return;
         }
+        if (Action==ER48Command::Skip || Action==ER48Command::Use) R.bScenic=false;
         if (Action==ER48Command::Skip)
         {
             const auto Status=T.skip();
@@ -659,6 +680,13 @@ void AEBMGornergratRail::Command(ER48Command Action)
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_BOARD start=%d target=%d money=%d"),T.station(),T.target(),After);
 }
 
+void AEBMGornergratRail::RiderInput(double MouseX,double MouseY,double Wheel,double StickX,
+                                    double StickY,double ZoomAxis,double Seconds)
+{
+    if (HasRider())
+        Run->Optics.input(Run->View,MouseX,MouseY,Wheel,StickX,StickY,ZoomAxis,Seconds);
+}
+
 void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResult)
 {
     using namespace EBMNativeR48;
@@ -672,21 +700,27 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     };
     const double Side=R.View==1?-1.:1.;
     OutResult.Location=At(FVector(805.,Side*57.,202.));
-    OutResult.Rotation=(Body.Quaternion()*FRotator(-2.,Side*88.,0.).Quaternion()).Rotator();
-    OutResult.FOV=87.f;
+    // If a tunnel prevents an external view, use a neutral window camera.
+    // Never apply chase orbit angles or distance to an interior fallback.
+    const bool bWindow=R.View<EBMRailCamera::Head::Chase;
+    const FRotator Head(-2.+(bWindow?R.Optics.pitch():0.),Side*88.+(bWindow?R.Optics.yaw():0.),0.);
+    OutResult.Rotation=(Body.Quaternion()*Head.Quaternion()).Rotator();
+    OutResult.FOV=bWindow?static_cast<float>(R.Optics.fov(R.View)):87.f;
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
     if (R.View==3)
     {
         OutResult.Location=At(FVector(859.,-6.,195.));
         OutResult.Rotation=(At(FVector(769.5,54.4,169.))-OutResult.Location).Rotation();
-        OutResult.FOV=73.f;
+        OutResult.Rotation.Yaw+=R.Optics.yaw();
+        OutResult.Rotation.Pitch+=R.Optics.pitch();
+        OutResult.FOV=static_cast<float>(R.Optics.fov(R.View));
         return;
     }
 #endif
     if (R.View!=2) return;
     const auto Mid=R.Track.centre(R.Train.distance());
     const FVector Focus=Point(Mid.point)+FVector(0.,0.,200.);
-    const FVector Wish=Focus+Angles(Mid).RotateVector(FVector(-2350.*R.Train.way(),-1560.,775.));
+    const FVector Wish=Focus+Angles(Mid).RotateVector(Point(R.Optics.offset(R.Train.way())));
     FCollisionQueryParams Q(SCENE_QUERY_STAT(R48View),false,R.Passenger.Get());
     FHitResult Hit;
     FVector Camera=Wish;
@@ -695,10 +729,20 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     {
         if (Hit.bStartPenetrating || Hit.Distance<520.f) return;
         Camera=Hit.Location+Hit.Normal*12.;
+        // In a shallow, nearly end-on view the wall may be beyond the
+        // joint but still inside one of the two cars. Check both halves.
+        for (bool bFront:{false,true})
+        {
+            const auto Car=R.Track.coach(R.Train.distance(),bFront);
+            const auto Local=Angles(Car).UnrotateVector(Camera-Point(Car.point));
+            const double Along=Local.X*(bFront?1.:-1.);
+            if (Along>=-70. && Along<=1810. && FMath::Abs(Local.Y)<184. &&
+                Local.Z>-60. && Local.Z<542.) return;
+        }
     }
     OutResult.Location=Camera;
     OutResult.Rotation=(Focus-Camera).Rotation();
-    OutResult.FOV=61.f;
+    OutResult.FOV=static_cast<float>(R.Optics.fov(R.View));
 }
 
 void AEBMGornergratRail::Tick(float DeltaSeconds)
@@ -710,6 +754,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     auto& T=R.Train;
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     R.Now+=DeltaSeconds;
+    if (HasRider()) R.Optics.advance(DeltaSeconds);
     if (!Hero || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent())
     {
         if ((R.bQa || R.bAutomatic || R.bMatrix) && R.Now>15. && !R.bQaFinished)
@@ -769,6 +814,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     if (!R.bReady) return;
     if (T.arrivals()!=Previous)
     {
+        R.bScenic=false;
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_OPEN stop=%d arrivals=%llu z_cm=%.1f speed=%.3f"),
                T.station(),static_cast<unsigned long long>(T.arrivals()),R.Track.at(T.distance()).z,T.velocity());
         R.Tell(Station(T.station())+(T.requestedExit() ? TEXT("   |   Your stop") : TEXT("   |   Doors open")),3.);
@@ -850,7 +896,27 @@ void AEBMGornergratRail::Smoke(float Seconds)
                 ViewSample.Rotation.ContainsNaN() ||
                 FVector::Dist(ViewSample.Location,R.Passenger->GetActorLocation())>4200.)
             {Fail(TEXT("invalid passenger camera"));return;}
+            // Exercise the same rider controls as the mouse and stick.
+            const int32 Slot=R.View;
+            RiderInput(60.,-24.,4.,0.,0.,0.,1./60.);
+            R.Optics.advance(.4);
+            FMinimalViewInfo Adjusted;
+            CalcCamera(Seconds,Adjusted);
+            if (Adjusted.Location.ContainsNaN() || Adjusted.Rotation.ContainsNaN() ||
+                (Slot<2 && (Adjusted.FOV>=ViewSample.FOV-10.f ||
+                            Adjusted.Rotation.Equals(ViewSample.Rotation,.5))))
+            {Fail(TEXT("look or zoom"));return;}
+            Command(ER48Command::CentreView);
+            CalcCamera(Seconds,Adjusted);
+            if (!Adjusted.Location.Equals(ViewSample.Location,.1) ||
+                !Adjusted.Rotation.Equals(ViewSample.Rotation,.01) ||
+                !FMath::IsNearlyEqual(Adjusted.FOV,ViewSample.FOV))
+            {Fail(TEXT("camera reset"));return;}
         }
+        Command(ER48Command::Scenic);
+        if (!R.bScenic || !R.Buttons.IsEmpty()) {Fail(TEXT("hidden controls"));return;}
+        Command(ER48Command::Scenic);
+        if (R.bScenic || !HasRider()) {Fail(TEXT("panel restore"));return;}
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INTERLOCK moving=1 cameras=%d step=%d"),FR48Runtime::Views,R.QaStep);
         if (!R.bAutomatic) Command(ER48Command::Skip);
         Next(); break;
@@ -1016,10 +1082,22 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
         if (WasInputKeyJustReleased(EKeys::LeftMouseButton)) Rail->ReleasePanel(MX,MY);
     }
     bWasTouching=bTouching;
-    if (Rail->HasRider()) return;
-    // Scoped rail-trial locomotion only. Existing EBM controller is untouched.
     float DX=0.f,DY=0.f;
     if (IsInputKeyDown(EKeys::RightMouseButton)) GetInputMouseDelta(DX,DY);
+    if (Rail->HasRider())
+    {
+        if (WasInputKeyJustPressed(EKeys::H) || WasInputKeyJustPressed(EKeys::Gamepad_LeftShoulder))
+            Rail->Command(ER48Command::Scenic);
+        if (WasInputKeyJustPressed(EKeys::F) || WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick))
+            Rail->Command(ER48Command::CentreView);
+        else
+            Rail->RiderInput(DX,DY,GetInputAnalogKeyState(EKeys::MouseWheelAxis),
+                GetInputAnalogKeyState(EKeys::Gamepad_RightX),GetInputAnalogKeyState(EKeys::Gamepad_RightY),
+                GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)-
+                    GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis),DeltaSeconds);
+        return;
+    }
+    // Scoped rail-trial locomotion only. Existing EBM controller is untouched.
     FRotator View=GetControlRotation();
     View.Yaw+=DX*.23+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds;
     View.Pitch=FMath::Clamp(FRotator::NormalizeAxis(View.Pitch)-DY*.23+
@@ -1074,6 +1152,7 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     auto& R=*Run;
     auto& T=R.Train;
     R.Buttons.Reset();
+    if (HasRider() && R.bScenic) return;
     UFont* Font=GEngine->GetMediumFont();
     if (!Font) return;
     const float W=Surface->ClipX,H=Surface->ClipY;
@@ -1158,6 +1237,8 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         Button(16.,112.,Each,T.doorsOpen()?TEXT("E   Get off"):TEXT("E   Locked"),ER48Command::Use,T.doorsOpen());
         Button(23.+Each,112.,Each,TEXT("C   View"),ER48Command::Camera,false);
         Button(30.+2.*Each,112.,Each,TEXT("K   Skip ride"),ER48Command::Skip,!T.doorsOpen());
+        if (!Narrow) Label(18.,149.,TEXT("Right-drag to look     /     Wheel to zoom     /     F   Centre     /     H   Hide panel"),
+                           13.,Mist,Width-34.);
     }
     else if (Near)
     {
@@ -1172,5 +1253,6 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         Button(X+Large+7.,Y,Large,TEXT("E   Board"),ER48Command::Use,Ready);
     }
     else Label(18.,116.,TEXT("R48    |    Stand by either pair of sliding doors."),17.,White,Width-33.);
-    if (Narrow && (On || !Near)) Label(18.,163.,TEXT("Zermatt   /   Riffelberg   /   Gornergrat"),15.,Teal,Width-35.);
+    if (Narrow && On) Label(18.,163.,TEXT("Right-drag   /   Wheel   /   F   Centre   /   H   Hide"),15.,Teal,Width-35.);
+    else if (Narrow && !Near) Label(18.,163.,TEXT("Zermatt   /   Riffelberg   /   Gornergrat"),15.,Teal,Width-35.);
 }

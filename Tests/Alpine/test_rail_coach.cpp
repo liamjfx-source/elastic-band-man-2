@@ -261,6 +261,17 @@ void passenger(const Model& model)
         }
         for (const Shape& s : model)
         {
+            if (end>0. && s.high.x>692. && s.low.x<918. &&
+                s.high.z>153. && s.low.z<283.)
+                for (double side : {-1.,1.})
+                    for (int a=-32;a<=32;a+=4)
+                        for (int b=-13;b<=19;b+=2)
+                        {
+                            const double yaw=(side*88.+a)*Rad;
+                            check(!s.blocks({805.,side*57.,202.},
+                                 {805.+154.*std::cos(yaw),side*57.+154.*std::sin(yaw),
+                                  202.+154.*std::tan((b-2.)*Rad)}),"panned window sight line");
+                        }
             // The 38 cm radius player can reach the saloon from each door.
             if (s.high.x > -1465. && s.low.x < 1465. && s.high.z > 82.+Eps && s.low.z < 262.)
                 check(s.low.y >= 42.5-Eps || s.high.y <= -42.5+Eps, "aisle obstruction");

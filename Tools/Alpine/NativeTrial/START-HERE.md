@@ -36,8 +36,13 @@ Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Press
 | Skip to the chosen stop | K | Top face button |
 | Change onboard view | C | Right shoulder |
 | Move around the platform | WASD | Left stick |
-| Look around on foot | Right-drag | Right stick |
+| Look around or orbit the train | Right-drag | Right stick |
+| Zoom in or out on board | Mouse wheel | Right or left trigger |
+| Re-centre the onboard view | F | Press right stick |
+| Toggle the onboard panel | H | Left shoulder |
 | Jump | Space | Bottom face button |
+
+The two passenger views let you look through the windows. The tracking view orbits the train and retreats to a window if obstructed. Changing seats or leaving resets the camera. The panel reappears at each arrival and when using E or K.
 
 The panel has clickable controls. Stand near either pair of platform doors, about 3.6 m from the track centre. If you walk away, return to the central part of the platform near the door positions. This trial starts as a first-person visitor with a temporary £12 purse. A £2 ticket covers the selected journey. Boarding cancellation before departure refunds it. Reopening the trial resets this test balance. The live character, progression and wallet stay in the full game.
 

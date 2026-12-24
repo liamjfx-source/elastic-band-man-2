@@ -20,3 +20,18 @@ This result applies to the baseline only. Dot also reported successful source an
 Windows checkout had converted the profile line endings, requiring a manual LF restore in the baseline. The updated .gitattributes pins the dataset to LF. The generator and profile checks now treat only CRLF and LF as equivalent, rejecting other byte changes. The optional finish pass now requests commandlet rendering and D3D12/SM6 for shader work. Keep earlier verified candidates intact.
 
 The live level, launch shortcut and saved game have not been migrated. The existing world junction needs a separate measured successor. The real-time 33-minute ride in each direction and the manual desktop and gamepad interaction paths have not been established by these accelerated tests.
+
+## 24 December 2026, 04:13 UTC
+
+Dot published the [signed-off standalone test record](https://github.com/liamjfx-source/elastic-band-man-2/blob/a5cf73fc94c9d25a3545d9cd11be5bc0059fdc27/Design/Alpine/DOT_NATIVE_QA_20261224.md) in PR #54. It supersedes the preflight note above for the detailed snapshot `2844d83e3b832f1c9efd418620ac34786fdbf309`. The separate Windows test shortcut targets that revision.
+
+| Detailed candidate | Operator result |
+| --- | --- |
+| UE 5.9 Win64 build | All 11 actions passed in 73.41 s. |
+| Material generation with rendering enabled | Both assets saved, exit 0, zero errors or warnings in 208.42 s. |
+| Startup | Stock 3091, 27 groups, 329,224 faces, glass and paint enabled, 33,887 fixed elements, 12 walkable landings. |
+| Detailed Smoke | Exit 0, 13 of 13 events in 3.76 s. |
+| Detailed RoundTrip | Exit 0, 21 of 21 events in 68.78 s. Ten arrivals, £4 paid and player state restored. |
+| Lightweight comparison | Exit 0, Smoke 12 of 12 events in 3.76 s in the same project. |
+
+The tester's platform image shows the accessible seats and doorway. The carriage interior was reported too bright. That private screenshot is outside this repository. Use the verified detailed candidate as a reference before comparing new lighting. Camera controls, matrix checks, private passenger staging and later revisions need their own test records. No updated build replaces the tested shortcut here.

@@ -1,5 +1,6 @@
 """Check the player camera against the actual converted train triangles."""
 from pathlib import Path
+import os
 import sys
 import unittest
 import numpy as np
@@ -60,6 +61,24 @@ class Camera(unittest.TestCase):
             for axis in np.eye(3):
                 for sign in (-1.,1.):
                     self.assertTrue(unobstructed(self.solid,start,axis*sign*12.))
+
+    @unittest.skipUnless(os.environ.get('R48_CAMERA_RAYS'),'Supply C++ rail-camera --rays output')
+    def test_interactive_windows(self):
+        rays=np.loadtxt(os.environ['R48_CAMERA_RAYS'])
+        self.assertEqual(rays.shape,(578,4))
+        for side in (-1.,1.):
+            start=np.array([805.,side*57.,202.])
+            sweep=rays[rays[:,0]==side,1:]
+            self.assertEqual(len(np.unique(sweep,axis=0)),289)
+            def near(tris):
+                # Cache the half-car and near-window slab for repeated queries.
+                return tris[(tris[:,:,1]*side).max(1)>56.]
+            solid=near(self.solid)
+            glass=near(self.glass)
+            for ray in sweep:
+                self.assertTrue(unobstructed(solid,start,ray),ray)
+                self.assertFalse(unobstructed(glass,start,ray),ray)
+            print('Side',int(side),'clear swept directions through actual glass',len(sweep))
 
     def test_character_seat_and_aisle_camera(self):
         # The aisle camera must see the intended shoulder, hip and head

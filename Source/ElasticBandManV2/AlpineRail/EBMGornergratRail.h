@@ -15,7 +15,7 @@ struct FMinimalViewInfo;
 UENUM(BlueprintType)
 enum class ER48Command : uint8
 {
-    Previous, Next, Wait, Use, Skip, Camera
+    Previous, Next, Wait, Use, Skip, Camera, CentreView, Scenic
 };
 
 // Local passenger service. The existing gameplay maps never spawn this class.
@@ -36,6 +36,8 @@ public:
     UFUNCTION(BlueprintPure, Category="R48")
     bool HasRider() const;
 
+    void RiderInput(double MouseX,double MouseY,double Wheel,double StickX,double StickY,
+                    double ZoomAxis,double Seconds);
     void DrawPanel(UCanvas* TargetCanvas,AHUD* Painter);
     void PressPanel(float X,float Y);
     void ReleasePanel(float X,float Y);

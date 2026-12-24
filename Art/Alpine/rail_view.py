@@ -140,6 +140,25 @@ def camera(scene,where,aim,lens):
     return cam
 
 
+def passenger(scene,cam,row,initial,side,turn,look,zoom):
+    """Place a physical camera on the same ray as the C++ rider's eye.
+
+    UE yaw runs towards south, local Y is flipped in this Blender scene.
+    Preserve the coach roll about the sight line when climbing a steep rack.
+    """
+    if abs(turn)>32 or not -13<=look<=19 or not 0<=zoom<=1:
+        raise ValueError('Use the in-car camera limits in RailCamera.h')
+    body=Euler((0.,-math.radians(row[10]),-math.radians(row[9]))).to_quaternion()
+    local=Euler((math.radians(88.+look),0.,-math.radians(90.+side*88.+turn))).to_quaternion()
+    cam.location=Vector((row[6:9]-initial[6:9])*BASIS)+body@Vector((8.05,-side*.57,2.02))
+    cam.rotation_mode='QUATERNION'
+    cam.rotation_quaternion=body@local
+    cam.data.sensor_fit='HORIZONTAL'
+    cam.data.sensor_width=36.
+    cam.data.lens=18./math.tan(math.radians((87.-55.*zoom)/2.))
+    scene.render.resolution_y=round(scene.render.resolution_x*900/1440)
+
+
 def boards(rig,initial,runtime):
     def label(body,colour,size,position,attitude,parent):
         curve=bpy.data.curves.new(body,'FONT')
@@ -214,7 +233,10 @@ def main():
     cli.add_argument('--samples',type=int,default=8)
     cli.add_argument('--runtime',action='store_true')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
-    cli.add_argument('--camera',choices=('arrival','station','door','car','side'),default='arrival')
+    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite'),default='arrival')
+    cli.add_argument('--turn',type=float,default=0.)
+    cli.add_argument('--look',type=float,default=0.)
+    cli.add_argument('--zoom',type=float,default=0.)
     args=cli.parse_args(sys.argv[sys.argv.index('--')+1:])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
@@ -239,7 +261,13 @@ def main():
         'door':((1.7,-8.95,2.20),(5.,-3.,2.3),30.),
         'car':((7.60,-3.36,3.02),(8.6,-2.62,2.98),21.),
         'side':((14.,21.,6.),(2.,.1,2.55),28.)}
-    cam=camera(scene,*settings[args.camera])
+    if args.camera in ('window','opposite'):
+        if args.takes:raise ValueError('Use a single time sample for a passenger view')
+        cam=camera(scene,*settings['car'])
+        passenger(scene,cam,track[args.frame],initial,1 if args.camera=='window' else -1,
+                  args.turn,args.look,args.zoom)
+    else:
+        cam=camera(scene,*settings[args.camera])
     args.output.parent.mkdir(parents=True,exist_ok=True)
     scene.render.image_settings.file_format='PNG'
     if args.takes:
