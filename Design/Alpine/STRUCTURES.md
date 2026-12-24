@@ -102,3 +102,21 @@ python3 Tests/Alpine/test_rail_deck_log.py --pwsh pwsh
 The portable entrance check confirms 12 post bases embedded at all four corners, 274 contacts, 6,674 pair checks, both label faces, headroom, all 20 panes and the six displayed elevations. The ramp test includes the new structural boxes in all 738 guided approaches. The 52 synthetic parser checks cover changed counts and missing or wrong glazing. They do not prove in-game legibility or shader compilation.
 
 For a native comparison use a fresh trial and its own Materials step. Run Ramps with the basic train, then POLARIS in PBR or Snow. Inspect all six landing shots for station name, destination, countdown, transparent panels and clear floor. The new log requires `EBM_R48_ENTRANCE stations=6 signs=12 panes=20 clear=1 pieces=286` when PBR is active and `clear=0` otherwise. Compare the text in the running game from the platform and from the walk up the ramp. Ramps holds the clock, so also check a normal departure in Ride. Keep the private map, character and captures local.
+
+## Ends of the line
+
+The two [buffer stops](../../Source/ElasticBandManV2/AlpineRail/RailEnds.h) follow the final measured rail segments at Zermatt GGB and Gornergrat. Each has two rail shoes, a braced beam, a central rubber pad 43.4 cm above the running surface, a white stop board with two red end markers and a separate upright mast with two contact wire clamps. The higher board carries a snow cap. The lights use the prepared paint material in a PBR trial. The basic build uses the same shapes and flat red paint. These are visual estimates. The service still brakes to its station position. There is no simulation of a collision with the buffer.
+
+Use the [public cache](PORTABLE.md) and a fresh build of the [replay tool](POLARIS.md).
+
+```sh
+python3 Tests/Alpine/run_portable.py "$cache" --case ends
+"$REPLAY/replay" stations > "$REPLAY/station.tsv"
+"$REPLAY/replay" termini > "$REPLAY/termini.tsv"
+```
+
+Follow [the station render instructions](../../Art/Alpine/Preview/README.md) with `--frame 0 --station-kit --station 5 --track-ends --camera buffer`. Use 0 for Zermatt. Other views are `terminus` from behind the board, `endview` from the side and `endcab` through the leading windscreen on arrival. The last uses the default cab angles and a thin transparent approximation of the two glass layers. Use `--zoom` from 0 to 1. These are Blender views of the C++ placements.
+
+Checks on the passenger ground found 53 supported parts at Zermatt and 54 at Gornergrat. The mast bases have nine support probes each. Ten rail contacts and two contact wire intersections were checked per end. The smallest gap to a conservative 17.40 m half-train envelope was 11.72 m at Zermatt and 12.47 m at the summit. The test sampled both coach frames at 5 cm intervals over the last 45 m. It also checked 34,560 camera sphere paths. The real vehicle ends 10 cm inside this envelope.
+
+The [Ramps verification](../../Tools/Alpine/NativeTrial/START-HERE.md#ramp-and-terrain-test) reads a separate construction receipt for both stops. In Ride with prepared signals, check the red pair through the cab glass at both arrivals and the gap from the side of the platform. A successful build count cannot verify visibility or contact in Unreal.

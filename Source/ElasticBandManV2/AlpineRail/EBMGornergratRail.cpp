@@ -11,6 +11,7 @@
 #include "RailBoards.h"
 #include "RailPlatforms.h"
 #include "RailEntrance.h"
+#include "RailEnds.h"
 #include "RailTickets.h"
 #include "RailEntry.h"
 #include "RailProtection.h"
@@ -391,6 +392,22 @@ bool AEBMGornergratRail::MakeGeometry()
             ++EntrancePieces;
         });
     }
+    int32 EndPieces=0,EndLights=0,Saddles=0,Clamps=0;
+    for (const int32 S : {0,NumStations-1})
+    {
+        const bool bBuilt=EBMRailEnds::build(R.Track,S,[&](const EBMRailEnds::Part& Item)
+        {
+            const int32 Tone=static_cast<int32>(Item.paint);
+            Add(-1,EBMRailEntrance::Start+Tone,Item.solid,EBMRailEntrance::Tints[Tone],
+                Point(Item.pose.point),Angles(Item.pose),Point(Item.size));
+            if (Item.role==EBMRailEnds::Role::RedLight) ++EndLights;
+            if (Item.role==EBMRailEnds::Role::Shoe) ++Saddles;
+            if (Item.role==EBMRailEnds::Role::Clamp) ++Clamps;
+            ++EndPieces;
+        });
+        if (!bBuilt) return false;
+    }
+    if (EndLights!=4 || Saddles!=4 || Clamps!=4) return false;
     for (const auto& Box:Stock)
     {
         if (bArtist) break;
@@ -448,7 +465,8 @@ bool AEBMGornergratRail::MakeGeometry()
                 const bool bAlloy=Tint==Entrance::Paint::Steel || Tint==Entrance::Paint::Zinc;
                 Paint->SetScalarParameterValue(TEXT("R48Metallic"),bAlloy?.68f:.02f);
                 Paint->SetScalarParameterValue(TEXT("R48Roughness"),Tint==Entrance::Paint::Snow?.89f:.38f);
-                Paint->SetScalarParameterValue(TEXT("Glow"),Tint==Entrance::Paint::Lamp?1.65f:0.f);
+                const float Glow=Tint==Entrance::Paint::Lamp?1.65f:Tint==Entrance::Paint::EndRed?2.8f:0.f;
+                Paint->SetScalarParameterValue(TEXT("Glow"),Glow);
             }
         }
         ISM->SetMaterial(0,Paint);
@@ -568,6 +586,8 @@ bool AEBMGornergratRail::MakeGeometry()
 #endif
     R.UphillBoard=Label(R.Parts[0].Get(),FVector(DisplayX,0.,323.),FRotator::ZeroRotator,TEXT("R48"),10.5f);
     R.DownhillBoard=Label(R.Parts[1].Get(),FVector(-DisplayX,0.,323.),FRotator(0.,180.,0.),TEXT("R48"),10.5f);
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_TERMINI stops=2 shoes=%d lamps=%d clamps=%d pieces=%d"),
+           Saddles,EndLights,Clamps,EndPieces);
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_ENTRANCE stations=6 signs=12 panes=%d clear=%d pieces=%d"),
            PaneCount,ShelterGlass?1:0,EntrancePieces);
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_GEOMETRY fixed=%d train=%d batches=%d walkable=%d"),

@@ -4,6 +4,7 @@
 #include "RailCoach.h"
 #include "RailBoards.h"
 #include "RailEntrance.h"
+#include "RailEnds.h"
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
@@ -38,6 +39,21 @@ int main(int argc,char** argv)
     if (argc<2 || !train.start(line)) return 2;
     const std::string task(argv[1]);
     if (task=="civil") { for (const auto& b:EBMRailData::buildStructures()) box(b,-1); return 0; }
+    if (task=="termini")
+    {
+        for(int i:{0,NumStations-1})
+        {
+            if(!EBMRailEnds::build(line,i,[](const EBMRailEnds::Part& piece)
+            {
+                const auto tint=EBMRailEntrance::Tints[static_cast<int>(piece.paint)];
+                const auto p=piece.pose.point;
+                std::cout<<-2<<'\t'<<tint<<'\t'<<p.x<<'\t'<<p.y<<'\t'<<p.z<<'\t'
+                         <<piece.size.x<<'\t'<<piece.size.y<<'\t'<<piece.size.z<<'\t'
+                         <<piece.pose.yaw<<'\t'<<piece.pose.pitch<<"\t0\n";
+            }))return 2;
+        }
+        return 0;
+    }
     if (task=="stations")
     {
         // Walk-up view on arrival at each station. All static placements

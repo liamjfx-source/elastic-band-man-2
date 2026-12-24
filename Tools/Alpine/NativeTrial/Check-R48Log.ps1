@@ -415,6 +415,11 @@ if ($ramps) {
         $entrance[0].Value -cnotmatch "^EBM_R48_ENTRANCE stations=6 signs=12 panes=20 clear=$clear pieces=286\b") {
         throw 'Missing ramp fixtures or unexpected glazing.'
     }
+    $trackEnds=[regex]::Matches($record,'EBM_R48_TERMINI\b[^\r\n]*')
+    if ($trackEnds.Count -ne 1 -or $trackEnds[0].Index -gt $entrance[0].Index -or
+        $trackEnds[0].Value -cnotmatch '^EBM_R48_TERMINI stops=2 shoes=4 lamps=4 clamps=4 pieces=107\s*$') {
+        throw 'Expected both complete buffer stops before the entrance receipt.'
+    }
     if ($WalkMap) {
         $relief=[regex]::Matches($record,'EBM_R48_RELIEF\b[^\r\n]*')
         $marks=[regex]::Matches($record,'EBM_R48_ON_FOOT\b[^\r\n]*')

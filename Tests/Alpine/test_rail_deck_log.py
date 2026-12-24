@@ -18,6 +18,7 @@ def fixture(coil,signals,ramps=False,scan=False,chart=False):
                         'SIGNALS covers=1416 ends=2 active=2 palette=65\n'+prefix+'CABIN')
     if ramps:
         raw=raw.replace(prefix+'GEOMETRY',
+                        prefix+'TERMINI stops=2 shoes=4 lamps=4 clamps=4 pieces=107\n'+
                         prefix+f'ENTRANCE stations=6 signs=12 panes=20 clear={int(coil)} pieces=286\n'+prefix+'GEOMETRY')
     def foot(index):
         return f'FOOT id={index} aisle_cm=0.03 window_cm=-0.17 cushion_cm=0.10 top_cm=226.82 car=B'
@@ -136,7 +137,13 @@ def main(pwsh):
         check(fixture(True,True,True,True),True,ramps=True,scan=True)
         check(walks)
         check(good,ramps=True)
-        for key,replace in (('clear=1 pieces','clear=0 pieces'),('pieces=286','pieces=0'),
+        endrow=next(r for r in walks.splitlines() if 'EBM_R48_TERMINI' in r)
+        check(walks.replace(endrow,''),ramps=True)
+        check(walks.replace(endrow,endrow+'\n'+endrow),ramps=True)
+        check(walks.replace(endrow,'')+'\n'+endrow,ramps=True)
+        for key,replace in (('shoes=4','shoes=3'),('lamps=4','lamps=2'),('clamps=4','clamps=0'),
+                            ('pieces=107','pieces=1070'),('TERMINI stops=2','TERMINI stops=1'),
+                            ('clear=1 pieces','clear=0 pieces'),('pieces=286','pieces=0'),
                             ('panes=20','panes=19'),('ENTRANCE stations','INCOMPLETE stations'),
                             ('terrain=1','terrain=0'),('board=0','board=1'),('deck=1','deck=0'),
                             ('from=A to=A','from=B to=A'),('money=12 guide','money=10 guide'),

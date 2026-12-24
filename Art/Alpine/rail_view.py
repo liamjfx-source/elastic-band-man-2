@@ -81,9 +81,9 @@ def station_material(style):
     elif code in ('334651','92abb2'):
         bs.inputs['Roughness'].default_value=.38
         bs.inputs['Metallic'].default_value=.68
-    elif code=='ffedbf':
+    elif code in ('ffedbf','ff2918'):
         bs.inputs['Emission Color'].default_value=bs.inputs['Base Color'].default_value
-        bs.inputs['Emission Strength'].default_value=1.65
+        bs.inputs['Emission Strength'].default_value=2.8 if code=='ff2918' else 1.65
     return mat
 
 
@@ -282,6 +282,36 @@ def passenger(scene,cam,row,initial,side,turn,look,zoom,coach='A',occupied=False
     scene.render.resolution_y=round(scene.render.resolution_x*900/1440)
 
 
+def terminus_cab(scene,cam,row,way,zoom):
+    """Neutral end-to-end sightline using R48Cab::eye, pitch and the coach frame."""
+    if not 0.<=zoom<=1.:
+        raise ValueError('Use a cab zoom from 0 to 1')
+    i=9 if way==1 else 11
+    body=Euler((0.,-math.radians(row[i+1]),-math.radians(row[i]))).to_quaternion()
+    # Mirror UE's local Y. The train and camera have the same origin.
+    cam.location=body@Vector((15.63*way,.36*way,2.38))
+    # A laminated screen and thermal film each have two physical faces.
+    # Use a thin transparent layer per face to approximate the prepared
+    # Unreal glazing. Leave the model, frames, seals and wipers intact.
+    for name in ('P.cab.Laminated screen','P.cab.Thermal film'):
+        mat=bpy.data.materials[name]
+        nodes=mat.node_tree.nodes
+        links=mat.node_tree.links
+        transparent=nodes.new('ShaderNodeBsdfTransparent')
+        transparent.inputs['Color'].default_value=(.960,.977,.984,1.)
+        mix=nodes.new('ShaderNodeMixShader')
+        mix.inputs[0].default_value=.028
+        links.new(transparent.outputs[0],mix.inputs[1])
+        links.new(nodes['Principled BSDF'].outputs[0],mix.inputs[2])
+        links.new(mix.outputs[0],nodes['Material Output'].inputs['Surface'])
+    cam.rotation_mode='QUATERNION'
+    cam.rotation_quaternion=body@Euler((math.radians(85.),0.,-way*math.pi/2.)).to_quaternion()
+    cam.data.sensor_fit='HORIZONTAL'
+    cam.data.sensor_width=36.
+    cam.data.lens=18./math.tan(math.radians((78.-36.*zoom)/2.))
+    scene.render.resolution_y=round(scene.render.resolution_x*900/1440)
+
+
 def aim_at_matterhorn(scene,cam,initial):
     """The temporary horizon-level follow in RailVista.h, on the same pane."""
     target=Vector((np.array((-703000.,274500.,167706.))-initial[6:9])*BASIS)
@@ -398,12 +428,13 @@ def main():
     cli.add_argument('--dusk',action='store_true',help='Concept lighting for the separate valley study')
     cli.add_argument('--paths',type=Path,help='Optional valley paths from the ODbL context')
     cli.add_argument('--setting',type=Path,help='Optional separate Swiss station study archive')
+    cli.add_argument('--track-ends',action='store_true',help='Draw the terminus equipment from termini.tsv')
     cli.add_argument('--station-kit',action='store_true',help='Draw the static station.tsv arrival view')
     cli.add_argument('--station',type=int,choices=range(6),help='Choose 0–5 in --station-kit, default 4 (Rotenboden)')
     cli.add_argument('--surface',type=Path,help='Use fitted R48Ground.r48 triangles and C++ shades.rgb')
     cli.add_argument('--woodland',action='store_true',help='Render the isolated forest trial from spruces.tsv')
     cli.add_argument('--takes',help='Render 24 fps Rotenboden take frames, start:stop:step. End exclusive.')
-    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing','landing','platform','square','village','south','quarter'),default='arrival')
+    cli.add_argument('--camera',choices=('arrival','station','door','car','side','window','opposite','aisle','bend','ridge','viaduct','crossing','landing','platform','square','village','south','quarter','buffer','terminus','endview','endcab'),default='arrival')
     cli.add_argument('--follow',action='store_true',help='Track the real summit from the selected side pane')
     cli.add_argument('--coach',choices=('A','B'),default='A',help='Select the physical car for a passenger view')
     cli.add_argument('--occupied-eye',action='store_true',help='Use the fitted trial window offset without any character')
@@ -411,6 +442,12 @@ def main():
     cli.add_argument('--look',type=float,default=0.)
     cli.add_argument('--zoom',type=float,default=0.)
     args=cli.parse_args(sys.argv[sys.argv.index('--')+1:])
+    if args.camera in ('buffer','terminus','endview','endcab') and not args.track_ends:
+        raise ValueError('Use --track-ends for end-of-track views')
+    if args.camera=='endcab' and (args.turn or args.look or args.runtime):
+        raise ValueError('Use the neutral POLARIS end cab without manual rotation')
+    if args.track_ends and (not args.station_kit or args.station not in (0,5)):
+        raise ValueError('Choose --station-kit with station 0 or 5 for the buffers')
     if args.hotel_pins and args.camera!='quarter':
         raise ValueError('The two reference pins require the quarter camera')
     if (args.dusk or args.paths) and not args.setting:
@@ -476,6 +513,13 @@ def main():
         parts[glass,0]=-2
         parts[glass,1]=0xa2c4d2
         platform_detail(args.replay/'station.tsv',initial[6:9])
+    if args.track_ends:
+        fittings=np.loadtxt(args.replay/'termini.tsv')
+        if (fittings.shape!=(107,11) or not np.isfinite(fittings).all() or
+                np.count_nonzero(fittings[:,1]==0xff2918)!=4 or
+                np.count_nonzero(np.linalg.norm(fittings[:,2:5]-initial[6:9],axis=1)<3500.)!=(54 if args.station else 53)):
+            raise ValueError('Rebuild both complete track ends with replay termini')
+        batches(fittings,initial[6:9],340.)
     batches(parts,initial[6:9],2050. if args.setting else 340.)
     if args.surface:
         import trial_view
@@ -486,7 +530,11 @@ def main():
     slope=math.radians(track[args.frame,14])
     def relative(x,y,z):
         return (x*math.cos(angle)+y*math.sin(angle),y*math.cos(angle)-x*math.sin(angle),z+x*math.tan(slope))
+    sense=1. if args.station==5 else -1.
     settings={
+        'buffer':(relative(24.*sense,-3.9,1.75),relative(29.*sense,0.,1.25),34.),
+        'terminus':(relative(36.*sense,-4.7,2.75),relative(22.*sense,0.,1.92),33.),
+        'endview':(relative(24.*sense,-12.,4.95),relative(22.*sense,-.15,1.6),23.),
         'square':((32.,42.,36.),(-3.,-5.,5.),29.),
         'village':((248.,172.,124.),(-495.,-578.,40.),23.),
         'south':((31.,-12.,22.),(-34.,19.,6.),30.),
@@ -502,7 +550,10 @@ def main():
         'door':((1.7,-8.95,2.20),(5.,-3.,2.3),30.),
         'car':((7.60,-3.36,3.02),(8.6,-2.62,2.98),21.),
         'side':((14.,21.,6.),(2.,.1,2.55),28.)}
-    if args.camera in ('window','opposite','aisle'):
+    if args.camera=='endcab':
+        cam=camera(scene,*settings['car'])
+        terminus_cab(scene,cam,initial,sense,args.zoom)
+    elif args.camera in ('window','opposite','aisle'):
         if args.takes:raise ValueError('Use a single time sample for a passenger view')
         cam=camera(scene,*settings['car'])
         passenger(scene,cam,track[args.frame],initial,{'window':1,'opposite':-1,'aisle':0}[args.camera],

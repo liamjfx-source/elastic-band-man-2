@@ -145,6 +145,8 @@ Each player starts at A, follows the clear lane to the head of the ramp and walk
 
 Expect six RAMP_LAND and six RAMP_BACK events, a RAMPS_PASS record, six lower landing images and the twelve original platform images. With the two-coach test the total event count is 58 with the basic light train or 78 with a fitted Woodland Snow passenger, plus one for Signals. Confirm that all 18 local frames are distinct. Check the return to Zermatt, the last balance of zero and a successful Verify. Keep local footage, raw logs and the private character on the test machine.
 
+Ramps also checks for one `EBM_R48_TERMINI stops=2 shoes=4 lamps=4 clamps=4 pieces=107` line before the ENTRANCE and GEOMETRY lines. These extra construction checks leave the event totals alone. Use the verifier from the same source revision as the build. In a separate Ride with prepared glazing and Signals, use V to look at the pair of red markers through each arriving cab. Walk to the end of the platform to check the gap, mast supports and overhead wires.
+
 For a separate **walking map check**, use `.\Run-R48.ps1 -Mode Ramps -WalkMap`. Add `-Pose Train -Finish Snow` for the private fitted version. The character opens Map from the compact panel on each lower landing. Compare each rose marker with the character's facing direction towards the entrance. The green train marker should still be visible. Check the station name, the distance to the platform (about 17 m) and the single Close button. The trial attempts to board and change destination while the chart is open. Both must leave the journey unchanged. Look for six extra ON_FOOT records and 24 distinct images. The map option adds six events with or without SeatScan. Keep these files local.
 
 ## Reading the R48 map
