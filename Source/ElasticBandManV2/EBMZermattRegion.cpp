@@ -15,8 +15,12 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Camera/CameraActor.h"
+#include "Engine/StaticMeshActor.h"
+#include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/HUD.h"
 #include "UnrealClient.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -326,20 +330,123 @@ void SurveyWalk(UWorld& World,const FCollisionQueryParams& GroundQuery)
     FFileHelper::SaveStringToFile(Csv,*FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattStreetSurvey.csv")));
 }
 }
+static bool InstallStreetSurfaces(UWorld& World,const FCollisionQueryParams& GroundQuery)
+{
+    auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Asphalt.MI_Supermarket_Asphalt"));
+    if(!Mat)return false;
+    const FVector2D* Routes[]={ZWalkRoute0,ZWalkRoute1};const int32 Counts[]={UE_ARRAY_COUNT(ZWalkRoute0),UE_ARRAY_COUNT(ZWalkRoute1)};
+    AActor* Host=World.SpawnActor<AActor>();if(!Host)return false;Host->Tags.Add(TEXT("EBM_ZERMATT_STREETS_PREVIEW"));
+    auto* Root=NewObject<USceneComponent>(Host,NAME_None,RF_Transient);Host->AddInstanceComponent(Root);Host->SetRootComponent(Root);Root->RegisterComponent();
+    for(int32 R=0;R<2;++R)
+    {
+        TArray<FVector2D> XY;XY.Add(Routes[R][0]);
+        for(int32 I=0;I<Counts[R]-1;++I)
+        {
+            const FVector2D A=Routes[R][I],B=Routes[R][I+1];const int32 N=FMath::Max(1,FMath::CeilToInt((B-A).Size()/75.));
+            for(int32 S=1;S<=N;++S)XY.Add(FMath::Lerp(A,B,double(S)/N));
+        }
+        const FVector Origin(XY[0],0.);TArray<FVector> V,Nrm;TArray<int32> Ind;TArray<FVector2D> UV;TArray<FLinearColor> Colors;TArray<FProcMeshTangent> Tan;TArray<bool> RowOK;
+        const FCollisionQueryParams All(SCENE_QUERY_STAT(EBMZermattStreetEdge),false);
+        double Running=0.;int32 Invalid=0;constexpr int32 NumCols=5;
+        for(int32 I=0;I<XY.Num();++I)
+        {
+            const FVector2D Dir=(XY[FMath::Min(I+1,XY.Num()-1)]-XY[FMath::Max(I-1,0)]).GetSafeNormal();const FVector2D Across(-Dir.Y,Dir.X);
+            if(I>0)Running+=(XY[I]-XY[I-1]).Size();double Width=180.;bool Row=false;
+            FVector Samples[NumCols];FVector Normals[NumCols];
+            for(double Half:{180.,140.,100.,70.})
+            {
+                bool Valid=true;
+                for(int32 C=0;C<NumCols;++C)
+                {
+                    const FVector2D P=XY[I]+Across*Half*(C-2)/2.;FHitResult H;
+                    const bool Hit=World.LineTraceSingleByProfile(H,FVector(P,260000.),FVector(P,-100000.),TEXT("Pawn"),GroundQuery);
+                    if(!Hit||H.ImpactNormal.Z<.707){Valid=false;break;}
+                    if(World.OverlapBlockingTestByProfile(H.ImpactPoint+FVector(0,0,105.),FQuat::Identity,TEXT("Pawn"),FCollisionShape::MakeCapsule(25.,90.),All)){Valid=false;break;}
+                    Samples[C]=H.ImpactPoint+FVector(0,0,3.);Normals[C]=H.ImpactNormal;
+                }
+                if(Valid){Width=Half;Row=true;break;}
+            }
+            RowOK.Add(Row);if(!Row)++Invalid;
+            for(int32 C=0;C<NumCols;++C)
+            {
+                V.Add(Row?Samples[C]-Origin:FVector(XY[I],0.)-Origin);Nrm.Add(Row?Normals[C]:FVector::UpVector);UV.Add(FVector2D(Width*(C-2)/200.,Running/100.));Colors.Add(FLinearColor::White);Tan.Add(FProcMeshTangent(FVector(Dir,0),false));
+            }
+            if(I>0&&RowOK[I]&&RowOK[I-1])for(int32 C=0;C<NumCols-1;++C)
+            {
+                const int32 A=(I-1)*NumCols+C,B=A+1,D=I*NumCols+C,E=D+1;Ind.Append({A,D,B,B,D,E});
+            }
+        }
+        if(Ind.IsEmpty()){Host->Destroy();return false;}
+        auto* M=NewObject<UProceduralMeshComponent>(Host,NAME_None,RF_Transient);Host->AddInstanceComponent(M);M->SetupAttachment(Root);M->SetRelativeLocation(Origin);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetCastShadow(false);M->CreateMeshSection_LinearColor(0,V,Ind,Nrm,UV,Colors,Tan,false);M->SetMaterial(0,Mat);M->RegisterComponent();
+        UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STREET_VISUAL route=%d rows=%d rejected=%d triangles=%d; underlying native terrain collision"),R,XY.Num(),Invalid,Ind.Num()/3);
+    }
+    return true;
+}
+static bool InstallEastApron(UWorld& World,const FCollisionQueryParams& Query)
+{
+    // Candidate only: choose a grade from real native ground, no hard-coded elevation.
+    const double X=48157.92;const double Seam=126600.;
+    FVector A,B;bool Found=false;
+    for(double Half:{100.,200.,300.,400.,600.,1000.,1500.,2000.})
+    {
+        FHitResult H0,H1;
+        if(!World.LineTraceSingleByProfile(H0,FVector(X,Seam-Half,50000.),FVector(X,Seam-Half,-50000.),TEXT("Pawn"),Query)||
+           !World.LineTraceSingleByProfile(H1,FVector(X,Seam+Half,50000.),FVector(X,Seam+Half,-50000.),TEXT("Pawn"),Query))continue;
+        if(!H0.GetActor()||!H1.GetActor()||H0.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))||!H1.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))continue;
+        A=H0.ImpactPoint+FVector(0,0,5.);B=H1.ImpactPoint+FVector(0,0,5.);
+        if(FMath::Abs(B.Z-A.Z)/(2.*Half)>.36)continue;
+        bool Valid=true;double MaxGap=0;
+        for(int32 K=0;K<=16;++K) for(double Side:{-95.,0.,95.})
+        {
+            const FVector P=FMath::Lerp(A,B,K/16.)+FVector(Side,0,0);FHitResult H;
+            if(!World.LineTraceSingleByProfile(H,P+FVector(0,0,5000.),P-FVector(0,0,5000.),TEXT("Pawn"),Query)||H.ImpactPoint.Z>P.Z+10.||P.Z-H.ImpactPoint.Z>150.){Valid=false;break;}
+            MaxGap=FMath::Max(MaxGap,P.Z-H.ImpactPoint.Z);
+        }
+        UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_APRON_CAND half=%.0f old=%.2f new=%.2f max_gap=%.2f valid=%d"),Half,A.Z,B.Z,MaxGap,Valid?1:0);
+        if(Valid){Found=true;break;}
+    }
+    if(!Found){UE_LOG(LogTemp,Warning,TEXT("EBM_ZERMATT_APRON_REJECT no safe grade"));return false;}
+    auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_Asphalt.MI_Supermarket_Asphalt"));
+    if(!Mesh||!Mat)return false;
+    const FVector Delta=B-A;const FRotator Rotation=Delta.Rotation();const FVector Normal=Rotation.RotateVector(FVector::UpVector);
+    const FTransform T(Rotation,(A+B)*.5-Normal*80.,FVector(Delta.Size()/100.,2.2,1.6));
+    auto* Ramp=World.SpawnActorDeferred<AStaticMeshActor>(AStaticMeshActor::StaticClass(),T,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);if(!Ramp)return false;
+    auto* C=Ramp->GetStaticMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(Mesh);C->SetMaterial(0,Mat);C->SetMobility(EComponentMobility::Static);C->SetCollisionProfileName(TEXT("BlockAll"));C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    Ramp->Tags.Add(TEXT("EBM_ZERMATT_APRON_PREVIEW"));UGameplayStatics::FinishSpawningActor(Ramp,T);
+    if(C->GetStaticMesh()!=Mesh){Ramp->Destroy();return false;}
+    int32 Good=0; const FCollisionQueryParams Actual(SCENE_QUERY_STAT(EBMZermattRamp),true);
+    for(int32 K=0;K<=20;++K)
+    {
+        const FVector P=FMath::Lerp(A,B,K/20.);FHitResult H;
+        const bool Hit=World.LineTraceSingleByProfile(H,P+FVector(0,0,1000.),P-FVector(0,0,1000.),TEXT("Pawn"),Actual);
+        const bool Walkable=Hit&&H.ImpactNormal.Z>.9&&FMath::Abs(H.ImpactPoint.Z-P.Z)<20.;
+        Good+=Walkable?1:0;
+    }
+    UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_APRON_SMOKE %d/21 grade=%.4f length_cm=%.2f; physical walk pending"),Good,FMath::Abs(Delta.Z)/FVector2D(Delta.X,Delta.Y).Size(),Delta.Size());
+    if(Good!=21){Ramp->Destroy();return false;}
+    return true;
+}
 static void PreviewPhoto(UWorld& World)
 {
     auto* PC=World.GetFirstPlayerController();if(!PC)return;
-    const FVector At(22000.,132000.,25000.),Target(-70000.,209000.,16000.);
+    const FVector At(-1500.,145000.,9500.),Target(-17500.,152000.,2300.);
     auto* Camera=World.SpawnActor<ACameraActor>(At,(Target-At).Rotation());if(!Camera)return;
-    Camera->GetCameraComponent()->SetFieldOfView(72.f);PC->SetViewTarget(Camera);PC->bShowMouseCursor=false;
+    auto* CC=Camera->GetCameraComponent();CC->SetFieldOfView(72.f);CC->PostProcessBlendWeight=1.f;
+    auto& PP=CC->PostProcessSettings;PP.bOverride_AutoExposureMethod=true;PP.AutoExposureMethod=AEM_Manual;
+    PP.bOverride_AutoExposureApplyPhysicalCameraExposure=true;PP.AutoExposureApplyPhysicalCameraExposure=false;
+    PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=-5.f;
+    PC->SetViewTarget(Camera);PC->bShowMouseCursor=false;PC->SetControlRotation(Camera->GetActorRotation());
+    if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;
     FTimerHandle H;World.GetTimerManager().SetTimer(H,FTimerDelegate::CreateLambda([&World,PC,Camera]()
     {
         if(!IsValid(PC)||!IsValid(Camera))return;
         PC->SetViewTarget(Camera);
-        const FString Path=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattNativeTownPreview.png"));
+        if(PC->PlayerCameraManager)UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_CAMERA at=%s rotation=%s target=%s"),*PC->PlayerCameraManager->GetCameraLocation().ToString(),*PC->PlayerCameraManager->GetCameraRotation().ToString(),*GetNameSafe(PC->GetViewTarget()));
+        const FString Path=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattNativeTownPreviewEV5.png"));
         FScreenshotRequest::RequestScreenshot(Path,false,false);
         UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_PHOTO_REQUESTED"));
-        FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExit(false);}),3.f,false);
+        FTimerHandle Follow;World.GetTimerManager().SetTimer(Follow,FTimerDelegate::CreateLambda([&World,PC,Camera](){Camera->GetCameraComponent()->PostProcessSettings.AutoExposureBias=-8.f;PC->SetViewTarget(Camera); FTimerHandle Next;World.GetTimerManager().SetTimer(Next,FTimerDelegate::CreateLambda([&World](){FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattNativeTownPreviewEV8.png")),false,false);FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExit(false);}),3.f,false);}),3.f,false);}),3.f,false);
     }),12.f,false);
 }
 void VerifyStaticPreview(UWorld& World)
@@ -384,6 +491,8 @@ void VerifyStaticPreview(UWorld& World)
             const bool OB=World.LineTraceSingleByProfile(B,FVector(X,126700.,50000.),FVector(X,126700.,-50000.),TEXT("Pawn"),GroundQuery);
             UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_SEAM x=%.2f old=%d new=%d old_z=%.2f new_z=%.2f delta=%.2f"),X,OA?1:0,OB?1:0,A.ImpactPoint.Z,B.ImpactPoint.Z,B.ImpactPoint.Z-A.ImpactPoint.Z);
         }
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattApronPreview")))InstallEastApron(World,GroundQuery);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStreetPreview")))InstallStreetSurfaces(World,GroundQuery);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStreetSurvey")))SurveyWalk(World,GroundQuery);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPhoto")))PreviewPhoto(World);
         UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_GAME_SMOKE %d/8 terrain=%d town=%d; service not enabled"),Hits,GroundActors,TownActors);
