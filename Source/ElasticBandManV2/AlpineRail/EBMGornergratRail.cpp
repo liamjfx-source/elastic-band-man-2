@@ -1,0 +1,1083 @@
+#include "EBMGornergratRail.h"
+
+#include "AlpineRun.h"
+#include "RailCoach.h"
+#include "RailData.h"
+#include "Camera/CameraTypes.h"
+#include "Camera/CameraComponent.h"
+#include "Components/LightComponent.h"
+#include "UObject/UObjectGlobals.h"
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+#include "R48Ground.h"
+#endif
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/SkyLight.h"
+#include "Components/SkyLightComponent.h"
+#include "EngineUtils.h"
+#include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SceneComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "UObject/Package.h"
+#include "HAL/PlatformMisc.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UObject/UnrealType.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogEBMR48,Log,All);
+
+namespace EBMNativeR48
+{
+using namespace EBMAlpine;
+
+bool Allowed(const UWorld* World)
+{
+    if (!World || World->GetNetMode()!=NM_Standalone) return false;
+    const FString Name=World->GetPackage()->GetName();
+    return Name==TEXT("/Game/Alpine/Survey/L_R48_Passenger_01") ||
+        (Name==TEXT("/Engine/Maps/Entry") && FParse::Param(FCommandLine::Get(),TEXT("EBMRailBench")));
+}
+
+// Only tests launched with all three opt-ins can close their own game instance.
+// Never request exit from an editor, PIE session or manual ride.
+void EndScript(const UWorld* World)
+{
+    if (Allowed(World) && World->WorldType==EWorldType::Game &&
+        FParse::Param(FCommandLine::Get(),TEXT("EBMRailExit")) &&
+        (FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"))))
+        FPlatformMisc::RequestExit(false);
+}
+
+FVector Point(Position P){return FVector(P.x,P.y,P.z);}
+FRotator Angles(Orientation Pose){return FRotator(Pose.pitch,Pose.yaw,0.);}
+FString Station(int32 Index)
+{
+    return Index>=0 && Index<NumStations ? FString(UTF8_TO_TCHAR(Names[Index])) : FString(TEXT("Platform"));
+}
+AEBMGornergratRail* Find(UWorld* World)
+{
+    const auto* Mode=World ? World->GetAuthGameMode<AEBMGornergratMode>() : nullptr;
+    return Mode ? Mode->Railway.Get() : nullptr;
+}
+FString Clock(double Seconds)
+{
+    const int32 Total=FMath::Max(0,FMath::CeilToInt(Seconds));
+    return FString::Printf(TEXT("%02d:%02d"),Total/60,Total%60);
+}
+FLinearColor Colour(uint32 Rgb)
+{
+    return FLinearColor::FromSRGBColor(FColor(static_cast<uint8>(Rgb>>16),static_cast<uint8>(Rgb>>8),
+                                              static_cast<uint8>(Rgb),255));
+}
+constexpr uint32 RailPaint[] = {
+    0x939d9e,0x685a4c,0x4c392e,0x645c55,0x424b4c,0x343d3e,0xa09b90,
+    0x635f5b,0x173441,0x75442d,0x50707e,0xe9b332,0xf6fbff
+};
+constexpr uint32 CarPaint[] = {
+    0xcf4919,0xdbe1e0,0x686f70,0x151c22,0x374e59,0xa9b9be,0x22272b,
+    0xf7f6ee,0xbc3021,0x22445a,0xe8ece8,0x4a5154,0xffe8c0
+};
+
+struct Batch
+{
+    int32 Part=-1;
+    uint32 Swatch=0;
+    bool Solid=false;
+    TArray<FTransform> Rows;
+};
+
+struct ActionBox
+{
+    FBox2D Bounds;
+    ER48Command Action;
+};
+
+struct Fare
+{
+    // Only the isolated pilot has a separate, non-persistent test purse.
+    // A native wallet selected explicitly must exist and be an int32.
+    int32 TrialPounds=12;
+    bool bPlayerWallet=false;
+    bool Read(ACharacter& Hero,int32& Amount) const
+    {
+        if (!bPlayerWallet) { Amount=TrialPounds; return true; }
+        const auto* Property=FindFProperty<FIntProperty>(Hero.GetClass(),TEXT("Money"));
+        if (!Property) return false;
+        Amount=Property->GetPropertyValue_InContainer(&Hero);
+        return Amount>=0;
+    }
+    bool Commit(ACharacter& Hero,int32 Before,int32 After)
+    {
+        int32 Now=0;
+        if (!Read(Hero,Now) || Now!=Before || After<0) return false;
+        if (!bPlayerWallet) {TrialPounds=After; return true;}
+        auto* Property=FindFProperty<FIntProperty>(Hero.GetClass(),TEXT("Money"));
+        if (!Property) return false;
+        Property->SetPropertyValue_InContainer(&Hero,After);
+        return true;
+    }
+};
+
+FVector WalkOffset(const Line& Track, int32 Stop, double Along=485., double Lateral=360.)
+{
+    return Point(Track.station(Stop).platform(Along,Lateral));
+}
+} // namespace EBMNativeR48
+
+struct FR48Runtime
+{
+    EBMAlpine::Line Track;
+    EBMAlpine::Service Train;
+    EBMNativeR48::Fare Purse;
+    TWeakObjectPtr<USceneComponent> Parts[7];
+    TWeakObjectPtr<ACharacter> Passenger;
+    TArray<EBMNativeR48::ActionBox> Buttons;
+    TOptional<ER48Command> Pressed;
+    TWeakObjectPtr<UTextRenderComponent> UphillBoard;
+    TWeakObjectPtr<UTextRenderComponent> DownhillBoard;
+    FRotator OriginalView=FRotator::ZeroRotator;
+    FVector OriginalSpot=FVector::ZeroVector;
+    bool bPreviousTick=true,bPreviousCollision=true,bPreviousHidden=false;
+    EMovementMode PreviousMode=MOVE_Walking;
+    uint8 PreviousCustom=0;
+    int32 Selected=5,Platform=-1,LastPlatform=-1,View=0,SignDirection=0;
+    bool bReady=false,bQa=false,bAutomatic=false,bQaFinished=false;
+    int32 QaStep=0;
+    double QaTime=0.,QaWait=0.,RetryTime=0.,Now=0.,MessageUntil=0.;
+    FString Message;
+    void Tell(const FString& Text,double Duration=4.)
+    {
+        Message=Text; MessageUntil=Now+Duration;
+    }
+};
+
+AEBMGornergratRail::AEBMGornergratRail()
+{
+    PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.TickGroup=TG_PostPhysics;
+    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("RailRoot")));
+}
+
+bool AEBMGornergratRail::MakeGeometry()
+{
+    using namespace EBMNativeR48;
+    UStaticMesh* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Basic=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Cube || !Basic) return false;
+    auto& R=*Run;
+    for (auto& Part:R.Parts)
+    {
+        auto* Anchor=NewObject<USceneComponent>(this,NAME_None,RF_Transient);
+        AddInstanceComponent(Anchor);
+        Anchor->SetupAttachment(GetRootComponent());
+        Anchor->SetMobility(EComponentMobility::Movable);
+        Anchor->RegisterComponent();
+        Part=Anchor;
+    }
+    TMap<int32,Batch> Groups;
+    const auto Add=[&Groups](int32 Part, int32 Material, bool bSolid, uint32 Swatch,
+                             const FVector& P, const FRotator& Rot, const FVector& Size)
+    {
+        const int32 Key=100*(Part+1)+Material+(bSolid?50:0);
+        auto& G=Groups.FindOrAdd(Key);
+        G.Part=Part;
+        G.Swatch=Swatch;
+        G.Solid=bSolid;
+        G.Rows.Emplace(Rot,P,Size*.01);
+    };
+    const auto Civil=EBMRailData::buildStructures();
+    const auto Stock=EBMCoach::build();
+    if (Civil.empty() || Stock.empty()) return false;
+    int32 Walkable=0;
+    for (const auto& Box:Civil)
+    {
+        const int32 M=static_cast<int32>(Box.finish);
+        const bool bWalk=EBMInfra::walkable(Box);
+        if (bWalk) ++Walkable;
+        // Fixed architecture can block the player. Exclude sleepers, wires,
+        // trim and markings so they cannot become collision steps.
+        const bool bSolid=bWalk || (Box.finish==EBMInfra::Finish::Timber && Box.height>=40.) ||
+            (Box.finish==EBMInfra::Finish::Glass && Box.height>60.) ||
+            (Box.finish==EBMInfra::Finish::Wall && Box.height>25.) ||
+            (Box.finish==EBMInfra::Finish::Roof && Box.width>50.);
+        Add(-1,M,bSolid,RailPaint[M],FVector(Box.x,Box.y,Box.z),
+            FRotator(Box.pitch,Box.yaw,Box.roll),FVector(Box.length,Box.width,Box.height));
+    }
+    if (Walkable!=12) return false;
+    for (const auto& Box:Stock)
+    {
+        const int32 M=static_cast<int32>(Box.finish);
+        if (Box.part<0 || Box.part>6) return false;
+        Add(Box.part,M,false,CarPaint[M],FVector(Box.x,Box.y,Box.z),
+            FRotator(Box.pitch,Box.yaw,Box.roll),FVector(Box.length,Box.width,Box.height));
+    }
+    TMap<uint32,UMaterialInstanceDynamic*> Colours;
+    for (const auto& Pair:Groups)
+    {
+        const auto& G=Pair.Value;
+        auto* ISM=NewObject<UInstancedStaticMeshComponent>(this,NAME_None,RF_Transient);
+        AddInstanceComponent(ISM);
+        USceneComponent* Parent=G.Part<0 ? GetRootComponent() : R.Parts[G.Part].Get();
+        ISM->SetupAttachment(Parent);
+        ISM->SetMobility(EComponentMobility::Movable);
+        ISM->SetStaticMesh(Cube);
+        ISM->SetCanEverAffectNavigation(false);
+        ISM->SetGenerateOverlapEvents(false);
+        ISM->SetCollisionEnabled(G.Solid ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+        if (G.Solid) ISM->SetCollisionResponseToAllChannels(ECR_Block);
+        auto*& Paint=Colours.FindOrAdd(G.Swatch);
+        if (!Paint)
+        {
+            Paint=UMaterialInstanceDynamic::Create(Basic,this);
+            if (!Paint) return false;
+            Paint->SetVectorParameterValue(TEXT("Color"),Colour(G.Swatch));
+        }
+        ISM->SetMaterial(0,Paint);
+        ISM->SetCastShadow(G.Part>=0 || G.Solid || G.Swatch==RailPaint[4]);
+        if (G.Part<0) ISM->SetCullDistances(85000,125000);
+        ISM->AddInstances(G.Rows,false,false,false);
+        ISM->RegisterComponent();
+    }
+    // Two query-only body envelopes keep pedestrians outside the waiting
+    // vehicle while all 1,000+ decorative boxes stay free of body instances.
+    for (int32 P=0; P<2; ++P)
+    {
+        auto* Guard=NewObject<UBoxComponent>(this,NAME_None,RF_Transient);
+        AddInstanceComponent(Guard);
+        Guard->SetupAttachment(R.Parts[P].Get());
+        Guard->SetRelativeLocation(FVector(P==0?827.:-827.,0.,179.));
+        Guard->SetBoxExtent(FVector(820.,132.,152.));
+        Guard->SetGenerateOverlapEvents(false);
+        Guard->SetCanEverAffectNavigation(false);
+        Guard->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Guard->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Guard->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+        Guard->RegisterComponent();
+    }
+    const auto Label=[&](USceneComponent* Parent,const FVector& P,const FRotator& Rot,
+                         const FString& Text,float Size)
+    {
+        auto* Nameplate=NewObject<UTextRenderComponent>(this,NAME_None,RF_Transient);
+        AddInstanceComponent(Nameplate);
+        Nameplate->SetupAttachment(Parent);
+        Nameplate->SetRelativeLocationAndRotation(P,Rot);
+        Nameplate->SetWorldSize(Size);
+        Nameplate->SetHorizontalAlignment(EHTA_Center);
+        Nameplate->SetVerticalAlignment(EVRTA_TextCenter);
+        Nameplate->SetTextRenderColor(FColor(246,247,234));
+        Nameplate->SetText(FText::FromString(Text));
+        Nameplate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Nameplate->RegisterComponent();
+        return Nameplate;
+    };
+    for (int32 S=0;S<EBMAlpine::NumStations;++S)
+    {
+        const auto Pose=R.Track.station(S);
+        for (double X:{-1690.,1690.})
+        {
+            const auto P=Pose.platform(X,600.,263.);
+            Label(GetRootComponent(),Point(P),FRotator(0.,Pose.yaw-90.,-Pose.pitch),
+                  Station(S),23.f);
+        }
+    }
+    R.UphillBoard=Label(R.Parts[0].Get(),FVector(1682.8,0.,323.),FRotator::ZeroRotator,TEXT("R48"),10.5f);
+    R.DownhillBoard=Label(R.Parts[1].Get(),FVector(-1682.8,0.,323.),FRotator(0.,180.,0.),TEXT("R48"),10.5f);
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_GEOMETRY fixed=%d train=%d batches=%d walkable=%d"),
+           static_cast<int32>(Civil.size()),static_cast<int32>(Stock.size()),Groups.Num(),Walkable);
+    return true;
+}
+
+void AEBMGornergratRail::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!EBMNativeR48::Allowed(GetWorld()) || !GetWorld()->GetAuthGameMode<AEBMGornergratMode>()) return;
+    Run=MakeShared<FR48Runtime>();
+    auto& R=*Run;
+    R.Track=EBMRailData::makeLine();
+    R.bQa=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke"));
+    R.bAutomatic=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"));
+    R.Purse.bPlayerWallet=!R.bQa && !R.bAutomatic && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet"));
+    if (!R.Train.start(R.Track) || !MakeGeometry())
+    {
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL geometry or line rejected"));
+        EBMNativeR48::EndScript(GetWorld());
+        return;
+    }
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (!R48Ground::Install(*this))
+    {
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL trial surface missing or rejected"));
+        EBMNativeR48::EndScript(GetWorld());
+        return;
+    }
+#endif
+    R.bReady=true;
+    PlaceTrain();
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_READY stops=6 length_m=%.2f trial=%d"),
+           (R.Track.stop.back()-R.Track.stop.front())*.01, R.Purse.bPlayerWallet ? 0:1);
+}
+
+void AEBMGornergratRail::PlaceTrain()
+{
+    using namespace EBMNativeR48;
+    auto& R=*Run;
+    const double D=R.Train.distance();
+    auto Front=R.Track.coach(D,true);
+    auto Back=R.Track.coach(D,false);
+    const auto Mid=R.Track.centre(D);
+    for (int32 Part=0;Part<7;++Part)
+    {
+        const auto& Pose=Part==6 ? Mid : (Part==1 || Part>=4 ? Back : Front);
+        const double Travel=Part>=2 && Part<6 ? R.Train.door()*(Part%2==0?-90.:90.) : 0.;
+        const auto Rot=Angles(Pose);
+        const FVector Origin=Point(Pose.point)+Rot.RotateVector(FVector(Travel,0.,0.));
+        if (auto* Object=R.Parts[Part].Get())
+            Object->SetWorldLocationAndRotation(Origin,Rot,false,nullptr,ETeleportType::TeleportPhysics);
+    }
+    if (R.SignDirection!=R.Train.way())
+    {
+        R.SignDirection=R.Train.way();
+        const FText Destination=FText::FromString(R.SignDirection>0 ? TEXT("R48 GORNERGRAT") : TEXT("R48 ZERMATT"));
+        if (R.UphillBoard.IsValid()) R.UphillBoard->SetText(Destination);
+        if (R.DownhillBoard.IsValid()) R.DownhillBoard->SetText(Destination);
+    }
+}
+
+bool AEBMGornergratRail::HasRider() const
+{
+    return Run && Run->bReady && Run->Train.riding() && Run->Passenger.IsValid();
+}
+
+bool AEBMGornergratRail::PlatformSpawn(FVector& Centre,FRotator& Facing) const
+{
+    if (!Run || !Run->bReady) return false;
+    Centre=EBMNativeR48::WalkOffset(Run->Track,0)+FVector(0.,0.,110.);
+    Facing=FRotator(0.,Run->Track.station(0).yaw-90.,0.);
+    return true;
+}
+
+bool AEBMGornergratRail::SafeExit(int32 Stop,FVector& Out) const
+{
+    using namespace EBMNativeR48;
+    if (!Run || !Run->bReady || Stop<0 || Stop>=NumStations) return false;
+    ACharacter* Hero=Run->Passenger.Get();
+    if (!Hero) Hero=UGameplayStatics::GetPlayerCharacter(this,0);
+    if (!Hero || !Hero->GetCapsuleComponent() || !Hero->GetCharacterMovement()) return false;
+    const auto* Cap=Hero->GetCapsuleComponent();
+    const float Half=Cap->GetScaledCapsuleHalfHeight();
+    const float Radius=Cap->GetScaledCapsuleRadius();
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(R48Platform),false,Hero);
+    const FCollisionShape Shape=FCollisionShape::MakeCapsule(Radius,Half);
+    // Both door landings are tested at full capsule size. A hit on a rock,
+    // an unloading cell, the train shell or a roof is not an exit.
+    for (double X:{485.,-485.})
+    for (double Y:{360.,425.,310.})
+    {
+        const FVector Foot=WalkOffset(Run->Track,Stop,X,Y);
+        FHitResult Hit;
+        if (!GetWorld()->LineTraceSingleByChannel(Hit,Foot+FVector(0.,0.,64.),Foot-FVector(0.,0.,46.),
+                                                   ECC_Pawn,Query) ||
+            Hit.GetActor()!=this || !Hit.GetComponent() ||
+            !Hit.GetComponent()->IsA<UInstancedStaticMeshComponent>() ||
+            FMath::Abs(Hit.ImpactPoint.Z-Foot.Z)>4. ||
+            !Hero->GetCharacterMovement()->IsWalkable(Hit)) continue;
+        const FVector Candidate=Hit.ImpactPoint+FVector(0.,0.,Half+5.);
+        if (GetWorld()->OverlapBlockingTestByChannel(Candidate,FQuat::Identity,ECC_Pawn,Shape,Query)) continue;
+        Out=Candidate;
+        return true;
+    }
+    return false;
+}
+
+void AEBMGornergratRail::MovePassenger()
+{
+    if (!HasRider()) return;
+    auto& R=*Run;
+    auto* Hero=R.Passenger.Get();
+    const auto Pose=R.Track.coach(R.Train.distance(),true);
+    const auto Facing=EBMNativeR48::Angles(Pose);
+    const FVector Deck=EBMNativeR48::Point(Pose.point)+Facing.RotateVector(FVector(485.,12.,58.));
+    const double HH=Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    // Keep the original hero upright in the accessible vestibule. Its capsule
+    // also carries the streaming source through the full route.
+    Hero->SetActorLocationAndRotation(Deck+FVector(0.,0.,HH),FRotator(0.,Pose.yaw+90.,0.),
+                                     false,nullptr,ETeleportType::TeleportPhysics);
+}
+
+void AEBMGornergratRail::RestorePassenger(const FVector& Exit)
+{
+    auto& R=*Run;
+    if (auto* Hero=R.Passenger.Get())
+    {
+        const double Yaw=R.Track.station(R.Train.station()).yaw+90.;
+        Hero->SetActorLocationAndRotation(Exit,FRotator(0.,Yaw,0.),false,nullptr,ETeleportType::TeleportPhysics);
+        Hero->SetActorHiddenInGame(R.bPreviousHidden);
+        Hero->SetActorEnableCollision(R.bPreviousCollision);
+        Hero->SetActorTickEnabled(R.bPreviousTick);
+        Hero->GetCharacterMovement()->StopMovementImmediately();
+        Hero->GetCharacterMovement()->SetMovementMode(R.PreviousMode,R.PreviousCustom);
+        if (auto* PC=Cast<APlayerController>(Hero->GetController()))
+        {
+            PC->SetControlRotation(R.OriginalView);
+            PC->SetViewTarget(Hero);
+        }
+    }
+    R.Passenger.Reset();
+    R.View=0;
+    R.RetryTime=0.;
+}
+
+void AEBMGornergratRail::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (HasRider())
+    {
+        FVector Floor=Run->OriginalSpot;
+        if (Run->Train.doorsOpen()) SafeExit(Run->Train.station(),Floor);
+        RestorePassenger(Floor);
+    }
+    Run.Reset();
+    Super::EndPlay(Reason);
+}
+
+void AEBMGornergratRail::Command(ER48Command Action)
+{
+    using namespace EBMNativeR48;
+    if (!Run || !Run->bReady) return;
+    auto& R=*Run;
+    auto& T=R.Train;
+    auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
+    auto* PC=Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+    if (!PC || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent()) return;
+    const auto Reject=[&R](Result Code)
+    {
+        switch (Code)
+        {
+        case Result::InsufficientFunds: R.Tell(TEXT("A ticket costs GBP 2. Check your balance.")); break;
+        case Result::DoorsShut: R.Tell(TEXT("Wait until the doors are fully open.")); break;
+        case Result::Unsafe: R.Tell(TEXT("Please stand clear of the doorway.")); break;
+        case Result::BadDestination: R.Tell(TEXT("Choose a different destination.")); break;
+        case Result::WrongDirection:
+        case Result::WrongStop: R.Tell(TEXT("Choose Wait to catch the service in your direction.")); break;
+        default: R.Tell(TEXT("The service is unavailable here.")); break;
+        }
+    };
+    if (HasRider())
+    {
+        if (Hero!=R.Passenger.Get()) return;
+        if (Action==ER48Command::Camera)
+        {
+            R.View=(R.View+1)%3;
+            R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : TEXT("Window seat"),1.8);
+            return;
+        }
+        if (Action==ER48Command::Skip)
+        {
+            const auto Status=T.skip();
+            if (Status!=Result::Accepted) {Reject(Status);return;}
+            PlaceTrain();
+            MovePassenger();
+            R.RetryTime=R.Now+.4;
+            R.Tell(TEXT("Arriving at ")+Station(T.station()),2.);
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_SKIP stop=%d arrivals=%llu"),T.station(),
+                   static_cast<unsigned long long>(T.arrivals()));
+            return;
+        }
+        if (Action!=ER48Command::Use) return;
+        if (!T.doorsOpen()) {Reject(Result::DoorsShut);return;}
+        FVector Exit;
+        if (!SafeExit(T.station(),Exit))
+        {
+            R.Tell(TEXT("Platform obstructed. Waiting for a clear landing."),2.);
+            R.RetryTime=R.Now+1.;
+            return;
+        }
+        int32 Before=0;
+        if (!R.Purse.Read(*Hero,Before)) {R.Tell(TEXT("Wallet unavailable."));return;}
+        int32 After=Before;
+        auto Trial=T;
+        const int32 Previous=T.boardedAt();
+        const auto ResultCode=Trial.exit(After,true);
+        if (ResultCode!=Result::Accepted) {Reject(ResultCode);return;}
+        if (!R.Purse.Commit(*Hero,Before,After)) {R.Tell(TEXT("Ticket transaction cancelled."));return;}
+        // Match the new platform's tangent so the player keeps looking
+        // towards the doors after a change of track bearing.
+        R.OriginalView.Yaw+=R.Track.station(T.station()).yaw-R.Track.station(Previous).yaw;
+        T=Trial;
+        RestorePassenger(Exit);
+        R.Platform=T.station();
+        R.LastPlatform=R.Platform;
+        R.Selected=Previous==R.Platform ? (R.Platform==5 ? 0:5) : Previous;
+        R.Tell(Station(R.Platform)+(Before<After ? TEXT("   |   Ticket refunded") : TEXT("   |   Journey complete")));
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_EXIT stop=%d money=%d at=%s"),
+               R.Platform,After,*Exit.ToCompactString());
+        return;
+    }
+    if (T.riding()) return;
+    if (R.Platform<0) {R.Tell(TEXT("Stand on the platform near the train doors."));return;}
+    if (Action==ER48Command::Previous || Action==ER48Command::Next)
+    {
+        const int32 Increment=Action==ER48Command::Next ? 1 : -1;
+        do {R.Selected=(R.Selected+NumStations+Increment)%NumStations;} while (R.Selected==R.Platform);
+        R.MessageUntil=0.;
+        return;
+    }
+    if (Action==ER48Command::Wait)
+    {
+        const auto Status=T.waitFor(R.Platform,R.Selected,true);
+        if (Status!=Result::Accepted) {Reject(Status);return;}
+        PlaceTrain();
+        R.Tell(TEXT("Train ready. Board for ")+Station(R.Selected)+TEXT("."),2.);
+        return;
+    }
+    if (Action!=ER48Command::Use) return;
+    FVector Landing;
+    auto* Movement=Hero->GetCharacterMovement();
+    if (!Movement->IsMovingOnGround() || !SafeExit(R.Platform,Landing))
+    {
+        R.Tell(TEXT("Wait for a clear platform and stand on the ground."));
+        return;
+    }
+    const auto* LiveBands=FindFProperty<FIntProperty>(Hero->GetClass(),TEXT("Bands"));
+    const auto* Threats=FindFProperty<FArrayProperty>(Hero->GetClass(),TEXT("Aggro"));
+    const bool bCombat=Threats &&
+        FScriptArrayHelper(Threats,Threats->ContainerPtrToValuePtr<void>(Hero)).Num()>0;
+    const bool bFit=!LiveBands || LiveBands->GetPropertyValue_InContainer(Hero)>0;
+    int32 Before=0;
+    if (!R.Purse.Read(*Hero,Before)) {R.Tell(TEXT("Wallet unavailable."));return;}
+    int32 After=Before;
+    auto Trial=T;
+    const auto Status=Trial.board(R.Platform,R.Selected,After,true,bFit && !bCombat);
+    if (Status!=Result::Accepted)
+    {
+        if (bCombat || !bFit) R.Tell(TEXT("Leave combat and recover before travelling."));
+        else Reject(Status);
+        return;
+    }
+    if (!R.Purse.Commit(*Hero,Before,After)) {R.Tell(TEXT("Ticket transaction cancelled."));return;}
+    T=Trial;
+    R.Passenger=Hero;
+    R.OriginalView=PC->GetControlRotation();
+    R.OriginalSpot=Hero->GetActorLocation();
+    R.bPreviousTick=Hero->IsActorTickEnabled();
+    R.bPreviousHidden=Hero->IsHidden();
+    R.bPreviousCollision=Hero->GetActorEnableCollision();
+    R.PreviousMode=Movement->MovementMode;
+    R.PreviousCustom=Movement->CustomMovementMode;
+    Movement->StopMovementImmediately();
+    Movement->DisableMovement();
+    Hero->SetActorEnableCollision(false);
+    Hero->SetActorTickEnabled(false);
+    MovePassenger();
+    PC->SetViewTarget(this);
+    R.Tell(TEXT("Ticket accepted   |   ")+Station(T.target()),3.);
+    R.Platform=-1;
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_BOARD start=%d target=%d money=%d"),T.station(),T.target(),After);
+}
+
+void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResult)
+{
+    using namespace EBMNativeR48;
+    if (!HasRider()) {Super::CalcCamera(DeltaSeconds,OutResult);return;}
+    auto& R=*Run;
+    const auto Pose=R.Track.coach(R.Train.distance(),true);
+    const auto Body=Angles(Pose);
+    const auto At=[&](const FVector& Local)
+    {
+        return Point(Pose.point)+Body.RotateVector(Local);
+    };
+    const double Side=R.View==1?-1.:1.;
+    OutResult.Location=At(FVector(805.,Side*17.,213.5));
+    OutResult.Rotation=(Body.Quaternion()*FRotator(-2.,Side*88.,0.).Quaternion()).Rotator();
+    OutResult.FOV=87.f;
+    if (R.View!=2) return;
+    const auto Mid=R.Track.centre(R.Train.distance());
+    const FVector Focus=Point(Mid.point)+FVector(0.,0.,200.);
+    const FVector Wish=Focus+Angles(Mid).RotateVector(FVector(-2350.*R.Train.way(),-1560.,775.));
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(R48View),false,R.Passenger.Get());
+    FHitResult Hit;
+    FVector Camera=Wish;
+    if (GetWorld()->SweepSingleByChannel(Hit,Focus,Wish,FQuat::Identity,ECC_Camera,
+                                         FCollisionShape::MakeSphere(24.f),Q))
+    {
+        if (Hit.bStartPenetrating || Hit.Distance<520.f) return;
+        Camera=Hit.Location+Hit.Normal*12.;
+    }
+    OutResult.Location=Camera;
+    OutResult.Rotation=(Focus-Camera).Rotation();
+    OutResult.FOV=61.f;
+}
+
+void AEBMGornergratRail::Tick(float DeltaSeconds)
+{
+    using namespace EBMNativeR48;
+    Super::Tick(DeltaSeconds);
+    if (!Run || !Run->bReady || DeltaSeconds<=0.f || !FMath::IsFinite(DeltaSeconds)) return;
+    auto& R=*Run;
+    auto& T=R.Train;
+    auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
+    R.Now+=DeltaSeconds;
+    if (!Hero || !Hero->GetCharacterMovement() || !Hero->GetCapsuleComponent())
+    {
+        if ((R.bQa || R.bAutomatic) && R.Now>15. && !R.bQaFinished)
+        {
+            R.bQaFinished=true;
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL no possessed character"));
+            EndScript(GetWorld());
+        }
+        return;
+    }
+    if (T.riding() && Hero!=R.Passenger.Get())
+    {
+        // Never carry a replacement pawn under somebody else's ticket.
+        if (R.Passenger.IsValid()) RestorePassenger(R.OriginalSpot);
+        R.Passenger.Reset();
+        T.start(R.Track);
+        PlaceTrain();
+        R.Tell(TEXT("Service reset after player change."));
+        return;
+    }
+    R.Platform=-1;
+    bool bObstructed=false;
+    if (!T.riding())
+    {
+        const FVector Feet=Hero->GetActorLocation()-FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        for (int32 S=0;S<NumStations;++S)
+        {
+            const auto Pose=R.Track.station(S);
+            const FVector Local=FRotator(0.,Pose.yaw,0.).UnrotateVector(Feet-Point(Pose.point));
+            if (FMath::Abs(Local.X)>2110. || FMath::Abs(Local.Y)>705.) continue;
+            const double Dz=Local.Z-58.-Local.X*std::tan(Pose.pitch/DegPerRad);
+            if (S==T.station() && Local.Y>98. && Local.Y<206. &&
+                FMath::Abs(FMath::Abs(Local.X)-485.)<127. && FMath::Abs(Dz)<170.)
+                bObstructed=true;
+            if (Local.Y<225. || Local.Y>492. || FMath::Abs(Dz)>28. ||
+                FMath::Abs(FMath::Abs(Local.X)-485.)>260. ||
+                !Hero->GetCharacterMovement()->IsMovingOnGround()) continue;
+            R.Platform=S;
+            if (S!=R.LastPlatform || R.Selected==S)
+            {
+                R.LastPlatform=S;
+                R.Selected=S==NumStations-1 ? 0 : NumStations-1;
+            }
+            break;
+        }
+    }
+    T.threshold(bObstructed);
+    const auto Previous=T.arrivals();
+    const auto Before=T.phase();
+    // Only explicit, isolated QA can accelerate the timetable.
+    const double Rate=R.bAutomatic && T.riding() ? 60. : 1.;
+    T.advance(static_cast<double>(DeltaSeconds)*Rate);
+    if (Before!=Phase::Open || T.phase()!=Phase::Open || Previous!=T.arrivals()) PlaceTrain();
+    if (T.arrivals()!=Previous)
+    {
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_OPEN stop=%d arrivals=%llu z_cm=%.1f speed=%.3f"),
+               T.station(),static_cast<unsigned long long>(T.arrivals()),R.Track.at(T.distance()).z,T.velocity());
+        R.Tell(Station(T.station())+(T.requestedExit() ? TEXT("   |   Your stop") : TEXT("   |   Doors open")),3.);
+        R.RetryTime=R.Now+.6;
+    }
+    if (HasRider())
+    {
+        MovePassenger();
+        if (T.requestedExit() && R.Now>=R.RetryTime)
+        {
+            R.RetryTime=R.Now+1.;
+            Command(ER48Command::Use);
+        }
+    }
+    if ((R.bQa || R.bAutomatic) && !R.bQaFinished)
+    {
+        Smoke(DeltaSeconds);
+        if (R.bQaFinished) EndScript(GetWorld());
+    }
+}
+
+void AEBMGornergratRail::Smoke(float Seconds)
+{
+    // Exercise the public actions, physical station queries, camera changes
+    // and normal exit path. A log is a scripted native test, not a playtest.
+    auto& R=*Run;
+    auto& T=R.Train;
+    R.QaTime+=Seconds;
+    R.QaWait+=Seconds;
+    const auto Fail=[&R](const TCHAR* Why)
+    {
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL step=%d reason=%s"),R.QaStep,Why);
+        R.bQaFinished=true;
+    };
+    if (R.QaTime>(R.bAutomatic?240.:55.)) {Fail(TEXT("timeout"));return;}
+    if (T.door()>.0001 && FMath::Abs(T.velocity())>.001) {Fail(TEXT("open while moving"));return;}
+    if (R.QaWait<.75) return;
+    const auto Next=[&R](){ ++R.QaStep; R.QaWait=0.; };
+    switch (R.QaStep)
+    {
+    case 0:
+        if (R.Platform!=0) return;
+        for (int32 S=0;S<6;++S)
+        {
+            FVector Landing;
+            if (!SafeExit(S,Landing)) {Fail(TEXT("station landing"));return;}
+        }
+        Command(ER48Command::Wait);
+        Command(ER48Command::Use);
+        if (!HasRider() || T.target()!=5 || R.Purse.TrialPounds!=10) {Fail(TEXT("uphill boarding"));return;}
+        Next(); break;
+    case 1:
+    case 3:
+        if (!R.bAutomatic && T.phase()==EBMAlpine::Phase::Open)
+        {
+            T.advance(T.remaining()+EBMAlpine::Schedule::DoorTime+20.);
+            PlaceTrain();
+            MovePassenger();
+        }
+        if (T.phase()!=EBMAlpine::Phase::Moving || FMath::Abs(T.velocity())<20.) return;
+        Command(ER48Command::Use);
+        if (!HasRider()) {Fail(TEXT("moving exit"));return;}
+        if (const auto* Controller=GetWorld()->GetFirstPlayerController();
+            !Controller || Controller->GetViewTarget()!=this || !R.Passenger.IsValid() ||
+            R.Passenger->GetActorEnableCollision() || R.Passenger->IsActorTickEnabled())
+        {Fail(TEXT("missing passenger or camera handoff"));return;}
+        for (int32 Cycle=0;Cycle<3;++Cycle)
+        {
+            Command(ER48Command::Camera);
+            FMinimalViewInfo ViewSample;
+            CalcCamera(Seconds,ViewSample);
+            if (R.View!=(Cycle+1)%3 || ViewSample.Location.ContainsNaN() ||
+                ViewSample.Rotation.ContainsNaN() ||
+                FVector::Dist(ViewSample.Location,R.Passenger->GetActorLocation())>4200.)
+            {Fail(TEXT("invalid passenger camera"));return;}
+        }
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INTERLOCK moving=1 cameras=3 step=%d"),R.QaStep);
+        if (!R.bAutomatic) Command(ER48Command::Skip);
+        Next(); break;
+    case 2:
+        if (HasRider() || R.Platform!=5) return;
+        if (T.arrivals()!=5 || R.Selected!=0 || T.way()!=-1) {Fail(TEXT("terminal reversal"));return;}
+        Command(ER48Command::Wait);
+        Command(ER48Command::Use);
+        if (!HasRider() || T.target()!=0 || R.Purse.TrialPounds!=8) {Fail(TEXT("return boarding"));return;}
+        Next(); break;
+    case 4:
+        if (HasRider() || R.Platform!=0) return;
+        if (T.arrivals()!=10 || T.way()!=1 || R.Purse.TrialPounds!=8) {Fail(TEXT("wrong return"));return;}
+        if (const auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0))
+        {
+            const auto* PC=Cast<APlayerController>(Hero->GetController());
+            if (!Hero->GetActorEnableCollision() || !Hero->IsActorTickEnabled() ||
+                !Hero->GetCharacterMovement()->IsMovingOnGround() || !PC || PC->GetViewTarget()!=Hero)
+            {Fail(TEXT("hero state not restored"));return;}
+        }
+        else {Fail(TEXT("missing hero"));return;}
+        R.bQaFinished=true;
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PASS mode=%s stops=6 arrivals=10 paid=4 restored=1 seconds=%.2f"),
+               R.bAutomatic?TEXT("accelerated"):TEXT("skip"),R.QaTime);
+        break;
+    default: Fail(TEXT("unknown step")); break;
+    }
+}
+
+AEBMGornergratMode::AEBMGornergratMode()
+{
+    PlayerControllerClass=AEBMGornergratController::StaticClass();
+    HUDClass=AEBMGornergratHUD::StaticClass();
+    // Keep this code independent of private header revisions. The approved
+    // pawn belongs to the game module and is already registered at runtime.
+    DefaultPawnClass=ACharacter::StaticClass();
+}
+
+void AEBMGornergratMode::RestartPlayer(AController* NewPlayer)
+{
+    if (!NewPlayer || !EBMNativeR48::Allowed(GetWorld())) return;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    // Asset-independent first-person trial only. Production requires the
+    // existing game character and never substitutes a different hero.
+    UClass* HeroClass=ACharacter::StaticClass();
+#else
+    UClass* HeroClass=FindObject<UClass>(nullptr,TEXT("/Script/ElasticBandManV2.EBMCharacter"));
+#endif
+    if (!HeroClass || !HeroClass->IsChildOf(ACharacter::StaticClass()))
+    {
+        UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL missing approved EBMCharacter class"));
+        return;
+    }
+    DefaultPawnClass=HeroClass;
+    const auto Track=EBMRailData::makeLine();
+    if (!Track.ready) return;
+    const FVector Centre=EBMNativeR48::WalkOffset(Track,0)+FVector(0.,0.,110.);
+    const FRotator Facing(0.,Track.station(0).yaw-90.,0.);
+    RestartPlayerAtTransform(NewPlayer,FTransform(Facing,Centre));
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (ACharacter* Walker=Cast<ACharacter>(NewPlayer->GetPawn()))
+    {
+        auto* Eyes=NewObject<UCameraComponent>(Walker,NAME_None,RF_Transient);
+        Walker->AddInstanceComponent(Eyes);
+        Eyes->SetupAttachment(Walker->GetRootComponent());
+        Eyes->SetRelativeLocation(FVector(0.,0.,69.));
+        Eyes->SetFieldOfView(82.f);
+        Eyes->bUsePawnControlRotation=true;
+        Eyes->RegisterComponent();
+        Eyes->Activate();
+        Walker->GetCharacterMovement()->MaxWalkSpeed=360.f;
+        Walker->GetCharacterMovement()->JumpZVelocity=430.f;
+    }
+#endif
+    NewPlayer->SetControlRotation(FRotator(-9.,Facing.Yaw,0.));
+}
+
+void AEBMGornergratMode::StartPlay()
+{
+    auto* World=GetWorld();
+    if (EBMNativeR48::Allowed(World))
+    {
+        Railway=World->SpawnActor<AEBMGornergratRail>(FVector::ZeroVector,FRotator::ZeroRotator);
+        // Empty Entry is a bench for the service. Preserve authored lighting
+        // whenever the loaded level already has a directional source.
+        if (!TActorIterator<ADirectionalLight>(World))
+        {
+            auto* Sun=World->SpawnActor<ADirectionalLight>(FVector(0.,0.,900.),FRotator(-38.,-52.,0.));
+            if (Sun && Sun->GetLightComponent())
+            {
+                Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+                Sun->GetLightComponent()->SetIntensity(5.f);
+            }
+        }
+        if (!TActorIterator<ASkyLight>(World))
+        {
+            auto* Sky=World->SpawnActor<ASkyLight>(FVector(0.,0.,900.),FRotator::ZeroRotator);
+            if (Sky && Sky->GetLightComponent())
+            {
+                Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+                Sky->GetLightComponent()->SetIntensity(1.f);
+                Sky->GetLightComponent()->RecaptureSky();
+            }
+        }
+    }
+    else UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL refusing activation outside the isolated rail trial"));
+    Super::StartPlay();
+    if (EBMNativeR48::Allowed(World))
+    {
+        if (auto* PC=World->GetFirstPlayerController(); PC && !PC->GetPawn())
+            RestartPlayer(PC);
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        // The runtime terrain and atmosphere now exist.
+        for (TActorIterator<ASkyLight> It(World);It;++It)
+            if (auto* SkyComponent=It->GetLightComponent()) SkyComponent->RecaptureSky();
+#endif
+    }
+}
+
+void AEBMGornergratController::BeginPlay()
+{
+    Super::BeginPlay();
+    bShowMouseCursor=true;
+    FInputModeGameAndUI Mode;
+    Mode.SetHideCursorDuringCapture(false);
+    SetInputMode(Mode);
+}
+
+void AEBMGornergratController::PlayerTick(float DeltaSeconds)
+{
+    Super::PlayerTick(DeltaSeconds);
+    auto* Rail=EBMNativeR48::Find(GetWorld());
+    auto* Hero=Cast<ACharacter>(GetPawn());
+    if (!Rail || !Hero || !IsLocalController() || UGameplayStatics::IsGamePaused(this)) return;
+    if (WasInputKeyJustPressed(EKeys::Left) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left))
+        Rail->Command(ER48Command::Previous);
+    if (WasInputKeyJustPressed(EKeys::Right) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))
+        Rail->Command(ER48Command::Next);
+    if (WasInputKeyJustPressed(EKeys::Q) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up))
+        Rail->Command(ER48Command::Wait);
+    if (WasInputKeyJustPressed(EKeys::E) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left))
+        Rail->Command(ER48Command::Use);
+    if (WasInputKeyJustPressed(EKeys::K) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))
+        Rail->Command(ER48Command::Skip);
+    if (WasInputKeyJustPressed(EKeys::C) || WasInputKeyJustPressed(EKeys::Gamepad_RightShoulder))
+        Rail->Command(ER48Command::Camera);
+    float MX=0.f,MY=0.f;
+    bool bTouching=false;
+    GetInputTouchState(ETouchIndex::Touch1,MX,MY,bTouching);
+    if (bTouching)
+    {
+        if (!bWasTouching) Rail->PressPanel(MX,MY);
+        LastContact=FVector2D(MX,MY);
+    }
+    else if (bWasTouching) Rail->ReleasePanel(static_cast<float>(LastContact.X),static_cast<float>(LastContact.Y));
+    else if (GetMousePosition(MX,MY))
+    {
+        if (WasInputKeyJustPressed(EKeys::LeftMouseButton)) Rail->PressPanel(MX,MY);
+        if (WasInputKeyJustReleased(EKeys::LeftMouseButton)) Rail->ReleasePanel(MX,MY);
+    }
+    bWasTouching=bTouching;
+    if (Rail->HasRider()) return;
+    // Scoped rail-trial locomotion only. Existing EBM controller is untouched.
+    float DX=0.f,DY=0.f;
+    if (IsInputKeyDown(EKeys::RightMouseButton)) GetInputMouseDelta(DX,DY);
+    FRotator View=GetControlRotation();
+    View.Yaw+=DX*.23+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds;
+    View.Pitch=FMath::Clamp(FRotator::NormalizeAxis(View.Pitch)-DY*.23+
+                             95.*GetInputAnalogKeyState(EKeys::Gamepad_RightY)*DeltaSeconds,-75.,60.);
+    SetControlRotation(View);
+    if (auto* Arm=Hero->FindComponentByClass<USpringArmComponent>())
+    {
+        const float Scroll=GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+        if (!FMath::IsNearlyZero(Scroll))
+            Arm->TargetArmLength=FMath::Clamp(Arm->TargetArmLength-Scroll*50.f,100.f,850.f);
+    }
+    const FRotator Flat(0.,View.Yaw,0.);
+    const float Forward=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f)
+                        +GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+    const float Side=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f)
+                     +GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
+    Hero->AddMovementInput(Flat.Vector(),Forward);
+    Hero->AddMovementInput(Flat.RotateVector(FVector::RightVector),Side);
+    if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
+        Hero->Jump();
+    if (WasInputKeyJustReleased(EKeys::SpaceBar) || WasInputKeyJustReleased(EKeys::Gamepad_FaceButton_Bottom))
+        Hero->StopJumping();
+}
+
+void AEBMGornergratHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    if (auto* S=EBMNativeR48::Find(GetWorld())) S->DrawPanel(Canvas,this);
+}
+
+void AEBMGornergratRail::PressPanel(float X,float Y)
+{
+    if (!Run) return;
+    Run->Pressed.Reset();
+    for (const auto& B:Run->Buttons)
+        if (B.Bounds.IsInside(FVector2D(X,Y))) {Run->Pressed=B.Action;return;}
+}
+
+void AEBMGornergratRail::ReleasePanel(float X,float Y)
+{
+    if (!Run || !Run->Pressed.IsSet()) return;
+    const auto Previous=Run->Pressed.GetValue();
+    Run->Pressed.Reset();
+    for (const auto& B:Run->Buttons)
+        if (B.Action==Previous && B.Bounds.IsInside(FVector2D(X,Y))) {Command(Previous);return;}
+}
+
+void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
+{
+    using namespace EBMNativeR48;
+    if (!Surface || !Painter || !Run || !Run->bReady || !GEngine) return;
+    auto& R=*Run;
+    auto& T=R.Train;
+    R.Buttons.Reset();
+    UFont* Font=GEngine->GetMediumFont();
+    if (!Font) return;
+    const float W=Surface->ClipX,H=Surface->ClipY;
+    const bool Narrow=W<720.f;
+    const double Ui=FMath::Clamp(FMath::Min(W/(Narrow?385.:950.),H/545.),.54,1.65);
+    const double Width=FMath::Min(Narrow ? 366. : 735.,W/Ui-16.);
+    const double L=(W-Width*Ui)*.5, B=H-(Narrow?224.:178.)*Ui;
+    const FLinearColor Ink=Colour(0x0d2433),White=Colour(0xf4f8f4),Mist=Colour(0xbbd0d4);
+    const FLinearColor Teal=Colour(0x6de0d4),Gold=Colour(0xffc253),Panel=Colour(0x1e4051);
+    const auto Rect=[&](double X,double Y,double Dx,double Dy,FLinearColor Color)
+    {
+        Painter->DrawRect(Color,static_cast<float>(L+X*Ui),static_cast<float>(B+Y*Ui),
+                          static_cast<float>(Dx*Ui),static_cast<float>(Dy*Ui));
+    };
+    const auto Label=[&](double X,double Y,const FString& Text,double Size,FLinearColor Color,double MaxW)
+    {
+        // Measure each line. Long station names must also fit in portrait.
+        float TW=0.f,TH=0.f;
+        Painter->GetTextSize(Text,TW,TH,Font,1.f);
+        const double Scale=Ui*FMath::Min(Size/FMath::Max(1.,static_cast<double>(TH)),
+                                        MaxW/FMath::Max(1.,static_cast<double>(TW)));
+        Surface->K2_DrawText(Font,Text,FVector2D(L+X*Ui,B+Y*Ui),FVector2D(Scale,Scale),Color,0.f,
+            FLinearColor::Transparent,FVector2D::ZeroVector,false,false,false,FLinearColor::Transparent);
+    };
+    const auto Button=[&](double X,double Y,double Wide,const FString& Title,ER48Command Action,bool bAccent)
+    {
+        Rect(X,Y,Wide,35.,bAccent ? Gold : Panel);
+        Label(X+10.,Y+8.,Title,18.,bAccent?Ink:White,Wide-18.);
+        R.Buttons.Add(EBMNativeR48::ActionBox{
+            FBox2D(FVector2D(L+Ui*X,B+Ui*Y),FVector2D(L+Ui*(X+Wide),B+Ui*(Y+35.))),Action});
+    };
+    const bool On=HasRider();
+    const bool Near=R.Platform>=0;
+    const bool Opening=T.phase()==Phase::Opening;
+    const bool Parked=T.doorsOpen() || Opening || T.phase()==Phase::Closing;
+    int32 Cash=0;
+    auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
+    const bool Balance=Hero && R.Purse.Read(*Hero,Cash);
+    const FString End=Station(T.way()>0 ? 5:0);
+    const FString State=T.held() ? TEXT("Holding") : T.doorsOpen() ? TEXT("Doors open") :
+                 Opening ? TEXT("Opening") : T.phase()==Phase::Closing ? TEXT("Closing") : TEXT("Next stop");
+    const double Height=Narrow?212.:166.;
+    Rect(0.,0.,Width,Height,Ink);
+    Rect(0.,0.,5.,Height,Gold);
+    Label(18.,10.,TEXT("R48   /   GORNERGRAT BAHN"),16.,Teal,Width*.53);
+    if (Balance)
+        Label(Width*.6,10.,FString::Printf(TEXT("%s   GBP %d"),R.Purse.bPlayerWallet?TEXT("Wallet"):TEXT("Trial purse"),Cash),
+              15.,Mist,Width*.4-14.);
+    FString Title;
+    if (On) Title=Station(Parked?T.station():T.next())+TEXT("   /   ")+State;
+    else if (Near) Title=Station(R.Platform)+TEXT("  >  ")+Station(R.Selected);
+    else Title=Parked ? Station(T.station())+TEXT("   /   ")+State : TEXT("Next stop   ")+Station(T.next());
+    Label(18.,33.,Title,23.,White,Width*(Narrow?.72:.64)-20.);
+    if (On)
+        Label(Width*(Narrow?.75:.68),35.,FString::Printf(TEXT("%.1f km/h"),FMath::Abs(T.velocity())*.036),
+              17.,Gold,Width*(Narrow?.25:.32)-15.);
+    else if (Near) Label(Width*(Narrow?.75:.68),35.,TEXT("GBP 2"),17.,Gold,Width*.25-16.);
+    const double RailW=Width-44.;
+    const double RouteLength=R.Track.stop.back()-R.Track.stop.front();
+    const auto Along=[&](double D){return 22.+RailW*(D-R.Track.stop.front())/RouteLength;};
+    Rect(22.,70.,RailW,3.,Panel);
+    for (int32 S=0; S<NumStations; ++S)
+    {
+        const double X=Along(R.Track.stop[S]);
+        Rect(X-3.,68.,7.,7.,S==(On?T.target():R.Selected) ? Teal:Mist);
+    }
+    Rect(Along(T.distance())-6.,65.,12.,13.,Gold);
+    FString Hint;
+    if (R.MessageUntil>R.Now) Hint=R.Message;
+    else if (!On && !Near) Hint=TEXT("Walk to the door markers   /   WASD to move   /   right-drag to look");
+    else if (!On && !T.serves(R.Platform,R.Selected))
+        Hint=TEXT("Choose Wait for the train to ")+Station(R.Selected)+TEXT(".");
+    else if (T.held()) Hint=TEXT("Please keep the doorway clear.");
+    else if (On && !Parked)
+        Hint=TEXT("Next in ")+Clock(T.secondsToNextOpen())+TEXT("   /   Ticket to ")+Station(T.target());
+    else if (T.doorsOpen()) Hint=TEXT("To ")+End+TEXT("   /   Doors close in ")+Clock(T.remaining());
+    else Hint=State+TEXT("   /   Service to ")+End;
+    Label(18.,85.,Hint,16.,Mist,Width-32.);
+    if (On)
+    {
+        const double Each=(Width-46.)/3.;
+        Button(16.,112.,Each,T.doorsOpen()?TEXT("E   Get off"):TEXT("E   Locked"),ER48Command::Use,T.doorsOpen());
+        Button(23.+Each,112.,Each,TEXT("C   View"),ER48Command::Camera,false);
+        Button(30.+2.*Each,112.,Each,TEXT("K   Skip ride"),ER48Command::Skip,!T.doorsOpen());
+    }
+    else if (Near)
+    {
+        const bool Ready=T.serves(R.Platform,R.Selected);
+        const double Small=Narrow?(Width-39.)*.5:119.;
+        Button(16.,112.,Small,TEXT("<   Previous"),ER48Command::Previous,false);
+        Button(23.+Small,112.,Small,TEXT("Next   >"),ER48Command::Next,false);
+        const double X=Narrow?16.:30.+2.*Small;
+        const double Y=Narrow?156.:112.;
+        const double Large=(Width-X-23.)*.5;
+        Button(X,Y,Large,TEXT("Q   Wait"),ER48Command::Wait,!Ready);
+        Button(X+Large+7.,Y,Large,TEXT("E   Board"),ER48Command::Use,Ready);
+    }
+    else Label(18.,116.,TEXT("R48    |    Stand by either pair of sliding doors."),17.,White,Width-33.);
+    if (Narrow && (On || !Near)) Label(18.,163.,TEXT("Zermatt   /   Riffelberg   /   Gornergrat"),15.,Teal,Width-35.);
+}

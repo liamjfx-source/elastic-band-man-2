@@ -1,0 +1,111 @@
+"""Assemble a standalone UE 5.9 passenger test project, without private assets."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+from embed_rail import INCLUDE, PROFILE, ROOT, convert
+
+TRIAL=Path(__file__).parent/'NativeTrial'
+MODULE='Source/ElasticBandManV2'
+FOLDER='R48-Train-Trial'
+RUNTIME=('AlpineRun.h','EBMGornergratRail.h','EBMGornergratRail.cpp','RailCoach.h',
+         'RailData.h','RailInfrastructure.h','RailProfile.inl')
+GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h')
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def encode(obj):
+    return (json.dumps(obj,indent=2,ensure_ascii=False)+'\n').encode('utf-8')
+
+
+def gather(base):
+    if INCLUDE.read_text(encoding='ascii')!=convert():
+        raise ValueError('Stale compiled profile. Review before shipping.')
+    if any((TRIAL/f).is_symlink() for f in GROUND):
+        raise ValueError('Unexpected symlink in surface loader')
+    mesh=(base/'R48Ground.r48').read_bytes()
+    report=json.loads((base/'R48Ground.json').read_bytes())
+    if sha(mesh)!=report['digest'] or sha(PROFILE.read_bytes())!=report['profile_sha256']:
+        raise ValueError('Mismatched operating mesh or profile')
+    if report['source_sha256']!=json.loads((ROOT/'Design/Alpine/rail_bed.json').read_bytes())['height_sha256']:
+        raise ValueError('Unexpected operating surface')
+    files={}
+    for name in RUNTIME:
+        rel=MODULE+'/AlpineRail/'+name
+        files[rel]=(ROOT/rel).read_bytes()
+    for name in GROUND:
+        files[MODULE+'/AlpineRail/'+name]=(TRIAL/name).read_bytes()
+    files[MODULE+'/ElasticBandManV2.Build.cs']=(TRIAL/'ElasticBandManV2.Build.cs').read_bytes()
+    for name in ['Source/ElasticBandManV2Editor.Target.cs','Source/ElasticBandManV2.Target.cs',
+                 MODULE+'/ElasticBandManV2.cpp']:
+        files[name]=(ROOT/name).read_bytes()
+    files['ElasticBandManV2.uproject']=encode({
+        'FileVersion':3,'EngineAssociation':'5.9','Category':'Games',
+        'Description':'R48 passenger railway trial. Isolated from the main game.',
+        'Modules':[dict(Name='ElasticBandManV2',Type='Runtime',LoadingPhase='Default')],
+        'Plugins':[dict(Name='ProceduralMeshComponent',Enabled=True)]})
+    files['Config/DefaultEngine.ini']=(
+        '[/Script/EngineSettings.GameMapsSettings]\n'
+        'GameDefaultMap=/Engine/Maps/Entry\n'
+        'GlobalDefaultGameMode=/Script/ElasticBandManV2.EBMGornergratMode\n\n'
+        '[/Script/Engine.RendererSettings]\n'
+        'r.DefaultFeature.AutoExposure=True\n'
+        'r.DefaultFeature.MotionBlur=False\n'
+        'r.DefaultFeature.Bloom=True\n'
+        'r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange=True\n'
+    ).encode('ascii')
+    files['Config/DefaultGame.ini']=(
+        '[/Script/EngineSettings.GeneralProjectSettings]\n'
+        'ProjectName=R48 Gornergrat Trial\n'
+        'ProjectID=EA481BA2CB48AF37EC90EEA02C213748\n'
+        'Description=Isolated Unreal passenger service trial\n').encode('ascii')
+    files['Config/DefaultInput.ini']=(
+        '[/Script/Engine.InputSettings]\n'
+        'bCaptureMouseOnLaunch=False\n'
+        'DefaultViewportMouseCaptureMode=CaptureDuringRightMouseDown\n'
+    ).encode('ascii')
+    files['Content/RailTrial/R48Ground.r48']=mesh
+    files['START-HERE.md']=(TRIAL/'START-HERE.md').read_bytes()
+    for name in ('Run-R48.ps1','Check-R48Log.ps1'):
+        files[name]=(TRIAL/name).read_text(encoding='ascii').replace('\n','\r\n').encode('ascii')
+    files['SOURCES.md']=(ROOT/'Design/Alpine/SOURCES.md').read_bytes()
+    # Supply all ingredients of the ODbL derivative as machine-readable files.
+    for name in ('routes_osm.json','route_guides.json','rail_profile.json'):
+        files['Provenance/'+name]=(ROOT/'Art/Alpine/Data'/name).read_bytes()
+    for name in ('rail_bed.json','PROFILE.md','SERVICE.md','STRUCTURES.md','COACH.md'):
+        files['Provenance/'+name]=(ROOT/'Design/Alpine'/name).read_bytes()
+    files['Provenance/R48Ground.json']=encode(report)
+    files['R48-FILES.json']=encode(dict(schema=1,build=FOLDER,engine='5.9',files=[
+        dict(path=name,bytes=len(content),sha256=sha(content)) for name,content in sorted(files.items())]))
+    return files
+
+
+def package(base,output):
+    if output.resolve().is_relative_to(ROOT):
+        raise ValueError('Keep generated ZIPs and launch folders outside Git')
+    files=gather(base)
+    output.mkdir(parents=True,exist_ok=True)
+    path=output/(FOLDER+'.zip')
+    with ZipFile(path,'w') as z:
+        for name,content in sorted(files.items()):
+            member=ZipInfo(FOLDER+'/'+name,(2026,12,24,0,0,0))
+            member.compress_type=ZIP_DEFLATED
+            z.writestr(member,content)
+    with ZipFile(path) as z:
+        if z.testzip() is not None: raise ValueError('ZIP CRC failure')
+        for name,content in files.items():
+            if z.read(FOLDER+'/'+name)!=content: raise ValueError(name)
+    print(path,len(files),'files',path.stat().st_size,'bytes',sha(path.read_bytes()))
+    return path
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('surface',type=Path)
+    parser.add_argument('output',type=Path)
+    args=parser.parse_args()
+    package(args.surface,args.output)

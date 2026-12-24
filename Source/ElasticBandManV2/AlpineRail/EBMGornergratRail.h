@@ -1,0 +1,86 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/PlayerController.h"
+#include "EBMGornergratRail.generated.h"
+
+class ACharacter;
+class UCanvas;
+struct FR48Runtime;
+struct FMinimalViewInfo;
+
+UENUM(BlueprintType)
+enum class ER48Command : uint8
+{
+    Previous, Next, Wait, Use, Skip, Camera
+};
+
+// Local passenger service. The existing gameplay maps never spawn this class.
+UCLASS()
+class ELASTICBANDMANV2_API AEBMGornergratRail : public AActor
+{
+    GENERATED_BODY()
+public:
+    AEBMGornergratRail();
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    virtual void CalcCamera(float DeltaSeconds, FMinimalViewInfo& OutResult) override;
+
+    UFUNCTION(BlueprintCallable, Category="R48")
+    void Command(ER48Command Action);
+
+    UFUNCTION(BlueprintPure, Category="R48")
+    bool HasRider() const;
+
+    void DrawPanel(UCanvas* TargetCanvas,AHUD* Painter);
+    void PressPanel(float X,float Y);
+    void ReleasePanel(float X,float Y);
+    bool PlatformSpawn(FVector& Centre, FRotator& Facing) const;
+
+private:
+    TSharedPtr<FR48Runtime> Run;
+    bool MakeGeometry();
+    void PlaceTrain();
+    void MovePassenger();
+    void RestorePassenger(const FVector& Exit);
+    bool SafeExit(int32 Stop,FVector& Out) const;
+    void Smoke(float Seconds);
+};
+
+// Opt-in test mode. The normal project game mode, HUD, controls and saves
+// are unchanged. Installed only by the isolated rail launcher or map override.
+UCLASS()
+class ELASTICBANDMANV2_API AEBMGornergratMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    AEBMGornergratMode();
+    virtual void StartPlay() override;
+    virtual void RestartPlayer(AController* NewPlayer) override;
+    UPROPERTY(Transient)
+    TObjectPtr<AEBMGornergratRail> Railway;
+};
+
+UCLASS()
+class ELASTICBANDMANV2_API AEBMGornergratController : public APlayerController
+{
+    GENERATED_BODY()
+public:
+    virtual void BeginPlay() override;
+    virtual void PlayerTick(float DeltaSeconds) override;
+private:
+    bool bWasTouching = false;
+    FVector2D LastContact = FVector2D::ZeroVector;
+};
+
+UCLASS()
+class ELASTICBANDMANV2_API AEBMGornergratHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
+};

@@ -1,5 +1,7 @@
 # V2-023A | Gornergrat passenger railway
 
+Start with the [passenger trial and validation guide](PASSENGER.md) for a working-service candidate. The first survey below is a separate geography reference.
+
 ## Survey checkpoint 01
 
 This is an isolated, reproducible candidate for UE 5.9. Keep the running game, its original High Ridge, controls and launcher intact. Start with [the native import card](IMPORT.md) and keep the [source notices](SOURCES.md). The survey archive carries a single grayscale 4033² input, a non-persistent Editor overlay, machine-readable route guides and an overhead plan. This first checkpoint establishes geography. The temporary overlay is not a passenger service.
