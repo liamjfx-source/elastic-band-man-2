@@ -187,7 +187,9 @@ public:
         Hint = Text(12, Cream);
         Status = Text(11, Cyan, true);
         Reward = Text(11, Mint, true);
-        const auto Steps = SNew(SHorizontalBox);
+        Coach = Text(11, Lemon, true);
+        Pin = Text(12, Cyan, true);
+        Steps = SNew(SHorizontalBox);
         for (int32 I = 0; I < static_cast<int32>(Lesson::Count); ++I)
         {
             const auto Bar = SNew(SBorder).Padding(0.f).BorderImage(GuideBrush());
@@ -215,11 +217,13 @@ public:
                                 + SHorizontalBox::Slot().FillWidth(1.f)[Counter.ToSharedRef()]
                                 + SHorizontalBox::Slot().AutoWidth()[Distance.ToSharedRef()]
                             ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0.f, 7.f, 0.f, 7.f)[Steps]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0.f, 7.f, 0.f, 7.f)[Steps.ToSharedRef()]
                             + SVerticalBox::Slot().AutoHeight()[Goal.ToSharedRef()]
                             + SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f)[Hint.ToSharedRef()]
                             + SVerticalBox::Slot().AutoHeight()[Status.ToSharedRef()]
                             + SVerticalBox::Slot().AutoHeight()[Reward.ToSharedRef()]
+                            + SVerticalBox::Slot().AutoHeight()[Pin.ToSharedRef()]
+                            + SVerticalBox::Slot().AutoHeight()[Coach.ToSharedRef()]
                         ]
                     ]
                 ]
@@ -244,7 +248,7 @@ public:
                 FMath::Clamp(H * .225f, 143.f, 192.f));
             Offset->SetHeightOverride(Bounds->Top);
             Panel->SetWidthOverride(Width);
-            for (const auto& Field : {Hint, Goal, Status, Reward}) Field->SetWrapTextAt(Width - 30.f);
+            for (const auto& Field : {Hint, Goal, Status, Reward, Coach, Pin}) Field->SetWrapTextAt(Width - 30.f);
         }
         Bounds->Bottom = Bounds->Top + static_cast<float>(Panel->GetDesiredSize().Y);
         if (Data && Data->View.Revision != Seen) Sync();
@@ -260,12 +264,21 @@ private:
             if (Field->GetText().ToString() != Text) Field->SetText(FText::FromString(Text));
             Field->SetVisibility(Text.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
         };
+        Update(Pin, View.PinLine);
+        Steps->SetVisibility(View.bVisible ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+        if (!View.bVisible)
+        {
+            for (const auto& Field : {Counter, Distance, Goal, Hint, Status, Reward, Coach}) Update(Field, FString());
+            return;
+        }
         Update(Counter, FString::Printf(TEXT("WOODLAND    %d / %d"), View.Book.Completed(), Cells.Num()));
         Update(Distance, View.Direction);
         Update(Goal, View.Title);
         Update(Hint, View.Instruction);
         Update(Status, View.Status);
-        Update(Reward, View.Milestone.IsEmpty() ? FString() : FString(TEXT("Done    ")) + View.Milestone);
+        Update(Reward, !View.LevelUp.IsEmpty() ? View.LevelUp :
+            View.Milestone.IsEmpty() ? FString() : FString(TEXT("Done    ")) + View.Milestone);
+        Update(Coach, View.PackPrompt);
         for (int32 I = 0; I < Cells.Num(); ++I)
         {
             const auto Step = static_cast<Lesson>(I);
@@ -277,7 +290,8 @@ private:
     TWeakObjectPtr<AEBMController> Controller;
     TSharedPtr<FPanelBounds> Bounds;
     TSharedPtr<SBox> Offset, Panel;
-    TSharedPtr<STextBlock> Counter, Distance, Goal, Hint, Status, Reward;
+    TSharedPtr<STextBlock> Counter, Distance, Goal, Hint, Status, Reward, Coach, Pin;
+    TSharedPtr<SHorizontalBox> Steps;
     TArray<TSharedPtr<SBorder>> Cells;
     FVector2D PreviousSize = FVector2D::ZeroVector;
     uint32 Seen = 0;
@@ -289,7 +303,7 @@ TSharedRef<SWidget> MakeTracker(TSharedRef<FRuntime> Guide, AEBMController& Cont
     return SNew(SGuideTracker).Data(Guide).Controller(TWeakObjectPtr<AEBMController>(&Controller))
         .Visibility_Lambda([Guide]()
         {
-            return Guide->View.bVisible ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+            return (Guide->View.bVisible || Guide->View.bTracking) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
         });
 }
 }

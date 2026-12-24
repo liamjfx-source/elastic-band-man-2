@@ -35,7 +35,7 @@ void UEBMStartMenu::UpdateGuide(bool bForce)
 {
     if (!Guide || !Bridge.Lessons || !IsValid(Hero) || !IsValid(Local)) return;
     EBMWoodlandGuide::FProgress Progress;
-    if (!Bridge.Lessons(*Hero, Progress)) { Guide->View.bVisible = false; return; }
+    if (!Bridge.Lessons(*Hero, Progress)) { Guide->View.bVisible = Guide->View.bTracking = false; return; }
 
     // The old screen and F5 are views of the same saved preference. Progress
     // keeps recording while hidden, with no popups or hint dismissal credits.
@@ -53,7 +53,8 @@ void UEBMStartMenu::UpdateGuide(bool bForce)
             Bridge.Lessons(*Hero, Progress);
         }
     }
-    const bool Show = Playing && Progress.bVisible && Hero->Bands > 0 && !Hero->bGrappling &&
+    // A manually pinned recipe can stay visible independently of tutorial hints.
+    const bool Show = Playing && Hero->Bands > 0 && !Hero->bGrappling &&
         !(Bridge.OtherUI && Bridge.OtherUI(*Local, *Hero)) && !(Bridge.Busy && Bridge.Busy(*Local, *Hero));
     Guide->Refresh(*Hero, Progress, Active, Show, bForce);
 }

@@ -296,7 +296,10 @@ void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
     Guide.Reset();
     EBMWoodlandGuide::FProgress Progress;
     if (Bridge.Lessons && Bridge.Lessons(*Hero, Progress))
+    {
         Guide = MakeShared<EBMWoodlandGuide::FRuntime>(*Hero);
+        Guide->Training.Restore(Settings.TutorialMilestones);
+    }
     if (!Leave()) { Display(EPage::Pause, TEXT("Adventure ready. Select Resume to play.")); return; }
     Display(EPage::Playing);
     Hero->Notify(!Active.Writable() ? EBMProfiles::Problem(Active) :
@@ -316,7 +319,11 @@ bool UEBMStartMenu::SaveActive(FString& Result)
     auto Outgoing = Settings;
     if (Hero->Arm) Outgoing.CameraZoom = Hero->Arm->TargetArmLength;
     if (Bridge.Read) Bridge.Read(*Local, *Hero, Outgoing);
+    // Only supplement the existing journal. A failed write/readback leaves
+    // the practice attachment dirty and the currently loaded slot intact.
+    if (Guide) Outgoing.TutorialMilestones = Guide->Training.ForSave(Outgoing.TutorialMilestones);
     if (!EBMProfiles::Save(*Hero, Active, Outgoing, Result)) return false;
+    if (Guide) Guide->Training.Saved();
     Settings = Outgoing;
     if (Bridge.Saved) Bridge.Saved(*Hero);
     Result = FString::Printf(TEXT("Saved to adventure %d. Continue at the tent."), Active.Number + 1);
