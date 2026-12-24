@@ -53,18 +53,39 @@
  }
  }
  
+@@ -487,3 +521,9 @@
+ 
+ 
+ 
++
++
++bool EBMCityCartography::IsMappedZermattWater(const FVector2D& P)
++{
++ for(const auto& L:ZValleyMapLines)if(L.Type==2){const FVector2D D=L.B-L.A;const double U=FMath::Clamp(FVector2D::DotProduct(P-L.A,D)/FMath::Max(1.,D.SizeSquared()),0.,1.);if(FVector2D::Distance(P,L.A+D*U)<L.Half+35.)return true;}return false;
++}
+--- a/Source/ElasticBandManV2/EBMCityCartography.h
++++ b/Source/ElasticBandManV2/EBMCityCartography.h
+@@ -16,4 +16,5 @@
+ {
+     // Game-thread read; valid until the next world/index refresh.
+     const TArray<FEBMCityMapFeature>& Get(UWorld* World);
++    bool IsMappedZermattWater(const FVector2D& Point);
+ }
 --- a/Source/ElasticBandManV2/EBMDevAtlas.h
 +++ b/Source/ElasticBandManV2/EBMDevAtlas.h
-@@ -2,6 +2,8 @@
+@@ -2,7 +2,11 @@
  #include "CoreMinimal.h"
  #include "EBMMiniMapOverview.h"
  #include "EBMMiniMapHeightGrid.h"
 +#include "EBMZermattMapData.h"
++#include "EBMCityCartography.h"
 +#include "GameFramework/Actor.h"
  #include "Engine/World.h"
++#include "EngineUtils.h"
  #include "Misc/CommandLine.h"
  #include "Misc/Parse.h"
-@@ -11,7 +13,7 @@
+ 
+@@ -11,7 +15,7 @@
      static constexpr int32 Tab=3;
      FVector2D Lo,Hi,Origin,Extent;
      double Scale;
@@ -73,7 +94,7 @@
      static bool Enabled(const UWorld* W)
      {
          static const bool Flag=FParse::Param(FCommandLine::Get(),TEXT("EBMDevTravel"));
-@@ -19,6 +21,7 @@
+@@ -19,6 +23,7 @@
      }
      explicit FEBMDevAtlas(const FEBMMiniMapOverview& O,const UWorld* W)
      {
@@ -81,7 +102,7 @@
          const FString N=W?W->GetOutermost()->GetName():FString();
          bEast=N.Contains(TEXT("EastReaches"));
          bNorth=bEast||N.Contains(TEXT("NorthernReach"));
-@@ -26,6 +29,7 @@
+@@ -26,6 +31,7 @@
          bSports=N.Contains(TEXT("/Sports/"));
          Lo=bNorth?FVector2D(-120000.,-25800.):FVector2D(-6800.,-25800.);
          Hi=bNorth?FVector2D(bEast?240000.:120000.,126600.):FVector2D(23500.,6600.);
@@ -89,18 +110,51 @@
          Scale=FMath::Min(FMath::Max(1.,O.Width-48.)/(Hi.X-Lo.X),FMath::Max(1.,O.Height-182.)/(Hi.Y-Lo.Y));
          Extent=(Hi-Lo)*Scale;
          Origin=FVector2D(O.Left+(O.Width-Extent.X)*.5,O.Top+110.+(O.Height-176.-Extent.Y)*.5);
-@@ -50,6 +54,11 @@
+@@ -50,6 +56,12 @@
      bool Land(const FVector2D& P,double& Z)const{
          if(const auto* G=Grid(P)){Z=G->Height(P.X,P.Y);return true;}
          if(ExtraTown(P)){Z=0.;return true;}
 +        if(bZermatt&&World&&EBMZermattMap::Height(P.X,P.Y,Z)){
-+            FHitResult Hit;const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattMapGround),true);
++            FHitResult Hit;FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattMapGround),true);
++            for(TActorIterator<AActor> It(World);It;++It)if(!It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))Q.AddIgnoredActor(*It);
 +            if(World->LineTraceSingleByProfile(Hit,FVector(P,320000.),FVector(P,-100000.),TEXT("Pawn"),Q)&&Hit.GetActor()&&
 +                Hit.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))&&Hit.ImpactNormal.Z>=.78){Z=Hit.ImpactPoint.Z;return true;}
 +        }
          return false;
      }
      static double RiverX(double Y){
+@@ -61,6 +73,7 @@
+         return 45500.;
+     }
+     bool Water(const FVector2D& P)const{
++        if(bZermatt&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattValleyPreview"))&&EBMCityCartography::IsMappedZermattWater(P))return true;
+         if(P.Y>=-6650.&&P.Y<=6600.&&FMath::Abs(P.X-7600.)<620.&&FMath::Abs(P.Y)>175.)return true;
+         if(bNorth&&P.Y>=6600.&&P.Y<=126600.){
+             const double Q=FMath::Clamp((P.Y-6600.)/4000.,0.,1.);
+--- a/Source/ElasticBandManV2/EBMDevAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMDevAtlas.cpp
+@@ -28,7 +28,7 @@
+     // Trust the authored terrain tiles where the display height grid is coarse.
+     // For ordinary geometry require a close match, rather than picking roofs.
+     const bool bTerrain=Hit->ActorHasTag(TEXT("EBM_TERRAIN_TILE"))||
+-        Hit->ActorHasTag(TEXT("EBM_EAST_Terrain"))||Hit->ActorHasTag(TEXT("EBM_SOUTHLINK_VERGE"));
++        Hit->ActorHasTag(TEXT("EBM_EAST_Terrain"))||Hit->ActorHasTag(TEXT("EBM_SOUTHLINK_VERGE"))||Hit->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"));
+     if(!bTerrain&&FMath::Abs(Floor.ImpactPoint.Z-Expected)>95.)return false;
+     const double H=Cap->GetScaledCapsuleHalfHeight(), R=Cap->GetScaledCapsuleRadius();
+     Destination=Floor.ImpactPoint+FVector(0,0,H+6.);
+@@ -58,9 +58,9 @@
+             DevAtlasNotice=TEXT("Stand on the ground and get out of any vehicle first.");return;
+         }
+         FVector Landing;
+-        if(!FindTravelFloor(*Hero,Sheet,DevAtlasTarget.GetValue(),Landing)){
+-            DevAtlasNotice=TEXT("No clear ground there. Try a nearby road or open patch.");return;
+-        }
++        const FVector2D Requested=DevAtlasTarget.GetValue();bool Safe=FindTravelFloor(*Hero,Sheet,Requested,Landing);
++        if(!Safe&&FEBMDevAtlas::Enabled(GetWorld()))for(double Radius:{100.,200.,300.}){if(Safe)break;for(int I=0;I<8&&!Safe;++I){const double Angle=I*PI/4.;Safe=FindTravelFloor(*Hero,Sheet,Requested+Radius*FVector2D(FMath::Cos(Angle),FMath::Sin(Angle)),Landing);}}
++        if(!Safe){DevAtlasNotice=TEXT("No clear ground there. Try a nearby road or open patch.");return;}
+         if(!Hero->TeleportTo(Landing,Hero->GetActorRotation(),false,false)){
+             DevAtlasNotice=TEXT("That spot is blocked. Choose another point.");return;
+         }
 --- a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
 +++ b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
 @@ -1,4 +1,5 @@
