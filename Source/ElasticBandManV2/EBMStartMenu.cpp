@@ -2,6 +2,8 @@
 
 #include "EBMWorld.h"
 #include "EBMWoodlandGameMode.h"
+#include "EBMWoodlandGuide.h"
+#include "UObject/Package.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SkeletalMesh.h"
@@ -90,6 +92,7 @@ bool UEBMStartMenu::Step()
         return true;
     }
     if (Page != EPage::Playing) return true;
+    UpdateGuide(false);
     if (bBlockRelease)
     {
         bBlockRelease = false;
@@ -174,6 +177,7 @@ void UEBMStartMenu::Detach()
     if (IsValid(Viewport) && Layer) Viewport->RemoveViewportWidgetContent(Layer.ToSharedRef());
     Layer.Reset();
     Choices.Reset();
+    Guide.Reset();
     Page = EPage::Off;
 }
 
@@ -215,6 +219,7 @@ const TCHAR* UEBMStartMenu::ColourName(int32 Index)
 void UEBMStartMenu::Display(EPage Next, const FString& Status)
 {
     Page = Next;
+    UpdateGuide(true);
     Message = Status;
     ++Generation;
     Rebuild();
@@ -285,6 +290,12 @@ void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
     Mesh->SetMaterial(0, Material.Get());
     if (Hero->Arm) Hero->Arm->TargetArmLength = Settings.CameraZoom;
     if (Bridge.Apply) Bridge.Apply(*Local, *Hero, Settings, Active.Colour);
+    // A reload gets a fresh transient view, even if the same pawn survived.
+    // In particular, no previous target or pending launch can carry across.
+    Guide.Reset();
+    EBMWoodlandGuide::FProgress Progress;
+    if (Bridge.Lessons && Bridge.Lessons(*Hero, Progress))
+        Guide = MakeShared<EBMWoodlandGuide::FRuntime>(*Hero);
     if (!Leave()) { Display(EPage::Pause, TEXT("Adventure ready. Select Resume to play.")); return; }
     Display(EPage::Playing);
     Hero->Notify(!Active.Writable() ? EBMProfiles::Problem(Active) :
@@ -317,6 +328,7 @@ void UEBMStartMenu::Back()
     {
     case EPage::Title: Display(EPage::Quit); break;
     case EPage::Colours: Display(ColourSource); break;
+    case EPage::Checklist: Display(EPage::Journal); break;
     case EPage::Pause:
         if (Leave()) Display(EPage::Playing);
         else Display(EPage::Pause, TEXT("The game is still paused. Try Resume again."));
@@ -339,7 +351,13 @@ void UEBMStartMenu::Handle(EAction Action, int32 Value)
     switch (Action)
     {
     case EAction::Back: Back(); break;
-    case EAction::Resume: if (Page == EPage::Pause) Back(); break;
+    case EAction::Resume:
+        if (Page == EPage::Pause || Page == EPage::Journal)
+        {
+            if (Leave()) Display(EPage::Playing);
+            else Display(Page, TEXT("The game is still paused. Try Resume again."));
+        }
+        break;
     case EAction::NewGame: if (Page == EPage::Title) SelectSlot(FirstFree()); break;
     case EAction::Continue: if (Page == EPage::Title) SelectSlot(Latest()); break;
     case EAction::Slots:
@@ -357,20 +375,31 @@ void UEBMStartMenu::Handle(EAction Action, int32 Value)
         if (Page == EPage::Colours && EBMProfiles::ValidNumber(NewSlot)) Enter(Cards[NewSlot], true);
         break;
     case EAction::Save:
-        if (Page == EPage::Pause)
+        if (Page == EPage::Pause || Page == EPage::Journal)
         {
             FString Result;
             SaveActive(Result);
             Display(EPage::Pause, Result);
         }
         break;
-    case EAction::Reload: if (Page == EPage::Pause) Display(EPage::Reload); break;
+    case EAction::Reload:
+        if (Page == EPage::Pause || Page == EPage::Journal) Display(EPage::Reload);
+        break;
     case EAction::Return: if (Page == EPage::Pause) Display(EPage::Return); break;
+    case EAction::Journal:
+        if (Page == EPage::Pause && Guide) Display(EPage::Journal);
+        break;
+    case EAction::Checklist:
+        if (Page == EPage::Journal && Guide) Display(EPage::Checklist);
+        break;
+    case EAction::Practise:
+        if (Page == EPage::Journal && Guide) Practise(Value);
+        break;
     case EAction::Guide:
-        if (Bridge.SetGuide && (Page == EPage::Colours || Page == EPage::Pause))
+        if (Bridge.SetGuide && (Page == EPage::Colours || Page == EPage::Pause || Page == EPage::Journal))
         {
             bGuideVisible = !bGuideVisible;
-            if (Page == EPage::Pause) Bridge.SetGuide(*Hero, bGuideVisible);
+            if (Page == EPage::Pause || Page == EPage::Journal) Bridge.SetGuide(*Hero, bGuideVisible);
             Display(Page);
         }
         break;

@@ -164,6 +164,8 @@ void FRuntime::Refresh(AEBMCharacter& Player, const FProgress& Progress, const E
         CelebrateUntil = Now + 2.6;
     }
     if (!Visible || Now > CelebrateUntil) View.Milestone.Reset();
+    const bool JustShown = Visible && !bLastVisible;
+    View.bAxeEquipped = Progress.bAxeEquipped;
     View.Book.Earned = Progress.Earned;
     View.bVisible = Visible;
     bLastVisible = Visible;
@@ -185,7 +187,9 @@ void FRuntime::Refresh(AEBMCharacter& Player, const FProgress& Progress, const E
     State.bAtCamp = Camp.IsValid() && FVector::Dist(Player.GetActorLocation(), Camp->GetActorLocation()) <= 300.;
     State.bAtRest = AtRest(Player);
     View.Goal = NextGoal(State);
+    if (View.Goal.Hint == H::Finished && (!View.bComplete || JustShown)) FinishedUntil = Now + 7.0;
     View.bComplete = View.Goal.Hint == H::Finished;
+    if (View.bComplete && Now > FinishedUntil) View.bVisible = false;
     FindDestination(Player, Now);
     if (View.Goal.Destination != D::None && !View.Destination.IsValid() &&
         !bWaitingForRespawn && Now - LastBind >= 4.0)
@@ -194,6 +198,15 @@ void FRuntime::Refresh(AEBMCharacter& Player, const FProgress& Progress, const E
         FindDestination(Player, Now);
     }
     Describe(Player, State, Progress);
+    View.Direction.Reset();
+    if (const auto* Actor = View.Destination.Get())
+    {
+        const float Metres = static_cast<float>(FVector::Dist(Player.GetActorLocation(), Actor->GetActorLocation()) / 100.);
+        if (View.bInReach) View.Direction = View.bClear ? TEXT("In reach") : TEXT("Blocked");
+        else if (Metres >= 1000.f) View.Direction = FString::Printf(TEXT("%.1f km"), Metres / 1000.f);
+        else View.Direction = FString::Printf(TEXT("%.0f m"), FMath::Max(1.f, Metres));
+    }
+    ++View.Revision;
 }
 
 const TCHAR* LessonTitle(Lesson Step)

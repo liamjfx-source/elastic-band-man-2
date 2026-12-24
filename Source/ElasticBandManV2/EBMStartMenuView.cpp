@@ -1,6 +1,7 @@
 #include "EBMStartMenu.h"
 
 #include "EBMWorld.h"
+#include "EBMWoodlandGuide.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Input/Events.h"
@@ -284,13 +285,16 @@ void UEBMStartMenu::Rebuild()
 
     if (!Modal)
     {
-        Layer->SetContent(SNew(SOverlay).Visibility_Lambda([Weak]()
+        const auto Overlay = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible);
+        if (Guide)
+            Overlay->AddSlot()[EBMWoodlandGuide::MakeTracker(Guide.ToSharedRef(), *Local)];
+        Overlay->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 12.f)
+            [SNew(SBox).Visibility_Lambda([Weak]()
             {
                 return Weak.IsValid() && Weak->CanPause()
                     ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
-            })
-            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 12.f)
-              [Button(TEXT("II   Pause"), EAction::Pause)]);
+            })[Button(TEXT("II   Pause"), EAction::Pause)]];
+        Layer->SetContent(Overlay);
         return;
     }
 
@@ -308,7 +312,7 @@ void UEBMStartMenu::Rebuild()
     {
         if (Bridge.SetGuide)
             Row(Button(bGuideVisible ? TEXT("Starter guide     On") : TEXT("Starter guide     Off"),
-                       EAction::Guide), 6.f);
+                       Page == EPage::Pause && Guide ? EAction::Journal : EAction::Guide), 6.f);
     };
     switch (Page)
     {
@@ -387,6 +391,84 @@ void UEBMStartMenu::Rebuild()
         Row(Button(TEXT("Quit game"), EAction::Quit), 6.f);
 #endif
         break;
+    case EPage::Journal:
+    {
+        if (!Guide) return;
+        using EBMWoodlandGuide::EHint;
+        const auto& View = Guide->View;
+        const EHint Hint = View.Goal.Hint;
+        Heading(FString::Printf(TEXT("WOODLAND    /    %d OF %d"), View.Book.Completed(),
+                                static_cast<int32>(EBMAdventure::Lesson::Count)), TEXT("Starter guide"));
+        Row(Label(View.Title, 19, View.bComplete ? Mint : Sun, true), 14.f);
+        Paragraph(View.Detail, Paper);
+        if (!View.Status.IsEmpty()) Paragraph(View.Status, Ice);
+        if (!View.Direction.IsEmpty()) Paragraph(FString(TEXT("Objective    ")) + View.Direction, Mist, 3.f);
+        Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 13.f);
+        if (Hint == EHint::Equip && Bridge.ToggleAxe)
+            Row(Button(View.bAxeEquipped ? TEXT("Put axe away and resume") : TEXT("Equip axe and resume"),
+                       EAction::Practise, static_cast<int32>(Hint)), 6.f);
+        else if (Hint == EHint::Heal)
+            Row(Button(TEXT("Use bundle and resume"), EAction::Practise, static_cast<int32>(Hint)), 6.f);
+        else if (Hint == EHint::Save && Active.Writable())
+            Row(Button(TEXT("Save progress"), EAction::Save), 6.f);
+        else if (Hint == EHint::Reload)
+            Row(Button(TEXT("Reload at camp"), EAction::Reload), 6.f);
+        Row(Button(TEXT("Lessons and skills"), EAction::Checklist), 6.f);
+        Row(Button(bGuideVisible ? TEXT("Show hints in play     On") : TEXT("Show hints in play     Off"),
+                   EAction::Guide), 6.f);
+        Row(Button(TEXT("Back"), EAction::Back), 6.f);
+        break;
+    }
+    case EPage::Checklist:
+    {
+        if (!Guide) return;
+        const auto& View = Guide->View;
+        Heading(FString::Printf(TEXT("WOODLAND    /    %d OF %d"), View.Book.Completed(),
+                                static_cast<int32>(EBMAdventure::Lesson::Count)), TEXT("Your progress"));
+        for (int32 I = 0; I < static_cast<int32>(EBMAdventure::Lesson::Count); ++I)
+        {
+            const auto Step = static_cast<EBMAdventure::Lesson>(I);
+            const bool Done = View.Book.Has(Step);
+            const bool Next = View.Goal.Step == Step;
+            const FLinearColor Tint = Done ? Mint : Next ? Sun : Mist;
+            Row(SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 12.f, 0.f)
+                    [Label(FString::Printf(TEXT("%02d"), I + 1), 13, Tint, true)]
+                + SHorizontalBox::Slot().FillWidth(1.f)
+                    [Label(EBMWoodlandGuide::LessonTitle(Step), 13, Paper, Next)]
+                + SHorizontalBox::Slot().AutoWidth()
+                    [Label(Done ? TEXT("Done") : Next ? TEXT("Next") : TEXT("Open"), 13, Tint, true)],
+                I == 0 || I == 2 || I == 7 || I == 11 ? 9.f : 2.f);
+        }
+        static const TCHAR* const Skills[] = {TEXT("Elasticity"), TEXT("Band capacity"), TEXT("Gathering"),
+                                               TEXT("Salvaging"), TEXT("Crafting"), TEXT("Construction")};
+        static_assert(UE_ARRAY_COUNT(Skills) == EBMProgression::SkillCount);
+        Row(Label(TEXT("SKILL LEVELS"), 12, Ice, true), 14.f);
+        for (int32 I = 0; I < EBMProgression::SkillCount; I += 2)
+        {
+            const auto Pair = SNew(SHorizontalBox);
+            for (int32 J = I; J < I + 2; ++J)
+            {
+                const auto Skill = EBMAdventure::Progress(Hero->XP.IsValidIndex(J) ? Hero->XP[J] : 0);
+                const float Fraction = static_cast<float>(double(Skill.Current) / double(Skill.Span));
+                const float BarWidth = (Width - 82.f) * .5f;
+                Pair->AddSlot().FillWidth(1.f).Padding(0.f, 0.f, 8.f, 0.f)
+                    [SNew(SVerticalBox)
+                     + SVerticalBox::Slot().AutoHeight()
+                        [Label(FString::Printf(TEXT("%s   %d"), Skills[J], Skill.Level), 12, Paper)]
+                     + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 3.f, 0.f, 0.f)
+                        [SNew(SBox).WidthOverride(BarWidth).HeightOverride(4.f)
+                         [SNew(SOverlay)
+                          + SOverlay::Slot()[SNew(SBorder).Padding(0.f).BorderImage(Round()).BorderBackgroundColor(Hover)]
+                          + SOverlay::Slot().HAlign(HAlign_Left)
+                            [SNew(SBox).WidthOverride(BarWidth * Fraction)
+                             [SNew(SBorder).Padding(0.f).BorderImage(Round()).BorderBackgroundColor(Mint)]]]]];
+            }
+            Row(Pair, 5.f);
+        }
+        Row(Button(TEXT("Back to guide"), EAction::Back, INDEX_NONE, true), 11.f);
+        break;
+    }
     case EPage::Help:
         Heading(TEXT("FIELD GUIDE    /    PROGRESS"), TEXT("How saves work"));
         Row(Label(TEXT("1    Choose an adventure"), 16, Paper, true), 18.f);

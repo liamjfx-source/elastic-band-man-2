@@ -4,6 +4,7 @@
 #include "Components/ActorComponent.h"
 #include "Engine/EngineBaseTypes.h"
 #include "EBMProfileStore.h"
+#include "EBMWoodlandGuideRules.h"
 #include "EBMStartMenu.generated.h"
 
 class AEBMController;
@@ -12,6 +13,7 @@ class SBox;
 class SButton;
 class SWidget;
 class UGameViewportClient;
+namespace EBMWoodlandGuide { class FRuntime; }
 
 // The Windows game also has a tutorial, equipment, map and ride controllers.
 // Its adapter supplies non-capturing callbacks without copying its private world.
@@ -23,6 +25,9 @@ struct FEBMMenuHooks
     void (*Apply)(AEBMController&, AEBMCharacter&, const EBMLocalSave::FPreferences&, int32) = nullptr;
     void (*Saved)(AEBMCharacter&) = nullptr;
     void (*SetGuide)(AEBMCharacter&, bool) = nullptr;
+    bool (*Lessons)(AEBMCharacter&, EBMWoodlandGuide::FProgress&) = nullptr;
+    void (*ConfirmLaunch)(AEBMCharacter&) = nullptr;
+    bool (*ToggleAxe)(AEBMCharacter&) = nullptr;
 };
 
 // A single local controller owns both the menu and the displayed save revision.
@@ -35,6 +40,8 @@ class ELASTICBANDMANV2_API UEBMStartMenu final : public UActorComponent
 public:
     UEBMStartMenu();
     static bool Enabled(const UWorld* World);
+    static bool HasTutorial(const AEBMCharacter& Player);
+    static bool AwaitLaunch(AEBMCharacter& Player);
     static bool Route(AEBMController& Controller, AEBMCharacter& Player,
                       const FEBMMenuHooks& Hooks = FEBMMenuHooks{});
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -42,18 +49,19 @@ public:
 private:
     enum class EPage : uint8
     {
-        Starting, Title, Slots, Colours, Playing, Pause, Help, Reload, Return, Quit, Off
+        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Help, Reload, Return, Quit, Off
     };
     enum class EAction : uint8
     {
         Pause, Resume, NewGame, Continue, Slots, Slot, Colour, Create, Save, Reload,
-        Return, Guide, Help, Quit, Accept, SaveAndLeave, Back
+        Return, Guide, Journal, Checklist, Practise, Help, Quit, Accept, SaveAndLeave, Back
     };
 
     UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
     UPROPERTY(Transient) TObjectPtr<AEBMController> Local;
     UPROPERTY(Transient) TObjectPtr<UGameViewportClient> Viewport;
     FEBMMenuHooks Bridge;
+    TSharedPtr<EBMWoodlandGuide::FRuntime> Guide;
     EPage Page = EPage::Starting;
     EPage ColourSource = EPage::Title;
     EBMProfiles::FCard Cards[EBMProfiles::Count];
@@ -76,6 +84,8 @@ private:
     TArray<TWeakPtr<SButton>> Choices;
 
     bool Step();
+    void UpdateGuide(bool bForce);
+    void Practise(int32 Hint);
     bool CanPause() const;
     bool Open(EPage Next);
     bool Leave();

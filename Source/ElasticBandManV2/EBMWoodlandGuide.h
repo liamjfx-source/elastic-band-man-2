@@ -29,6 +29,9 @@ struct FView
     FString Detail;
     FString Status;
     FString Milestone;
+    FString Direction;
+    uint32 Revision = 0;
+    bool bAxeEquipped = false;
     TWeakObjectPtr<AActor> Destination;
     bool bInReach = false;
     bool bClear = false;
@@ -56,6 +59,7 @@ private:
     double LastBind = -100.0;
     double NextUpdate = 0.0;
     double CelebrateUntil = -1.0;
+    double FinishedUntil = -1.0;
     double ReadyTime = -1.0;
     bool bInitial = true;
     bool bWaitingForRespawn = false;
