@@ -16,6 +16,7 @@ public:
     UPROPERTY(SaveGame) int32 ProfileNumber = INDEX_NONE;
     UPROPERTY(SaveGame) FGuid AdventureId;
     UPROPERTY(SaveGame) int64 SavedUtcTicks = 0;
+    UPROPERTY(SaveGame) FString DisplayName;
 
     bool ValidProfile() const;
     bool SameProfile(const UEBMProfileSave& Other) const;
@@ -28,6 +29,7 @@ constexpr int32 Colours = 6;
 constexpr int32 Format = 1;
 constexpr bool ValidNumber(int32 Number) { return Number >= 0 && Number < Count; }
 constexpr bool ValidColour(int32 Colour) { return Colour >= 0 && Colour < Colours; }
+FString NormaliseDisplayName(const FString& Name, int32 Number);
 
 struct FCopyRevision
 {
@@ -51,6 +53,7 @@ struct FCard
     int64 Sequence = 0;
     int64 SavedUtcTicks = 0;
     FGuid AdventureId;
+    FString DisplayName;
     EBMSaveRules::Issue Issue = EBMSaveRules::Issue::None;
     bool bOlder = false;
     FCopyRevision Copies[2];
@@ -64,7 +67,7 @@ FCard Inspect(int32 Number);
 FString Problem(const FCard& Card);
 bool AtRest(AEBMCharacter& Player, bool bRequireCamp, FString& Error);
 bool Create(AEBMCharacter& Player, FCard& Card, int32 Colour, const EBMLocalSave::FPreferences& Settings,
-            FString& Error);
+            FString& Error, const FString& DisplayName = FString());
 bool Save(AEBMCharacter& Player, FCard& Card, const EBMLocalSave::FPreferences& Settings, FString& Error);
 bool Load(AEBMCharacter& Player, const FCard& Card, EBMLocalSave::FPreferences& Settings, FString& Error);
 }

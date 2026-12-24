@@ -10,6 +10,7 @@
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
@@ -161,6 +162,7 @@ bool UEBMStartMenu::Shortcut(const FKeyEvent& Event)
 {
     if (!bOwnsPause || !Layer || Choices.IsEmpty()) return false;
     const FKey Key = Event.GetKey();
+    if (Page == EPage::Colours && NameField && NameField->HasAnyUserFocusOrFocusedDescendants() && !Key.IsGamepadKey() && Key != EKeys::Tab && Key != EKeys::Escape) return false;
     bTitlePadHints = Key.IsGamepadKey();
     const bool BackKey = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right ||
                          Key == EKeys::Gamepad_Special_Right || Key == EKeys::Android_Back;
@@ -232,6 +234,7 @@ void UEBMStartMenu::Rebuild()
     const TWeakObjectPtr<UEBMStartMenu> Weak(this);
     const uint32 Epoch = Generation;
     Choices.Reset();
+    NameField.Reset();
     TSharedPtr<SButton> Focus;
     const bool Modal = Page != EPage::Playing;
     // Retain the loaded PNG across the pre-game pages only.
@@ -377,7 +380,7 @@ void UEBMStartMenu::Rebuild()
             const FString Title = FString::Printf(TEXT("%d    %s"), Card.Number + 1,
                 Card.Empty() ? TEXT("New game") : Card.Readable() ? TEXT("Continue") : TEXT("Unavailable"));
             const FString Detail = Card.Empty() ? TEXT("Empty slot") :
-                                   Card.Readable() ? Summary(Card) : EBMProfiles::Problem(Card);
+                                   Card.Readable() ? Card.DisplayName + TEXT(" / ") + Summary(Card) : EBMProfiles::Problem(Card);
             if (Allowed) Row(Button(Title, EAction::Slot, Card.Number, false, true, Detail), 8.f);
             else
             {
@@ -402,6 +405,18 @@ void UEBMStartMenu::Rebuild()
             Row(Pair, 7.f);
         }
         Row(Label(FString::Printf(TEXT("Selected     %s"), ColourName(Selection)), 15, Ice, true), 10.f);
+        {
+            const auto NameRow = SNew(SHorizontalBox);
+            NameRow->AddSlot().AutoWidth().Padding(0,0,8,0)[Button(TEXT("Player name"), EAction::EditName)];
+            NameRow->AddSlot().FillWidth(1)[SAssignNew(NameField, SEditableTextBox)
+                .Text(FText::FromString(DraftPlayerName))
+                .HintText(FText::FromString(TEXT("Choose your name")))
+                .OnTextChanged_Lambda([Weak, Epoch](const FText& Value)
+                {
+                    if (Weak.IsValid() && Weak->Generation == Epoch) Weak->DraftPlayerName = Value.ToString().Left(18);
+                })];
+            Row(NameRow, 8.f);
+        }
         GuideToggle();
         Row(Button(TEXT("Start adventure"), EAction::Create, INDEX_NONE, true), 9.f);
         Row(Button(TEXT("Back"), EAction::Back), 6.f);

@@ -300,7 +300,7 @@ TSharedRef<SWidget> UEBMStartMenu::MakeTitle(TSharedPtr<SButton>& Focus, bool bP
     if (Recent != INDEX_NONE)
     {
         const auto& Card = Cards[Recent];
-        Line(FString::Printf(TEXT("Adventure %d   /   %s"), Recent + 1, ColourName(Card.Colour)), 22, White);
+        Line(FString::Printf(TEXT("%s  /  %s"), *Card.DisplayName, ColourName(Card.Colour)), 19, White);
         Line(FString::Printf(TEXT("Total level %d   /   £%d"), Card.TotalLevel, Card.Pounds), 22, White);
         if (!Card.Writable()) Line(EBMProfiles::Problem(Card), 16, Yellow);
         else if (Card.bOlder) Line(TEXT("Earlier save"), 16, Yellow);
