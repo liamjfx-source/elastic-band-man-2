@@ -23,6 +23,28 @@ The [Riffelberg source](../../Art/Alpine/Resort/Source/Riffelberg.json) keeps th
 
 The descent totals **2,122.87 m**. The line up from the valley on the Gornergrat Bahn is a different service. Retain all six existing stops. Leave the lift approach from the Riffelberg platform for a separate pedestrian and snow survey. Keep the higher part of 36, the two lines of 38, the 39 branches, gondola Q and its connectors separate. A matching name is insufficient evidence that two endpoints should be joined. The source excludes explicitly closed ways. Do not treat its 261 mapped downhill segments as 261 complete or open pistes.
 
+## Gondola network
+
+The [gondola data](../../Art/Alpine/Resort/Source/Gondolas.json) contains nine ODbL ways in five groups. All are references for building the game. The nine do not include the seven cable-car lines, eleven chairlift lines or the separate mixed Sunnegga–Blauherd line in this snapshot. The commissioning date and operating schedule require current operator information.
+
+| Survey group | Sections | Places per cabin in the snapshot | Proposed itinerary |
+| --- | ---: | ---: | --- |
+| Riffelberg Express | 1 | 8 | Furi to Riffelberg. Preserve the Schweigmatten station marker independently of the stopping schedule. |
+| Matterhorn Express | 4 | 8 | Zermatt, Furi, Schwarzsee, Furgg and Trockener Steg. Keep the separate Aroleid marker. |
+| Kumme | 2 | 8 | Tuftern to Tufternkumme to Rothorn. |
+| Glacier Ride I | 1 | 28 | Trockener Steg to Klein Matterhorn. |
+| Glacier Ride II | 1 | 28 | Italian terminal to Klein Matterhorn. The source terminal node has no name. |
+
+Only Q is a source route code in this table. ME1–4, K1–2 and GR1–2 are local lookup keys. Apply `reverse_for_trip` to the original path and station indices together. Section ME3 descends toward Furgg in this travel direction. The source way for GR1 is also reversed relative to this itinerary. Do not infer a shared platform, through-running, connected door, reservation or intermediate stop from nearby markers. Use independent cabin geometry for the larger 28-place cars.
+
+The Q reference has 15 plan vertices, 1,936.39 m of plan length, an altitude tag of 1,864 m at Furi and 2,582 m at Riffelberg. Its tag of 7.5 minutes converts to 450 seconds. These figures describe source tags. The 718 m difference is between the end markers. There is no surveyed cable sag, station floor, tower height or boarding permission in the line. At Riffelberg the gondola, chair and train have three different arrival locations.
+
+To regenerate just this additional database in an existing source directory that has no Gondolas.json, run the following command with the pinned source below.
+
+```sh
+python3 -B Tools/Alpine/Resort/gondolas.py "$R48/Art/Alpine/Data" "$OUT/Source"
+```
+
 ## Reproduce the source subsets
 
 The inputs are public geometry. The base for the review branch is main `da4d6cbe88155446c84bf5cdd9e30a8a4be8d278`. The data dependency is [PR #44](https://github.com/liamjfx-source/elastic-band-man-2/pull/44) at `a4e01795248303a942369d6e4e3620b5f3dc9097`. Use its [building conversion](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/STATION_SETTING.md#reproduce) to obtain the original numeric valley.npz. For a fresh extraction use Python 3.11+ and NumPy in the authoring checkout. The output directory must be new.
@@ -37,4 +59,4 @@ The building source is millimetres east, north and up from LV95/LN02 2,624,080 /
 
 Federal Office of Topography swisstopo. [swissBUILDINGS3D 3.0 Beta](https://www.swisstopo.admin.ch/en/landscape-model-swissbuildings3d-3-0-beta), tile 1348-11, 2020 edition, [terms of use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices). Keep this credit with distributed geometry and views. The tile identifier, URL, source year and digest are in Building111194.json.
 
-The separate Riffelberg.json database is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), Geofabrik Switzerland snapshot of 23 December 2026 at 21:21:27 UTC. Retain attribution, a link to the copyright page, licence and access to the database when distributing derived material. See the [upstream notices](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/SOURCES.md) for the wider map and Swiss terrain obligations. This reference is for game authoring only. Do not use it for navigation. No private map, photos, licensed art, operator marks or user data are included.
+The separate Riffelberg.json and Gondolas.json databases are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), Geofabrik Switzerland snapshot of 23 December 2026 at 21:21:27 UTC. Retain attribution, a link to the copyright page, licence and access to the database when distributing derived material. See the [upstream notices](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/SOURCES.md) for the wider map and Swiss terrain obligations. This reference is for game authoring only. Do not use it for navigation. No private map, photos, licensed art, operator marks or user data are included.
