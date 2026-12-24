@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdio>
 #include <limits>
+#include <string_view>
 
 namespace
 {
@@ -64,6 +65,8 @@ void testContinuity(const EBMAlpine::Line& Line)
     EBMAlpine::Service Reference;
     using Decision=EBMAlpine::Result;
     assert(Reference.start(Line));
+    assert(Line.stop.front()>3200. && Line.stop.front()<3300.);
+    assert(Reference.fromFirstStation()==0. && Reference.distance()>0.);
     for(int tick=0;tick<=16032;++tick)
     {
         Session Trip;
@@ -100,6 +103,7 @@ void testContinuity(const EBMAlpine::Line& Line)
         assert(!Trip.arrive(cash,New,small) && cash==12 && !small);
         assert(New.start(Line) && Trip.arrive(cash,New,small));
         assert(cash==10 && small==choice && !Trip.AwayTrain.ready());
+        assert(std::abs(New.fromFirstStation()-(Expected.distance()-Line.stop.front()))<1.e-5);
         assert(New.station()==Expected.station() && New.phase()==Expected.phase() &&
                New.way()==Expected.way() && New.arrivals()==Expected.arrivals() &&
                std::abs(New.remaining()-Expected.remaining())<1.e-6 &&
@@ -111,6 +115,44 @@ void testContinuity(const EBMAlpine::Line& Line)
         assert(!Trip.back(0,false,true,8,New,true));
         Reference.advance(.25);
     }
+}
+
+// Feed measurements from the running service to the independent
+// acceptance parser. No Unreal actor or synthetic floor is involved.
+void readings(const EBMAlpine::Line& Line)
+{
+    using Decision=EBMAlpine::Result;
+    Session Trip;
+    assert(Trip.land(Gate::Hire,true));
+    for(double elapsed:{0.,30.009,39.502})
+    {
+        Trip.advance(elapsed);
+        const auto Departure=Trip.departure();
+        assert(Trip.transfer(Gate::Hire,true));
+        std::printf("EBM_R48_LINK DEPART gate=hire money=%d next=%.3f\n",Trip.Wallet,Departure.Opens);
+        int cash=-1;
+        bool small=false;
+        EBMAlpine::Service Train;
+        EBMRailTickets::HomeTicket Ticket{true,-1};
+        assert(Train.start(Line) && Trip.arrive(cash,Train,small));
+        std::printf("EBM_R48_LINK ARRIVE stop=0 money=%d visit=%d away=%.3f calls=%llu cm=%.2f speed=%.3f small=%d\n",
+                    cash,Trip.Returns+1,Trip.AwaySeconds,static_cast<unsigned long long>(Train.arrivals()),
+                    Train.fromFirstStation(),Train.velocity(),small?1:0);
+        for(int dest:{5,0})
+        {
+            assert(Train.waitFor(5-dest,dest,true)==Decision::Accepted);
+            assert(Ticket.board(Train,5-dest,dest,cash,true,true)==Decision::Accepted);
+            assert(Train.skip()==Decision::Accepted);
+            assert(Ticket.leave(Train,cash,true)==Decision::Accepted);
+        }
+        Train.advance(.6);
+        small=!small;
+        assert(Trip.back(0,false,true,cash,Train,small));
+        std::printf("EBM_R48_LINK BACK gate=hire money=%d calls=%llu remaining=%.6f small=%d\n",
+                    cash,static_cast<unsigned long long>(Train.arrivals()),Train.remaining(),small?1:0);
+        assert(Trip.land(Gate::Hire,true));
+    }
+    assert(Trip.Wallet==0 && Trip.Returns==3 && Trip.AwayTrain.arrivals()==50);
 }
 
 void testLanding()
@@ -166,10 +208,16 @@ void testGates()
 }
 }
 
-int main()
+int main(int argc,char** argv)
 {
     const auto Track=EBMRailData::makeLine();
     assert(Track.ready);
+    if(argc==2 && std::string_view(argv[1])=="--loop-readings")
+    {
+        readings(Track);
+        return 0;
+    }
+    if(argc!=1)return 2;
     testPurse(Track,Gate::Hire);
     testPurse(Track,Gate::Outside);
     testContinuity(Track);

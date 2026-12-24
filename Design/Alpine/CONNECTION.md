@@ -88,3 +88,5 @@ python3 Tests/Alpine/test_rail_transfer.py ../Passenger --pwsh pwsh
 ```
 
 The portable comparison transfers at 16,033 quarter-second samples across the 4,008-second cycle, adding zero, 30 or 999.625 seconds in the village. It compares the returning service with a second running clock and checks the displayed time against the ordinary ticket quote. The Python suite uses synthetic logs and a mock private map.
+
+The centreline survey includes about 32.65 m of track before the first station to accommodate the vehicle. The train uses this full path for geometry. The chart and transfer log report distances from the Zermatt stop. Run `/tmp/r48-link --loop-readings` to see three transfers with six actual service purchases on the host. The first visit must read 0.00 cm. The two further visits at 30.009 and 39.502 seconds after landing read 351.79 cm and 4,330.90 cm with test dwell set to 23.4 seconds. The Python test compares the nine lines to independent calculations and checks that the acceptance script rejects an arrival measured from the outer track end. Native frame timings will vary.

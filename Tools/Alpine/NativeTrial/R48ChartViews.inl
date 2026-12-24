@@ -100,7 +100,7 @@ void AEBMGornergratRail::CheckRoute(float Seconds)
         if(IFileManager::Get().FileSize(*R.PendingFrame)<=0)return;
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_CHART id=%d stop=%d chosen=%d buttons=%d cash=%d calls=%d at_cm=%.2f file=%s"),
                Shot+1,T.station(),Wanted,R.Buttons.Num(),R.Purse.TrialPounds,Calls[Shot],
-               T.distance()-R.Track.stop.front(),Files[Shot]);
+               T.fromFirstStation(),Files[Shot]);
         R.PendingFrame.Reset();
         Next();
         return;

@@ -177,7 +177,7 @@ bool UR48TransferInstance::Arrive(int32& Pounds,EBMAlpine::Service& Train,bool& 
        !Transit->Trip.arrive(Pounds,Train,Small))return false;
     UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK ARRIVE stop=0 money=%d visit=%d away=%.3f calls=%llu cm=%.2f speed=%.3f small=%d"),
            Pounds,Transit->Trip.Returns+1,Transit->Trip.AwaySeconds,
-           static_cast<unsigned long long>(Train.arrivals()),Train.distance(),Train.velocity(),Small?1:0);
+           static_cast<unsigned long long>(Train.arrivals()),Train.fromFirstStation(),Train.velocity(),Small?1:0);
     return true;
 }
 

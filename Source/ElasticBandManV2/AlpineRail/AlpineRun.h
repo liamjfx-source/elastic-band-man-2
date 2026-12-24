@@ -180,7 +180,10 @@ public:
     int boardedAt() const {return origin;}
     std::uint64_t arrivals() const {return stopsPassed;}
     Phase phase() const {return state;}
+    // Geometry includes end clearance. Passenger positions begin at the
+    // first station, not the outermost survey point used by the vehicles.
     double distance() const {return location;}
+    double fromFirstStation() const {return location-distances.front();}
     double velocity() const {return signedSpeed;}
     double door() const
     {

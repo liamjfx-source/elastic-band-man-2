@@ -5,6 +5,7 @@ COIL, .uasset and .umap are unit-test text fixtures, never native evidence.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -157,11 +158,26 @@ Key=unwanted
                       '-Approach','Direct','-RouteCm','4010.138','-Pose','Train']
                 if signals:args.extend(['-Finish','PBR','-Signals'])
                 shell(TOOLS/'NativeTrial/Check-R48Log.ps1',args,ok,'Three High Ridge returns PASS' if ok else '')
+            program=path.parent/('readings.exe' if os.name=='nt' else 'readings')
+            core=TOOLS.parents[1]/'Source/ElasticBandManV2/AlpineRail'
+            subprocess.run([walking.CXX,'-std=c++17','-O2','-Werror','-Wall','-Wextra','-Wpedantic',
+                            '-fno-exceptions','-fno-rtti','-I',str(core),'-I',str(TOOLS/'TransferTrial'),
+                            '-I',str(TOOLS/'WalkTrial'),str(Path(__file__).with_suffix('.cpp')),
+                            '-o',str(program)],check=True,timeout=90)
+            readings=subprocess.run([str(program),'--loop-readings'],check=True,timeout=15,
+                                    text=True,capture_output=True).stdout.splitlines()
+            # The script derives the expected numbers separately. Compare to
+            # the exact printed values, then run the Windows parser against them.
+            self.assertEqual(len(readings),9)
+            expected=[line for line in sequence(False).splitlines()
+                      if line.startswith(tuple('EBM_R48_LINK '+op for op in ('DEPART','ARRIVE','BACK')))]
+            self.assertEqual(readings,expected)
             check(sequence(False),True,False)
             loop=sequence(True)
             check(loop,True)
             for key,replacement in (
                 ('away=30.009','away=30.505'),('next=3977.391','next=3968.000'),('calls=10 cm=','calls=0 cm='),
+                ('cm=0.00 speed=0.000','cm=3265.00 speed=0.000'),
                 ('cm=0.00 speed=0.000','cm=2.15 speed=0.100'),('calls=30 cm=','calls=30 cm=1'),
                 ('visit=2','visit=1'),('small=1','small=0'),('remaining=23.400000','remaining=23.700000'),
                 ('gate=hire returns=3','gate=outside returns=3'),('arrivals=45','arrivals=5'),
