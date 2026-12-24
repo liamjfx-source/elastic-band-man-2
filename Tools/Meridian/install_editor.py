@@ -9,6 +9,7 @@ import unreal as u
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from materials_editor import make_material
+from services_editor import bind,native_class
 
 pack=Path(os.environ['EBM_MERIDIAN_PACK']).resolve()
 work=pack.parent
@@ -44,8 +45,8 @@ if digest(work/'survey.json')!=manifest['survey_sha256'] or digest(work/'site.js
 if E.does_directory_exist(asset_root) or E.does_asset_exist(map_name):fail('choose a fresh candidate revision')
 if not hasattr(u,'GeometryScriptSimpleMeshBuffers') or not hasattr(u,'GeometryScript_NewAssetUtils'):
     fail('requires the Geometry Script editor plugin')
-actor_class=u.load_class(None,'/Script/ElasticBandManV2.EBMMeridianCity')
-if not actor_class:fail('requires a cold build with Meridian native source')
+geometry_only=os.environ.get('EBM_MERIDIAN_STATIC')=='1'
+actor_class=None if geometry_only else native_class()
 for model in manifest['meshes']:
     tag=model['name']
     if not re.fullmatch(r'[A-Za-z0-9_]+',tag) or digest(pack/(tag+'.json.gz'))!=model['sha256']:
@@ -154,19 +155,18 @@ for i,(key,pos,temp,lm,radius) in enumerate(manifest['lights']):
                        ('max_draw_distance',4400.),('max_distance_fade_range',650.)]:
         component.set_editor_property(name,value)
 
-hub=spawn(actor_class,'Transit and street services',(0,0,0),folder='Operations')
-for field,name in [('swift_mesh','Swift'),('skylark_mesh','Skylark'),('rotor_mesh','Rotor'),
-                   ('shuttle_mesh','Shuttle'),('lift_mesh','TerraceLift')]:
-    hub.set_editor_property(field,vehicles[name])
-hub.set_editor_property('service_plan',json.dumps(manifest['service'],separators=(',',':')))
-hub.set_editor_property('air_traffic_scale',.32 if manifest['compact'] else 1.)
-hub.set_editor_property('site_released',False)
+if not geometry_only:
+    hub=spawn(actor_class,'Transit and street services',(0,0,0),folder='Operations')
+    bind(hub,vehicles,manifest)
 if level()!=map_name or not L.save_current_level():fail('new map save failed')
 if digest(source_file)!=manifest['source_sha256']:fail('source hash changed during installation')
 result=dict(schema=1,new_map=map_name,new_map_sha256=digest(root/(map_name[6:]+'.umap')),
             source_sha256=manifest['source_sha256'],manifest_sha256=digest(pack/'manifest.json'),
-            mesh_groups=dict(totals),existing_actors=len(old),service_released=False,
+            mesh_groups=dict(totals),existing_actors=len(old),service_released=False,geometry_only=geometry_only,
             new_actor_count=len(A.get_all_level_actors())-len(old),
             source_meshes={k:m.get_path_name() for k,m in vehicles.items()})
 (work/('import_'+rev+'.json')).write_text(json.dumps(result,indent=2),encoding='utf8')
-u.log('Meridian candidate saved. Inspect collision, roofs, access and materials before enabling transit in this copy.')
+if geometry_only:
+    u.log('Geometry-only city saved. Use services_editor.py once the native classes are built.')
+else:
+    u.log('Meridian candidate saved. Inspect collision, roofs, access and materials before enabling transit in this copy.')

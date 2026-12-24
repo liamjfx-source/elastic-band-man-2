@@ -1,6 +1,6 @@
 # Load Meridian into the existing world
 
-**V2-024A · UE 5.9 · Dot's Windows integration**  
+**V2-024A · UE 5.9 · Dot's Windows integration**
 Start with the same combined world used for the next play session. The branch contains source, local geometry, vehicle assets and the staging pipeline. It does not contain a cooked map. [Placement brief](PLACEMENT.md) · [Street plan](../../Art/Meridian/Meridian.png) · [Concept art](../../Art/Meridian/Concepts/README.md)
 
 ## First load
@@ -35,6 +35,12 @@ The survey records existing actor bounds and collision hits in `survey.json`. Re
 Fit the **finished** profile in `site.json`, in metres relative to the selected platform datum. The survey copies measured heights where available. Empty fields are unresolved. Set the two outside toe heights from actual shoulders or new engineered fill, preserve the source turn height and ease down to platform height zero with a maximum 6.5% centreline grade. Review all five trace columns and section-to-section grades. Do not fill unknowns with zero by default. Fit foundations, exposed sides and underlying terrain where required. Resolve obstructions by re-siting or re-routing and resurveying. Never delete old actors to make the candidate fit.
 
 Record the responsible reviewer, revision (for example `P01`) and the three clearance decisions in `site.json` only after reviewing those conditions. The pack is tied to the survey, layout and original map hashes.
+
+### Load geometry while the native code is still building
+
+After the survey and fit, the first geometry load can run without waiting for the Meridian C++ classes. Prepare the same `--preview` pack described below. In an isolated UE editor already capable of loading the donor, set `os.environ["EBM_MERIDIAN_STATIC"] = "1"` and `os.environ["EBM_MERIDIAN_PACK"]` to the pack folder. Run `install_editor.py` on the unchanged donor. This produces a static duplicate with roads, buildings and landing surfaces. It has no active vehicles or lifts.
+
+After the cold build, open that exact saved duplicate. Set the pack variable in the new editor process, clear the static flag, then execute `services_editor.py`. It checks the existing geometry receipt and creates a separate `Joined_P01_Services` duplicate with the actor bound. Continue from the inspection step below. No geometry rebuild or overwrite is needed. Use separate isolated copies for any build and editor work. Never cold-build over the editor's loaded binaries.
 
 ### Integrate the controller and build the isolated project
 
