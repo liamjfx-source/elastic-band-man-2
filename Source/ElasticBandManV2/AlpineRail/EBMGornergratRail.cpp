@@ -24,6 +24,8 @@
 #include "R48ViewTour.h"
 #include "R48RunProfile.h"
 #include "R48Controls.h"
+#include "R48Film.h"
+#include "Misc/App.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "HAL/PlatformTime.h"
@@ -183,13 +185,15 @@ struct FR48Runtime
     EBMRailCamera::Head Optics;
     EBMRailProtection::Signal Caution;
     EBMRailTimetable::Audit Timetable;
-    int32 ReturnStop=0;
+    int32 ReturnStop=0,PassengerWay=1;
     bool bScenic=false,bCab=false,bSignals=false,bCabStudy=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
     FString ViewFolder,PendingFrame;
     int32 SettledFrames=0;
     R48RunProfile::Run Profile;
+    R48Film::Capture Film;
+    TArray<FString> FilmLog;
     struct FInputTrial
     {
         FKey Key;
@@ -478,6 +482,24 @@ void AEBMGornergratRail::BeginPlay()
         R.bViews=true;
         R.bCabStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailCabStudy"));
         R.Profile.enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailProfile"));
+        R.Film.Enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFilm"));
+        if (R.Film.Enabled)
+        {
+            const TCHAR* Args=FCommandLine::Get();
+            if (R.Profile.enabled || R.bCabStudy || FParse::Param(Args,TEXT("EBMRailSeatScan")) ||
+                !FParse::Param(Args,TEXT("unattended")) || !FParse::Param(Args,TEXT("EBMRailPolaris")) ||
+                !FParse::Param(Args,TEXT("EBMRailPBR")) || !FParse::Param(Args,TEXT("EBMRailForest")) ||
+                FParse::Param(Args,TEXT("EBMRailConnect")))
+            {
+                UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid film request"));
+                EBMNativeR48::EndScript(GetWorld());
+                return;
+            }
+            // Only in this one-use, unattended standalone game process.
+            FApp::SetFixedDeltaTime(R48Film::Step);
+            FApp::SetUseFixedTimeStep(true);
+            R.FilmLog.Reserve(R48Film::Total);
+        }
     }
 #endif
     if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
@@ -973,6 +995,9 @@ void AEBMGornergratRail::Command(ER48Command Action)
     T=Trial;
     R.Caution.reset();
     R.Passenger=Hero;
+    // The service reverses its scheduled direction when motion stops.
+    // Retain the passenger's viewing end through the door opening.
+    R.PassengerWay=T.way();
     R.OriginalView=PC->GetControlRotation();
     R.OriginalSpot=Hero->GetActorLocation();
     R.bPreviousTick=Hero->IsActorTickEnabled();
@@ -1025,7 +1050,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     }
     if (R.bCab && R.bSignals)
     {
-        const int32 Way=R.Train.way();
+        const int32 Way=R.PassengerWay;
         const auto Lead=R.Track.coach(R.Train.distance(),Way>0);
         const auto Frame=Angles(Lead);
         const FRotator Sight(R48Cab::pitch(R.Optics.pitch()),
@@ -1077,7 +1102,7 @@ void AEBMGornergratRail::CalcCamera(float DeltaSeconds,FMinimalViewInfo& OutResu
     if (R.View!=2) return;
     const auto Mid=R.Track.centre(R.Train.distance());
     const FVector Focus=GetActorLocation()+Point(Mid.point)+FVector(0.,0.,200.);
-    const FVector Wish=Focus+Angles(Mid).RotateVector(Point(R.Optics.offset(R.Train.way())));
+    const FVector Wish=Focus+Angles(Mid).RotateVector(Point(R.Optics.offset(R.PassengerWay)));
     FCollisionQueryParams Q(SCENE_QUERY_STAT(R48View),false,R.Passenger.Get());
     FHitResult Hit;
     FVector Camera=Wish;
@@ -1267,6 +1292,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     {
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
         if (R.bControls) CheckControls(DeltaSeconds);
+        else if (R.Film.Enabled) CheckFilm(DeltaSeconds);
         else if (R.Profile.enabled) CheckProfile(DeltaSeconds);
         else if (R.bViews) CheckViews(DeltaSeconds);
         else
@@ -1287,6 +1313,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #include "RailJourneys.inl"
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
 #include "R48Controls.inl"
+#include "R48Film.inl"
 #include "R48ViewTour.inl"
 #include "R48RunProfile.inl"
 #endif

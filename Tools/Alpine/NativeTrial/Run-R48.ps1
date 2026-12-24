@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Film','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -14,6 +14,7 @@ param(
     [ValidateSet('Walk','Direct')][string]$Approach='Walk',
     [switch]$SeatScan,
     [switch]$Signals,
+    [string]$Python='python',
     [string]$EngineRoot=$env:UE_5_9_ROOT
 )
 $ErrorActionPreference='Stop'
@@ -122,6 +123,11 @@ if ($Scenery -eq 'Woodland' -and (!$found -or $Stock -ne 'Polaris')) {
     throw 'Woodland requires the scenic archive and POLARIS. Select Open for the base route.'
 }
 $forest=$Scenery -eq 'Woodland'
+if ($Mode -eq 'Film' -and (!$forest -or $Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
+        !$validated.ContainsKey('ride_movie.py') -or
+        !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Film.inl'))) {
+    throw 'Film uses the scenic project, POLARIS, and prepared PBR or Snow.'
+}
 if ($Finish -ne 'Original' -and $Stock -ne 'Polaris') { throw 'PBR requires POLARIS.' }
 if ($Finish -eq 'Snow' -and !$forest) { throw 'Snow requires Woodland.' }
 if ($Mode -eq 'Materials' -and $Stock -ne 'Polaris') { throw 'Materials requires POLARIS.' }
@@ -130,6 +136,12 @@ Write-Host "R48 input verification passed on $($validated.Count) files. Stock $S
 if ($Mode -eq 'Verify') { return }
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'The native launcher needs Windows with UE 5.9 and its Win64 C++ build tools.'
+}
+if ($Mode -eq 'Film') {
+    $drive=[System.IO.DriveInfo]::new([System.IO.Path]::GetPathRoot($PSScriptRoot))
+    if ($drive.AvailableFreeSpace -lt 5GB) { throw 'Allow at least 5 GiB for the new game frames and recording.' }
+    & $Python -B -c "import sys, PIL.Image; assert sys.version_info >= (3,11)"
+    if ($LASTEXITCODE -ne 0) { throw 'Use the existing Python 3.11+ installation with Pillow.' }
 }
 if (Get-Process -Name 'UnrealEditor','UnrealEditor-Cmd' -ErrorAction SilentlyContinue) {
     throw 'The native slot is occupied. Leave the existing session open and use the next coordinated slot.'
@@ -219,11 +231,12 @@ if ($Mode -notin @('Ride','Connection')) {
     if ($Mode -in @('Smoke','ConnectionTest')) { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Controls') { $arguments+='-EBMRailControls' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
-    elseif ($Mode -in @('Views','CabViews','Profile')) {
+    elseif ($Mode -in @('Views','CabViews','Film','Profile')) {
         $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
         $proofFolder=Join-Path $PSScriptRoot "Saved\R48\Views\$proof"
         if (Test-Path -LiteralPath $proofFolder) { throw 'Use a fresh view identifier.' }
         $arguments+=@('-EBMRailViews',"-EBMRailProof=$proof")
+        if ($Mode -eq 'Film') { $arguments+=@('-EBMRailFilm','-UseFixedTimeStep','-FPS=24','-NoVSync') }
         if ($Mode -eq 'Profile') { $arguments+=@('-EBMRailProfile','-NoVSync') }
     }
     elseif ($Mode -eq 'Timetable') {
@@ -248,6 +261,13 @@ if ($link) {
         $receipt.transfer.map_sha256) { throw 'Trial map changed. Discard this run.' }
 }
 & (Join-Path $PSScriptRoot 'Check-R48Log.ps1') @linkArgs -LogPath $log -Mode $Mode -Stock $Stock -Glass:$hasGlass -Coil:$coil -SeatScan:$SeatScan -Signals:$Signals -Pose $Pose -Forest:$forest -Cabin $Cabin -Finish $Finish -ViewFolder $proofFolder
+if ($Mode -eq 'Film') {
+    & $Python -B (Join-Path $PSScriptRoot 'ride_movie.py') $proof
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath (Join-Path $proofFolder 'Gornergrat-R48.avi') -PathType Leaf)) {
+        throw 'Film verification or encoding failed. Keep the original sequence and its log.'
+    }
+    Write-Host "Inspect all six shots locally in $proofFolder. This is a fixed-step recording with cuts."
+}
 if ($Mode -in @('Views','CabViews')) { Write-Host "Inspect the ten local game frames in $proofFolder" }
 if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

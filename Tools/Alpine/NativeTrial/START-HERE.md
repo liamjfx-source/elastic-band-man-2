@@ -106,3 +106,18 @@ In a fresh POLARIS extraction, run Verify and Materials as usual. The `-Signals`
 While seated use **V**, D-pad down, or the Front cab button to look through the leading windscreen. Right drag, right stick, zoom, F and H operate the camera. V or C returns to the prior passenger view. This gives a view along the line from the driving position. The timetable and door interlocks remain in control. D-pad down on foot still recovers the platform.
 
 CabViews automatically selects Signals. Inspect 02 and 03 for the uphill headlamps and red trailing markers at Zermatt. Frame 04 is the passenger cab view. Frame 05 looks down the covered section above Findelbach. Frame 06 is open alpine daylight. Compare 07 to 08 to see the uphill end change to the rear at Gornergrat. Frame 09 shows the new leading end. Check the illuminated panels read Gornergrat on ascent and Zermatt after arrival. Verify snow, glare, track, tunnel, both displays, glazing and each set of markers visually. The final frame must show the ordinary platform control restored. Keep frames and raw logs local for private candidates.
+
+## Record a ride locally
+
+Use a fresh scenic trial, one free UE 5.9 slot, at least 5 GiB of free space after building, and Python 3.11 or newer with Pillow. Verify, build and prepare Materials first. In a private candidate with the separate fitted clip, add `-Pose Train` to these commands. To film an aisle shot instead of the cab omit `-Signals` from both.
+
+```powershell
+.\Run-R48.ps1 -Mode Film -Finish Snow -Signals -Python python
+.\Run-R48.ps1 -Mode Verify -Finish Snow -Signals
+```
+
+The game makes a £2 test purchase, cuts between six locations on one uphill service, opens the doors at Gornergrat and returns control on foot. Each four-second shot runs at 24 fixed simulation steps per second. The footage shows selected parts of the ride. Use Timetable for continuous elapsed time and Profile for performance. Do not move or resize the window during capture.
+
+In the newly printed `Saved/R48/Views/<capture ID>` folder, review `Gornergrat-R48.avi` and compare it to the 576 original PNGs. Inspect the passage over the bridge, tunnel visibility, seat contact or side view, forest clearance, distant terrain, final camera direction, braking and door travel. A viewer with Motion JPEG support is sufficient. There is no audio. All files remain local. Keep the private candidate, raw logs, images and footage out of public repositories and shares.
+
+If only encoding fails after the launcher's log check passed, preserve the original directory and log. If no AVI exists, run `python -B ride_movie.py <capture ID>` at the project root using the exact 32 uppercase hex characters printed by the launcher. Use a new Film run if any frame or telemetry is incorrect or the output file already exists.

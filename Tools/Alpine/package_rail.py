@@ -14,7 +14,7 @@ RUNTIME=('AlpineRun.h','EBMGornergratRail.h','EBMGornergratRail.cpp','RailCoach.
          'RailCamera.h','RailBoards.h','RailProtection.h','RailTickets.h','RailEntry.h','RailTimetable.h')
 GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h','R48Stock.cpp','R48Stock.h','R48StockFormat.h','R48Finishes.h',
         'R48Lighting.h','R48ViewTour.h','R48ViewTour.inl','R48RunProfile.h','R48RunProfile.inl',
-        'R48Controls.h','R48Controls.inl','R48Cab.h')
+        'R48Controls.h','R48Controls.inl','R48Cab.h','R48Film.h','R48Film.inl')
 
 
 def sha(data):
@@ -108,6 +108,7 @@ def gather(base,polaris=False,scenic=False):
         files['Provenance/POLARIS.json']=encode(description)
         files['prepare_finishes.py']=(TRIAL/'prepare_finishes.py').read_bytes()
         files['Provenance/POLARIS.md']=(ROOT/'Design/Alpine/POLARIS.md').read_bytes()
+    files['ride_movie.py']=(TRIAL/'ride_movie.py').read_bytes()
     files['START-HERE.md']=(TRIAL/'START-HERE.md').read_bytes()
     for name in ('Run-R48.ps1','Check-R48Log.ps1'):
         files[name]=(TRIAL/name).read_text(encoding='ascii').replace('\n','\r\n').encode('ascii')

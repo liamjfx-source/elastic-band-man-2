@@ -105,3 +105,18 @@ python Tests/Alpine/test_rail_cab_log.py --pwsh pwsh
 ```
 
 The C++ reader checks the actual operating sections, both directions, tunnel coverage and ten-shot trip. The 1,650 gaze samples include repeated input limits and cover 198 distinct directions per end. They test the centre of the view and the actual glazing. Edge-of-frame objects can still appear. Only a native comparison can establish exposure, reflections, overlap, performance and motion comfort.
+
+## Six game viewport shots
+
+Follow [Record a ride locally](../../Tools/Alpine/NativeTrial/START-HERE.md#record-a-ride-locally) in a disposable scenic project. Film runs only in the unattended process with fresh output and a temporary purse. It keeps the boarding direction for the windscreen and chase views through terminal dwell. Reversing the destination display should no longer spin the camera while the doors open.
+
+The driver is the same service used in Ride. Film advances it between shots, settles for at least 42 frames on a cut and requests one viewport frame per 1/24 second via FScreenshotRequest. A recorded frame has eight fields in `Journey.csv` in order. These are one-based frame, one-based cut, zero-based last station, clock from 2.5 seconds before close, chainage in cm, speed in cm/s, fractional door opening and direction. The reversal precedes the first open door at the last stop. The log gate checks the locations, cameras, paid boarding and restored control. Local Python checks every row and image, rejects duplicate-heavy shots and writes a silent indexed Motion JPEG AVI. It reopens the index and decodes every frame before reporting a digest. No third-party video service or Windows recorder is involved.
+
+To reproduce the portable checks at repository root, use the commands below. With Python 3.11+, Pillow, a local PowerShell installation and optional FFmpeg tools, these test the real numerical journey and labelled synthetic frames. No Unreal recording or Windows playback is established by this test. The complete clip still needs local visual review.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/NativeTrial Tests/Alpine/test_rail_film.cpp -o /tmp/r48-film
+/tmp/r48-film
+/tmp/r48-film --table > /tmp/r48-journey.csv
+python3 Tests/Alpine/test_rail_movie.py /tmp/r48-journey.csv --pwsh pwsh --decode
+```

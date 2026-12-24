@@ -59,6 +59,7 @@ private:
     void CheckViews(float Seconds);
     void CheckProfile(float Seconds);
     void CheckControls(float Seconds);
+    void CheckFilm(float Seconds);
     friend class AEBMGornergratController;
 };
 

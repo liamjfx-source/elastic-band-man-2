@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -32,7 +32,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -96,7 +96,25 @@ if ($Coil) {
     $required+='INITIAL stop=0 root_cm=280000 gap_cm=2\.15\b'
     $required+='GROUNDED stop=0 stable=3 platform=1 coil=1\b'
 }
-if ($Mode -eq 'Controls') {
+if ($Mode -eq 'Film') {
+    if (!$Forest -or !$Glass -or $Finish -eq 'Original') { throw 'Missing Film rendering prerequisites.' }
+    if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+    $required+='BOARD start=0 target=5 money=10\b'
+    $scenes=@('Bridge','Gallery','Passenger','Forest','Ridge','Summit')
+    $positions=@(155014.499,296015.773,324542.043,332437.707,802560.813,942562.224)
+    $ends=@(157030.865,298032.139,326558.408,334454.072,804577.179,942594.231)
+    $cameras=@(2,3,1,2,0,2)
+    if ($Signals) { $cameras[1]=5 }
+    if ($Coil) { $cameras[2]=4 }
+    $stops=@(0,1,1,1,4,5)
+    $firstCut=$required.Count
+    for ($i=0;$i -lt 6;$i++) {
+        $required+="REEL shot=$($i+1) scene=$($scenes[$i]) camera=$($cameras[$i]) count=96 start_cm=\d+\.\d{2} end_cm=\d+\.\d{2} station=$($stops[$i])\b"
+    }
+    if ($Coil) { $required+='UNSEAT restored=1\b' }
+    $required+='EXIT stop=5 money=10 at='
+    $required+='FILM_PASS shots=6 frames=576 fps=24 calls=5 paid=2 restored=1\b'
+} elseif ($Mode -eq 'Controls') {
     # Per step compare dispatch, actual platform, destination, purse,
     # arrival count, paid continuation, camera and hidden state, in order.
     $expected=@(
@@ -263,6 +281,24 @@ for ($i=0; $i -lt $required.Count; ++$i) {
     if ($events[$i].Value -cnotmatch $pattern) {
         throw "Failed R48 event $i. Expected $pattern. See $LogPath"
     }
+}
+if ($Mode -eq 'Film') {
+    for ($i=0;$i -lt 6;$i++) {
+        $event=$events[$firstCut+$i].Value
+        if ($event -cnotmatch 'start_cm=([0-9.]+) end_cm=([0-9.]+)' -or
+            [Math]::Abs([double]$Matches[1]-$positions[$i]) -gt .01 -or
+            [Math]::Abs([double]$Matches[2]-$ends[$i]) -gt .01) {
+            throw "Unexpected train position in shot $($i+1)."
+        }
+    }
+    if ($Signals -and ($swaps.Count -ne 2 -or $swaps[1].Index -lt $events[$firstCut+4].Index -or
+        $swaps[1].Index -gt $events[$firstCut+5].Index)) { throw 'Expected summit reversal during the last clip.' }
+    if (!$ViewFolder -or !(Test-Path -LiteralPath $ViewFolder -PathType Container) -or
+        !(Test-Path -LiteralPath (Join-Path $ViewFolder 'Journey.csv') -PathType Leaf) -or
+        @(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.png' -Force).Count -ne 576) {
+        throw 'Missing footage or telemetry.'
+    }
+    Write-Host 'All six shots found. Verify 576 frames and per-frame door and train movement before encoding.'
 }
 $travel=[regex]::Matches($record,'EBM_R48_LINK [^\r\n]*')
 if ($link) {
