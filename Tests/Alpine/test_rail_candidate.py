@@ -132,7 +132,16 @@ def check(surface,pwsh,folder):
     module=(out/MODULE/'ElasticBandManV2.Build.cs').read_text()
     for definition in ['EBM_RAIL_COIL=1','EBM_RAIL_TRIAL=1','ProceduralMeshComponent']:
         assert module.count(definition)==1
-    assert (out/MODULE/'AlpineRail/R48Coil.h').is_file()
+    seat=out/MODULE/'AlpineRail/R48Coil.h'
+    assert seat.is_file()
+    # C1083 on Win64 when a nested adapter relied on implicit sibling paths.
+    # Resolve these project headers exactly as a quoted include would.
+    for header in ['EBMWorld.h','EBMCoilAnim.h']:
+        target='../'+header
+        assert f'#include "{target}"' in seat.read_text(encoding='utf-8')
+        assert (seat.parent/target).resolve()==(out/MODULE/header).resolve()
+        assert (seat.parent/target).is_file()
+        checks+=1
     assert (out/MODULE/'EBMCoilAnim.cpp').read_bytes()==altered.read_bytes()
     assert len(candidate.STATES)==15 and len(candidate.PALETTES)==6
     assert (out/CHAR/'AN_Coil_Lift.uasset').read_bytes()==previous

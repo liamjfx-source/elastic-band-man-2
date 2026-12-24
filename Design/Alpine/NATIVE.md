@@ -35,3 +35,16 @@ Dot published the [signed-off standalone test record](https://github.com/liamjfx
 | Lightweight comparison | Exit 0, Smoke 12 of 12 events in 3.76 s in the same project. |
 
 The tester's platform image shows the accessible seats and doorway. The carriage interior was reported too bright. That private screenshot is outside this repository. Use the verified detailed candidate as a reference before comparing new lighting. Camera controls, matrix checks, private passenger staging and later revisions need their own test records. No updated build replaces the tested shortcut here.
+
+## 24 December 2026, 05:04 UTC
+
+Dot's [second Win64 receipt, PR #56](https://github.com/liamjfx-source/elastic-band-man-2/blob/b7cf0fb1ca29f9e43ae45c784f5a6d9e6b5f18fb/Design/Alpine/DOT_NATIVE_CABIN_QA_20261224.md) covers `0af7a0222c9cc454e99debf5f1f5e4c22e2292c8`. The new **Blackwater V2 - Gornergrat Railway (Cabin Test)** shortcut targets that build. The earlier POLARIS shortcut is intact. Loading the game on the existing world is a separate decision.
+
+- Win64 build 11/11. Local paint and glass generated. Five native test processes exited normally.
+- Smoke 14/14 events in 3.75 s. RoundTrip 22/22 in 68.76 s with ten calls in both directions combined, £4 total trial fare and player restoration.
+- Matrix 136/136 in 7.68 s. All 30 directed trips, cancellation and refund, real landing obstructions and release, early exit, final refusal at £0 and movement restoration passed.
+- Views Aisle and Original each passed 18/18 in 20.35 s. Dot reviewed all twenty distinct 1440 × 900 gameplay frames and sent selected images directly to Liam. The central doorway crop above the HUD dropped from 24.36% to 0% near-white pixels at RGB minimum 245. In the tunnel the corresponding whole-frame values were 5.01% and 1.31%. Retain the Aisle cabin as the preferred test. The carriage exterior needs more reflected light. The ground appears bare with hard facets.
+
+This evidence excludes later information panels, the empty-service approach brake, the private character and the woodland edition. The full duration, unscripted gamepad or mouse interaction and the original world join still need separate native testing.
+
+The private adapter is staged under `Source/ElasticBandManV2/AlpineRail`. The original private build could not find the parent module headers. Dot supplied a two-include correction in `e492c8ecabd2ed5130ef818ea393ee80daf75ce3` after #55 had merged. It is carried here via `98114aa8a42d3a695ffa56b462615c692ddf78d5`. The copy test resolves both actual paths. Do not infer a build or seat pass from that path test.
