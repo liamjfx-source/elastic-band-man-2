@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "source": "https://www.matterhornparadise.ch/en/about/company/anlagenpark",
+  "publisher": "Zermatt Bergbahnen AG",
+  "consulted_utc": "2026-12-24",
+  "scope": "Facts for a game design study. Use the operator's published section lengths, rises, cabin sizes and nominal timings for design. Keep mapped line references separate. No live operations data or engineering clearances.",
+  "key_note": "Local keys refer to the separate ODbL file Gondolas.json. ME3 and ME4 both belong to one operator section. A shared label is not a shared boarding point.",
+  "gondolas": [
+    {
+      "key": "Q",
+      "name": "Riffelberg Express",
+      "mapped_keys": [
+        "Q"
+      ],
+      "lower": {
+        "name": "Furi",
+        "altitude_m": 1871
+      },
+      "intermediate": [
+        {
+          "name": "Schweigmatten",
+          "altitude_m": 1840,
+          "boarding_rule": null
+        }
+      ],
+      "upper": {
+        "name": "Riffelberg",
+        "altitude_m": 2582
+      },
+      "rise_m": 711,
+      "length_m": 2049,
+      "places": 8,
+      "places_per_hour": 2400,
+      "journey_s": 450,
+      "built": 2006,
+      "manufacturer": "Garaventa"
+    },
+    {
+      "key": "ME-1",
+      "name": "Matterhorn Express",
+      "mapped_keys": [
+        "ME1"
+      ],
+      "lower": {
+        "name": "Zermatt",
+        "altitude_m": 1638
+      },
+      "upper": {
+        "name": "Furi",
+        "altitude_m": 1871
+      },
+      "rise_m": 233,
+      "length_m": 1635,
+      "places": 8,
+      "places_per_hour": 2800,
+      "journey_s": 270,
+      "built": 2002,
+      "manufacturer": "Doppelmayr"
+    },
+    {
+      "key": "ME-2",
+      "name": "Matterhorn Express",
+      "mapped_keys": [
+        "ME2"
+      ],
+      "lower": {
+        "name": "Furi",
+        "altitude_m": 1871
+      },
+      "upper": {
+        "name": "Schwarzsee",
+        "altitude_m": 2592
+      },
+      "rise_m": 721,
+      "length_m": 2192,
+      "places": 8,
+      "places_per_hour": 2800,
+      "journey_s": 408,
+      "built": 2002,
+      "manufacturer": "Doppelmayr"
+    },
+    {
+      "key": "ME-3",
+      "name": "Matterhorn Express",
+      "mapped_keys": [
+        "ME3",
+        "ME4"
+      ],
+      "lower": {
+        "name": "Schwarzsee",
+        "altitude_m": 2592
+      },
+      "upper": {
+        "name": "Trockener Steg",
+        "altitude_m": 2932
+      },
+      "rise_m": 341,
+      "length_m": 2550,
+      "places": 8,
+      "places_per_hour": 2800,
+      "journey_s": 510,
+      "built": 2009,
+      "manufacturer": "Garaventa"
+    },
+    {
+      "key": "K-1",
+      "name": "Kumme",
+      "mapped_keys": [
+        "K1"
+      ],
+      "lower": {
+        "name": "Tuftern",
+        "altitude_m": 2135
+      },
+      "upper": {
+        "name": "Tufternkumme",
+        "altitude_m": 2660
+      },
+      "rise_m": 525,
+      "length_m": 1345,
+      "places": 10,
+      "places_per_hour": 1500,
+      "journey_s": 282,
+      "built": 2020,
+      "manufacturer": "Garaventa"
+    },
+    {
+      "key": "K-2",
+      "name": "Kumme",
+      "mapped_keys": [
+        "K2"
+      ],
+      "lower": {
+        "name": "Tufternkumme",
+        "altitude_m": 2660
+      },
+      "upper": {
+        "name": "Rothorn",
+        "altitude_m": 3100
+      },
+      "rise_m": 440,
+      "length_m": 1853,
+      "places": 10,
+      "places_per_hour": 1500,
+      "journey_s": 366,
+      "built": 2020,
+      "manufacturer": "Garaventa"
+    },
+    {
+      "key": "GR-I",
+      "name": "Matterhorn Glacier Ride I",
+      "mapped_keys": [
+        "GR1"
+      ],
+      "lower": {
+        "name": "Trockener Steg",
+        "altitude_m": 2939
+      },
+      "upper": {
+        "name": "Matterhorn Glacier Paradise",
+        "altitude_m": 3820
+      },
+      "rise_m": 881,
+      "length_m": 3787,
+      "places": 28,
+      "places_per_hour": 2000,
+      "journey_s": 540,
+      "built": 2018,
+      "manufacturer": "Leitner"
+    },
+    {
+      "key": "GR-II",
+      "name": "Matterhorn Glacier Ride II",
+      "mapped_keys": [
+        "GR2"
+      ],
+      "lower": {
+        "name": "Testa Grigia",
+        "altitude_m": 3480
+      },
+      "upper": {
+        "name": "Matterhorn Glacier Paradise",
+        "altitude_m": 3883
+      },
+      "rise_m": 403,
+      "length_m": 1675,
+      "places": 28,
+      "places_per_hour": 1300,
+      "journey_s": 240,
+      "built": 2023,
+      "manufacturer": "Leitner"
+    }
+  ],
+  "chairlift": {
+    "key": "M",
+    "name": "Gifthittli",
+    "type": "detachable chairlift",
+    "lower": {
+      "name": "Riffelberg",
+      "altitude_m": 2560
+    },
+    "upper": {
+      "name": "Gifthittli",
+      "altitude_m": 2935
+    },
+    "places": 8,
+    "places_per_hour": 3400,
+    "journey_s": 300,
+    "rise_m": 374,
+    "hood": "blue",
+    "boarding": "direction of travel",
+    "built": 2025,
+    "manufacturer": "Leitner",
+    "operator": {
+      "fleet_release": 75,
+      "length_m": 1783,
+      "release": "https://www.matterhornparadise.ch/en/about/news/new-eight-seater-gifthittli-chairlift-comfort-technology-and-sustainability-combined_news_4681581"
+    },
+    "manufacturer_reference": {
+      "vehicles": 78,
+      "length_m": 1832,
+      "towers": 17,
+      "url": "https://www.leitner.com/en/products-references/references/cd8c-gifthittli-2237"
+    },
+    "adopted_fleet": null,
+    "adopted_span_length_m": null,
+    "placement_confirmed": false
+  },
+  "notes": [
+    "Furi and Schweigmatten are separately named. Q initially descends before climbing to Riffelberg.",
+    "The official ME-3 rise and M rise are quoted independently from rounded station elevations.",
+    "Two different upper elevations are listed for the two Glacier Rides. Do not insert a direct through-station transfer.",
+    "Neither source proves a current piste, an active station or a collision-free boarding path."
+  ]
+}

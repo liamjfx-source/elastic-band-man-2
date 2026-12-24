@@ -4,6 +4,8 @@
 
 Liam asked how close we can get to enterable Zermatt and the real ski runs. We can keep real-world scale and the measured shape of a building, then fit a playable interior. Exact room layouts need separate permission and reliable plans. Select a season for piste comparisons. Grooming width, snow depth, changes in the glaciers and open routes vary. Preserve the live game, original art, R48 service and High Ridge while reviewing the idea.
 
+[01 · Gondolas and cabin plan](../../Art/Alpine/Resort/Sheets/Gondolas.png) · [02 · Ski-hire floor plan](../../Art/Alpine/Resort/Sheets/StationHire.png)
+
 ## A station-area building
 
 The [station study](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Design/Alpine/STATION_SETTING.md) retains 1,309 building exteriors. The [existing town render](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Art/Alpine/Preview/R48-Zermatt-Study.png) is a Blender reference. The [building sample](../../Art/Alpine/Resort/Source/Building111194.json) is group 111194 in the two-tile conversion. Its survey year is **2012** in the 2020 release. The body and matching roof have 96 and 44 triangles respectively. The plan is about 12.73 by 11.82 metres and the centre is roughly 82 metres in plan from the Zermatt GGB rail marker. That distance is not a walking route.
@@ -43,21 +45,30 @@ The [Riffelberg source](../../Art/Alpine/Resort/Source/Riffelberg.json) keeps th
 
 The descent totals **2,122.87 m**. The line up from the valley on the Gornergrat Bahn is a different service. Retain all six existing stops. Leave the lift approach from the Riffelberg platform for a separate pedestrian and snow survey. Keep the higher part of 36, the two lines of 38, the 39 branches, gondola Q and its connectors separate. A matching name is insufficient evidence that two endpoints should be joined. The source excludes explicitly closed ways. Do not treat its 261 mapped downhill segments as 261 complete or open pistes.
 
+### Gifthittli replacement
+
+Use the eight-seat detachable chair with a blue hood and straight-ahead boarding. The [operator's announcement](https://www.matterhornparadise.ch/en/about/news/new-eight-seater-gifthittli-chairlift-comfort-technology-and-sustainability-combined_news_4681581) of the 2025 replacement and [technical list](https://www.matterhornparadise.ch/en/about/company/anlagenpark) support a five-minute trip and a capacity of 3,400 people per hour. The list gives 1,783 m and the announcement describes 75 chairs. [LEITNER](https://www.leitner.com/en/products-references/references/cd8c-gifthittli-2237) lists 1,832 m, 78 vehicles and 17 towers. Neither disputed length nor fleet count is locked into this design. Confirm the new station footprints and the piste's approach against current ground information before placing M. The four source lines above are a proposed circuit on the map. They do not establish a rideable return on the new installation.
+
 ## Gondola network
 
-The [gondola data](../../Art/Alpine/Resort/Source/Gondolas.json) contains nine ODbL ways in five groups. All are references for building the game. The nine do not include the seven cable-car lines, eleven chairlift lines or the separate mixed Sunnegga–Blauherd line in this snapshot. The commissioning date and operating schedule require current operator information.
+[Network and platform map](../../Art/Alpine/Resort/Sheets/Gondolas.png) · [Operator figures and sources](../../Art/Alpine/Resort/Source/LiftSpecifications.json) · [Original mapped ways](../../Art/Alpine/Resort/Source/Gondolas.json)
 
-| Survey group | Sections | Places per cabin in the snapshot | Proposed itinerary |
-| --- | ---: | ---: | --- |
-| Riffelberg Express | 1 | 8 | Furi to Riffelberg. Preserve the Schweigmatten station marker independently of the stopping schedule. |
-| Matterhorn Express | 4 | 8 | Zermatt, Furi, Schwarzsee, Furgg and Trockener Steg. Keep the separate Aroleid marker. |
-| Kumme | 2 | 8 | Tuftern to Tufternkumme to Rothorn. |
-| Glacier Ride I | 1 | 28 | Trockener Steg to Klein Matterhorn. |
-| Glacier Ride II | 1 | 28 | Italian terminal to Klein Matterhorn. The source terminal node has no name. |
+The five systems have **eight operator sections on nine mapped lines**. The [Zermatt Bergbahnen technical list](https://www.matterhornparadise.ch/en/about/company/anlagenpark) supplies the places, nominal duration and overall length for each section. The ODbL ways supply the plan. Keep the seven separately mapped cable-car ways, eleven chairlift ways and mixed Sunnegga–Blauherd line outside this count. This is a game reference for these five services. It contains no live operating timetable.
 
-Only Q is a source route code in this table. ME1–4, K1–2 and GR1–2 are local lookup keys. Apply `reverse_for_trip` to the original path and station indices together. Section ME3 descends toward Furgg in this travel direction. The source way for GR1 is also reversed relative to this itinerary. Do not infer a shared platform, through-running, connected door, reservation or intermediate stop from nearby markers. Use independent cabin geometry for the larger 28-place cars.
+| Service and mapped keys | Itinerary | Places | Operator length | Nominal time |
+| --- | --- | ---: | ---: | ---: |
+| Riffelberg Express Q | Furi via Schweigmatten to Riffelberg | 8 | 2,049 m | 7 min 30 s |
+| Matterhorn Express ME1 | Zermatt to Furi | 8 | 1,635 m | 4 min 30 s |
+| Matterhorn Express ME2 | Furi to Schwarzsee | 8 | 2,192 m | 6 min 48 s |
+| Matterhorn Express ME3 + ME4 | Schwarzsee via Furgg to Trockener Steg | 8 | 2,550 m | 8 min 30 s |
+| Kumme K1 | Tuftern to Tufternkumme | **10** | 1,345 m | 4 min 42 s |
+| Kumme K2 | Tufternkumme to Rothorn | **10** | 1,853 m | 6 min 6 s |
+| Glacier Ride I GR1 | Trockener Steg to Matterhorn Glacier Paradise | 28 | 3,787 m | 9 min |
+| Glacier Ride II GR2 | Testa Grigia to Matterhorn Glacier Paradise | 28 | 1,675 m | 4 min |
 
-The Q reference has 15 plan vertices, 1,936.39 m of plan length, an altitude tag of 1,864 m at Furi and 2,582 m at Riffelberg. Its tag of 7.5 minutes converts to 450 seconds. These figures describe source tags. The 718 m difference is between the end markers. There is no surveyed cable sag, station floor, tower height or boarding permission in the line. At Riffelberg the gondola, chair and train have three different arrival locations.
+Only Q is a source route code in this table. ME1–4, K1–2 and GR1–2 are local lookup keys. Apply `reverse_for_trip` to the original path and station indices together. The mapped ME3 descends to Furgg and ME4 climbs out. On the drawing these appear as ME3a and ME3b, two parts of one operator section. Preserve Aroleid as a separate mapped marker. GR1 also runs against the original way direction. For Kumme use the operator's ten places even though the retained mapping tags say eight. Keep the two Glacier Ride terminals distinct where the listed elevations differ. For those services use separately designed 28-place cabins. Shared station names do not establish a common boarding point, walking connection or through service.
+
+The Q plan has 15 vertices and measures 1,936.39 m horizontally. The mapped altitude tag of 1,864 m at Furi differs from the operator's 1,871 m. Use the operator's 711 m total rise, 450 s and 2,400 passengers per hour as design references. **The line descends first** to Schweigmatten at 1,840 m, then climbs to Riffelberg at 2,582 m. The actual cable sag, support heights, platform geometry and permission to board at Schweigmatten remain open. At Riffelberg the rail marker lies about 73 m in plan from Q and 142 m from M. A direct line between markers could cross tracks or steep slopes. Leave both pedestrian connections unbuilt pending survey.
 
 To regenerate just this additional database in an existing source directory that has no Gondolas.json, run the following command with the pinned source below.
 
@@ -69,7 +80,7 @@ python3 -B Tools/Alpine/Resort/gondolas.py "$R48/Art/Alpine/Data" "$OUT/Source"
 
 [Eight-place cabin with sliding doors](../../Art/Alpine/Resort/Models/RiffelbergQ.glb) · [geometry and attachment references](../../Art/Alpine/Resort/Models/RiffelbergQ.json)
 
-The original review model has two banks of four seats, curved glazing, a central aisle, support arm, grip and four outer ski baskets. The seat count comes from the way tags. Dimensions, red and graphite livery, fittings and movement are design proposals. No reproduction of a manufacturer's bodywork or branding is implied. The model has 4,794 triangles across nine independently named groups. No camera, power source, audio, collision, paid assets or embedded railway are present.
+The original review model has two banks of four seats, curved glazing, a central aisle, support arm, grip and four outer ski baskets. The operator confirms eight places. Dimensions, red and graphite livery, fittings and movement are design proposals. No reproduction of a manufacturer's bodywork or branding is implied. The model has 4,794 triangles across nine independently named groups. No camera, power source, audio, collision, paid assets or embedded railway are present.
 
 The door leaves are separate nodes named `Q_Door_L` and `Q_Door_R`. Their local geometry shares the cabin origin. In the authoring frame the entrance faces negative Y. The door opens out by 102 mm before sliding 588 mm to each side. The nominal threshold is 1.12 m across. `Doors_Open` and `Doors_Close` are separate 1.60-second GLB clips. Select one at a time. Keep transforms and moving basket clearance if an importer flattens the hierarchy or ignores node tracks. The 3.81 m grip offset is measured from the proposed cabin floor in the model. It is independent of station and wire elevations. The original snapshot supplies no sizing drawings.
 
@@ -102,6 +113,16 @@ python3 Tools/Alpine/Resort/extract.py "$R48/Art/Alpine/Data" "$CACHE/valley.npz
 ```
 
 The building source is millimetres east, north and up from LV95/LN02 2,624,080 / 1,094,420 / 2,800 metres. The route source is centimetres east and **south** in the R48 plan frame. Its street line was converted from the north-positive valley layer once. No elevations, world-partition positions, property rights or walkable street widths are implied. Neither source file installs anything in Unreal.
+
+## Reproduce the drawings
+
+The [drawing source](../../Tools/Alpine/Resort/sheets.py) uses Python 3.11+ with the checked-in references and the pinned R48 data above. Use an empty output location. Inkscape with the Liberation Sans typeface writes the PNGs from the two vector files.
+
+```sh
+python3 -B Tools/Alpine/Resort/sheets.py "$R48/Art/Alpine/Data" "$OUT/Sheets"
+inkscape --export-filename="$OUT/Sheets/Gondolas.png" --export-width=1600 "$OUT/Sheets/Gondolas.svg"
+inkscape --export-filename="$OUT/Sheets/StationHire.png" --export-width=1600 "$OUT/Sheets/StationHire.svg"
+```
 
 ## Source notices
 
