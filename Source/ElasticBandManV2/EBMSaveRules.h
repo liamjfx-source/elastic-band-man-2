@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EBMProgression.h"
+#include "EBMSkiEquipment.h"
 #include <cstring>
 #include <cstdint>
 #include <limits>
@@ -57,7 +58,8 @@ constexpr bool KnownItem(const Character* Key, int Length)
 {
     if (!Key || Length <= 0) return false;
     constexpr std::string_view Items[] = {
-        "Logs", "Timber", "Stone", "Scrap metal", "Basic axe", "Healing bundle"
+        "Logs", "Timber", "Stone", "Scrap metal", "Basic axe", "Healing bundle",
+        "Rental ski kit", "Owned ski kit"
     };
     for (const std::string_view Item : Items)
     {
