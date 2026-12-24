@@ -1,0 +1,47 @@
+[
+  {
+    "new": "#include \"EBMArcade.h\"\n#include \"Components/CapsuleComponent.h\"\n#include \"GameFramework/CharacterMovementComponent.h\"",
+    "old": "#include \"EBMArcade.h\"",
+    "file": "EBMBuildingInteractions.cpp"
+  },
+  {
+    "new": "AActor* FindHostileLift(APlayerController& PC,AActor* Expected=nullptr)\n{\n    auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());\n    if(!Hero||Hero->bWaitingAfterWorldFall||Hero->bGrappling||Hero->RoofPhase!=AEBMCharacter::ERoofPhase::None||!Hero->GetCharacterMovement()->IsMovingOnGround())return nullptr;\n    const FVector Pos=Hero->GetActorLocation();\n    if(FVector::DistSquared2D(Pos,FVector(183840,23780,0))>FMath::Square(300.)&&FVector::DistSquared2D(Pos,FVector(182190,22300,0))>FMath::Square(300.))return nullptr;\n    AActor* Closest=nullptr;double Best=FMath::Square(260.);\n    for(TActorIterator<AActor> It(PC.GetWorld());It;++It){\n        if(!It->ActorHasTag(TEXT(\"EBM_HOSTILE_LAB_LIFT\"))||(Expected&&Expected!=*It))continue;\n        const FVector Delta=It->GetActorLocation()-Hero->GetActorLocation();\n        if(FMath::Abs(Delta.Z)>160.||Delta.SizeSquared()>Best)continue;\n        FHitResult Block;FCollisionQueryParams Q(SCENE_QUERY_STAT(HostileLiftVisibility),false,Hero);\n        if(PC.GetWorld()->LineTraceSingleByChannel(Block,Hero->GetActorLocation(),It->GetActorLocation(),ECC_Visibility,Q)&&Block.GetActor()!=*It)continue;\n        Best=Delta.SizeSquared();Closest=*It;\n    }\n    return Closest;\n}\nbool UseHostileLift(APlayerController& PC,AActor* Expected=nullptr)\n{\n    auto* Pad=FindHostileLift(PC,Expected);if(!Pad)return false;\n    auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());if(!Hero)return false;\n    const bool Down=Pad->ActorHasTag(TEXT(\"EBM_HOSTILE_LAB_DOWN\"));\n    for(TActorIterator<AActor> It(PC.GetWorld());It;++It){\n        if(!It->ActorHasTag(Down?TEXT(\"EBM_HOSTILE_LAB_ARRIVAL_DOWN\"):TEXT(\"EBM_HOSTILE_LAB_ARRIVAL_UP\")))continue;\n        FHitResult Hit;FCollisionQueryParams Q(SCENE_QUERY_STAT(HostileLiftFloor),false,Hero);\n        const FVector P=It->GetActorLocation();\n        if(!PC.GetWorld()->LineTraceSingleByProfile(Hit,P+FVector(0,0,80),P-FVector(0,0,160),TEXT(\"Pawn\"),Q)||Hit.ImpactNormal.Z<.85)break;\n        const FVector Dest=Hit.ImpactPoint+FVector(0,0,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.);\n        if(!Hero->TeleportTo(Dest,It->GetActorRotation(),false,false))break;\n        for(const auto& Enemy:Hero->Aggro)if(IsValid(Enemy.Get()))Enemy->ReturnHome();\n        Hero->Aggro.Empty();Hero->Target=nullptr;Hero->PendingSpecial.Reset();\n        Hero->GetCharacterMovement()->StopMovementImmediately();\n        Hero->GetCharacterMovement()->SetMovementMode(MOVE_Walking);\n        PC.SetControlRotation(It->GetActorRotation());\n        Hero->Notify(Down?TEXT(\"Restricted underground laboratories | B1\"):TEXT(\"Central Research Lab | Ground floor\"));\n        UE_LOG(LogTemp,Display,TEXT(\"EBM_HOSTILE_LAB_LIFT %s pos=%s\"),Down?TEXT(\"DOWN\"):TEXT(\"UP\"),*Hero->GetActorLocation().ToCompactString());\n        return true;\n    }\n    Hero->Notify(TEXT(\"Lift destination blocked\"));\n    return true;\n}\n\ndouble DischargeAmount(AActor* Actor)",
+    "old": "double DischargeAmount(AActor* Actor)",
+    "file": "EBMBuildingInteractions.cpp"
+  },
+  {
+    "new": "    if(FParse::Param(FCommandLine::Get(),TEXT(\"EBMHostileLabSmoke\"))){\n        FTimerHandle Start;\n        GetWorldTimerManager().SetTimer(Start,FTimerDelegate::CreateWeakLambda(this,[this](){\n            auto* PC=Cast<AEBMController>(GetController());if(!PC){FPlatformMisc::RequestExitWithStatus(false,71);return;}\n            SetActorLocation(FVector(183840,23600,990),false,nullptr,ETeleportType::TeleportPhysics);\n            PC->SetControlRotation(FRotator(-8,90,0));\n            PC->InteractionKeyMarkersEnabled();PC->bInteractionKeyMarkers=true;PC->bKeyMarkerSettingsOpen=false;\n            FTimerHandle Down;\n            GetWorldTimerManager().SetTimer(Down,FTimerDelegate::CreateWeakLambda(this,[this,PC](){\n                const bool Marker=PC->WorldPromptVerb&&FCString::Strcmp(PC->WorldPromptVerb,TEXT(\"Lift to underground lab\"))==0;\n                if(Marker){const auto R=PC->WorldPromptRect;PC->ClickAt((R.X+R.Z)*.5f,(R.Y+R.W)*.5f);}\n                const bool Moved=GetActorLocation().Z<-1750.;\n                UE_LOG(LogTemp,Display,TEXT(\"EBM_HOSTILE_LAB_QA down_popup=%d moved=%d\"),Marker,Moved);\n                if(!Marker||!Moved){FPlatformMisc::RequestExitWithStatus(false,72);return;}\n                FTimerHandle Shot;\n                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateWeakLambda(this,[this,PC](){\n                    FScreenshotRequest::RequestScreenshot(false,true);\n                    FTimerHandle Back;\n                    GetWorldTimerManager().SetTimer(Back,FTimerDelegate::CreateWeakLambda(this,[this,PC](){\n                        SetActorLocation(FVector(182190,22470,-1897),false,nullptr,ETeleportType::TeleportPhysics);\n                        PC->SetControlRotation(FRotator(-8,-90,0));\n                        FTimerHandle Up;\n                        GetWorldTimerManager().SetTimer(Up,FTimerDelegate::CreateWeakLambda(this,[this,PC](){\n                            FVector Anchor;const TCHAR* Verb=nullptr; AActor* Mark=nullptr;\n                            const bool Prompt=PC->FindUsableWorldKeyMarker(Anchor,Verb,&Mark)&&Verb&&FCString::Strcmp(Verb,TEXT(\"Lift to surface\"))==0;\n                            if(Prompt)PC->BuildingInteractPressed();\n                            const bool Surface=GetActorLocation().Z>900.&&GetActorLocation().Z<1100.;\n                            UE_LOG(LogTemp,Display,TEXT(\"EBM_HOSTILE_LAB_QA up_prompt=%d surface=%d\"),Prompt,Surface);\n                            FPlatformMisc::RequestExitWithStatus(false,Prompt&&Surface?0:73);\n                        }),1.2f,false);\n                    }),1.0f,false);\n                }),2.0f,false);\n            }),1.2f,false);\n        }),3.f,false);\n    }\n\n    EBMSkiAttendant(*this);",
+    "old": "    EBMSkiAttendant(*this);",
+    "file": "EBMBuildingInteractions.cpp"
+  },
+  {
+    "new": "    if(auto* Lab=FindHostileLift(*this)){Anchor=Lab->GetActorLocation()+FVector(0,0,55);Verb=Lab->ActorHasTag(TEXT(\"EBM_HOSTILE_LAB_DOWN\"))?TEXT(\"Lift to underground lab\"):TEXT(\"Lift to surface\");if(Target)*Target=Lab;return true;}\n    if(auto* Arcade=EBMArcade::Prompt(*this))",
+    "old": "    if(auto* Arcade=EBMArcade::Prompt(*this))",
+    "file": "EBMBuildingInteractions.cpp"
+  },
+  {
+    "new": "    if(!Target)TryHospitalLiftInteract();\n    else if(Target->ActorHasTag(TEXT(\"EBM_HOSTILE_LAB_LIFT\")))UseHostileLift(*this,Target);",
+    "old": "    if(!Target)TryHospitalLiftInteract();",
+    "file": "EBMBuildingInteractions.cpp"
+  },
+  {
+    "new": "    if(Hit->ActorHasTag(TEXT(\"EBM_HOSTILE_LAB_LIFT\")))return UseHostileLift(*this,Hit);\n    if(Hit->ActorHasTag(TEXT(\"EBM_RIV_ARCADE_CABINET\")))",
+    "old": "    if(Hit->ActorHasTag(TEXT(\"EBM_RIV_ARCADE_CABINET\")))",
+    "file": "EBMBuildingInteractions.cpp"
+  },
+  {
+    "new": "    if(UseHostileLift(*this)||TryRivercrestDryRide()||",
+    "old": "    if(TryRivercrestDryRide()||",
+    "file": "EBMBuildingInteractions.cpp"
+  },
+  {
+    "new": "        const bool CityMap=GetWorld()->GetOutermost()->GetName().Contains(TEXT(\"AssetShowroomHostileCity\"));\n        const bool Underground=CityMap&&Pos.Z>-2010.&&Pos.Z<-1480.&&Pos.X>181920.&&Pos.X<186480.&&Pos.Y>21870.&&Pos.Y<23750.;\n        bool HostileInterior=false;\n        if(CityMap){\n            const FVector Centres[]={{184200,22810,887.589},{188700,22810,1408.231},{193200,22810,1842.311},{197700,22810,1715.757},\n                {184200,16210,1457.510},{188700,16210,1669.173},{193200,16210,1824.246},{197700,16210,1795.671}};\n            for(const FVector& Centre:Centres)if(FMath::Abs(Pos.X-Centre.X)<1350.&&FMath::Abs(Pos.Y-Centre.Y)<1050.&&Pos.Z>Centre.Z&&Pos.Z<Centre.Z+550.){HostileInterior=true;break;}\n        }\n        const float DesiredExposure=Underground?-5.25f:HostileInterior?-6.4f:Room?-7.75f:-9.f;",
+    "old": "        const float DesiredExposure=Room?-7.75f:-9.f;",
+    "file": "EBMWorld.cpp"
+  },
+  {
+    "new": "        const bool Lab=W->GetMapName().EndsWith(TEXT(\"HostileCityE\"));\n        const int32 Expected=Lab?26:Expanded?23:7;",
+    "old": "        const int32 Expected=Expanded?23:7;",
+    "file": "EBMHostileFreightCombat.cpp"
+  }
+]

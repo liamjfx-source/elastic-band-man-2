@@ -1,0 +1,1373 @@
+{
+  "source": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomA",
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityD",
+  "source_sha256": "281078BE678B4772B32C4A7D76832205E56A7D8AA1B6F14A15AF61375649BD80",
+  "sha256": "7403CBCCC012D375C100B9DE5A82FB5C3C8857EED61805CDF657D4DB7B94F04A",
+  "actors": 646,
+  "prior_actors": 8473,
+  "site": [
+    {
+      "name": "Central Research Lab",
+      "x": 184200,
+      "y": 22810,
+      "side": 1,
+      "w": 3000,
+      "d": 2500,
+      "h": 720,
+      "kind": "research",
+      "pal": "steel",
+      "z": 887.588779703776,
+      "low": 694.2953369140625,
+      "front": 21560.0,
+      "road_y": 20060,
+      "road_z": 1011.9434366861979,
+      "rise": -124.35465698242183
+    },
+    {
+      "name": "Government Records & Security",
+      "x": 188700,
+      "y": 22810,
+      "side": 1,
+      "w": 2900,
+      "d": 2350,
+      "h": 1050,
+      "kind": "security",
+      "pal": "red",
+      "z": 1408.2307250976562,
+      "low": 903.2709442138671,
+      "front": 21635.0,
+      "road_y": 20060,
+      "road_z": 1285.009855143229,
+      "rise": 123.22086995442714
+    },
+    {
+      "name": "Containment Annex",
+      "x": 193200,
+      "y": 22810,
+      "side": 1,
+      "w": 3100,
+      "d": 2500,
+      "h": 800,
+      "kind": "containment",
+      "pal": "steel",
+      "z": 1842.311083984375,
+      "low": 1522.4437194824218,
+      "front": 21560.0,
+      "road_y": 20060,
+      "road_z": 1553.3051635742188,
+      "rise": 289.00592041015625
+    },
+    {
+      "name": "Abandoned Tenements",
+      "x": 197700,
+      "y": 22810,
+      "side": 1,
+      "w": 2800,
+      "d": 2400,
+      "h": 960,
+      "kind": "ruins",
+      "pal": "brick",
+      "z": 1715.7571431477863,
+      "low": 1231.6439819335938,
+      "front": 21610.0,
+      "road_y": 20060,
+      "road_z": 1244.197892252604,
+      "rise": 471.55925089518223
+    },
+    {
+      "name": "Flooded Works Pump Station",
+      "x": 184200,
+      "y": 16210,
+      "side": -1,
+      "w": 2900,
+      "d": 2500,
+      "h": 740,
+      "kind": "pump",
+      "pal": "red",
+      "z": 1457.5101521809895,
+      "low": 1165.6335327148438,
+      "front": 17460.0,
+      "road_y": 18960,
+      "road_z": 1164.7241943359375,
+      "rise": 292.78595784505205
+    },
+    {
+      "name": "Derelict Transit Depot",
+      "x": 188700,
+      "y": 16210,
+      "side": -1,
+      "w": 3100,
+      "d": 2450,
+      "h": 640,
+      "kind": "depot",
+      "pal": "brick",
+      "z": 1669.173008219401,
+      "low": 1425.7947011311849,
+      "front": 17435.0,
+      "road_y": 18960,
+      "road_z": 1414.7448486328126,
+      "rise": 254.42815958658844
+    },
+    {
+      "name": "Industrial Power Hall",
+      "x": 193200,
+      "y": 16210,
+      "side": -1,
+      "w": 3200,
+      "d": 2600,
+      "h": 900,
+      "kind": "power",
+      "pal": "steel",
+      "z": 1824.2464192708333,
+      "low": 1484.4692606608073,
+      "front": 17510.0,
+      "road_y": 18960,
+      "road_z": 1532.6894287109376,
+      "rise": 291.55699055989567
+    },
+    {
+      "name": "Scrap Exchange Warehouse",
+      "x": 197700,
+      "y": 16210,
+      "side": -1,
+      "w": 3100,
+      "d": 2500,
+      "h": 680,
+      "kind": "scrap",
+      "pal": "red",
+      "z": 1795.67109375,
+      "low": 1010.4461090087891,
+      "front": 17460.0,
+      "road_y": 18960,
+      "road_z": 1160.0268188476562,
+      "rise": 635.6442749023438
+    }
+  ],
+  "road_length_m": 220.2,
+  "road_checks": [
+    {
+      "x": 180000,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        833.9256756360627,
+        0.9982906950322349,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 180700,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        872.5684495638233,
+        0.996508880821438,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 181400,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        915.5924149842418,
+        0.9952773798864957,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 182100,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        960.9035513508487,
+        0.993983213348033,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 182800,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1005.4347055300024,
+        0.9923504542500352,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 183500,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1048.5149546733423,
+        0.9907071212198331,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 184200,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1090.1637478389628,
+        0.9891009502699795,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 184900,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1130.2435803577773,
+        0.9877347765175051,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 185600,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1169.2165550496184,
+        0.9866723176670934,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 186300,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1207.88395926466,
+        0.9867141116857472,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 187000,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1247.3284599363064,
+        0.9872901066858338,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 187700,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1288.4727977552811,
+        0.9885061163150101,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 188400,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1331.441064078506,
+        0.9896554036814853,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 189100,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1374.0857421667042,
+        0.9930555934893858,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 189800,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1416.24727883093,
+        0.9944224439742434,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 190500,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1456.2039301427417,
+        0.9960679057684215,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 191200,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1491.311845768158,
+        0.9975063121457234,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 191900,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1518.3397716899383,
+        0.9995328766830659,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 192600,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1532.7790838518304,
+        0.9999672412185218,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 193300,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1531.4769365194124,
+        0.9991613441298188,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 194000,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1511.2667907836048,
+        0.9975481619525104,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 194700,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1474.151627538735,
+        0.9957990582717066,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 195400,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1423.9371823623687,
+        0.9957973425244436,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 196100,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1362.7051373510567,
+        0.9940268009238931,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 196800,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1292.1439971763984,
+        0.9924875876050167,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 197500,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1214.9170364286474,
+        0.9897040876775333,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 198200,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1134.125040444289,
+        0.9911330599777011,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 198900,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        1053.063114299479,
+        0.9913066159145807,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 199600,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        974.828538428086,
+        0.9905098461988113,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 200300,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        902.4782751109882,
+        0.9930178292668539,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 201000,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        839.5894650392737,
+        0.9946408324377891,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    },
+    {
+      "x": 201700,
+      "y": 19510,
+      "clear": true,
+      "hit": [
+        788.6702382405599,
+        0.9952479212943781,
+        "Hostile City | Hostile Boulevard road"
+      ]
+    }
+  ],
+  "room_checks": [
+    {
+      "name": "Central Research Lab",
+      "x": 184200,
+      "y": 21675.0,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": [
+        887.588779703776,
+        1.0,
+        "Hostile City | Central Research Lab grounded foundation"
+      ]
+    },
+    {
+      "name": "Central Research Lab",
+      "x": 184200,
+      "y": 22810,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": [
+        887.588779703776,
+        1.0,
+        "Hostile City | Central Research Lab grounded foundation"
+      ]
+    },
+    {
+      "name": "Central Research Lab",
+      "x": 184200,
+      "y": 23710.0,
+      "z": 887.588779703776,
+      "clear": true,
+      "hit": [
+        887.588779703776,
+        1.0,
+        "Hostile City | Central Research Lab grounded foundation"
+      ]
+    },
+    {
+      "name": "Government Records & Security",
+      "x": 188700,
+      "y": 21750.0,
+      "z": 1408.2307250976562,
+      "clear": true,
+      "hit": [
+        1408.230725097656,
+        1.0,
+        "Hostile City | Government Records & Security grounded foundation"
+      ]
+    },
+    {
+      "name": "Government Records & Security",
+      "x": 188700,
+      "y": 22810,
+      "z": 1408.2307250976562,
+      "clear": true,
+      "hit": [
+        1408.230725097656,
+        1.0,
+        "Hostile City | Government Records & Security grounded foundation"
+      ]
+    },
+    {
+      "name": "Government Records & Security",
+      "x": 188700,
+      "y": 23656.0,
+      "z": 1408.2307250976562,
+      "clear": true,
+      "hit": [
+        1408.230725097656,
+        1.0,
+        "Hostile City | Government Records & Security grounded foundation"
+      ]
+    },
+    {
+      "name": "Containment Annex",
+      "x": 193200,
+      "y": 21675.0,
+      "z": 1842.311083984375,
+      "clear": true,
+      "hit": [
+        1842.3110839843753,
+        1.0,
+        "Hostile City | Containment Annex grounded foundation"
+      ]
+    },
+    {
+      "name": "Containment Annex",
+      "x": 193200,
+      "y": 22810,
+      "z": 1842.311083984375,
+      "clear": true,
+      "hit": [
+        1842.3110839843753,
+        1.0,
+        "Hostile City | Containment Annex grounded foundation"
+      ]
+    },
+    {
+      "name": "Containment Annex",
+      "x": 193200,
+      "y": 23710.0,
+      "z": 1842.311083984375,
+      "clear": true,
+      "hit": [
+        1842.3110839843753,
+        1.0,
+        "Hostile City | Containment Annex grounded foundation"
+      ]
+    },
+    {
+      "name": "Abandoned Tenements",
+      "x": 197700,
+      "y": 21725.0,
+      "z": 1715.7571431477863,
+      "clear": true,
+      "hit": [
+        1715.7571431477863,
+        1.0,
+        "Hostile City | Abandoned Tenements grounded foundation"
+      ]
+    },
+    {
+      "name": "Abandoned Tenements",
+      "x": 197700,
+      "y": 22810,
+      "z": 1715.7571431477863,
+      "clear": true,
+      "hit": [
+        1715.7571431477863,
+        1.0,
+        "Hostile City | Abandoned Tenements grounded foundation"
+      ]
+    },
+    {
+      "name": "Abandoned Tenements",
+      "x": 197700,
+      "y": 23674.0,
+      "z": 1715.7571431477863,
+      "clear": true,
+      "hit": [
+        1715.7571431477863,
+        1.0,
+        "Hostile City | Abandoned Tenements grounded foundation"
+      ]
+    },
+    {
+      "name": "Flooded Works Pump Station",
+      "x": 184200,
+      "y": 17345.0,
+      "z": 1457.5101521809895,
+      "clear": true,
+      "hit": [
+        1457.5101521809895,
+        1.0,
+        "Hostile City | Flooded Works Pump Station grounded foundation"
+      ]
+    },
+    {
+      "name": "Flooded Works Pump Station",
+      "x": 184200,
+      "y": 16210,
+      "z": 1457.5101521809895,
+      "clear": true,
+      "hit": [
+        1457.5101521809895,
+        1.0,
+        "Hostile City | Flooded Works Pump Station grounded foundation"
+      ]
+    },
+    {
+      "name": "Flooded Works Pump Station",
+      "x": 184200,
+      "y": 15310.0,
+      "z": 1457.5101521809895,
+      "clear": true,
+      "hit": [
+        1457.5101521809895,
+        1.0,
+        "Hostile City | Flooded Works Pump Station grounded foundation"
+      ]
+    },
+    {
+      "name": "Derelict Transit Depot",
+      "x": 188700,
+      "y": 17320.0,
+      "z": 1669.173008219401,
+      "clear": true,
+      "hit": [
+        1669.1730082194013,
+        1.0,
+        "Hostile City | Derelict Transit Depot grounded foundation"
+      ]
+    },
+    {
+      "name": "Derelict Transit Depot",
+      "x": 188700,
+      "y": 16210,
+      "z": 1669.173008219401,
+      "clear": true,
+      "hit": [
+        1669.1730082194013,
+        1.0,
+        "Hostile City | Derelict Transit Depot grounded foundation"
+      ]
+    },
+    {
+      "name": "Derelict Transit Depot",
+      "x": 188700,
+      "y": 15328.0,
+      "z": 1669.173008219401,
+      "clear": true,
+      "hit": [
+        1669.1730082194013,
+        1.0,
+        "Hostile City | Derelict Transit Depot grounded foundation"
+      ]
+    },
+    {
+      "name": "Industrial Power Hall",
+      "x": 193200,
+      "y": 17395.0,
+      "z": 1824.2464192708333,
+      "clear": true,
+      "hit": [
+        1824.2464192708335,
+        1.0,
+        "Hostile City | Industrial Power Hall grounded foundation"
+      ]
+    },
+    {
+      "name": "Industrial Power Hall",
+      "x": 193200,
+      "y": 16210,
+      "z": 1824.2464192708333,
+      "clear": true,
+      "hit": [
+        1824.2464192708335,
+        1.0,
+        "Hostile City | Industrial Power Hall grounded foundation"
+      ]
+    },
+    {
+      "name": "Industrial Power Hall",
+      "x": 193200,
+      "y": 15274.0,
+      "z": 1824.2464192708333,
+      "clear": true,
+      "hit": [
+        1824.2464192708335,
+        1.0,
+        "Hostile City | Industrial Power Hall grounded foundation"
+      ]
+    },
+    {
+      "name": "Scrap Exchange Warehouse",
+      "x": 197700,
+      "y": 17345.0,
+      "z": 1795.67109375,
+      "clear": true,
+      "hit": [
+        1795.67109375,
+        1.0,
+        "Hostile City | Scrap Exchange Warehouse grounded foundation"
+      ]
+    },
+    {
+      "name": "Scrap Exchange Warehouse",
+      "x": 197700,
+      "y": 16210,
+      "z": 1795.67109375,
+      "clear": true,
+      "hit": [
+        1795.67109375,
+        1.0,
+        "Hostile City | Scrap Exchange Warehouse grounded foundation"
+      ]
+    },
+    {
+      "name": "Scrap Exchange Warehouse",
+      "x": 197700,
+      "y": 15310.0,
+      "z": 1795.67109375,
+      "clear": true,
+      "hit": [
+        1795.67109375,
+        1.0,
+        "Hostile City | Scrap Exchange Warehouse grounded foundation"
+      ]
+    }
+  ],
+  "props": [
+    {
+      "name": "CR_Lab2_Computer_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Computer_01.CR_Lab2_Computer_01",
+      "position": [
+        183270.0,
+        22060.0,
+        887.588779703776
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Capsule_01.CR_Lab2_Capsule_01",
+      "position": [
+        183270.0,
+        23585.0,
+        887.588779703776
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Computer_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Computer_01.CR_Lab2_Computer_01",
+      "position": [
+        185130.0,
+        22060.0,
+        887.588779703776
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Capsule_01.CR_Lab2_Capsule_01",
+      "position": [
+        185130.0,
+        23585.0,
+        887.588779703776
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Desk_01.CR_Lab2_Desk_01",
+      "position": [
+        183690.0,
+        23710.0,
+        887.588779703776
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Desk_01.CR_Lab2_Desk_01",
+      "position": [
+        184710.0,
+        23710.0,
+        887.588779703776
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        185370.0,
+        21260.0,
+        883.6279266357423
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        183060.0,
+        21280.0,
+        807.5252319335938
+      ],
+      "scale": 1.15
+    },
+    {
+      "name": "CR_Lab2_Computer_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Computer_01.CR_Lab2_Computer_01",
+      "position": [
+        187830.0,
+        23444.5,
+        1408.2307250976562
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Computer_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Computer_01.CR_Lab2_Computer_01",
+      "position": [
+        189570.0,
+        23444.5,
+        1408.2307250976562
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        189831.0,
+        21335.0,
+        1295.0719948323567
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        187598.0,
+        21355.0,
+        1036.5058652750652
+      ],
+      "scale": 1.15
+    },
+    {
+      "name": "CR_Lab2_Computer_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Computer_01.CR_Lab2_Computer_01",
+      "position": [
+        192239.0,
+        22060.0,
+        1842.311083984375
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Capsule_01.CR_Lab2_Capsule_01",
+      "position": [
+        192239.0,
+        23585.0,
+        1842.311083984375
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Computer_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Computer_01.CR_Lab2_Computer_01",
+      "position": [
+        194161.0,
+        22060.0,
+        1842.311083984375
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Capsule_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Capsule_01.CR_Lab2_Capsule_01",
+      "position": [
+        194161.0,
+        23585.0,
+        1842.311083984375
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Desk_01.CR_Lab2_Desk_01",
+      "position": [
+        192673.0,
+        23710.0,
+        1842.311083984375
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "CR_Lab2_Desk_01",
+      "path": "/Game/Laboratory_2_Demo/Meshes/CR_Lab2_Desk_01.CR_Lab2_Desk_01",
+      "position": [
+        193727.0,
+        23710.0,
+        1842.311083984375
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        194409.0,
+        21260.0,
+        1638.1809857177734
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        192022.0,
+        21280.0,
+        1546.5231978352865
+      ],
+      "scale": 1.15
+    },
+    {
+      "name": "SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Scrap_Cover_Metal_Weathered_01/SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01.SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "position": [
+        197000.0,
+        22234.0,
+        1715.7571431477863
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "SM_Ind_Fac_Chain_Pile_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Fac_Chain_Pile_Metal_Rusty_01/SM_Ind_Fac_Chain_Pile_Metal_Rusty_01.SM_Ind_Fac_Chain_Pile_Metal_Rusty_01",
+      "position": [
+        196804.0,
+        23266.0,
+        1715.7571431477863
+      ],
+      "scale": 0.9
+    },
+    {
+      "name": "SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Scrap_Cover_Metal_Weathered_01/SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01.SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "position": [
+        198400.0,
+        22234.0,
+        1715.7571431477863
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "SM_Ind_Fac_Chain_Pile_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Fac_Chain_Pile_Metal_Rusty_01/SM_Ind_Fac_Chain_Pile_Metal_Rusty_01.SM_Ind_Fac_Chain_Pile_Metal_Rusty_01",
+      "position": [
+        198596.0,
+        23266.0,
+        1715.7571431477863
+      ],
+      "scale": 0.9
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        198792.0,
+        21310.0,
+        1241.6112524414061
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        196636.0,
+        21330.0,
+        1502.3410176595053
+      ],
+      "scale": 1.15
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        183301.0,
+        16485.0,
+        1457.5101521809895
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        185099.0,
+        16485.0,
+        1457.5101521809895
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        185331.0,
+        17760.0,
+        1359.873727416992
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        183098.0,
+        17740.0,
+        1180.717185872396
+      ],
+      "scale": 1.15
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        187708.0,
+        15524.0,
+        1669.173008219401
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        187708.0,
+        16945.0,
+        1669.173008219401
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Con_Supplies_Beam_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Con_Supplies_Beam_Metal_Rusty_01/SM_Ind_Con_Supplies_Beam_Metal_Rusty_01.SM_Ind_Con_Supplies_Beam_Metal_Rusty_01",
+      "position": [
+        189692.0,
+        15524.0,
+        1669.173008219401
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Scrap_Cover_Metal_Weathered_01/SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01.SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "position": [
+        189692.0,
+        16945.0,
+        1669.173008219401
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        189909.0,
+        17735.0,
+        1566.3696118164062
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        187522.0,
+        17715.0,
+        1482.3675260416667
+      ],
+      "scale": 1.15
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        192208.0,
+        16496.0,
+        1824.2464192708333
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        194192.0,
+        16496.0,
+        1824.2464192708333
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        194448.0,
+        17810.0,
+        1490.0981758626301
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        191984.0,
+        17790.0,
+        1590.0427502441405
+      ],
+      "scale": 1.15
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        196708.0,
+        15510.0,
+        1795.67109375
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        196708.0,
+        16960.0,
+        1795.67109375
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Con_Supplies_Beam_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Con_Supplies_Beam_Metal_Rusty_01/SM_Ind_Con_Supplies_Beam_Metal_Rusty_01.SM_Ind_Con_Supplies_Beam_Metal_Rusty_01",
+      "position": [
+        198692.0,
+        15510.0,
+        1795.67109375
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Scrap_Cover_Metal_Weathered_01/SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01.SM_Ind_Jun_Scrap_Cover_Metal_Weathered_01",
+      "position": [
+        198692.0,
+        16960.0,
+        1795.67109375
+      ],
+      "scale": 1.1
+    },
+    {
+      "name": "SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Jun_Storage_Crate_Metal_Rusty_01/SM_Ind_Jun_Storage_Crate_Metal_Rusty_01.SM_Ind_Jun_Storage_Crate_Metal_Rusty_01",
+      "position": [
+        198909.0,
+        17760.0,
+        1024.6079751586913
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "path": "/Game/Scene_Junkyard/Assets/MS/3D/Ind_Aba_Storage_Barrel_Metal_Buckled_01/SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01.SM_Ind_Aba_Storage_Barrel_Metal_Buckled_01",
+      "position": [
+        196522.0,
+        17740.0,
+        1302.6969104003906
+      ],
+      "scale": 1.15
+    }
+  ],
+  "enemies": [
+    {
+      "name": "Central Sentinel",
+      "level": 2,
+      "position": [
+        183510.0,
+        20670,
+        888.9334106445312
+      ]
+    },
+    {
+      "name": "Research Warden",
+      "level": 6,
+      "position": [
+        184890.0,
+        20670,
+        943.5543975830078
+      ]
+    },
+    {
+      "name": "Government Sentinel",
+      "level": 2,
+      "position": [
+        188033.0,
+        20670,
+        1149.583003133138
+      ]
+    },
+    {
+      "name": "Government Pursuer",
+      "level": 2,
+      "position": [
+        189367.0,
+        20670,
+        1275.7260227457682
+      ]
+    },
+    {
+      "name": "Containment Sentinel",
+      "level": 3,
+      "position": [
+        192487.0,
+        20670,
+        1547.8413852945964
+      ]
+    },
+    {
+      "name": "Containment Overseer",
+      "level": 8,
+      "position": [
+        193913.0,
+        20670,
+        1582.338916422526
+      ]
+    },
+    {
+      "name": "Abandoned Sentinel",
+      "level": 3,
+      "position": [
+        197056.0,
+        20670,
+        1375.7774251302083
+      ]
+    },
+    {
+      "name": "Abandoned Pursuer",
+      "level": 3,
+      "position": [
+        198344.0,
+        20670,
+        1226.4600158691405
+      ]
+    },
+    {
+      "name": "Flooded Sentinel",
+      "level": 4,
+      "position": [
+        183533.0,
+        18350,
+        1171.5745587158203
+      ]
+    },
+    {
+      "name": "Flooded Pursuer",
+      "level": 4,
+      "position": [
+        184867.0,
+        18350,
+        1272.1478688557943
+      ]
+    },
+    {
+      "name": "Derelict Sentinel",
+      "level": 4,
+      "position": [
+        187987.0,
+        18350,
+        1441.337791341146
+      ]
+    },
+    {
+      "name": "Derelict Pursuer",
+      "level": 4,
+      "position": [
+        189413.0,
+        18350,
+        1499.4914241536458
+      ]
+    },
+    {
+      "name": "Industrial Sentinel",
+      "level": 5,
+      "position": [
+        192464.0,
+        18350,
+        1552.3372802734375
+      ]
+    },
+    {
+      "name": "Industrial Pursuer",
+      "level": 5,
+      "position": [
+        193936.0,
+        18350,
+        1500.8115360514323
+      ]
+    },
+    {
+      "name": "Scrap Sentinel",
+      "level": 5,
+      "position": [
+        196987.0,
+        18350,
+        1223.7761747233073
+      ]
+    },
+    {
+      "name": "Scrap Pursuer",
+      "level": 5,
+      "position": [
+        198413.0,
+        18350,
+        1057.6173427327474
+      ]
+    }
+  ],
+  "spawn": [
+    180150,
+    19510,
+    934.159966023763
+  ],
+  "local_mood": true
+}
