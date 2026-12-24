@@ -1,0 +1,73 @@
+# R48 infrastructure | V2-023A
+
+## Scope
+
+[RailInfrastructure.h](../../Source/ElasticBandManV2/AlpineRail/RailInfrastructure.h) generates static box placements for a separate passenger railway candidate. Its portable C++17 entry point is `EBMInfra::build(line, stops)`. The UE adapter can use `EBMRailData::buildStructures()` to resolve the embedded profile. Keep [source attribution](SOURCES.md) with every geographic derivative. See [the service notes](SERVICE.md) for motion and ticket logic.
+
+The input follows the uphill direction in centimetres. Each row contains world X, Y, railhead Z, original ground Z and a structure flag. Each stop is an index of the train centre in those rows. Each returned box has an absolute centre, full length, width and height, then yaw, pitch and roll in degrees. For a centred 100 cm cube, use XYZ scale `(length, width, height) / 100` and `FRotator(pitch, yaw, roll)`. Use an identity parent or apply a consistent site transform to both train and route.
+
+## Section and placement budget
+
+| Assembly | Geometry and placement |
+| --- | --- |
+| Running rails | Centres at ±53 cm, 6 cm heads, 100 cm between gauge faces. Offset paths share mitred endpoints on curves. |
+| Abt rack | Two 2.2 cm wide bars at ±2.8 cm, with crest lines 7 cm above the running surface. |
+| Ties and ballast | 190 × 22 cm ties every 60 cm of 3D length. Carry the spacing across segment boundaries. The 226 cm bed extends into the graded surface. |
+| Electrification | Two contact lines at ±42 cm, nominal contact height 480 cm. Plumb masts at 24 m intervals on the left. Bridge brackets move them clear of the body. In bores the hangers meet the soffit. |
+| Surface and fill, flag 0 | Grade the track bed to railhead minus 58 cm. Use the original ground heights for deeper supports. |
+| Bridge, flag 1 | Deck, edge parapets, stringers and piers at 14 m nominal spacing. High spans add deep steel lattice girders. Retain the lower of existing ground and the graded bed. |
+| Tunnel and gallery, flag 2 | Five lining facets with thicker collars at both transitions. The host must clear overlying terrain from the vehicle corridor. |
+| Cut, flag 3 | Extend retaining walls relative to original grade. Keep the platform side open near stops. |
+
+Structure changes fall halfway between samples. The profile uses centimetre coordinates derived from the simulation fit. The piers, shelters, portal shapes and structural member sizes are visual estimates.
+
+The 1,703-sample profile generated **33,887 placements** across 13 finishes, including 15,766 ties, six decks and six ramps. The 9,459.341 m route length includes clearance beyond both terminal stops. The regression budget is 39,000 boxes. Build once and batch by material and collision response. Avoid individual actors or per-frame regeneration. The moving train remains separate.
+
+The long-route geometry omits individual rack teeth, ballast chips and clip hardware. [The Blender display fixture](../../Art/Alpine/polaris_track.py) models the close-up section with staggered teeth, 120 mm pitch, fastenings, ballast and optional contact wires. Keep it out of the full-route instance count.
+
+## Station contact geometry
+
+The station tangent runs between samples on either side of the stop. In horizontal station coordinates, +X points uphill and +Y is the right-hand side throughout the return journey. At a horizontal coordinate X the rail reference is `stop.z + X * tan(pitch)`, with pitch in radians for this formula.
+
+* The 42 m concrete deck spans Y +165 to +680 cm. Its surface is 58 cm vertically above the rail reference at each X. The alert strip is outside the boarding lane.
+* At X ±485 cm, Y +360 cm, the arrival point is on that same plane. Keep Y +260 to +470 clear for X −1400 to +1400 cm. The timber shelter, windbreak, benches and approach signs are behind the walking lane.
+* Place sign text at horizontal X ±1690 cm, Y +600 cm, Z +263 cm above the rail reference. The backing is pitched to match.
+* A 240 cm wide ramp at X +1230 cm connects Y +680 to +1880 cm. The 116 cm fall over 12 m gives 9.67% crossfall. The local roll is `atan((116 / 1200) * cos(pitch))`, which keeps both ends on the specified world-height planes even at a sloping station. Grade the landing to rail reference minus 58 cm through Y +2180 cm and X ±2100 cm. The original map needs substantial fill at Findelbach and a cut at Riffelalp.
+* `EBMInfra::walkable(box)` selects the deck and ramp at each station. The host controls collision on other structures. Verify the two ramp transitions and actual capsule sweeps in the staged level. The ramp is a game access feature with no real-world accessibility certification.
+
+## Reproduce portable checks
+
+Run from the repository root with a C++17 compiler. Leave assertions enabled.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic Tests/Alpine/test_rail_infrastructure.cpp -o /tmp/rail-infra
+/tmp/rail-infra
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -DEBM_SURVEY Tests/Alpine/test_rail_infrastructure.cpp -o /tmp/rail-infra-check
+/tmp/rail-infra-check
+```
+
+The first pass covers gauge, running-surface heights, curve joints, tie cadence, thresholds, boarding clearance, signs, ramp endpoints, structures and a 9.339 km synthetic plan. It checks a 180 cm clear lane between the ramp handrails. The second adds all six fitted stops and 75,150 oriented half-coach poses at 25 cm travel intervals. Each rigid half uses a conservative 1,688 × 265 cm rectangle from Z 37 to 369.5 cm in its own frame. It checks static scenery including wires, shelters, bridge structures and tunnel linings.
+
+A further 996 positions check a plumb 100 × 100 × 200 cm passenger envelope from the lower ramp landings to both boarding points against the fixed scenery. These geometric sweeps exclude wheel contact, terrain, moving pedestrians and the engine's capsule solver.
+
+For the independent foundation check, install NumPy and Pillow and keep the source height tiles available. Sample the centre, edges and corners of each pier against the original terrain before grading.
+
+```sh
+/tmp/rail-infra-check --piers | PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=Tools/Alpine python3 -c '
+import sys
+import landscape
+from staging import ground
+raw = landscape.verify()
+samples = (map(float, row.split()) for row in sys.stdin)
+depths = [ground(raw, x, y)-z for x, y, z in samples]
+assert len(depths) == 153 and min(depths) > 0
+print(len(depths), "footprint samples, minimum cover", round(min(depths), 1), "cm")'
+```
+
+All 153 footprint samples were embedded in the original terrain. The minimum measured cover was 79.1 cm. Recheck the final staged terrain and inspect the mountain-side views after any change to the profile, earthworks or pier layout.
+
+## Native review and rollback
+
+Use a separate staging level. Inspect the track at rider height, both portals of each bore, the gorge trusses and all six station approaches. Walk up and down both edges of every ramp and check the centre boarding lane in each direction. Confirm the six deck contacts and six landing contacts in the engine. Check draw calls, collision body count, memory and frame time on target hardware. The portable geometry evidence does not establish these results.
+
+No existing level or terrain asset is changed by this header. Remove the isolated actor or return the test level to its pre-import copy to undo the generated geometry.
