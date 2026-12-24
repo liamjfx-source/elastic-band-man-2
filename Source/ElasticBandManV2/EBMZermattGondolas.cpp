@@ -23,9 +23,9 @@
 namespace EBMZermatt {
 namespace {
 struct FSample{double D;FVector Floor;};
-struct FStop{FVector Cabin,Pad,Entry;FRotator Face;TWeakObjectPtr<AActor> Prompt;};
+struct FStop{FVector Cabin,Pad,Entry,Approach;FRotator Face;TWeakObjectPtr<AActor> Prompt;};
 struct FRun{
- FString Key,Name;TArray<FSample> Samples;FStop Stops[2];double Length=0.,Seconds=270.,Elapsed=0.,Door=1.;
+ FString Key,Name,From,To;TArray<FSample> Samples;FStop Stops[2];double Length=0.,Seconds=270.,Elapsed=0.,Door=1.;
  int32 At=0,Dest=1;bool Moving=false;
  TWeakObjectPtr<AActor> Cabin;TWeakObjectPtr<UStaticMeshComponent> L,R;
  TWeakObjectPtr<AEBMCharacter> Hero;TWeakObjectPtr<USkinnedMeshComponent> Seated;
@@ -84,7 +84,7 @@ bool Station(UWorld& W,FRun& R,int Index)
  if(!Found){UE_LOG(LogTemp,Warning,TEXT("EBM_GONDOLA_STATION_REJECT %s %d no walkable ramp"),*R.Key,Index);return false;}
  const FLinearColor Deck(.25f,.27f,.29f),Metal(.15f,.17f,.19f),Red(.64f,.02f,.03f);
  if(!Piece(W,R,Cube,S.Pad-FVector(0,0,15.),S.Face,FVector(12.,5.,.30),Deck,true))return false;
- const FVector RampDelta=S.Entry-Approach;const FRotator RampFace=RampDelta.Rotation();const FVector Normal=RampFace.RotateVector(FVector::UpVector);
+ S.Approach=Approach;const FVector RampDelta=S.Entry-Approach;const FRotator RampFace=RampDelta.Rotation();const FVector Normal=RampFace.RotateVector(FVector::UpVector);
  if(!Piece(W,R,Cube,(S.Entry+Approach)*.5-Normal*30.,RampFace,FVector(RampDelta.Size()/100.,2.6,.60),Deck,true))return false;
  for(double Along:{-520.,520.})for(double Cross:{-200.,200.}){
    const FVector Foot=S.Pad+Dir*Along+Side*Cross;FHitResult G;FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMGondolaPiers),true);for(auto& A:R.Created)if(A.IsValid())Q.AddIgnoredActor(A.Get());if(!W.LineTraceSingleByProfile(G,Foot+FVector(0,0,100.),Foot-FVector(0,0,2000.),TEXT("Pawn"),Q)||!G.GetActor()||!G.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))return false;
@@ -94,8 +94,8 @@ bool Station(UWorld& W,FRun& R,int Index)
  Piece(W,R,Cube,Roof,S.Face,FVector(12.4,5.4,.35),Metal);
  Piece(W,R,Cube,Roof+FVector(0,0,20),S.Face,FVector(12.45,5.45,.12),Red);
  for(double Along:{-430.,0.,430.}){auto* A=W.SpawnActor<AActor>(S.Pad+Dir*Along+FVector(0,0,454),FRotator::ZeroRotator);if(A){R.Created.Add(A);auto* L=NewObject<UPointLightComponent>(A,NAME_None,RF_Transient);A->SetRootComponent(L);A->AddInstanceComponent(L);L->SetIntensity(1800);L->SetAttenuationRadius(800);L->SetCastShadows(false);L->RegisterComponent();A->SetActorLocation(S.Pad+Dir*Along+FVector(0,0,454));}}
- Text(W,R,S.Pad+FVector(0,0,468),S.Face+FRotator(0,90,0),R.Name+ (Index?TEXT(" / FURI"):TEXT(" / ZERMATT")),44.f);
- const FVector Marker=S.Pad+FVector(0,0,132);auto* P=Piece(W,R,Cube,Marker,S.Face,FVector(.9,.12,.7),Red,false);if(!P)return false;P->Tags.Add(TEXT("EBM_ZERMATT_GONDOLA_MAP"));P->Tags.Add(Index?TEXT("EBM_ZERMATT_ME1_FURI"):TEXT("EBM_ZERMATT_ME1_BASE"));if(auto* M=P->FindComponentByClass<UStaticMeshComponent>()){M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);M->SetCollisionResponseToAllChannels(ECR_Ignore);M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);}S.Prompt=P;
+ Text(W,R,S.Pad+FVector(0,0,468),S.Face+FRotator(0,90,0),R.Name+TEXT(" / ")+(Index?R.To:R.From),44.f);
+ const FVector Marker=S.Pad+FVector(0,0,132);auto* P=Piece(W,R,Cube,Marker,S.Face,FVector(.9,.12,.7),Red,false);if(!P)return false;P->Tags.Add(TEXT("EBM_ZERMATT_GONDOLA_MAP"));P->Tags.Add(R.Key==TEXT("ME1")?(Index?TEXT("EBM_ZERMATT_ME1_FURI"):TEXT("EBM_ZERMATT_ME1_BASE")):(Index?TEXT("EBM_ZERMATT_Q_RIFFELBERG"):TEXT("EBM_ZERMATT_Q_FURI")));if(auto* M=P->FindComponentByClass<UStaticMeshComponent>()){M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);M->SetCollisionResponseToAllChannels(ECR_Ignore);M->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);}S.Prompt=P;
  Text(W,R,Marker+Side*12.,S.Face+FRotator(0,90,0),TEXT("E  BOARD"),16.f);
  // Verify flat deck and a standing capsule on the actual exit pad. Ramp requires a physical walk test.
  FHitResult H;const bool Floor=W.LineTraceSingleByProfile(H,S.Pad+FVector(0,0,70),S.Pad-FVector(0,0,80),TEXT("Pawn"),FCollisionQueryParams(SCENE_QUERY_STAT(EBMGondolaPlatform),true))&&H.GetActor()&&H.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_GONDOLA_CIVIL"))&&FMath::Abs(H.ImpactPoint.Z-S.Pad.Z)<5.;
@@ -111,9 +111,10 @@ FTransform Sample(const FRun& R,double D)
 }
 bool Cabin(UWorld& W,FRun& R)
 {
- const FString Prefix=TEXT("/Game/Generated/ZermattNative/GondolaMEStatic/MatterhornExpressEB2_static/StaticMeshes/ME_");
- const TCHAR* Names[]={TEXT("Floor"),TEXT("Frame"),TEXT("PanoramicGlass"),TEXT("Roof"),TEXT("Seats_L"),TEXT("Seats_R"),TEXT("Carrier"),TEXT("Door_L"),TEXT("Door_R")};
- TArray<UStaticMesh*> Meshes;for(auto* Name:Names){const FString P=Prefix+Name+TEXT(".ME_")+Name;auto* M=LoadObject<UStaticMesh>(nullptr,*P);if(!M)return false;Meshes.Add(M);}
+ const bool Q=R.Key==TEXT("Q");const FString RootName=Q?TEXT("Q_"):TEXT("ME_");
+ const FString Prefix=Q?TEXT("/Game/Generated/ZermattNative/GondolaQStatic/RiffelbergQ_lettered_static/StaticMeshes/"):TEXT("/Game/Generated/ZermattNative/GondolaMEStatic/MatterhornExpressEB2_static/StaticMeshes/");
+ const TCHAR* Names[]={TEXT("Floor"),TEXT("Frame"),TEXT("PanoramicGlass"),TEXT("Roof"),TEXT("Seats_L"),TEXT("Seats_R"),TEXT("Carrier"),TEXT("Door_L"),TEXT("Door_R"),TEXT("Name_Fixed_End_PositiveX"),TEXT("Name_Fixed_End_NegativeX")};
+ TArray<UStaticMesh*> Meshes;for(int I=0;I<(Q?11:9);++I){const FString N=RootName+Names[I];const FString P=Prefix+N+TEXT(".")+N;auto* M=LoadObject<UStaticMesh>(nullptr,*P);if(!M)return false;Meshes.Add(M);}
  auto* A=W.SpawnActor<AActor>();if(!A)return false;R.Created.Add(A);R.Cabin=A;auto* Root=NewObject<USceneComponent>(A,NAME_None,RF_Transient);A->SetRootComponent(Root);A->AddInstanceComponent(Root);Root->RegisterComponent();A->SetActorTransform(Sample(R,0.));
  for(int I=0;I<Meshes.Num();++I){auto* C=NewObject<UStaticMeshComponent>(A,NAME_None,RF_Transient);A->AddInstanceComponent(C);C->SetupAttachment(Root);C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(Meshes[I]);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);C->SetGenerateOverlapEvents(false);C->RegisterComponent();if(I==7)R.L=C;if(I==8)R.R=C;}
  if(R.L.IsValid())R.L->SetRelativeLocation(FVector(-67,9,0));if(R.R.IsValid())R.R->SetRelativeLocation(FVector(67,9,0));return true;
@@ -125,18 +126,18 @@ bool InstallGondolas(UWorld& W)
  Runs.Reset();Owner=&W;Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));Basic=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));if(!Cube||!Cylinder||!Basic)return false;
  FString Raw;if(!FFileHelper::LoadFileToString(Raw,*FPaths::Combine(FPaths::ProjectDir(),TEXT("ResortArtStage/GondolaNativeProfiles.json"))))return false;
  TSharedPtr<FJsonObject> Root;if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw),Root)||!Root.IsValid())return false;
- for(const auto& V:Root->GetArrayField(TEXT("routes"))){
- const auto J=V->AsObject();if(J->GetStringField(TEXT("key"))!=TEXT("ME1"))continue;
- auto R=MakeUnique<FRun>();R->Key=TEXT("ME1");R->Name=TEXT("MATTERHORN EXPRESS");R->Length=J->GetNumberField(TEXT("length_cm"));const auto& S=J->GetArrayField(TEXT("samples"));
+ bool Any=false;for(const TCHAR* Wanted:{TEXT("ME1"),TEXT("Q")})for(const auto& V:Root->GetArrayField(TEXT("routes"))){
+ const auto J=V->AsObject();if(J->GetStringField(TEXT("key"))!=Wanted)continue;
+ auto R=MakeUnique<FRun>();R->Key=Wanted;const bool IsQ=R->Key==TEXT("Q");R->Name=IsQ?TEXT("RIFFELBERG EXPRESS"):TEXT("MATTERHORN EXPRESS");R->From=IsQ?TEXT("FURI"):TEXT("ZERMATT");R->To=IsQ?TEXT("RIFFELBERG"):TEXT("FURI");R->Seconds=IsQ?450.:270.;R->Length=J->GetNumberField(TEXT("length_cm"));const auto& S=J->GetArrayField(TEXT("samples"));
  for(const auto& Row:S){auto A=Row->AsObject();R->Samples.Add({A->GetNumberField(TEXT("distance_cm")),FVector(A->GetNumberField(TEXT("x_cm")),A->GetNumberField(TEXT("y_cm")),A->GetNumberField(TEXT("floor_cm")))});}
  if(R->Samples.Num()<2)return false;
  bool OK=Station(W,*R,0)&&Station(W,*R,1)&&Cabin(W,*R);
- if(!OK){for(auto& A:R->Created)if(A.IsValid())A->Destroy();return false;}
+ if(!OK){for(auto& A:R->Created)if(A.IsValid())A->Destroy();UE_LOG(LogTemp,Warning,TEXT("EBM_GONDOLA_ROUTE_REJECT %s"),*R->Key);continue;}
  const FLinearColor Steel(.23f,.27f,.30f),Cable(.06f,.07f,.09f);
  for(const auto& VSupport:J->GetArrayField(TEXT("supports"))){const auto P=VSupport->AsObject();const FVector GroundP(P->GetNumberField(TEXT("x_cm")),P->GetNumberField(TEXT("y_cm")),P->GetNumberField(TEXT("ground_cm")));FVector Top=GroundP;Top.Z=P->GetNumberField(TEXT("grip_cm"));if(P->GetBoolField(TEXT("station")))continue;const double H=Top.Z-GroundP.Z;if(H<=0.||H>4500.){for(auto& A:R->Created)if(A.IsValid())A->Destroy();return false;}Piece(W,*R,Cylinder,(GroundP+Top)*.5,FRotator::ZeroRotator,FVector(.8,.8,H/100.),Steel);const FVector Side=Sample(*R,P->GetNumberField(TEXT("distance_cm"))).GetRotation().RotateVector(FVector(0,1,0));Beam(W,*R,Top-Side*140.,Top+Side*140.,28.,Steel);}
  for(int I=1;I<R->Samples.Num();++I)Beam(W,*R,R->Samples[I-1].Floor+FVector(0,0,381),R->Samples[I].Floor+FVector(0,0,381),6.,Cable);
- UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_READY route=%s length_m=%.2f samples=%d stations=2 service integration pending test"),*R->Key,R->Length/100.,R->Samples.Num());Runs.Add(MoveTemp(R));return true;
- }return false;
+ UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_READY route=%s length_m=%.2f samples=%d stations=2 service integration pending test"),*R->Key,R->Length/100.,R->Samples.Num());Runs.Add(MoveTemp(R));Any=true;
+ }return Any;
 }
 AActor* GondolaPrompt(AEBMController& PC)
 {
@@ -156,7 +157,7 @@ bool UseGondola(AEBMController& PC)
  R.Hero=H;R.WasCollision=H->GetActorEnableCollision();R.Previous=H->GetCharacterMovement()->MovementMode;
  PC.CancelMiniMapTravel();PC.StretchOwner.Reset();PC.StretchFlightOwner.Reset();PC.bShowStretchMarker=false;H->bCharging=false;H->Charge=0;H->EndGrapple();H->GetCharacterMovement()->StopMovementImmediately();H->GetCharacterMovement()->DisableMovement();H->SetBase(static_cast<UPrimitiveComponent*>(nullptr));H->SetActorEnableCollision(false);
  R.HeroLocal=FTransform(FRotator::ZeroRotator,FVector(-83.,24.5,92.1));H->SetActorTransform(R.HeroLocal*R.Cabin->GetActorTransform(),false,nullptr,ETeleportType::TeleportPhysics);H->AttachToActor(R.Cabin.Get(),FAttachmentTransformRules::KeepWorldTransform);
- R.Dest=1-I;R.Elapsed=0.;R.Moving=true;H->Notify(TEXT("Matterhorn Express - enjoy the ride"));UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_BOARD at=%d dest=%d seated=%d"),I,R.Dest,R.Seated.IsValid()?1:0);return true;
+ R.Dest=1-I;R.Elapsed=0.;R.Moving=true;H->Notify(R.Name+TEXT(" - enjoy the ride"));UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_BOARD at=%d dest=%d seated=%d"),I,R.Dest,R.Seated.IsValid()?1:0);return true;
  }}return false;
 }
 bool TickGondola(AEBMController& PC,float Dt)
@@ -174,7 +175,7 @@ bool TickGondola(AEBMController& PC,float Dt)
  if(R.Elapsed>=Travel+3.2){
  if(auto* H=R.Hero.Get()){Riding=true;const FVector Exit=R.Stops[R.Dest].Pad+FVector(0,0,H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+5.);
  FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMGondolaExit),true,H);if(PC.GetWorld()->OverlapBlockingTestByProfile(Exit,FQuat::Identity,TEXT("Pawn"),FCollisionShape::MakeCapsule(H->GetCapsuleComponent()->GetScaledCapsuleRadius(),H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-.5),Q)){H->Notify(TEXT("Arrival platform blocked"));continue;}
- H->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);H->SetActorLocation(Exit,false,nullptr,ETeleportType::TeleportPhysics);H->SetActorEnableCollision(R.WasCollision);H->GetMesh()->SetVisibility(R.WasVisible,false);if(auto* SM=R.Seated.Get())SM->DestroyComponent();R.Seated.Reset();H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);H->Notify(TEXT("Arrived - enjoy Zermatt"));UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_ARRIVE stop=%d same_pawn=%d"),R.Dest,PC.GetPawn()==H?1:0);R.Hero.Reset();}
+ H->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);H->SetActorLocation(Exit,false,nullptr,ETeleportType::TeleportPhysics);H->SetActorEnableCollision(R.WasCollision);H->GetMesh()->SetVisibility(R.WasVisible,false);if(auto* SM=R.Seated.Get())SM->DestroyComponent();R.Seated.Reset();H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);H->Notify(FString(TEXT("Arrived - "))+(R.Dest?R.To:R.From));UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_ARRIVE stop=%d same_pawn=%d"),R.Dest,PC.GetPawn()==H?1:0);R.Hero.Reset();}
  R.At=R.Dest;R.Moving=false;
  }}
  Riding|=R.Hero.Get()==PC.GetPawn();
@@ -185,13 +186,33 @@ void BeginGondolaSmoke(UWorld& W)
  auto* PC=Cast<AEBMController>(W.GetFirstPlayerController());auto* H=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
  if(!H||Runs.IsEmpty()||!PC){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_SMOKE no stations"));FPlatformMisc::RequestExitWithStatus(false,90);return;}
  if(H->bHeroPalettePicker&&!H->ApplyHeroPalette(0,false)){FPlatformMisc::RequestExitWithStatus(false,91);return;}
- auto& R=*Runs[0];H->SetActorLocation(R.Stops[0].Pad+FVector(0,0,H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+5),false,nullptr,ETeleportType::TeleportPhysics);H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);H->GetCharacterMovement()->StopMovementImmediately();
+ const FString Wanted=FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaQSmoke"))?TEXT("Q"):TEXT("ME1");int Index=INDEX_NONE;for(int I=0;I<Runs.Num();++I)if(Runs[I]->Key==Wanted){Index=I;break;}if(Index==INDEX_NONE){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_SMOKE requested route not placed"));FPlatformMisc::RequestExitWithStatus(false,96);return;}auto& R=*Runs[Index];H->SetActorLocation(R.Stops[0].Pad+FVector(0,0,H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+5),false,nullptr,ETeleportType::TeleportPhysics);H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);H->GetCharacterMovement()->StopMovementImmediately();
  const int Cash=H->Money;const auto Inv=H->Inventory;auto Pending=MakeShared<FTimerHandle>();auto Started=MakeShared<bool>(false);const double Time=W.GetTimeSeconds();
- W.GetTimerManager().SetTimer(*Pending,FTimerDelegate::CreateLambda([&W,PC,H,Pending,Started,Cash,Inv,Time](){
-  if(Runs.IsEmpty()){FPlatformMisc::RequestExitWithStatus(false,92);return;}auto& R=*Runs[0];
+ W.GetTimerManager().SetTimer(*Pending,FTimerDelegate::CreateLambda([&W,PC,H,Pending,Started,Cash,Inv,Time,Index](){
+  if(!Runs.IsValidIndex(Index)){FPlatformMisc::RequestExitWithStatus(false,92);return;}auto& R=*Runs[Index];
   if(!*Started){PC->BuildingInteractPressed();*Started=true;if(R.Hero.Get()!=H||!R.Seated.IsValid()){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_SMOKE board failed"));FPlatformMisc::RequestExitWithStatus(false,93);}return;}
   if(!R.Moving){const bool Good=R.At==1&&PC->GetPawn()==H&&H->Money==Cash&&H->Inventory.OrderIndependentCompareEqual(Inv)&&H->GetActorEnableCollision()&&H->GetMesh()->IsVisible()&&FVector::Dist2D(H->GetActorLocation(),R.Stops[1].Pad)<300.;UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_SMOKE pass=%d stop=%d same_pawn=%d money=%d"),Good?1:0,R.At,PC->GetPawn()==H?1:0,H->Money);W.GetTimerManager().ClearTimer(*Pending);FPlatformMisc::RequestExitWithStatus(false,Good?0:94);return;}
   if(W.GetTimeSeconds()-Time>40.){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_SMOKE timed out"));FPlatformMisc::RequestExitWithStatus(false,95);}
  }),.4f,true);
 }
+void BeginGondolaConnectionSmoke(UWorld& W)
+{
+ auto* PC=Cast<AEBMController>(W.GetFirstPlayerController());auto* H=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
+ FRun* ME=nullptr;FRun* Q=nullptr;for(auto& R:Runs){if(R->Key==TEXT("ME1"))ME=R.Get();if(R->Key==TEXT("Q"))Q=R.Get();}
+ if(!H||!ME||!Q){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_CONNECT no routes"));FPlatformMisc::RequestExitWithStatus(false,102);return;}
+ if(H->bHeroPalettePicker&&!H->ApplyHeroPalette(0,false)){FPlatformMisc::RequestExitWithStatus(false,103);return;}
+ H->SetActorLocation(ME->Stops[0].Approach+FVector(0,0,H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
+ H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);H->GetCharacterMovement()->StopMovementImmediately();
+ const int Cash=H->Money;const auto Inv=H->Inventory;auto State=MakeShared<int32>(0);auto Handle=MakeShared<FTimerHandle>();auto LastChange=MakeShared<double>(W.GetTimeSeconds());auto Fail=[&W,Handle](int Error){W.GetTimerManager().ClearTimer(*Handle);FPlatformMisc::RequestExitWithStatus(false,Error);};
+ W.GetTimerManager().SetTimer(*Handle,FTimerDelegate::CreateLambda([&W,PC,H,ME,Q,Cash,Inv,State,LastChange,Fail](){
+    const int Stage=*State;const double Now=W.GetTimeSeconds();if(Now-*LastChange>90.){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_CONNECT timeout stage=%d position=%s"),Stage,*H->GetActorLocation().ToString());Fail(104);return;}
+    const auto Next=[&](){++*State;*LastChange=Now;UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_CONNECT stage=%d pos=%s"),*State,*H->GetActorLocation().ToString());};
+    if(Stage==2||Stage==9){PC->BuildingInteractPressed();auto* R=Stage==2?ME:Q;if(R->Hero.Get()!=H){Fail(105);return;}Next();return;}
+    if(Stage==3||Stage==10){auto* R=Stage==3?ME:Q;if(R->Moving)return;if(R->At!=1){Fail(106);return;}if(Stage==10){const bool Good=PC->GetPawn()==H&&H->GetActorEnableCollision()&&H->GetMesh()->IsVisible()&&H->Money==Cash&&H->Inventory.OrderIndependentCompareEqual(Inv);UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_CONNECT pass=%d same pawn/wallet/inventory; both rides and walking transfer"),Good?1:0);Fail(Good?0:107);return;}Next();return;}
+    FVector Goal;switch(Stage){case 0:Goal=ME->Stops[0].Entry;break;case 1:Goal=ME->Stops[0].Pad;break;case 4:Goal=ME->Stops[1].Entry;break;case 5:Goal=ME->Stops[1].Approach;break;case 6:Goal=Q->Stops[0].Approach;break;case 7:Goal=Q->Stops[0].Entry;break;case 8:Goal=Q->Stops[0].Pad;break;default:Fail(108);return;}
+    const FVector Delta=Goal-H->GetActorLocation();if(Delta.Size2D()<60.){Next();return;}
+    const FVector Dir=Delta.GetSafeNormal2D();PC->SetControlRotation(Dir.Rotation());H->AddMovementInput(Dir,1.f);
+ }),1.f/60.f,true);
+}
+
 }
