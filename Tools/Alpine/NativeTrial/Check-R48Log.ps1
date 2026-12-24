@@ -35,7 +35,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:CHART_PASS|CHART|PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|CALL|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -167,30 +167,35 @@ if ($Mode -eq 'RouteMap') {
         'key,0,1,4,0','key,-1,1,2,0','pad,0,5,4,0','key,0,1,4,0',
         'panel,0,5,4,0','pad,0,5,4,0','panel,-1,5,2,0','key,-1,5,2,0',
         'pad,-1,5,2,0','key,-1,5,2,0','pad,-1,5,2,0','clock,-1,5,2,0',
-        'key,-1,5,2,0','key,5,0,2,5','key,5,1,2,5','key,5,0,2,5',
-        'pad,5,0,2,5','pad,-1,0,0,5','clock,-1,0,0,6','panel,4,0,0,6',
+        'key,-1,5,2,0','key,-1,5,2,1','panel,-1,5,2,2',
+        'key,5,0,2,5','key,5,1,2,5','key,5,0,2,5',
+        'pad,5,0,2,5','pad,-1,0,0,5','pad,-1,0,0,6','panel,4,0,0,6',
         'key,4,1,0,6','pad,4,0,0,6','key,4,0,0,6','panel,-1,0,0,6',
         'key,4,0,0,6','key,-1,0,0,6','pad,0,4,0,10','key,0,4,0,10','key,0,4,0,10')
-    $start=@{6=0;11=0;22=5;28=4;30=4}
-    for ($n=1;$n -le 33;++$n) {
+    $start=@{6=0;11=0;24=5;30=4;32=4}
+    for ($n=1;$n -le 35;++$n) {
         $source,$where,$chosen,$cash,$calls=$expected[$n-1].Split(',')
-        $credit=if ($n -ge 24 -and $n -le 30) {4} else {-1}
-        $view=if ($n -eq 12) {1} elseif ($n -ge 13 -and $n -le 17) {2} else {0}
+        $credit=if ($n -ge 26 -and $n -le 32) {4} else {-1}
+        $view=if ($n -eq 12) {1} elseif ($n -ge 13 -and $n -le 19) {2} else {0}
         $hidden=if ($n -eq 14) {1} else {0}
         if ($start.ContainsKey($n)) {
             if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
             $required+="BOARD start=$($start[$n]) target=$chosen money=$cash\b"
         }
-        if ($n -in @(7,18,24,29,31)) {
-            if ($n -in @(18,31)) { $required+="SKIP stop=$where arrivals=$calls\b" }
+        if ($n -in @(18,19,25)) {
+            $station=if ($n -eq 25) {4} else {$n-17}
+            $required+="CALL stop=$station target=$chosen arrivals=$calls door=1\.00 speed=0\.00\b"
+        }
+        if ($n -in @(7,20,26,31,33)) {
+            if ($n -in @(20,33)) { $required+="SKIP stop=$where arrivals=$calls\b" }
             if ($Coil) { $required+='UNSEAT restored=1\b' }
-            if ($n -in @(24,29)) { $required+='CONTINUE held=4 cash=0\b' }
+            if ($n -in @(26,31)) { $required+='CONTINUE held=4 cash=0\b' }
             $required+="EXIT stop=$where money=$cash at="
         }
-        if ($n -eq 33) { $required+='RECOVER stop=0 money=0\b' }
+        if ($n -eq 35) { $required+='RECOVER stop=0 money=0\b' }
         $required+="INPUT step=$n via=$source platform=$where selected=$chosen cash=$cash calls=$calls credit=$credit view=$view hidden=$hidden\b"
     }
-    $required+='INPUT_PASS keys=16 pad=9 panel=6 clock=2 calls=10 paid=4 money=0 restored=1 seconds=\d+\.\d+\b'
+    $required+='INPUT_PASS keys=17 pad=10 panel=7 clock=1 calls=10 paid=4 money=0 restored=1 seconds=\d+\.\d+\b'
 } elseif ($Mode -eq 'Profile') {
     $stems=@('01-Bridge','02-Tunnel','03-Spruce','04-Woodland','05-Side','06-Ridge')
     $camera=@(2,3,1,2,2,0)

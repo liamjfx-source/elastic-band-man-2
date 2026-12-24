@@ -39,6 +39,7 @@ Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Click
 | Choose a destination | Left and right arrows | D-pad left and right |
 | Wait for the matching departure | Q | D-pad up |
 | Board or leave when fully open | E | Left face button |
+| Next open station while aboard | N | D-pad up |
 | Skip to the chosen stop | K | Top face button |
 | Change onboard view | C | Right shoulder |
 | Move around the platform | WASD | Left stick |
@@ -53,7 +54,7 @@ The two passenger views let you look through the windows. The tracking view orbi
 
 If you step into the train's path, the unoccupied service checks its approach, brakes and holds. Move clear to release it. If you lose the station, press Home or use the return button. This only returns you to the starting platform or the last station where you got off. Recovery checks for a free landing and leaves your purse alone. It is disabled during a trip and only available in the isolated trial.
 
-The panel has clickable controls. Stand near either pair of platform doors, about 3.6 m from the track centre. If you walk away, return to the central part of the platform near the door positions. This trial starts as a first-person visitor with a temporary £12 purse. A £2 ticket covers the selected journey. Boarding cancellation before departure refunds it. Reopening the trial resets this test balance. The live character, progression and wallet stay in the full game.
+The panel has clickable controls. Use N or Next stop to advance one station. Stay aboard to keep the original ticket, or use E to get off. At your chosen destination the game looks for a safe landing automatically. Stand near either pair of platform doors, about 3.6 m from the track centre. If you walk away, return to the central part of the platform near the door positions. This trial starts as a first-person visitor with a temporary £12 purse. A £2 ticket covers the selected journey. Boarding cancellation before departure refunds it. Reopening the trial resets this test balance. The live character, progression and wallet stay in the full game.
 
 ## What to verify
 
@@ -88,7 +89,7 @@ The trial keeps the last £2 for Zermatt. Get off early on that last trip and yo
 
 ## Controller check
 
-Use `.\Run-R48.ps1 -Mode Controls` in a free Win64 test slot. It uses a separate £4 test purse. The running Unreal controller receives simulated keyboard and gamepad events inside the game. Six pairs of screen coordinates exercise the actual panel hit areas. It tests a cancelled purchase, switching cameras, a moving lock, a stopover on the last paid ticket and return to Zermatt. There are two deliberate timetable advances. It exits after checking the resulting state. Run Ride to play with your own devices. See Provenance/SERVICE.md for the exact sequence.
+Use `.\Run-R48.ps1 -Mode Controls` in a free Win64 test slot. It uses a separate £4 test purse. The running Unreal controller receives simulated keyboard and gamepad events inside the game. Seven pairs of screen coordinates exercise the actual panel hit areas. It tests a cancelled purchase, switching cameras, a moving lock, a stopover on the last paid ticket and return to Zermatt. One clock step begins the motion test. The next-station action is checked by keyboard, pointer and gamepad before returning via the ride skip. It exits after checking the resulting state. Run Ride to play with your own devices. See Provenance/SERVICE.md for the exact sequence.
 
 ## Leading cab, destination display and reversing lights
 

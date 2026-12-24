@@ -13,7 +13,7 @@ HERE=Path(__file__).resolve().parents[2]/'Tools/Alpine/NativeTrial'
 def example(player):
     plan=(HERE/'R48Controls.h').read_text(encoding='utf-8')
     steps=re.findall(r'^\s*{Action::([A-Za-z]+),\s*(.*?)\}',plan,re.MULTILINE)
-    assert len(steps)==33
+    assert len(steps)==35
     events=[s.split('EBM_R48_')[1] for s in fixture('Smoke').splitlines()[:3]]
     if player:
         events[0]=events[0].replace('train=1176','train=0')
@@ -35,13 +35,15 @@ def example(player):
             if player:events.append('UNSEAT restored=1')
             if held>0:events.append(f'CONTINUE held={held} cash={c}')
             events.append(f'EXIT stop={p} money={c} at=(fixture)')
+        if event.endswith('Call'):
+            events.append(f'CALL stop={4 if a==6 else a} target={d} arrivals={a} door=1.00 speed=0.00')
         if event=='KeyHome':events.append('RECOVER stop=0 money=0')
         method=('key' if event.startswith('Key') else 'pad' if event.startswith('Pad')
-                else 'clock' if event in ('Depart','NextStop') else 'panel')
+                else 'clock' if event=='Depart' else 'panel')
         events.append(f'INPUT step={n} via={method} platform={p} selected={d} cash={c} calls={a} '
                       f'credit={held} view={view} hidden={hidden}')
         prior=p
-    events.append('INPUT_PASS keys=16 pad=9 panel=6 clock=2 calls=10 paid=4 money=0 restored=1 seconds=20.91')
+    events.append('INPUT_PASS keys=17 pad=10 panel=7 clock=1 calls=10 paid=4 money=0 restored=1 seconds=20.91')
     raw=('SYNTHETIC COIL active bones=47 clips=15\n' if player else '')
     return raw+''.join('SYNTHETIC TEST ONLY | EBM_R48_'+e+'\n' for e in events),len(events)
 
@@ -73,7 +75,9 @@ def main(pwsh):
                 ('EXIT stop=0 money=4','EXIT stop=0 money=2'),('held=4 cash=0','held=4 cash=2'),
                 ('CONTINUE held=4','MISSING held=4'),('calls=6','calls=5'),
                 ('SKIP stop=0','SKIP stop=2'),('RECOVER stop=0','RECOVER stop=5'),
-                ('step=33','step=34'),('restored=1','restored=0'),('keys=16','keys=15'),
+                ('step=35','step=34'),('restored=1','restored=0'),('keys=17','keys=15'),
+                ('CALL stop=1','CALL stop=5'),('CALL stop=4 target=0','CALL stop=4 target=4'),
+                ('door=1.00','door=0.00'),('speed=0.00','speed=6.60'),('arrivals=2','arrivals=1'),
                 ('INPUT_PASS','UNVERIFIED')):
             assert token in public
             check(public.replace(token,replacement,1),0)

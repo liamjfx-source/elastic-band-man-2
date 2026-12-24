@@ -88,11 +88,11 @@ The ticket test above exercises all 31 combinations of a final return from one o
 
 ## Controller and paid stopover check
 
-Use a new extraction of the nominated revision. Verify its files before and after building. Use the normal stock, pose and finish flags. Run `.\Run-R48.ps1 -Mode Controls` only in a free native test slot. A fitted private run uses `-Finish Snow -Pose Train`. The separate Controls process starts at Zermatt with £4. It delivers 16 keyboard taps and nine gamepad taps inside the local Unreal PlayerController and observes both edges at the actual input bindings. Six press and release pairs target the HUD hit rectangles, including a drag off the selected tile. No operating system input or device outside that game is used.
+Use a new extraction of the nominated revision. Verify its files before and after building. Use the normal stock, pose and finish flags. Run `.\Run-R48.ps1 -Mode Controls` only in a free native test slot. A fitted private run uses `-Finish Snow -Pose Train`. The separate Controls process starts at Zermatt with £4. It delivers 17 keyboard taps and ten gamepad taps inside the local Unreal PlayerController and observes both edges at the actual input bindings. Seven press and release pairs target the HUD hit rectangles, including a drag off the selected tile. No operating system input or device outside that game is used.
 
-The train clock advances in two deliberate steps, once out of Zermatt to test the moving lock and once from Gornergrat to the next open platform at Rotenboden. The two long legs use the ordinary K and gamepad ride skips. The return test must keep its last ticket after an early exit and a cancelled reboarding. A successful run ends on the Zermatt platform after all 33 state checks, ten station calls, five boardings and restorations, one £2 refund before departure, two paid tickets and £0 remaining. The independent parser rejects a missing input marker, wrong source, unexpected charge, retained credit, incorrect view, hidden status or omitted character restoration.
+The script advances the clock once out of Zermatt to test the moving lock. N brings the train to Findelbach and the Next stop button brings it to Riffelalp. The original ticket still goes to Gornergrat. D-pad up on the descent reaches Rotenboden. Both longer sections use K or the top face button. The return test must keep its last ticket after an early exit and a cancelled reboarding. A successful run ends on the Zermatt platform after all 35 state checks, ten station calls, five boardings and restorations, one £2 refund before departure, two paid tickets and £0 remaining. The independent parser rejects a missing input marker, wrong source, unexpected charge, retained credit, incorrect view, hidden status or omitted character restoration.
 
-A passing log verifies the test window's input and service paths. It cannot verify a physical device, desktop focus, mouse capture, user comfort, network input or the unaccelerated timetable. For a manual check use Ride. Select Findelbach on the screen, pay with E, immediately cancel with the left face button and check the £2 refund. Travel to Gornergrat, change camera with C and right shoulder, hide the panel with H and bring it back with left shoulder. Check K and the top face button separately. Step off on the way down. Use the same controls with a real controller and mouse if available. Preserve old shortcuts and keep all private imagery local.
+A passing log verifies the test window's input and service paths. It cannot verify a physical device, desktop focus, mouse capture, user comfort, network input or the unaccelerated timetable. For a manual check use Ride. Select Findelbach on the screen, pay with E, immediately cancel with the left face button and check the £2 refund. Travel to Gornergrat, change camera with C and right shoulder, hide the panel with H and bring it back with left shoulder. Try N, Next stop and D-pad up. Check K and the top face button separately. Step off on the way down. Use the same controls with a real controller and mouse if available. Preserve old shortcuts and keep all private imagery local.
 
 For a portable replay compile `Tests/Alpine/test_rail_controls.cpp` with C++17 and the `Source/ElasticBandManV2/AlpineRail` and `Tools/Alpine/NativeTrial` include paths. Run `python Tests/Alpine/test_rail_controls_log.py --pwsh pwsh` to test the parser. Both use synthetic inputs. The portable replay cannot establish the native outcome.
 
@@ -149,3 +149,16 @@ python3 Tests/Alpine/test_rail_deck_log.py --pwsh pwsh
 ```
 
 The portable simulation approximates walking inertia, including a different delta on the movement tick after the input. It checks 36 six-ticket returns over three speed caps and twelve tick patterns. Pillow and PowerShell are used for the separate synthetic image and log tests. No test fixture establishes that the platform is usable on a Windows build.
+
+## One stop at a time
+
+Use **N**, D-pad up or **Next stop** aboard the train to advance to the next open platform. Stay aboard to keep travelling on the original ticket. **E** lets you step off during a stop. **K** still takes you straight to the booked destination. The last paid return retains its existing stopover protection. On foot D-pad up still waits for a service. These controls require a build containing this update.
+
+The service uses the same phase transitions as ordinary travel. It completes the current arrival if doors are already opening, keeps the scheduled dwell, refuses a doorway obstruction, and cannot pass the ticketed station. At the destination the normal safe exit runs. Commands are blocked while the map is open.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_call.cpp -o /tmp/r48-call
+/tmp/r48-call
+```
+
+The portable comparison covers 116,766 service positions, all 30 directed journeys, intermediate exits, four breaks on a final paid return, blocked doors and a rejected exit when the landing is unsafe. The updated Controls log expects 57 events on Light and 75 on a fitted Snow build without Signals. The older #73 report covers the earlier control sequence.

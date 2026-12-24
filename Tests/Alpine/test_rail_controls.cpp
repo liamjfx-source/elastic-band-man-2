@@ -50,7 +50,9 @@ int main()
                     assert(S.skip()==Result::Accepted);Leave();break;
                 case Action::KeyView:case Action::PadView:++View;break;
                 case Action::KeyHide:case Action::PadShow:Hidden=!Hidden;break;
-                case Action::Depart:case Action::NextStop:
+                case Action::KeyCall:case Action::PanelCall:case Action::PadCall:
+                    assert(S.nextCall()==Result::Accepted);break;
+                case Action::Depart:
                     assert(clockStep(S,Aim.Input));break;
             }
             for(int i=0;i<fps/4+2;++i)S.advance(1./fps);

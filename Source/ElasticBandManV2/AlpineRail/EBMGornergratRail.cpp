@@ -954,6 +954,28 @@ void AEBMGornergratRail::Command(ER48Command Action)
             R.Tell(R.View==1 ? TEXT("Valley side") : R.View==2 ? TEXT("Tracking view") : R.View==3 ? TEXT("Aisle view") : R.View==4 ? TEXT("Passenger seat") : TEXT("Window seat"),1.8);
             return;
         }
+        if (Action==ER48Command::NextCall)
+        {
+            const auto Status=T.nextCall();
+            if (Status!=Result::Accepted)
+            {
+                if (T.requestedExit()) R.Tell(TEXT("Your stop. Waiting for a safe exit."));
+                else Reject(Status);
+                return;
+            }
+            R.bScenic=false;
+            R.Buttons.Reset();
+            R.Pressed.Reset();
+            PlaceTrain();
+            if (!R.bReady)return;
+            MovePassenger();
+            R.RetryTime=R.Now+.4;
+            R.Tell(Station(T.station())+(T.requestedExit()?TEXT("   /   Your stop"):
+                TEXT("   /   E to get off now or stay aboard")),2.5);
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_CALL stop=%d target=%d arrivals=%llu door=%.2f speed=%.2f"),
+                   T.station(),T.target(),static_cast<unsigned long long>(T.arrivals()),T.door(),T.velocity());
+            return;
+        }
         if (Action==ER48Command::Skip || Action==ER48Command::Use) R.bScenic=false;
         if (Action==ER48Command::Skip)
         {
@@ -1765,6 +1787,13 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
         Rail->Command(ER48Command::Previous);
     if (WasInputKeyJustPressed(EKeys::Right) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))
         Rail->Command(ER48Command::Next);
+    if (Rail->HasRider() &&
+        (WasInputKeyJustPressed(EKeys::N) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up)))
+    {
+        // A single key frame cannot advance two stops or step off early.
+        Rail->Command(ER48Command::NextCall);
+        return;
+    }
     if (WasInputKeyJustPressed(EKeys::Q) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up))
         Rail->Command(ER48Command::Wait);
     if (WasInputKeyJustPressed(EKeys::E) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left))
@@ -2114,13 +2143,14 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         if (R.bSignals)
             Button(Width-196.,-40.,196.,R.bCab ? TEXT("V   Passenger view") : TEXT("V   Front cab"),
                    ER48Command::Cab,false);
-        const double Each=(Width-46.)/3.;
+        const double Each=(Width-53.)/4.;
         const bool bRefund=T.doorsOpen() && T.boardedAt()==T.station();
         Button(16.,112.,Each,bRefund ? (R.Homeward.pausedAt>0?TEXT("E   Step off"):TEXT("E   Refund")) :
                T.doorsOpen()?TEXT("E   Get off"):TEXT("E   Locked"),
                ER48Command::Use,T.doorsOpen());
         Button(23.+Each,112.,Each,TEXT("C   View"),ER48Command::Camera,false);
-        Button(30.+2.*Each,112.,Each,TEXT("K   Skip ride"),ER48Command::Skip,!T.doorsOpen());
+        Button(30.+2.*Each,112.,Each,Narrow?TEXT("N Next"):TEXT("N   Next stop"),ER48Command::NextCall,false);
+        Button(37.+3.*Each,112.,Each,Narrow?TEXT("K Skip"):TEXT("K   Skip ride"),ER48Command::Skip,!T.doorsOpen());
         if (!Narrow) Label(18.,149.,TEXT("Right-drag to look     /     Wheel to zoom     /     F   Centre     /     H   Hide panel"),
                            13.,Mist,Width-34.);
     }

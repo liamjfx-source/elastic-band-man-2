@@ -291,6 +291,28 @@ public:
         }
         return Result::Unavailable;
     }
+    // Advance a paid journey only to the next fully open platform. Keep
+    // the original ticket and normal dwell for connections and early exit.
+    // An opening door belongs to this arrival, even after direction flips.
+    Result nextCall()
+    {
+        if (!online) return Result::Unavailable;
+        if (!riding()) return Result::OffTrain;
+        if (obstructed || reopening) return Result::Unsafe;
+        if (requestedExit()) return Result::WrongStop;
+        auto preview=*this;
+        for (int i=0; i<4; ++i)
+        {
+            preview.finishPhase();
+            if (preview.doorsOpen())
+            {
+                if (preview.arrivals()!=arrivals()+1 || preview.velocity()!=0.)return Result::Unsafe;
+                *this=preview;
+                return Result::Accepted;
+            }
+        }
+        return Result::Unavailable;
+    }
     Result skip()
     {
         if (!online) return Result::Unavailable;

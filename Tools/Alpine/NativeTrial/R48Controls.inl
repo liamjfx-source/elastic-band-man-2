@@ -16,6 +16,8 @@ inline FKey keyFor(Action Op)
         case Action::PadView:return EKeys::Gamepad_RightShoulder;
         case Action::KeyHide:return EKeys::H;
         case Action::PadShow:return EKeys::Gamepad_LeftShoulder;
+        case Action::KeyCall:return EKeys::N;
+        case Action::PadCall:return EKeys::Gamepad_DPad_Up;
         case Action::KeySkip:return EKeys::K;
         case Action::PadSkip:return EKeys::Gamepad_FaceButton_Top;
         case Action::KeyHome:return EKeys::Home;
@@ -70,7 +72,7 @@ void AEBMGornergratRail::CheckControls(float Seconds)
             InputRun::send(*PC,Client->Viewport,Check.Key,IE_Pressed);
             return;
         }
-        if(What==Op::Depart || What==Op::NextStop)
+        if(What==Op::Depart)
         {
             if(!InputRun::clockStep(T,What))return Fail(TEXT("clock_step"));
             PlaceTrain();
@@ -94,7 +96,8 @@ void AEBMGornergratRail::CheckControls(float Seconds)
                 return Found==1 && XY.X>0. && XY.X<Size.X && XY.Y>0. && XY.Y<Size.Y;
             };
             const auto Type=What==Op::TileOne || What==Op::DragOff ? ER48Command::ToFindelbach :
-                What==Op::TilePeak ? ER48Command::ToGornergrat : ER48Command::Use;
+                What==Op::TilePeak ? ER48Command::ToGornergrat :
+                What==Op::PanelCall ? ER48Command::NextCall : ER48Command::Use;
             FVector2D From,To;
             if(!Centre(Type,From) || !Centre(What==Op::DragOff ? ER48Command::ToRiffelberg:Type,To))
                 return Fail(TEXT("hud_target"));
@@ -144,7 +147,7 @@ void AEBMGornergratRail::CheckControls(float Seconds)
     Check.Stable+=Seconds;
     if(Check.Stable<.055)return;
     const TCHAR* Source=Check.Key.IsValid() ? (Check.Key.IsGamepadKey()?TEXT("pad"):TEXT("key")) :
-        (What==Op::Depart || What==Op::NextStop ? TEXT("clock"):TEXT("panel"));
+        (What==Op::Depart ? TEXT("clock"):TEXT("panel"));
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INPUT step=%d via=%s platform=%d selected=%d cash=%d calls=%llu credit=%d view=%d hidden=%d"),
            R.QaStep+1,Source,R.Platform,R.Selected,R.Purse.TrialPounds,
            static_cast<unsigned long long>(T.arrivals()),R.Homeward.pausedAt,R.View,R.bScenic?1:0);
@@ -153,11 +156,11 @@ void AEBMGornergratRail::CheckControls(float Seconds)
     Check.Stage=0;
     ++R.QaStep;
     if(R.QaStep<InputRun::Count)return;
-    if(Check.Keyboard!=16 || Check.Gamepad!=9 || Check.Panel!=6 ||
+    if(Check.Keyboard!=17 || Check.Gamepad!=10 || Check.Panel!=7 ||
        !Foot || T.riding() || R.Platform!=0 || T.arrivals()!=10 ||
        R.Homeward.pausedAt!=-1 || R.Purse.TrialPounds!=0)
         return Fail(TEXT("final_state"));
-    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INPUT_PASS keys=%d pad=%d panel=%d clock=2 calls=10 paid=4 money=0 restored=1 seconds=%.2f"),
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_INPUT_PASS keys=%d pad=%d panel=%d clock=1 calls=10 paid=4 money=0 restored=1 seconds=%.2f"),
            Check.Keyboard,Check.Gamepad,Check.Panel,R.QaTime);
     R.bQaFinished=true;
 }

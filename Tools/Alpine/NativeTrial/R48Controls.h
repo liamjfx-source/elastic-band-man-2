@@ -7,7 +7,7 @@ namespace R48Controls
 {
 enum class Action {
     KeyRight,PadLeft,DragOff,TileOne,KeyWait,KeyBoard,PadUse,TilePeak,PadWait,PanelBoard,
-    KeyView,PadView,KeyHide,PadShow,Depart,KeySkip,KeyUse,NextStop,PanelUse,PadSkip,KeyHome
+    KeyView,PadView,KeyHide,PadShow,Depart,KeySkip,KeyUse,KeyCall,PanelCall,PadCall,PanelUse,PadSkip,KeyHome
 };
 struct Step
 {
@@ -37,12 +37,14 @@ inline constexpr Step Steps[]={
     {Action::PadShow,  -1,5,2,0,-1,2},
     {Action::Depart,   -1,5,2,0,-1,2},
     {Action::KeyUse,   -1,5,2,0,-1,2},
+    {Action::KeyCall,  -1,5,2,1,-1,2},
+    {Action::PanelCall,-1,5,2,2,-1,2},
     {Action::KeySkip,   5,0,2,5},
     {Action::KeyRight,  5,1,2,5},
     {Action::KeyUse,    5,0,2,5},
     {Action::PadWait,   5,0,2,5},
     {Action::PadUse,   -1,0,0,5},
-    {Action::NextStop, -1,0,0,6},
+    {Action::PadCall,  -1,0,0,6},
     {Action::PanelUse,  4,0,0,6,4},
     {Action::KeyRight,  4,1,0,6,4},
     {Action::PadUse,    4,0,0,6,4},
@@ -69,7 +71,9 @@ inline bool matches(const Step& S,const EBMAlpine::Service& Train,int Platform,i
     if(S.Input==Action::KeyWait || S.Input==Action::PadWait)return Train.serves(Platform,Selected);
     if(S.Input==Action::Depart || (S.Input==Action::KeyUse && Seated))
         return Train.phase()==Phase::Moving && Train.door()==0. && std::abs(Train.velocity())>0.;
-    if(S.Input==Action::NextStop)return Train.doorsOpen() && Train.station()==4 && Train.velocity()==0.;
+    if(S.Input==Action::KeyCall || S.Input==Action::PanelCall || S.Input==Action::PadCall)
+        return Train.doorsOpen() && Train.station()==(S.Calls==6?4:S.Calls) &&
+            Train.boardedAt()==(S.Calls==6?5:0) && Train.velocity()==0. && !Train.requestedExit();
     return true;
 }
 
@@ -78,8 +82,6 @@ inline bool clockStep(EBMAlpine::Service& Train,Action Input)
     if(!Train.doorsOpen() || !Train.riding() || Train.held())return false;
     if(Input==Action::Depart)
         Train.advance(Train.remaining()+EBMAlpine::Schedule::DoorTime+4.);
-    else if(Input==Action::NextStop)
-        Train.advance(Train.secondsToNextOpen()+.001);
     else return false;
     return true;
 }
