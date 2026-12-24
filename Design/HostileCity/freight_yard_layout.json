@@ -1,0 +1,1269 @@
+{
+  "schema_version": "1.0.0",
+  "district": "HostileCity_FreightYard",
+  "option_reference": "Option D",
+  "units": "cm",
+  "coordinate_convention": {
+    "x": "east",
+    "y": "south",
+    "z": "up",
+    "unit_scale_note": "1 Unreal Unit = 1 cm (local blockout space until Option D join_config is supplied)"
+  },
+  "target_level": "/Game/Generated/HostileCity/L_HostileCity_FreightYard",
+  "isolated_level_policy": {
+    "separate_level_only": true,
+    "is_partitioned_world": false,
+    "default_game_mode": "GameModeBase",
+    "touches_friendly_city": false,
+    "touches_woodland": false,
+    "touches_v1": false,
+    "touches_live_build": false
+  },
+  "join_anchors": {
+    "world_origin": {
+      "status": "UNCONFIRMED_INPUT_REQUIRED",
+      "value": null,
+      "expected_type": "vector3_cm [x, y, z]",
+      "notes": "Option D global world origin relative to Friendly City is not confirmed in Game Plan Ch. 12 or concept maps (all maps marked Not to scale). Must be supplied via join_config before placing connecting roads.",
+      "local_gate_marker_cm": [
+        0,
+        0,
+        0
+      ]
+    },
+    "scale": {
+      "status": "UNCONFIRMED_INPUT_REQUIRED",
+      "value": null,
+      "expected_type": "positive_float (multiplier applied to local cm blockout)",
+      "notes": "Option D world scale is undecided in Game Plan Ch. 12. Local blockout uses provisional 1.0 internal proportions; do not treat as confirmed Option D scale.",
+      "local_gate_marker_cm": [
+        2000,
+        1000,
+        0
+      ]
+    },
+    "riverbank": {
+      "status": "UNCONFIRMED_INPUT_REQUIRED",
+      "value": null,
+      "expected_type": "object { east_bank_x_cm, water_z_cm, quay_top_z_cm, channel_width_cm }",
+      "notes": "Exact east riverbank line, quay wall elevation, and river water level from Option D / Friendly City are unconfirmed. Riverbank join road is gated until supplied.",
+      "local_gate_marker_cm": [
+        5000,
+        18000,
+        0
+      ]
+    },
+    "bridge_landing": {
+      "status": "UNCONFIRMED_INPUT_REQUIRED",
+      "value": null,
+      "expected_type": "object { x_cm, y_cm, z_cm, deck_width_cm }",
+      "notes": "Exact east abutment landing of the 'FROM FRIENDLY CITY' road bridge is unconfirmed. Bridgehead-to-street connecting road is gated until supplied.",
+      "local_gate_marker_cm": [
+        5400,
+        12200,
+        0
+      ]
+    },
+    "road_height": {
+      "status": "UNCONFIRMED_INPUT_REQUIRED",
+      "value": null,
+      "expected_type": "float (Z elevation in cm)",
+      "notes": "Confirmed Option D Hostile City primary road Z datum is not locked. Internal yard streets use local Z=0 until road_height is supplied.",
+      "local_gate_marker_cm": [
+        12000,
+        12200,
+        0
+      ]
+    },
+    "rail_alignment": {
+      "status": "UNCONFIRMED_INPUT_REQUIRED",
+      "value": null,
+      "expected_type": "object { entry_x_cm, entry_y_cm, z_cm, gauge_cm, heading_deg }",
+      "notes": "Exact freight rail river-crossing entry point, track bed Z, and gauge alignment from Option D are unconfirmed. External rail-join connector is gated until supplied.",
+      "local_gate_marker_cm": [
+        5000,
+        2600,
+        0
+      ]
+    }
+  },
+  "d3_flooded_works": {
+    "status": "UNCONFIRMED_INPUT_REQUIRED",
+    "selected_location": null,
+    "gate_policy": "DO NOT HARD-CODE OR PLACE D3 ENTRANCE OR D3 CONNECTING APPROACH ROAD UNTIL d3_location IS SUPPLIED VIA CONFIG.",
+    "map_discrepancy": {
+      "id": "D3_FLOODED_WORKS_MAP_CLASH",
+      "summary": "Hostile-city-street-plan.png and Hostile-City-Building-Index.png place D3 Flooded Works at 1 Pump House (B1, NW), whereas 01-Regional-roads-and-dungeons.png places D3 on the north-east edge.",
+      "resolution_owner": "Liam / Dot"
+    },
+    "candidates": {
+      "nw_pump_house_b1": {
+        "label": "Candidate A — NW at 1 Pump House (B1) [Hostile City Street Plan]",
+        "grid": "B1",
+        "entrance_location_cm": [
+          7800,
+          5600,
+          0
+        ],
+        "cistern_center_cm": [
+          7400,
+          4000,
+          0
+        ],
+        "approach_road_points_cm": [
+          [
+            9400,
+            9600,
+            0
+          ],
+          [
+            8600,
+            7400,
+            0
+          ],
+          [
+            7800,
+            5600,
+            0
+          ]
+        ]
+      },
+      "ne_industrial_belt": {
+        "label": "Candidate B — NE Industrial Belt (D1) [Regional Roads & Dungeons Map]",
+        "grid": "D1",
+        "entrance_location_cm": [
+          30200,
+          4400,
+          0
+        ],
+        "cistern_center_cm": [
+          31600,
+          3400,
+          0
+        ],
+        "approach_road_points_cm": [
+          [
+            26800,
+            9200,
+            0
+          ],
+          [
+            28600,
+            6800,
+            0
+          ],
+          [
+            30200,
+            4400,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "building_index": [
+    {
+      "index": 1,
+      "id": "bldg_01_pump_house_b1",
+      "name": "1 Pump House B1",
+      "grid": "B1",
+      "center_cm": [
+        9400,
+        4600,
+        300
+      ],
+      "size_cm": [
+        2600,
+        1800,
+        600
+      ],
+      "yaw_deg": -12,
+      "entrance_cm": [
+        9000,
+        5600,
+        0
+      ],
+      "entrance_sign": "1 PUMP HOUSE (B1)",
+      "folder": "01_Building_Index"
+    },
+    {
+      "index": 2,
+      "id": "bldg_02_central_research_lab_d2",
+      "name": "2 Central Research Lab D2",
+      "grid": "D2",
+      "center_cm": [
+        28400,
+        16200,
+        450
+      ],
+      "size_cm": [
+        3600,
+        2200,
+        900
+      ],
+      "yaw_deg": 10,
+      "entrance_cm": [
+        26500,
+        16200,
+        0
+      ],
+      "entrance_sign": "2 CENTRAL RESEARCH LAB (D2) — D4 SEALED",
+      "folder": "01_Building_Index"
+    },
+    {
+      "index": 3,
+      "id": "bldg_03_freight_dispatch_c3",
+      "name": "3 Freight Dispatch Office C3",
+      "grid": "C3",
+      "center_cm": [
+        21400,
+        24800,
+        350
+      ],
+      "size_cm": [
+        2400,
+        1600,
+        700
+      ],
+      "yaw_deg": -25,
+      "entrance_cm": [
+        22300,
+        25600,
+        0
+      ],
+      "entrance_sign": "3 FREIGHT DISPATCH OFFICE (C3)",
+      "folder": "01_Building_Index"
+    },
+    {
+      "index": 4,
+      "id": "bldg_04_authority_admin_c2",
+      "name": "4 Authority Administration C2",
+      "grid": "C2",
+      "center_cm": [
+        22600,
+        10200,
+        450
+      ],
+      "size_cm": [
+        3400,
+        1800,
+        900
+      ],
+      "yaw_deg": 8,
+      "entrance_cm": [
+        22600,
+        11300,
+        0
+      ],
+      "entrance_sign": "4 AUTHORITY ADMINISTRATION (C2)",
+      "folder": "01_Building_Index"
+    },
+    {
+      "index": 5,
+      "id": "bldg_05_quay_repair_shed_b3",
+      "name": "5 Quay Repair Shed B3",
+      "grid": "B3",
+      "center_cm": [
+        8600,
+        24200,
+        300
+      ],
+      "size_cm": [
+        2400,
+        1500,
+        600
+      ],
+      "yaw_deg": 0,
+      "entrance_cm": [
+        9900,
+        24200,
+        0
+      ],
+      "entrance_sign": "5 QUAY REPAIR SHED (B3)",
+      "folder": "01_Building_Index"
+    },
+    {
+      "index": 6,
+      "id": "bldg_06_bridgehead_gatehouse_b2",
+      "name": "6 Bridgehead Gatehouse B2",
+      "grid": "B2",
+      "center_cm": [
+        7800,
+        11000,
+        325
+      ],
+      "size_cm": [
+        2200,
+        1400,
+        650
+      ],
+      "yaw_deg": 0,
+      "entrance_cm": [
+        7800,
+        11900,
+        0
+      ],
+      "entrance_sign": "6 BRIDGEHEAD GATEHOUSE (B2)",
+      "folder": "01_Building_Index"
+    }
+  ],
+  "freight_yard_b5": {
+    "id": "zone_b5_freight_yard",
+    "name": "B5 Freight Yard (Surface Boss Zone)",
+    "grid": "C4/D4",
+    "bounds_cm": {
+      "min_x": 23200,
+      "max_x": 34200,
+      "min_y": 26600,
+      "max_y": 35200
+    },
+    "main_gate": {
+      "id": "fy_main_gate",
+      "center_cm": [
+        23600,
+        27800,
+        0
+      ],
+      "opening_width_cm": 900,
+      "lintel_height_cm": 580,
+      "sign_text": "B5 FREIGHT YARD — MAIN GATE"
+    },
+    "boss_arena": {
+      "id": "fy_b5_boss_arena",
+      "boss_name": "Roaming Prototype (Surface)",
+      "center_cm": [
+        28800,
+        31200,
+        10
+      ],
+      "radius_cm": 2600,
+      "pad_height_cm": 20,
+      "sign_text": "B5 FREIGHT YARD — SURFACE BOSS ARENA"
+    },
+    "structures": [
+      {
+        "id": "fy_shed_north",
+        "kind": "freight_shed",
+        "center_cm": [
+          27200,
+          27400,
+          350
+        ],
+        "size_cm": [
+          4200,
+          1400,
+          700
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_dock_north",
+        "kind": "loading_dock",
+        "center_cm": [
+          27200,
+          28250,
+          60
+        ],
+        "size_cm": [
+          4000,
+          400,
+          120
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_shed_south",
+        "kind": "freight_shed",
+        "center_cm": [
+          25600,
+          33800,
+          325
+        ],
+        "size_cm": [
+          3600,
+          1400,
+          650
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_dock_south",
+        "kind": "loading_dock",
+        "center_cm": [
+          25600,
+          32950,
+          60
+        ],
+        "size_cm": [
+          3400,
+          400,
+          120
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_weighbridge_canopy",
+        "kind": "steel_canopy",
+        "center_cm": [
+          24200,
+          28600,
+          320
+        ],
+        "size_cm": [
+          1200,
+          700,
+          60
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_wall_north",
+        "kind": "perimeter_blast_wall",
+        "center_cm": [
+          28800,
+          26600,
+          180
+        ],
+        "size_cm": [
+          10800,
+          120,
+          360
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_wall_south",
+        "kind": "perimeter_blast_wall",
+        "center_cm": [
+          28800,
+          35200,
+          180
+        ],
+        "size_cm": [
+          10800,
+          120,
+          360
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_wall_east",
+        "kind": "perimeter_blast_wall",
+        "center_cm": [
+          34200,
+          30900,
+          180
+        ],
+        "size_cm": [
+          120,
+          8600,
+          360
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_wall_west_south",
+        "kind": "perimeter_blast_wall",
+        "center_cm": [
+          23200,
+          32200,
+          180
+        ],
+        "size_cm": [
+          120,
+          6000,
+          360
+        ],
+        "yaw_deg": 0
+      }
+    ],
+    "gantries": [
+      {
+        "id": "fy_gantry_west",
+        "center_cm": [
+          25200,
+          30400,
+          0
+        ],
+        "span_cm": 2200,
+        "leg_height_cm": 1100,
+        "beam_thickness_cm": 120,
+        "yaw_deg": 90
+      },
+      {
+        "id": "fy_gantry_east",
+        "center_cm": [
+          32600,
+          30600,
+          0
+        ],
+        "span_cm": 2200,
+        "leg_height_cm": 1100,
+        "beam_thickness_cm": 120,
+        "yaw_deg": 90
+      }
+    ],
+    "internal_rail_sidings": [
+      {
+        "id": "fy_siding_track_a",
+        "start_cm": [
+          33200,
+          27200,
+          20
+        ],
+        "end_cm": [
+          33200,
+          34400,
+          20
+        ],
+        "gauge_cm": 150,
+        "ballast_width_cm": 360
+      },
+      {
+        "id": "fy_siding_track_b",
+        "start_cm": [
+          32200,
+          27600,
+          20
+        ],
+        "end_cm": [
+          32200,
+          34200,
+          20
+        ],
+        "gauge_cm": 150,
+        "ballast_width_cm": 340
+      },
+      {
+        "id": "fy_siding_track_c",
+        "start_cm": [
+          24800,
+          34600,
+          20
+        ],
+        "end_cm": [
+          33000,
+          34600,
+          20
+        ],
+        "gauge_cm": 150,
+        "ballast_width_cm": 340
+      }
+    ],
+    "rolling_stock": [
+      {
+        "id": "fy_flatcar_01",
+        "kind": "rail_flatcar",
+        "center_cm": [
+          33200,
+          29000,
+          140
+        ],
+        "size_cm": [
+          280,
+          1200,
+          160
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_boxcar_01",
+        "kind": "rail_boxcar",
+        "center_cm": [
+          32200,
+          32600,
+          220
+        ],
+        "size_cm": [
+          290,
+          1300,
+          340
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_tankcar_01",
+        "kind": "rail_tankcar",
+        "center_cm": [
+          28600,
+          34600,
+          210
+        ],
+        "size_cm": [
+          1250,
+          280,
+          300
+        ],
+        "yaw_deg": 0
+      }
+    ],
+    "industrial_props": [
+      {
+        "id": "fy_container_stack_nw",
+        "kind": "shipping_container",
+        "center_cm": [
+          25000,
+          29600,
+          130
+        ],
+        "size_cm": [
+          600,
+          240,
+          260
+        ],
+        "yaw_deg": 8
+      },
+      {
+        "id": "fy_container_stack_ne",
+        "kind": "shipping_container",
+        "center_cm": [
+          31400,
+          28800,
+          130
+        ],
+        "size_cm": [
+          600,
+          240,
+          260
+        ],
+        "yaw_deg": -12
+      },
+      {
+        "id": "fy_container_stack_se",
+        "kind": "shipping_container",
+        "center_cm": [
+          31400,
+          33200,
+          130
+        ],
+        "size_cm": [
+          600,
+          240,
+          260
+        ],
+        "yaw_deg": 15
+      },
+      {
+        "id": "fy_girder_rack_01",
+        "kind": "steel_girder_rack",
+        "center_cm": [
+          26200,
+          32200,
+          90
+        ],
+        "size_cm": [
+          800,
+          220,
+          180
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_scrap_pile_01",
+        "kind": "scrap_metal_bundle",
+        "center_cm": [
+          24600,
+          31400,
+          110
+        ],
+        "size_cm": [
+          450,
+          420,
+          220
+        ],
+        "yaw_deg": 22
+      },
+      {
+        "id": "fy_cable_drum_cluster",
+        "kind": "industrial_cable_reel",
+        "center_cm": [
+          30600,
+          33800,
+          100
+        ],
+        "size_cm": [
+          320,
+          320,
+          200
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_floodlight_nw",
+        "kind": "floodlight_tower",
+        "center_cm": [
+          26200,
+          28800,
+          500
+        ],
+        "size_cm": [
+          80,
+          80,
+          1000
+        ],
+        "yaw_deg": 0
+      },
+      {
+        "id": "fy_floodlight_se",
+        "kind": "floodlight_tower",
+        "center_cm": [
+          31400,
+          33600,
+          500
+        ],
+        "size_cm": [
+          80,
+          80,
+          1000
+        ],
+        "yaw_deg": 0
+      }
+    ]
+  },
+  "internal_industrial_streets": [
+    {
+      "id": "int_street_central_spine",
+      "name": "Central Industrial Spine (Internal Only)",
+      "is_connecting_road": false,
+      "width_cm": 900,
+      "thickness_cm": 20,
+      "points_cm": [
+        [
+          10200,
+          13600,
+          0
+        ],
+        [
+          16400,
+          13600,
+          0
+        ],
+        [
+          22800,
+          13600,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "int_street_freight_approach",
+      "name": "Freight Dispatch Internal Avenue (C2 to B5 Gate)",
+      "is_connecting_road": false,
+      "width_cm": 850,
+      "thickness_cm": 20,
+      "points_cm": [
+        [
+          18200,
+          13600,
+          0
+        ],
+        [
+          20200,
+          19800,
+          0
+        ],
+        [
+          21800,
+          24200,
+          0
+        ],
+        [
+          23600,
+          27800,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "int_street_old_industrial_loop",
+      "name": "Old Industrial Quarter Loop (B2/C2/B3/C3)",
+      "is_connecting_road": false,
+      "width_cm": 700,
+      "thickness_cm": 20,
+      "points_cm": [
+        [
+          10800,
+          13600,
+          0
+        ],
+        [
+          11600,
+          19200,
+          0
+        ],
+        [
+          16200,
+          21400,
+          0
+        ],
+        [
+          20200,
+          19800,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "int_street_yard_apron",
+      "name": "B5 Freight Yard Internal Haul Lane",
+      "is_connecting_road": false,
+      "width_cm": 800,
+      "thickness_cm": 20,
+      "points_cm": [
+        [
+          23600,
+          27800,
+          0
+        ],
+        [
+          25400,
+          29000,
+          0
+        ],
+        [
+          28800,
+          29000,
+          0
+        ]
+      ]
+    }
+  ],
+  "gated_connecting_roads": [
+    {
+      "id": "conn_road_bridgehead_join",
+      "name": "Bridgehead-to-Central Spine Connecting Road (GATED)",
+      "is_connecting_road": true,
+      "requires_inputs": [
+        "world_origin",
+        "scale",
+        "riverbank",
+        "bridge_landing",
+        "road_height",
+        "rail_alignment"
+      ],
+      "width_cm": 950,
+      "internal_target_cm": [
+        10200,
+        13600,
+        0
+      ]
+    },
+    {
+      "id": "conn_road_riverbank_quay",
+      "name": "Riverbank Quay Service Connecting Road (GATED)",
+      "is_connecting_road": true,
+      "requires_inputs": [
+        "world_origin",
+        "scale",
+        "riverbank",
+        "bridge_landing",
+        "road_height",
+        "rail_alignment"
+      ],
+      "width_cm": 800,
+      "internal_waypoints_cm": [
+        [
+          8600,
+          24200,
+          0
+        ],
+        [
+          7800,
+          12200,
+          0
+        ],
+        [
+          9400,
+          4600,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "conn_rail_external_join",
+      "name": "External Freight Rail Join Connector to B5 Sidings (GATED)",
+      "is_connecting_road": true,
+      "requires_inputs": [
+        "world_origin",
+        "scale",
+        "riverbank",
+        "bridge_landing",
+        "road_height",
+        "rail_alignment"
+      ],
+      "width_cm": 360,
+      "internal_waypoints_cm": [
+        [
+          16000,
+          4200,
+          20
+        ],
+        [
+          23400,
+          10800,
+          20
+        ],
+        [
+          32600,
+          14800,
+          20
+        ],
+        [
+          33200,
+          27200,
+          20
+        ]
+      ]
+    }
+  ],
+  "rooftop_shortcuts": [
+    {
+      "id": "roof_route_r1_west_east",
+      "name": "R1 Old Streets Elevated Roofline (B2 -> C2 -> D2)",
+      "min_clearance_cm": 560,
+      "bypasses_freight_yard": false,
+      "segments": [
+        {
+          "id": "r1_warehouse_roof_b2",
+          "kind": "factory_roof_deck",
+          "center_cm": [
+            11800,
+            15800,
+            560
+          ],
+          "size_cm": [
+            2000,
+            1200,
+            40
+          ],
+          "yaw_deg": 0
+        },
+        {
+          "id": "r1_catwalk_01",
+          "kind": "steel_catwalk",
+          "center_cm": [
+            14200,
+            15800,
+            590
+          ],
+          "size_cm": [
+            2800,
+            240,
+            30
+          ],
+          "yaw_deg": 0
+        },
+        {
+          "id": "r1_boiler_roof_c2",
+          "kind": "factory_roof_deck",
+          "center_cm": [
+            17200,
+            15600,
+            620
+          ],
+          "size_cm": [
+            2600,
+            1400,
+            40
+          ],
+          "yaw_deg": -4
+        },
+        {
+          "id": "r1_pipe_bridge_02",
+          "kind": "steam_pipe_bridge",
+          "center_cm": [
+            20600,
+            15800,
+            640
+          ],
+          "size_cm": [
+            3600,
+            260,
+            40
+          ],
+          "yaw_deg": 4
+        },
+        {
+          "id": "r1_gantry_walk_d2",
+          "kind": "steel_catwalk",
+          "center_cm": [
+            24200,
+            16100,
+            650
+          ],
+          "size_cm": [
+            3400,
+            240,
+            30
+          ],
+          "yaw_deg": 3
+        }
+      ]
+    },
+    {
+      "id": "roof_route_r2_freight_spur",
+      "name": "R2 Freight Dispatch Overlook Spur (C2 -> C3, stops short of B5)",
+      "min_clearance_cm": 560,
+      "bypasses_freight_yard": false,
+      "segments": [
+        {
+          "id": "r2_junction_platform",
+          "kind": "steel_catwalk",
+          "center_cm": [
+            19200,
+            17400,
+            620
+          ],
+          "size_cm": [
+            600,
+            2200,
+            30
+          ],
+          "yaw_deg": 0
+        },
+        {
+          "id": "r2_foundry_roof_c3",
+          "kind": "factory_roof_deck",
+          "center_cm": [
+            19400,
+            20000,
+            580
+          ],
+          "size_cm": [
+            1800,
+            2200,
+            40
+          ],
+          "yaw_deg": 0
+        },
+        {
+          "id": "r2_dispatch_overlook_catwalk",
+          "kind": "steel_catwalk",
+          "center_cm": [
+            20200,
+            22400,
+            560
+          ],
+          "size_cm": [
+            260,
+            2400,
+            30
+          ],
+          "yaw_deg": -12
+        }
+      ]
+    },
+    {
+      "id": "roof_route_r3_north_pipeway",
+      "name": "R3 North Factory Pipe Bridge (B2 -> B1 Overlook)",
+      "min_clearance_cm": 540,
+      "bypasses_freight_yard": false,
+      "segments": [
+        {
+          "id": "r3_stepup_roof_b2",
+          "kind": "factory_roof_deck",
+          "center_cm": [
+            11200,
+            9600,
+            540
+          ],
+          "size_cm": [
+            1600,
+            1200,
+            40
+          ],
+          "yaw_deg": 0
+        },
+        {
+          "id": "r3_pipe_bridge_b1",
+          "kind": "steam_pipe_bridge",
+          "center_cm": [
+            10400,
+            7400,
+            560
+          ],
+          "size_cm": [
+            260,
+            2800,
+            40
+          ],
+          "yaw_deg": -18
+        }
+      ]
+    }
+  ],
+  "industrial_infill_blocks": [
+    {
+      "id": "ind_block_warehouse_b2",
+      "kind": "industrial_warehouse",
+      "center_cm": [
+        11800,
+        15800,
+        270
+      ],
+      "size_cm": [
+        2000,
+        1200,
+        540
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "id": "ind_block_boiler_c2",
+      "kind": "boiler_house",
+      "center_cm": [
+        17200,
+        15600,
+        300
+      ],
+      "size_cm": [
+        2600,
+        1400,
+        600
+      ],
+      "yaw_deg": -4
+    },
+    {
+      "id": "ind_block_foundry_c3",
+      "kind": "foundry_hall",
+      "center_cm": [
+        19400,
+        20000,
+        280
+      ],
+      "size_cm": [
+        1800,
+        2200,
+        560
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "id": "ind_block_north_factory_b2",
+      "kind": "factory_annex",
+      "center_cm": [
+        11200,
+        9600,
+        260
+      ],
+      "size_cm": [
+        1600,
+        1200,
+        520
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "id": "ind_block_smokestack_01",
+      "kind": "industrial_chimney",
+      "center_cm": [
+        18400,
+        14600,
+        700
+      ],
+      "size_cm": [
+        320,
+        320,
+        1400
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "id": "ind_block_smokestack_02",
+      "kind": "industrial_chimney",
+      "center_cm": [
+        24600,
+        26000,
+        650
+      ],
+      "size_cm": [
+        300,
+        300,
+        1300
+      ],
+      "yaw_deg": 0
+    }
+  ],
+  "forbidden_friendly_city_terms": [
+    "house",
+    "cottage",
+    "shop",
+    "storefront",
+    "hospital",
+    "ward",
+    "bed",
+    "playground",
+    "swing",
+    "traffic_cone",
+    "cone",
+    "mannequin",
+    "npc",
+    "campsite",
+    "tent",
+    "campfire",
+    "picnic",
+    "bench",
+    "reading_room",
+    "terrace",
+    "shutter",
+    "woodland",
+    "tree",
+    "bush"
+  ],
+  "asset_list": [
+    {
+      "asset_id": "SM_HC_Blockout_Cube",
+      "ue_path": "/Engine/BasicShapes/Cube.Cube",
+      "category": "structural_blockout",
+      "usage": "Buildings, freight sheds, loading docks, blast walls, streets, catwalks, containers, rolling stock"
+    },
+    {
+      "asset_id": "SM_HC_Blockout_Cylinder",
+      "ue_path": "/Engine/BasicShapes/Cylinder.Cylinder",
+      "category": "industrial_cylinder",
+      "usage": "B5 surface boss arena pad, smokestacks, tank car bodies, cable reels, join gate beacons, cistern basin (when D3 configured)"
+    },
+    {
+      "asset_id": "BP_TextRender_Signage",
+      "ue_path": "unreal.TextRenderActor",
+      "category": "readability_signage",
+      "usage": "Readable Building Index labels, B5 Freight Yard main gate & arena signs, UNCONFIRMED_JOIN_GATE callouts, D3 entrance sign (when configured)"
+    },
+    {
+      "asset_id": "P_PlayerStart_Inspection",
+      "ue_path": "unreal.PlayerStart",
+      "category": "level_marker",
+      "usage": "Isolated inspection spawn at B5 Freight Yard main gate approach"
+    },
+    {
+      "asset_id": "M_HC_Concrete_Industrial",
+      "ue_path": "PLACEHOLDER_BLOCKOUT_MATERIAL",
+      "category": "material_slot_planned",
+      "usage": "Weathered poured concrete for sheds, docks, blast walls, arena pad, streets"
+    },
+    {
+      "asset_id": "M_HC_Corrugated_Steel",
+      "ue_path": "PLACEHOLDER_BLOCKOUT_MATERIAL",
+      "category": "material_slot_planned",
+      "usage": "Industrial warehouses, freight sheds, shipping containers, quay repair shed"
+    },
+    {
+      "asset_id": "M_HC_Steel_Gantry_Catwalk",
+      "ue_path": "PLACEHOLDER_BLOCKOUT_MATERIAL",
+      "category": "material_slot_planned",
+      "usage": "Overhead gantry cranes, rooftop shortcut catwalks, steam pipe bridges"
+    },
+    {
+      "asset_id": "M_HC_Rail_Ballast_Steel",
+      "ue_path": "PLACEHOLDER_BLOCKOUT_MATERIAL",
+      "category": "material_slot_planned",
+      "usage": "Internal B5 rail sidings and gated external rail connector"
+    },
+    {
+      "asset_id": "M_HC_Unconfirmed_Gate_Beacon",
+      "ue_path": "PLACEHOLDER_BLOCKOUT_MATERIAL",
+      "category": "join_gate_marker",
+      "usage": "High-visibility red/amber marker pylons for unconfirmed Option D join inputs"
+    }
+  ]
+}
