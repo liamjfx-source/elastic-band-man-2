@@ -7,7 +7,7 @@
  #include "Components/StaticMeshComponent.h"
  #include "Components/TextRenderComponent.h"
  #include "Engine/StaticMesh.h"
-@@ -55,6 +57,25 @@
+@@ -55,6 +57,27 @@
      E.Corners[0]=A+Side;E.Corners[1]=B+Side;E.Corners[2]=B-Side;E.Corners[3]=A-Side;
  }
  
@@ -19,6 +19,8 @@
 +    bool Town=false,Rail=false,Streets=false;for(TActorIterator<AActor> It(&World);It;++It){
 +        Town|=It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TOWN"));Streets|=It->ActorHasTag(TEXT("EBM_ZERMATT_STREETS_PREVIEW"));
 +        Rail|=It->ActorHasTag(TEXT("EBM_ZERMATT_RAIL_CIVIL_PREVIEW"))||It->ActorHasTag(TEXT("EBM_ZERMATT_RAIL_SERVICE_PREVIEW"));
++        if(It->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_MAP")))Pin(TEXT("Zermatt ski hire"),TEXT("Shop"),It->GetActorLocation());
++        if(It->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_FLOOR")))if(const auto* M=It->FindComponentByClass<UStaticMeshComponent>())Outline(*M,Kind::Building,TEXT("Zermatt ski hire"),TEXT("ZermattHire"));
 +    }
 +    if(Town)for(const auto& Row:ZermattMapBuildings){auto& E=Entries.AddDefaulted_GetRef();E.Kind=Kind::Building;E.Category=TEXT("ZermattSurvey");E.Label=TEXT("Zermatt building");E.Center=FVector::ZeroVector;for(int I=0;I<4;++I){E.Corners[I]=FVector(Row.Corners[I],Row.Z);E.Center+=E.Corners[I]*.25;}}
 +    if(Streets){const FVector2D* R[]={ZWalkRoute0,ZWalkRoute1};const int32 N[]={UE_ARRAY_COUNT(ZWalkRoute0),UE_ARRAY_COUNT(ZWalkRoute1)};for(int K=0;K<2;++K)for(int I=1;I<N[K];++I)Ribbon(FVector(R[K][I-1],0),FVector(R[K][I],0),180.,Kind::Footpath,TEXT("Zermatt street"),TEXT("ZermattWalk"));}
@@ -27,13 +29,13 @@
 +        auto W=[&](double X,double Y,double Z){X-=31752.251453488374;Y+=302000.;return FVector(45500.+X*C-Y*S,126600.+X*S+Y*C,Z+121144.66);};
 +        const auto& Rows=EBMRailData::Samples;FVector Last=W(Rows[0].x,Rows[0].y,Rows[0].z);
 +        for(size_t I=1;I<std::size(Rows);++I){const FVector P=W(Rows[I].x,Rows[I].y,Rows[I].z);if(FVector::Dist2D(Last,P)>550.||I+1==std::size(Rows)){Ribbon(Last,P,70.,Kind::Rail,TEXT("Gornergrat railway"),TEXT("ZermattRail"));Last=P;}}
-+        auto Track=EBMRailData::makeLine();for(int S=0;S<EBMAlpine::NumStations;++S){const auto P=Track.station(S).point;Pin(FString(UTF8_TO_TCHAR(EBMAlpine::Names[S])),TEXT("Transport"),W(P.x,P.y,P.z));}
++        auto Track=EBMRailData::makeLine();for(int StopIndex=0;StopIndex<EBMAlpine::NumStations;++StopIndex){const auto P=Track.station(StopIndex).point;Pin(FString(UTF8_TO_TCHAR(EBMAlpine::Names[StopIndex])),TEXT("Transport"),W(P.x,P.y,P.z));}
 +    }
 +}
  template<int32 N>
  void EastRoad(const AActor& Actor,const FVector (&Nodes)[N],double Half,Kind Type,const TCHAR* Label)
  {
-@@ -468,6 +489,7 @@
+@@ -468,6 +491,7 @@
      }
      if(bSouth)SouthLink(W);
      FinishRegionalIndex(W,RegionalIndexState);
