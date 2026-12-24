@@ -2,7 +2,7 @@
 
 For the articulated desktop train, use the [operating model](OPERATING_STOCK.md) and [editable Blender scene](POLARIS.md). Start with the [passenger trial and validation guide](PASSENGER.md) for a working-service candidate. The first survey below is a separate geography reference.
 
-See [native test evidence](NATIVE.md) and the optional [Classic Coil test in a private copy](COIL_TRIAL.md).
+See [native test evidence](NATIVE.md), the optional [Classic Coil test in a private copy](COIL_TRIAL.md) and the [High Ridge survey](HIGH_RIDGE_SITE.md). The latter only measures a separately staged project.
 
 ## Survey checkpoint 01
 
