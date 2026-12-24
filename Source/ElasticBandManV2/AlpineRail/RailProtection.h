@@ -62,10 +62,18 @@ struct Signal
         if (!std::isfinite(dt) || dt<=0. || dt>86400. || !service.ready()) return;
         if (service.riding()) { reset();service.advance(dt);return; }
         double room=clearance(track,service,person);
+        // The clearance search is on a 25 cm grid relative to the car.
+        // A fresh search can gain one bin even with a stationary walker
+        // after a long frame. Hold until the obstruction clears that bin.
+        if (stopped && room<=Buffer+Probe) room=std::min(room,Buffer);
         // The actor renews the doorway signal each frame before this check.
         if (room<=Buffer && (service.doorsOpen() || service.phase()==Phase::Closing))
             service.threshold(true);
-        if (!warning && room==Free && dt<=.1)
+        // Horizon, stopping distance, nominal speed and acceleration are
+        // in track units. Bound travel between probes in those units,
+        // including a frame spanning the end of door closure.
+        const double rate=service.motionRate();
+        if (!warning && room==Free && dt*rate<=.1)
         {
             service.advance(dt);
             speed=std::abs(service.velocity());
@@ -77,7 +85,8 @@ struct Signal
         // substeps. It cannot move the car and must not erase its signal.
         while (dt>1.e-9)
         {
-            const double step=std::min(dt,.05);
+            const double step=std::min(dt,.05/rate);
+            const double motion=step*rate;
             dt-=step;
             const double before=service.distance();
             Service full=service;
@@ -92,8 +101,8 @@ struct Signal
                 continue;
             }
             const double brakeLimit=std::sqrt(2.*Brake*left);
-            const double speedCap=warning ? std::min(brakeLimit,speed+Release*step):brakeLimit;
-            const double budget=std::min(left,speedCap*step);
+            const double speedCap=warning ? std::min(brakeLimit,speed+Release*motion):brakeLimit;
+            const double budget=std::min(left,speedCap*motion);
             if (travel<=budget)
             {
                 service=full;
@@ -117,7 +126,7 @@ struct Signal
                     }
                     service.advance(low);
                 }
-                speed=std::abs(service.distance()-before)/step;
+                speed=std::abs(service.distance()-before)/motion;
                 warning=true;
                 stopped=speed<.01;
             }

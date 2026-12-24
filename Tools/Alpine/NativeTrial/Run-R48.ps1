@@ -14,6 +14,7 @@ param(
     [ValidateSet('Walk','Direct')][string]$Approach='Walk',
     [switch]$SeatScan,
     [switch]$WalkMap,
+    [switch]$Fast5,
     [switch]$Signals,
     [string]$Python='python',
     [string]$EngineRoot=$env:UE_5_9_ROOT
@@ -122,6 +123,9 @@ if ($Mode -eq 'Panorama' -and ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -
         !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/RailVista.h') -or
         !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Panorama.inl'))) {
     throw 'Panorama requires the new POLARIS project with prepared PBR or Snow.'
+}
+if ($Fast5 -and $Mode -notin @('Ride','Connection')) {
+    throw 'Fast5 is for manual Ride or Connection only.'
 }
 if ($Mode -eq 'CabViews') { $Signals=$true }
 if ($Signals -and ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
@@ -247,6 +251,10 @@ if ($Cabin -eq 'Original') { $arguments+='-EBMRailOriginalLights' }
 if ($Pose -eq 'Train') { $arguments+='-EBMRailFitted' }
 if ($SeatScan) { $arguments+='-EBMRailSeatScan' }
 if ($Signals) { $arguments+='-EBMRailSignals' }
+if ($Fast5) {
+    $arguments+='-EBMRailFast5'
+    Write-Host '5x moving time, standard doors and station waits. Full trip about 7 min 37 s from closing.'
+}
 if ($Mode -eq 'CabViews') { $arguments+='-EBMRailCabStudy' }
 if ($coil) { $arguments+='-EBMClassicCoil' }
 if ($forest) { $arguments+='-EBMRailForest' }

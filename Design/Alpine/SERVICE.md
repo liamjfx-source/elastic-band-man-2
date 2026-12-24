@@ -215,3 +215,19 @@ The camera test runs in the isolated Entry level and uses the actual screen rect
 The passenger exits at Gornergrat, walks the 9.44–11 m across the gap between doors and returns from B. The final exit must restore collision, movement and the player camera at Zermatt B. The wrapper checks four unique PNG containers and the ordered event log. Inspect the actual glass, sky, snow, silhouette, rider clearance and panel manually in each image. Keep all captures and raw logs private. A passing file check cannot certify visual quality. This scripted sequence uses ride skips and synthetic panel events, leaving continuous native timing, physical mouse and gamepad interaction for separate runs.
 
 On a development host, use `python3 Tests/Alpine/test_rail_panorama_log.py --pwsh /path/to/pwsh` to test the parser with deliberately synthetic data.
+
+## Five times travel on a manual ride
+
+[PR #74](https://github.com/liamjfx-source/elastic-band-man-2/pull/74) introduced the owner's fivefold travel preview at d1ffe800. A host reproduction of the moving-frame multiplier gave a 1,980 s quote for a ride taking about 457 s. In a frame spanning an arrival, the extra time also reached the start of opening. Keep the camera assessment separate. **Do not apply a second multiplier in Tick.**
+
+Here the service holds the choice for its lifetime. A single standard trip has 1,904 seconds of movement, 16 seconds of door actions and 60 seconds of intermediate dwell. At 5x, motion lasts 380.8 seconds. The total is 456.8 seconds from the beginning of closing to fully opened doors. With the initial 24 seconds at both ends the scheduled return takes **961.6 s**. Shorter fares use the actual lengths of their legs. Each movement has a 12 s speed ramp in nominal railway time. The wall duration of that ramp is 2.4 s. Wheel and gear rotations still use measured distance.
+
+The clock, tickets, platform and ramp boards, route map and High Ridge session all use the same service in player seconds. Motion samples use the uncompressed rail time. Doors and dwell consume only the remaining real fraction of a boundary frame. The nominal speed display stays inside the existing train limits. The camera, passenger input, level load handling and real-time timetable audit keep their normal clocks. A full departure can be held by a person obstructing the door or track.
+
+On the platform the empty train still checks for a pedestrian. The approach limiter bounds its substeps in railway time, including when a single frame spans door closure. A stationary pedestrian near a probe boundary could cause 20 cm of renewed movement on a 400 ms frame. A stopped train now waits for one 25 cm search interval of extra clearance before releasing. The portable protection tests include both speeds, both directions and all ten adjacent legs. Try a human walk and the real game rate on a separate candidate before accepting the change.
+
+```sh
+python3 Tests/Alpine/run_portable.py "$cache" --case fast --case protection --case timetable
+```
+
+The preview fixture checks all 30 fares, 22 first Matterhorn seeks, door reopening and refunds, High Ridge transfer and seven full return simulations with fixed and varying frame intervals. Compile the fixture with the same includes as run_portable.py and pass `--wall` for an independent real-time host run. The ordinary timetable audit rejects a preview service. [Windows launch and manual checks](../../Tools/Alpine/NativeTrial/START-HERE.md#travel-at-five-times-speed) apply only to the new build.

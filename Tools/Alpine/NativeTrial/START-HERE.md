@@ -16,6 +16,12 @@ Extract the complete folder to a short local path. Use the next free native slot
 
 If Unreal is in a custom location, append `-EngineRoot 'D:\UE_5.9'` with the actual engine root. The script recognises UE_5_9_ROOT and the normal Epic install. It preserves an occupied editor slot. The first build can take longer while the engine compiles shaders. The script checks the file manifest and builds only this project. Keep the UE log and build log in Saved/Logs. A failure is a trial failure. Never replace an existing level or private source with the contents of this folder.
 
+## Travel at five times speed
+
+Add `-Fast5` to a manual Ride or Connection launch in this version. Leave it off for ordinary speed. For example, run `.\Run-R48.ps1 -Mode Ride -Fast5` in the isolated project. Keep the same station names, stops, prices and doors. Only the time between door closure and reopening is shortened. Look for **5x** on the full panel and map. The speedometer reports the uncompressed train speed. The ticket time and the countdown are in player time.
+
+Compare Zermatt GGB to Gornergrat. Expect **07:37** on the ticket before boarding. A fresh terminal stop adds up to 24 seconds before closing. Allow 15 seconds with open doors at each intermediate stop and 1.6 seconds per door stroke. The `EBM_R48_FAST5` line in a manual log should show `travel=5 doors=1 ride_seconds=456.800`. Check the approach, doors and real arrival with a stopwatch in both directions. A manual journey can take longer if doors are obstructed or the game pauses. Use the normal launch for the Timetable acceptance test.
+
 ## Detailed train
 
 The detailed R48-POLARIS-Trial package selects unit 3091 automatically. The simpler R48-Train-Trial package uses instanced shapes. You can also select `-Stock Light` in the detailed package for comparison. Keep each extracted project in its own directory.

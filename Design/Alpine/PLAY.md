@@ -35,6 +35,8 @@ The trial has a temporary balance and does not use the main save, shop economy, 
 
 ## Later development builds
 
+For a shorter journey on the [new manual trial](../../Tools/Alpine/NativeTrial/START-HERE.md#travel-at-five-times-speed), add `-Fast5` to Ride or Connection. The train moves through the landscape five times faster. Boarding and door movements stay at their ordinary pace. **Zermatt to Gornergrat takes about 7 minutes 37 seconds** from the beginning of door closure, plus any initial wait. The full panel and map show **5x**. The older desktop shortcut and the separate mouse test have different versions of the timing code.
+
 Board at **A** or **B** for that coach. **N** or D-pad up jumps to the next station, keeping the rest of your ticket. On a detailed build with prepared glass, try [Skip to Matterhorn](SERVICE.md#see-the-matterhorn-from-a-paid-seat) on a ticket across Riffelberg. **View Matterhorn** follows the summit without skipping time when you are already in range. **Back to my view** returns to your previous camera. The earlier connected desktop build does not include these changes.
 
 For developers, use [the connection recipe](CONNECTION.md) and the [native evidence index](NATIVE.md). Keep all private files, footage and raw logs local. The public source-only project omits the private map and character. See [data credits](SOURCES.md).

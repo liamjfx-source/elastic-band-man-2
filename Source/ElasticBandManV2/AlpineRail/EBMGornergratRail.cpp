@@ -602,7 +602,6 @@ void AEBMGornergratRail::BeginPlay()
     Run=MakeShared<FR48Runtime>();
     auto& R=*Run;
     R.Track=EBMRailData::makeLine();
-    const bool LineReady=R.Train.start(R.Track);
     R.bQa=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke"));
     R.bAutomatic=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"));
     R.bMatrix=FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"));
@@ -716,6 +715,25 @@ void AEBMGornergratRail::BeginPlay()
         }
     }
 #endif
+    EBMAlpine::Pace TravelPace=EBMAlpine::Pace::Timetable;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    // A manual choice in the disposable trial only. Keep timing in the
+    // service so cutovers inside a frame, forecasts and transfers agree.
+    if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailFast5")))
+    {
+        if (R.Scripted() || R.Timetable.enabled || GetWorld()->WorldType!=EWorldType::Game ||
+            GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry") ||
+            FParse::Param(FCommandLine::Get(),TEXT("unattended")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("EBMRailExit")))
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL Fast5 requires a manual trial"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
+        TravelPace=EBMAlpine::Pace::Preview5;
+    }
+#endif
+    const bool LineReady=R.Train.start(R.Track,TravelPace);
     if (R.bMatrix) R.Purse.TrialPounds=EBMRailJourneys::Budget;
     R.Purse.bPlayerWallet=!R.Scripted() && !GetWorld()->GetMapName().EndsWith(TEXT("Entry")) &&
         FParse::Param(FCommandLine::Get(),TEXT("EBMRailUseWallet"));
@@ -740,7 +758,7 @@ void AEBMGornergratRail::BeginPlay()
         }
     }
 #endif
-    if (!LineReady || !MakeGeometry())
+    if (!LineReady || R.Train.pace()!=TravelPace || !MakeGeometry())
     {
         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL geometry or line rejected"));
         EBMNativeR48::EndScript(GetWorld());
@@ -756,6 +774,11 @@ void AEBMGornergratRail::BeginPlay()
     }
     RoutePaper=GeneratedMap;
 #endif
+    if (TravelPace==EBMAlpine::Pace::Preview5)
+    {
+        const auto Quote=EBMRailTickets::quote(R.Train,R.Track,0,5);
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_FAST5 travel=5 doors=1 ride_seconds=%.3f"),Quote.ride);
+    }
     R.bReady=true;
     PlaceTrain();
     UpdateBoards();
@@ -1561,7 +1584,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         R.ReturnStop=0;
         R.Homeward.pausedAt=-1;
         R.EndPeak();
-        T.start(R.Track);
+        T.start(R.Track,T.pace());
         PlaceTrain();
         R.Tell(TEXT("Service reset after player change."));
         return;
@@ -1626,7 +1649,8 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     T.threshold(bObstructed);
     const auto Previous=T.arrivals();
     const auto Before=T.phase();
-    // Only explicit, isolated QA can accelerate the timetable.
+    // Isolated QA can accelerate everything. Manual preview travel
+    // is already accounted for by the service. Do not multiply it here.
     const double Rate=R.bAutomatic && !R.Timetable.enabled && T.riding() ? 60. : 1.;
     // Views leaves the game rendering at full frame rate while the paid
     // timetable is advanced to explicit, repeatable camera samples.
@@ -2352,7 +2376,9 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     const double Height=Narrow?212.:166.;
     Rect(0.,0.,Width,Height,Ink);
     Rect(0.,0.,5.,Height,Gold);
-    Label(18.,10.,On?TEXT("R48   /   GORNERGRAT BAHN"):TEXT("R48  /  GGB"),16.,Teal,Width*(On?.415:.23)-22.);
+    const TCHAR* RouteTitle=T.pace()==EBMAlpine::Pace::Preview5 ? (On?TEXT("R48   /   5x TRAVEL"):TEXT("R48  /  5x")) :
+        (On?TEXT("R48   /   GORNERGRAT BAHN"):TEXT("R48  /  GGB"));
+    Label(18.,10.,RouteTitle,16.,Teal,Width*(On?.415:.23)-22.);
     if (!On)
     {
         const double X=Width*.24;

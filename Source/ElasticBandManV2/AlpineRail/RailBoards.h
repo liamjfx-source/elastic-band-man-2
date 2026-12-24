@@ -50,7 +50,7 @@ inline double untilDestination(const Service& train,const Line& line)
         const double span=std::abs(line.stop[next]-line.stop[station]);
         const auto leg=Schedule::leg(span,line.stop.back()-line.stop.front(),direction);
         const double dwell=station==0 || station==NumStations-1?Schedule::Turn:Schedule::Dwell;
-        estimate+=dwell+2.*Schedule::DoorTime+leg.duration;
+        estimate+=dwell+2.*Schedule::DoorTime+train.travelSeconds(leg);
         station=next;
     }
     return estimate;

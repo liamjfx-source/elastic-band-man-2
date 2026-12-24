@@ -16,12 +16,12 @@ Walker pedestrian(const Line& line,double d,double side)
 {
     return {line.centre(d).platform(0.,side,95.),46.,96.};
 }
-void obstruct(const Line& line,int stop,int dir,double at,double dt)
+void obstruct(const Line& line,int stop,int dir,double at,double dt,Pace pace=Pace::Timetable)
 {
     Service train;
     Signal signal;
     const int to=stop+dir;
-    check(train.start(line) && train.waitFor(stop,to,true)==Result::Accepted,"start");
+    check(train.start(line,pace) && train.waitFor(stop,to,true)==Result::Accepted,"start");
     const auto initial=train.arrivals();
     const double span=std::abs(line.stop[to]-line.stop[stop]);
     const double length=line.stop.back()-line.stop.front();
@@ -31,7 +31,7 @@ void obstruct(const Line& line,int stop,int dir,double at,double dt)
     const double start=std::max(0.,at-4500.);
     const double offset=station+at*dir;
     const auto walker=pedestrian(line,offset,0.);
-    train.advance(train.remaining()+Schedule::DoorTime+start/leg.cruise+Schedule::Ramp*.5);
+    train.advance(train.remaining()+Schedule::DoorTime+(start/leg.cruise+Schedule::Ramp*.5)/train.motionRate());
     bool braked=false;
     const int ticks=static_cast<int>(30./dt);
     for (int i=0;i<=ticks;++i)
@@ -53,6 +53,9 @@ void obstruct(const Line& line,int stop,int dir,double at,double dt)
     {
         train.threshold(false);
         signal.update(train,line,walker,1.);
+        if (!signal.stopped || train.distance()!=stopped || train.door()!=0.)
+            std::fprintf(stderr,"hold fail from %d to %d dt %.6f rate %.1f step %d before %.9f after %.9f room %.4f stopped %d speed %.8f\n",
+                         stop,to,dt,train.motionRate(),i,stopped,train.distance(),clearance(line,train,walker),signal.stopped,signal.speed);
         check(signal.stopped && train.distance()==stopped && train.door()==0.,"failed hold");
     }
     // After the pedestrian steps off the rails, reaccelerate, keeping the
@@ -61,7 +64,7 @@ void obstruct(const Line& line,int stop,int dir,double at,double dt)
     for (int i=0;i<180;++i)
     {
         train.threshold(false);
-        signal.update(train,line,clear,.05);
+        signal.update(train,line,clear,.05/train.motionRate());
         if (i==0) check(signal.speed>0. && signal.speed<5.,"jerk on release");
     }
     check(!signal.stopped && !signal.warning && train.way()==dir &&
@@ -98,7 +101,8 @@ int main()
         signal.update(train,line,{},train.secondsToNextOpen()+.01);
         check(train.requestedExit() && !signal.warning && cash==10,"rider self-block");
         for (double dt:{1./120.,1./30.,.4})
-            obstruct(line,stop,dir,std::abs(line.stop[to]-line.stop[stop])*.57,dt);
+            for (const auto pace:{Pace::Timetable,Pace::Preview5})
+                obstruct(line,stop,dir,std::abs(line.stop[to]-line.stop[stop])*.57,dt,pace);
     }
     // Match the isolated Matrix test at the first departure, including
     // a small and a larger player capsule and a ten-second hold.
@@ -125,5 +129,5 @@ int main()
     }
     for (double at=6000.;at<line.stop[1]-line.stop[0]-6000.;at+=4500.)
         obstruct(line,0,1,at,.1);
-    std::printf("Approach protection passed %ld checks. Both directions, grades, bends, platform margins, hold and release.\n",tests);
+    std::printf("Approach protection passed %ld checks. Both paces, directions, grades, bends, platform margins, hold and release.\n",tests);
 }

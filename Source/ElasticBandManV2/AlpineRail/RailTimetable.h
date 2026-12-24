@@ -29,7 +29,7 @@ struct Audit
 
     bool arm(const EBMAlpine::Service& train,double now)
     {
-        if(!enabled || active || (legs!=0 && legs!=5) || !train.riding() || !train.doorsOpen() ||
+        if(train.pace()!=EBMAlpine::Pace::Timetable || !enabled || active || (legs!=0 && legs!=5) || !train.riding() || !train.doorsOpen() ||
            train.station()!=legs || train.target()!=5-legs || train.remaining()<=0. ||
            !std::isfinite(now) || train.arrivals()!=static_cast<std::uint64_t>(legs))return false;
         active=true;
@@ -46,7 +46,7 @@ struct Audit
     {
         using namespace EBMAlpine;
         if(!enabled || !active)return Verdict::Waiting;
-        if(!track.ready || !std::isfinite(dt) || dt<=0. || dt>.5 || !std::isfinite(now) ||
+        if(train.pace()!=Pace::Timetable || !track.ready || !std::isfinite(dt) || dt<=0. || dt>.5 || !std::isfinite(now) ||
            now<last || !train.riding() || legs>=10 || (train.door()>.0001 &&
            std::abs(train.velocity())>.001))return Verdict::Failure;
         ++frames;

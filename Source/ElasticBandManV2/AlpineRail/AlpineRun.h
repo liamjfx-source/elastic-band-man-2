@@ -147,6 +147,10 @@ struct Schedule
     }
 };
 
+// A travel preview compresses only the moving part of each leg. All
+// reported times and advance() inputs are seconds on the player's clock.
+// Distance and nominal velocity still come from the original S-curve.
+enum class Pace : std::uint8_t { Timetable, Preview5 };
 enum class Phase : std::uint8_t { Open, Closing, Moving, Opening };
 enum class Result : std::uint8_t {
     Accepted, Unavailable, Riding, OffTrain, WrongStop, WrongDirection, BadDestination,
@@ -157,10 +161,11 @@ class Service
 {
 public:
     static constexpr int Ticket=2; // provisional whole journey in pounds
-    bool start(const Line& track)
+    bool start(const Line& track,Pace selected=Pace::Timetable)
     {
         *this=Service();
-        if (!track.ready) return false;
+        if (!track.ready || (selected!=Pace::Timetable && selected!=Pace::Preview5)) return false;
+        running=selected;
         distances=track.stop;
         if (distances.back()-distances.front()<750000. ||
             distances.back()-distances.front()>1100000.) return false;
@@ -169,6 +174,9 @@ public:
         return true;
     }
     bool ready() const {return online;}
+    Pace pace() const {return running;}
+    double motionRate() const {return running==Pace::Preview5 ? 5. : 1.;}
+    double travelSeconds(const Schedule& route) const {return route.duration/motionRate();}
     bool riding() const {return destination>=0;}
     bool doorsOpen() const {return online && state==Phase::Open;}
     bool requestedExit() const {return riding() && doorsOpen() && current==destination;}
@@ -200,7 +208,7 @@ public:
         if (!online) return 0.;
         if (state==Phase::Opening) return remaining();
         if (state==Phase::Moving) return remaining()+Schedule::DoorTime;
-        return remaining()+leg().duration+Schedule::DoorTime+
+        return remaining()+travelSeconds(leg())+Schedule::DoorTime+
                (state==Phase::Open ? Schedule::DoorTime : 0.);
     }
     bool serves(int from,int to) const
@@ -332,6 +340,7 @@ public:
 private:
     std::array<double,NumStations> distances{};
     int current=0, direction=1, destination=-1, origin=-1;
+    Pace running=Pace::Timetable;
     Phase state=Phase::Open;
     bool online=false, obstructed=false, reopening=false;
     std::uint64_t stopsPassed=0;
@@ -346,12 +355,12 @@ private:
     double phaseTime() const
     {
         if (state==Phase::Closing || state==Phase::Opening) return Schedule::DoorTime;
-        if (state==Phase::Moving) return leg().duration;
+        if (state==Phase::Moving) return travelSeconds(leg());
         return (current==0 || current==NumStations-1) ? Schedule::Turn : Schedule::Dwell;
     }
     void sampleLeg()
     {
-        const auto v=leg().evaluate(elapsed);
+        const auto v=leg().evaluate(elapsed*motionRate());
         location=distances[current]+direction*v.distance;
         signedSpeed=direction*v.speed;
     }

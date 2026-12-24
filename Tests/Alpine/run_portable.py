@@ -18,7 +18,7 @@ TOOLS=ROOT/'Tools/Alpine'
 INCLUDES=[ROOT/'Source/ElasticBandManV2/AlpineRail',*(TOOLS/name for name in
           ('NativeTrial','WoodlandTrial','CoilTrial','AccessTrial','SiteTrial','WalkTrial','TransferTrial'))]
 # Explicit list. A newly added fixture may require a file or switch.
-BASIC=('access boards call camera coach controls deck entrance film footing gate infrastructure lighting '
+BASIC=('access boards call camera coach controls deck entrance fast film footing gate infrastructure lighting '
        'motion platforms protection route_ui site_runtime tickets timetable transfer views walk').split()
 FILES={'R48Ground.r48':['chart','ends','entry','ramp','scree','surface','vista'],
        'POLARIS.r48v':['cab','vehicle'],'R48Forest.r48f':['forest','run_profile']}

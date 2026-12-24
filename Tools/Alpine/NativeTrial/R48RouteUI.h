@@ -303,7 +303,7 @@ inline Locator paint(Painter& out,const Layout& ui,const Line& track,const Servi
     out.rect({0.,0.,ui.width,ui.height},Navy);
     out.rect({20.,16.,80.,39.},Orange);
     out.label({34.,20.,57.,30.},"R48",Paper);
-    out.label({116.,17.,330.,35.},"Gornergrat Bahn",Paper);
+    out.label({116.,17.,330.,35.},train.pace()==Pace::Preview5?"Gornergrat Bahn / 5x":"Gornergrat Bahn",Paper);
     if(!ui.tall)out.label({456.,25.,350.,19.},"ZERMATT     /     SWITZERLAND",Dim);
     out.rect(ui.close(),Panel);
     out.label({ui.width-132.,23.,99.,21.},"M    Close",Mint);
