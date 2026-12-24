@@ -238,12 +238,12 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
     {
     case H::Walk:
         Say(TEXT("Walk a few steps away from the tent."),
-            TEXT("Use WASD, the left stick or the movement pad. Drag to look around. You can explore in any order."));
+            TEXT("Use WASD, the left stick or the movement pad. Drag or use the right stick to look around. Scroll or pinch to zoom. Explore in any order."));
         View.Status = TEXT("WASD   /   Left stick   /   Movement pad");
         break;
     case H::Launch:
         Say(Player.bCharging ? TEXT("Let go to spring into the air.") : TEXT("Hold Jump for a moment, then release."),
-            TEXT("Hold Space, A or the Jump bubble on the ground. Release in a clear space. A successful aimed stretch also counts."));
+            TEXT("Hold Space, A or Jump for half a second on the ground, then release. For aimed stretch, hold V or RT, aim at a clear landing spot and release."));
         View.Status = Player.bCharging ?
             FString::Printf(TEXT("Tension   %d%%"), FMath::Clamp(FMath::RoundToInt(Player.Charge * 100.f), 0, 100))
             : TEXT("Space   /   A   /   Jump");
@@ -269,8 +269,12 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
         View.Status = FString::Printf(TEXT("Timber   %d / 2     Scrap   %d / 3"), FMath::Min(Bag.Timber, 2), FMath::Min(Bag.Scrap, 3));
         break;
     case H::Equip:
-        Say(TEXT("Equip your axe with F9 or in the starter guide."),
-            TEXT("Choose Equip axe here or press F9 while playing. The axe speeds up gathering wood. It stays in your pack when you put it away."));
+        if (Progress.bAxeEquipped)
+            Say(TEXT("Put the axe away, then equip it again."),
+                TEXT("This save already has the axe equipped. Put it away first, then equip it to practise. It stays in your pack."));
+        else
+            Say(TEXT("Use F9 or open Pause and choose Starter guide."),
+                TEXT("Choose Equip axe here or press F9 while playing. The axe speeds up gathering wood. It stays in your pack when you put it away."));
         View.Status = Progress.bAxeEquipped ? TEXT("Axe equipped") : TEXT("Axe ready in your pack");
         break;
     case H::FirstHit:
@@ -298,12 +302,12 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
         View.Status = FString::Printf(TEXT("At risk    £%d    /    %d bundles"), Player.AdventureLoot, Player.AdventureBundles);
         break;
     case H::Heal:
-        Say(TEXT("Use a healing bundle to mend your bands."),
+        Say(TEXT("Press H or use a bundle in Pause under Starter guide."),
             TEXT("Press H or choose Use bundle here. A bundle restores up to 25 bands. Loose adventure bundles are used first."));
         break;
     case H::KeepBundle:
         View.Title = TEXT("Keep a bundle handy");
-        Say(TEXT("Full health. Use a bundle after your next hit."),
+        Say(TEXT("Full health. Keep the bundle until you need it."),
             TEXT("You cannot waste a bundle at full health. Keep exploring or return to the encounter. When you need healing, press H or open the guide."));
         break;
     case H::ReadOnly:
@@ -364,5 +368,27 @@ void FRuntime::Describe(const AEBMCharacter& Player, const FSituation& State, co
     }
     else if (View.bInReach && !View.bClear)
         View.Instruction = TEXT("Something is in the way. Move to a clear side.");
+    else if (View.bInReach && View.bClear)
+    {
+        const bool Selected = IsValid(Player.Target.Get()) && Player.Target.Get() == View.Destination.Get();
+        if (Selected && View.Goal.Destination != D::Experiment)
+            View.Instruction = TEXT("Stay still while you work.");
+        else if (!Selected)
+        {
+            switch (View.Goal.Destination)
+            {
+            case D::FallenLog: View.Instruction = TEXT("Click the fallen log, press X or tap Use."); break;
+            case D::Scrap: View.Instruction = TEXT("Click the scrap, press X or tap Use."); break;
+            case D::Sawmill: View.Instruction = TEXT("Click the mill, press X or tap Use to saw the logs."); break;
+            case D::Bench: View.Instruction = TEXT("Click the bench, press X or tap Use to craft."); break;
+            case D::Shop: View.Instruction = TEXT("Click the shop, press X or tap Use to secure loot."); break;
+            case D::Experiment:
+                if (View.Goal.Hint != H::KeepBundle)
+                    View.Instruction = TEXT("Select the enemy once. Your bands keep pinging.");
+                break;
+            default: break;
+            }
+        }
+    }
 }
 }

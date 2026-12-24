@@ -29,12 +29,20 @@ const FSlateBrush* GuideBrush()
     return &Brush;
 }
 
+struct FPanelBounds
+{
+    float Right = 0.f;
+    float Top = 0.f;
+    float Bottom = 0.f;
+};
+
 // Project just one actor every frame, independently of the 8 Hz lesson card.
 // This layer has no collision, input handling, world actors or travel actions.
 class SBearing final : public SLeafWidget
 {
 public:
     SLATE_BEGIN_ARGS(SBearing) {}
+        SLATE_ARGUMENT(TSharedPtr<FPanelBounds>, Bounds)
         SLATE_ARGUMENT(TSharedPtr<FRuntime>, Data)
         SLATE_ARGUMENT(TWeakObjectPtr<AEBMController>, Controller)
     SLATE_END_ARGS()
@@ -43,6 +51,7 @@ public:
     {
         Data = Args._Data;
         Controller = Args._Controller;
+        Bounds = Args._Bounds;
         ForceVolatile(true);
     }
 
@@ -73,7 +82,7 @@ public:
             : Centre;
         // Keep the bearing away from the atlas, thumb controls and bottom bar.
         const float HalfW = W * .415f, HalfH = H * .265f;
-        const bool OnScreen = InFront && FMath::Abs(Projected.X - Centre.X) <= HalfW &&
+        bool OnScreen = InFront && FMath::Abs(Projected.X - Centre.X) <= HalfW &&
             FMath::Abs(Projected.Y - Centre.Y) <= HalfH;
         FVector2f Pin = Projected;
         FVector2f Direction(0.f, 1.f);
@@ -94,6 +103,24 @@ public:
             Pin = Centre + Direction / FMath::Max(Factor, .00001f);
         }
 
+        // A marker hidden by its own card is as unhelpful as an off-screen
+        // marker. Put a pointer just outside the card, including in portrait.
+        const FVector2f OriginalPin = Pin;
+        if (Bounds && Pin.X < Bounds->Right + 18.f &&
+            Pin.Y > Bounds->Top - 18.f && Pin.Y < Bounds->Bottom + 18.f)
+        {
+            if (Bounds->Right + 30.f < W * .72f)
+                Pin.X = Bounds->Right + 26.f;
+            else Pin.Y = FMath::Min(H - 26.f, Bounds->Bottom + 26.f);
+        }
+        if (Pin.X > W * .75f && Pin.Y < H * .36f) Pin.Y = H * .36f;
+        if (!Pin.Equals(OriginalPin, .5f))
+        {
+            const FVector2f Aim = InFront ? Projected : OriginalPin + Direction * W;
+            Direction = (Aim - Pin).GetSafeNormal();
+            if (Direction.IsNearlyZero()) Direction = FVector2f(0.f, -1.f);
+            OnScreen = false;
+        }
         const FVector2f Side(-Direction.Y, Direction.X);
         const FLinearColor Tint = Data->View.bInReach && Data->View.bClear ? Mint : Lemon;
         const auto Stroke = [&](int32 Offset, const TArray<FVector2f>& Points, const FLinearColor& Colour, float Thickness)
@@ -131,6 +158,7 @@ public:
         return LayerId + 3;
     }
 private:
+    TSharedPtr<FPanelBounds> Bounds;
     TSharedPtr<FRuntime> Data;
     TWeakObjectPtr<AEBMController> Controller;
 };
@@ -147,6 +175,7 @@ public:
     {
         Data = Args._Data;
         Controller = Args._Controller;
+        Bounds = MakeShared<FPanelBounds>();
         auto Text = [](int32 Size, FLinearColor Tint, bool Strong = false)
         {
             return SNew(STextBlock).ColorAndOpacity(Tint)
@@ -168,7 +197,7 @@ public:
         ChildSlot
         [
             SNew(SOverlay)
-            + SOverlay::Slot()[SNew(SBearing).Data(Data).Controller(Controller)]
+            + SOverlay::Slot()[SNew(SBearing).Bounds(Bounds).Data(Data).Controller(Controller)]
             + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(12.f, 0.f)
             [
                 SNew(SVerticalBox)
@@ -210,11 +239,14 @@ public:
             const float W = static_cast<float>(Size.X);
             const float H = static_cast<float>(Size.Y);
             const float Width = FMath::Min(W - 24.f, Tall ? 352.f : FMath::Clamp(W * .28f, 274.f, 392.f));
-            Offset->SetHeightOverride(FMath::Min(H * .36f, Tall ? FMath::Clamp(H * .215f, 150.f, 232.f) :
-                FMath::Clamp(H * .225f, 143.f, 192.f)));
+            Bounds->Right = Width + 12.f;
+            Bounds->Top = FMath::Min(H * .36f, Tall ? FMath::Clamp(H * .215f, 150.f, 232.f) :
+                FMath::Clamp(H * .225f, 143.f, 192.f));
+            Offset->SetHeightOverride(Bounds->Top);
             Panel->SetWidthOverride(Width);
             for (const auto& Field : {Hint, Goal, Status, Reward}) Field->SetWrapTextAt(Width - 30.f);
         }
+        Bounds->Bottom = Bounds->Top + static_cast<float>(Panel->GetDesiredSize().Y);
         if (Data && Data->View.Revision != Seen) Sync();
     }
 private:
@@ -243,6 +275,7 @@ private:
 
     TSharedPtr<FRuntime> Data;
     TWeakObjectPtr<AEBMController> Controller;
+    TSharedPtr<FPanelBounds> Bounds;
     TSharedPtr<SBox> Offset, Panel;
     TSharedPtr<STextBlock> Counter, Distance, Goal, Hint, Status, Reward;
     TArray<TSharedPtr<SBorder>> Cells;

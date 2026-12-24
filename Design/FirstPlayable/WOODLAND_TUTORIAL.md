@@ -48,6 +48,30 @@ Use [the #78 instructions](START_MENU.md#native-handover-to-dot) from this branc
 
 Use the current expanded map receipt and launch with `-EBMClassicCoil -EBMAdventure -EBMStartMenu` alongside the documented normal controls. Keep all showcase, cash, dev travel, scripted input and smoke switches out of this candidate. No dependency on any old concept map.
 
+## Owner review references
+
+The three original PNGs are held for Liam in the private Drive folder **Elastic Band Man V2 — Menu approval · 24 Dec 2026**. They show the intended layout using example balances, levels and distances. They are generated design mockups. They are neither native captures nor runtime textures. The game draws its own interface from Slate and reads the active profile. The source candidate does not require access to the PNGs. Keep unapproved images and private links off the public branch.
+
+| Reference | SHA-256 |
+| --- | --- |
+| 01 — Main menu and colour picker.png | `664490bac10bf61ebd9072feca0eaa0c940f39c2ea93af6fabe02a400cf10ab4` |
+| 02 — Adventures and pause menu.png | `27710825718770a38b6edfcde2b6cb014c986645ba2a434a61b73ded3e44af7d` |
+| 03 — Starter guide and progress.png | `2f48ee7c5474f66abd3149cc4b3fdcb3bbc954e7960280fdb8f4eaca6e445a7e` |
+
+## Dot's acceptance handover
+
+Record the exact branch head, private overlay receipt, map version, launch command and UE build result. Protect Liam's live session. Use a clean disposable save directory. An uninterrupted ordinary-play pass is the priority. Separate any fault-injection results from that pass.
+
+| Area | Evidence still needed |
+| --- | --- |
+| Fresh start | Start at the bound tent with an empty pack, £0 and six level-one skills. No automatic credit for opening the guide or closing a page. Hide hints and continue playing, save, close and continue. Verify visibility and progress separately. |
+| Movement and launch | Walking counts, idle input does not. A tap, a fall and a rejected aim must not award Launch. Confirm a genuine charged jump and a valid aimed stretch separately. Verify camera orbit, zoom, charge trajectory and landing input. |
+| Targeting | Walk around a wall and observe Blocked then In reach. Deplete a pile, watch the next marker move, verify the respawn countdown. Look behind and rotate the camera. Check the atlas, rides and portrait layout. Keep screenshots of both marker shapes clear of the guide and minimap. |
+| Materials | Gather three scraps before a log, then use the sawmill, craft and equip one axe. Compare actual item counts. Exercise F9 and the journal action. No repeat craft should be needed after reopening a save. |
+| Combat and recovery | A miss must earn no Hit. Defeat the experiment. Sell loot, use a bundle when hurt and compare counts. Also cover healing first, full health, escape during pursuit and losing unsecured loot at hospital. No automatic fighting, healing or granting items. |
+| Persistence | A failed write must not count as Save. A successful save at 11 of 13 should persist 12. A cancelled reload must not give 13. Restore the same save at camp or cold continue and inspect all 13. Repeat with a read-only backup and unsupported inventory. |
+| Controls and rollback | Pointer, pad, keyboard and touch controls should remain usable without click-through. Record genuine player-view captures. Preserve the previous controller, launcher and world. Confirm the original #25 hint block remains available outside the opt-in menu. |
+
 ## Evidence status
 
 No author tests, staging run, native build, captures or gameplay acceptance. Keep native verification and merge approval with Dot. A source checkpoint by itself is not release evidence.
