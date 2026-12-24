@@ -9,6 +9,7 @@
 #include "RailCamera.h"
 #include "RailBoards.h"
 #include "RailPlatforms.h"
+#include "RailEntrance.h"
 #include "RailTickets.h"
 #include "RailEntry.h"
 #include "RailProtection.h"
@@ -137,7 +138,7 @@ constexpr uint32 CarPaint[] = {
 
 struct Batch
 {
-    int32 Part=-1;
+    int32 Part=-1,Style=-1;
     uint32 Swatch=0;
     bool Solid=false;
     TArray<FTransform> Rows;
@@ -230,6 +231,7 @@ struct FR48Runtime
     TOptional<EBMRailTickets::Press> Pressed;
     TWeakObjectPtr<UTextRenderComponent> Destination[EBMAlpine::NumStations];
     TWeakObjectPtr<UTextRenderComponent> Departure[EBMAlpine::NumStations];
+    TWeakObjectPtr<UTextRenderComponent> EntranceTimes[EBMAlpine::NumStations];
     EBMRailPlatforms::Notice Notices[EBMAlpine::NumStations]{};
     TWeakObjectPtr<UTextRenderComponent> UphillBoard;
     TWeakObjectPtr<UTextRenderComponent> DownhillBoard;
@@ -284,6 +286,7 @@ bool AEBMGornergratRail::MakeGeometry()
         const int32 Key=100*(Part+1)+Material+(bSolid?50:0);
         auto& G=Groups.FindOrAdd(Key);
         G.Part=Part;
+        G.Style=Material;
         G.Swatch=Swatch;
         G.Solid=bSolid;
         G.Rows.Emplace(Rot,P,Size*.01);
@@ -301,6 +304,19 @@ bool AEBMGornergratRail::MakeGeometry()
         R.bSignals=R.Polaris->HasSignals();
     }
 #endif
+    // Only the prepared detailed trial uses translucent shelter panes.
+    // Preserve a basic, opaque palette when generated finishes are absent.
+    UMaterialInterface* ShelterGlass=nullptr;
+    UMaterialInterface* StationMetal=nullptr;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if(bArtist && FParse::Param(FCommandLine::Get(),TEXT("EBMRailPBR")))
+    {
+        ShelterGlass=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/RailTrial/Finishes/M_R48_Glass.M_R48_Glass"));
+        StationMetal=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/RailTrial/Finishes/M_R48_Paint.M_R48_Paint"));
+        if(!ShelterGlass || !StationMetal)return false;
+    }
+#endif
+    int32 PaneCount=0,EntrancePieces=0;
     int32 Walkable=0;
     for (const auto& Box:Civil)
     {
@@ -318,9 +334,13 @@ bool AEBMGornergratRail::MakeGeometry()
             Centre+=OrientationInWorld.RotateVector(FVector(0.,0.,2.4))-FVector(0.,0.,4.8);
             Height-=4.8;
         }
-        Add(-1,M,bSolid,RailPaint[M],Centre,OrientationInWorld,FVector(Box.length,Box.width,Height));
+        const bool bPane=Box.finish==EBMInfra::Finish::Glass && Box.height>60.;
+        if(bPane)++PaneCount;
+        Add(-1,bPane?EBMRailEntrance::Glass:M,bSolid,
+            bPane && ShelterGlass ? EBMRailEntrance::Glazing:RailPaint[M],
+            Centre,OrientationInWorld,FVector(Box.length,Box.width,Height));
     }
-    if (Walkable!=12) return false;
+    if (Walkable!=12 || PaneCount!=20) return false;
     // Locate every marking on the same sloped plane as the two walkable
     // deck meshes. New trim and paint have no collision or walkable faces.
     for (int32 S=0;S<NumStations;++S)
@@ -337,6 +357,15 @@ bool AEBMGornergratRail::MakeGeometry()
         };
         for (const auto& Piece:Stops::Sign) Insert(Piece,Stops::platformCentre(S));
         Stops::markings(Pose.pitch,[&](const Stops::Part& Piece){Insert(Piece,0.);});
+        namespace Entrance=EBMRailEntrance;
+        Entrance::build(Pose,S,[&](const Entrance::Part& Item)
+        {
+            const int32 Tone=static_cast<int32>(Item.paint);
+            const auto At=Entrance::mount(Pose,Item.x,Item.y,Item.z);
+            Add(-1,Entrance::Start+Tone,Item.solid,Entrance::Tints[Tone],Point(At),
+                FRotator(0.,Pose.yaw,0.),FVector(Item.length,Item.width,Item.height));
+            ++EntrancePieces;
+        });
     }
     for (const auto& Box:Stock)
     {
@@ -370,15 +399,36 @@ bool AEBMGornergratRail::MakeGeometry()
         ISM->SetGenerateOverlapEvents(false);
         ISM->SetCollisionEnabled(G.Solid ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
         if (G.Solid) ISM->SetCollisionResponseToAllChannels(ECR_Block);
-        auto*& Paint=Colours.FindOrAdd(G.Swatch);
+        namespace Entrance=EBMRailEntrance;
+        const bool bPane=G.Part<0 && G.Style==Entrance::Glass;
+        const bool bPaint=G.Part<0 && G.Style>=Entrance::Start &&
+            G.Style<Entrance::Start+static_cast<int32>(Entrance::Paint::Count);
+        const bool bClear=bPane && ShelterGlass;
+        UMaterialInterface* MaterialParent=bClear ? ShelterGlass : (bPaint && StationMetal ? StationMetal:Basic);
+        const uint32 Key=G.Swatch|(bClear?0x01000000u:bPaint?0x02000000u:0u);
+        auto*& Paint=Colours.FindOrAdd(Key);
         if (!Paint)
         {
-            Paint=UMaterialInstanceDynamic::Create(Basic,this);
+            Paint=UMaterialInstanceDynamic::Create(MaterialParent,this);
             if (!Paint) return false;
             Paint->SetVectorParameterValue(TEXT("Color"),Colour(G.Swatch));
+            if(bClear)
+            {
+                Paint->SetScalarParameterValue(TEXT("R48Roughness"),.102f);
+                if(!FMath::IsNearlyEqual(Paint->K2_GetScalarParameterValue(TEXT("R48Roughness")),.102f))
+                    return false;
+            }
+            else if(bPaint && StationMetal)
+            {
+                const auto Tint=static_cast<Entrance::Paint>(G.Style-Entrance::Start);
+                const bool bAlloy=Tint==Entrance::Paint::Steel || Tint==Entrance::Paint::Zinc;
+                Paint->SetScalarParameterValue(TEXT("R48Metallic"),bAlloy?.68f:.02f);
+                Paint->SetScalarParameterValue(TEXT("R48Roughness"),Tint==Entrance::Paint::Snow?.89f:.38f);
+                Paint->SetScalarParameterValue(TEXT("Glow"),Tint==Entrance::Paint::Lamp?1.65f:0.f);
+            }
         }
         ISM->SetMaterial(0,Paint);
-        ISM->SetCastShadow(G.Part>=0 || G.Solid || G.Swatch==RailPaint[4]);
+        ISM->SetCastShadow(!bClear && (G.Part>=0 || G.Solid || G.Swatch==RailPaint[4]));
         if (G.Part<0) ISM->SetCullDistances(85000,125000);
         ISM->AddInstances(G.Rows,false,false,false);
         ISM->RegisterComponent();
@@ -444,11 +494,34 @@ bool AEBMGornergratRail::MakeGeometry()
             Mark->SetCullDistance(4800.f);
             Mark->SetCastShadow(false);
         }
+        namespace Entrance=EBMRailEntrance;
+        const auto Panel=[&](double Sign,double Z,float Height,const FString& Text)
+        {
+            const auto Pos=Entrance::mount(Pose,Sign*Entrance::TypeX,
+                Entrance::Side+Sign*(Entrance::TextFace-Entrance::Side),Z);
+            auto* RowText=Label(GetRootComponent(),Point(Pos),FRotator(0.,Pose.yaw+90.*Sign,0.),
+                                Text,Height);
+            const double Width=FMath::Max(1.,FMath::Abs(static_cast<double>(RowText->GetTextLocalSize().Y)));
+            RowText->SetRelativeScale3D(FVector(1.,FMath::Min(1.,Entrance::TypeWidth/Width),1.));
+            RowText->SetCullDistance(12500.f);
+            RowText->SetCastShadow(false);
+            return RowText;
+        };
+        Panel(1.,Entrance::Title,35.f,Station(S));
+        R.EntranceTimes[S]=Panel(1.,Entrance::Detail,20.f,TEXT("R48"));
+        Panel(-1.,Entrance::Title,32.f,TEXT("Ausgang / Exit"));
+        Panel(-1.,Entrance::Detail,20.f,FString::Printf(TEXT("%s    %d m"),*Station(S),Entrance::elevation(Pose)));
         for (double X:{-1690.,1690.})
         {
             const auto P=Pose.platform(X,600.,263.);
             Label(GetRootComponent(),Point(P),FRotator(0.,Pose.yaw-90.,-Pose.pitch),
                   Station(S),23.f);
+            auto* Rear=Label(GetRootComponent(),Point(Pose.platform(X,611.5,263.)),
+                             FRotator(0.,Pose.yaw+90.,Pose.pitch),Station(S),23.f);
+            const double Width=FMath::Max(1.,FMath::Abs(static_cast<double>(Rear->GetTextLocalSize().Y)));
+            Rear->SetRelativeScale3D(FVector(1.,FMath::Min(1.,174./Width),1.));
+            Rear->SetCullDistance(8800.f);
+            Rear->SetCastShadow(false);
         }
     }
     for (int32 P=0;P<2;++P)
@@ -467,6 +540,8 @@ bool AEBMGornergratRail::MakeGeometry()
 #endif
     R.UphillBoard=Label(R.Parts[0].Get(),FVector(DisplayX,0.,323.),FRotator::ZeroRotator,TEXT("R48"),10.5f);
     R.DownhillBoard=Label(R.Parts[1].Get(),FVector(-DisplayX,0.,323.),FRotator(0.,180.,0.),TEXT("R48"),10.5f);
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_ENTRANCE stations=6 signs=12 panes=%d clear=%d pieces=%d"),
+           PaneCount,ShelterGlass?1:0,EntrancePieces);
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_GEOMETRY fixed=%d train=%d batches=%d walkable=%d"),
            static_cast<int32>(Civil.size()),bArtist ? 0:static_cast<int32>(Stock.size()),Groups.Num(),Walkable);
     return true;
@@ -695,6 +770,12 @@ void AEBMGornergratRail::UpdateBoards()
         }
         Lower->SetTextRenderColor(Next.state==Stage::Boarding ? FColor(93,244,207):FColor(255,191,78));
         Put(Lower,FText::FromString(Detail),268.);
+        if(auto* RampBoard=R.EntranceTimes[S].Get())
+        {
+            const FString RouteName=Next.end<0 ? TEXT("R48") : Station(Next.end);
+            RampBoard->SetTextRenderColor(Next.state==Stage::Boarding ? FColor(93,244,207):FColor(255,196,91));
+            Put(RampBoard,FText::FromString(RouteName+TEXT("   /   ")+Detail),EBMRailEntrance::TypeWidth);
+        }
         R.Notices[S]=Next;
     }
     if (Info==R.PreviousBoard) return;

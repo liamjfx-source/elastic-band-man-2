@@ -1,4 +1,5 @@
 #include "RailData.h"
+#include "RailEntrance.h"
 #include "RailPlatforms.h"
 #include "R48SurfaceFormat.h"
 #include <cassert>
@@ -70,7 +71,7 @@ struct Site
     Orientation pose;
     std::vector<Triangle> faces;
     std::vector<Block> floor,solid;
-    explicit Site(Orientation p,const R48Surface::Data& terrain,const std::vector<Box>& structures):pose(p)
+    explicit Site(int stop,Orientation p,const R48Surface::Data& terrain,const std::vector<Box>& structures):pose(p)
     {
         // Use the actual integer-coordinate collision faces at the station.
         const auto read=[&](std::uint32_t key)
@@ -94,6 +95,13 @@ struct Site
             else solid.push_back(block);
             if(block.guard)++guards;
         }
+        EBMRailEntrance::build(pose,stop,[&](const EBMRailEntrance::Part& item)
+        {
+            if(!item.solid)return;
+            const auto q=EBMRailEntrance::mount(pose,item.x,item.y,item.z);
+            solid.emplace_back(Box{EBMInfra::Finish::Mast,q.x,q.y,q.z,item.length,item.width,
+                                   item.height,pose.yaw,0.,0.});
+        });
         assert(guards==2 && floor.size()==2 && !faces.empty());
     }
     Position foot(double x,double y)const
@@ -211,7 +219,7 @@ int main(int argc,char** argv)
     const auto track=EBMRailData::makeLine();
     const auto built=EBMRailData::buildStructures();
     assert(track.ready && !built.empty());
-    for(int s=0;s<NumStations;++s)inspect(track,s,Site(track.station(s),surface,built));
+    for(int s=0;s<NumStations;++s)inspect(track,s,Site(s,track.station(s),surface,built));
     assert(guideToDoor({},{}).station<0);
     assert(guideToDoor(track,{0.,0.,std::numeric_limits<double>::quiet_NaN()}).station<0);
     std::printf("PASS six ramp routes, %d surfaces, %d edge checks, %d rail probes, %d approaches. Max join %.3f cm, deck %.6f cm, clearance %.2f cm.\n",

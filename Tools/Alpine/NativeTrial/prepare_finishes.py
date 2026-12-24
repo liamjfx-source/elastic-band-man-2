@@ -45,6 +45,9 @@ def make(name,glass):
         raise RuntimeError('Existing finishes are protected. Use a new extracted copy.')
     mat=TOOLS.create_asset(name,PACKAGE,ue.Material,ue.MaterialFactoryNew())
     if not mat:raise RuntimeError('Unable to create '+name)
+    # The same transient paint and glass are used on instanced station
+    # pieces. Generate those shader permutations in the material pass.
+    mat.set_editor_property('used_with_instanced_static_meshes',True)
     if glass:
         mat.set_editor_property('blend_mode',ue.BlendMode.BLEND_TRANSLUCENT)
         mat.set_editor_property('two_sided',False)

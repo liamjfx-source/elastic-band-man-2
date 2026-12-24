@@ -16,6 +16,9 @@ def fixture(coil,signals,ramps=False):
     if signals:
         raw=raw.replace(prefix+'CABIN',prefix+UP[8:]+'\n'+prefix+
                         'SIGNALS covers=1416 ends=2 active=2 palette=65\n'+prefix+'CABIN')
+    if ramps:
+        raw=raw.replace(prefix+'GEOMETRY',
+                        prefix+f'ENTRANCE stations=6 signs=12 panes=20 clear={int(coil)} pieces=286\n'+prefix+'GEOMETRY')
     records=[]
     for s in range(6):
         countdown=24 if s in (0,5) else 15
@@ -99,7 +102,9 @@ def main(pwsh):
         check(walks,True,ramps=True)
         check(walks)
         check(good,ramps=True)
-        for key,replace in (('terrain=1','terrain=0'),('board=0','board=1'),('deck=1','deck=0'),
+        for key,replace in (('clear=1 pieces','clear=0 pieces'),('pieces=286','pieces=0'),
+                            ('panes=20','panes=19'),('ENTRANCE stations','INCOMPLETE stations'),
+                            ('terrain=1','terrain=0'),('board=0','board=1'),('deck=1','deck=0'),
                             ('from=A to=A','from=B to=A'),('money=12 guide','money=10 guide'),
                             ('guide_cm=1699.20','guide_cm=1500.00'),('2431.90','500.00'),
                             ('2431.90','2508.15'),('4865.20','9999.00'),('samples=1722','samples=0'),

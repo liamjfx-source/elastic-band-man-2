@@ -148,7 +148,7 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
                     if(Item.Action==ER48Command::Use || Item.Action==ER48Command::Wait)
                         return Fail(TEXT("ramp_buy_button"));
                 }
-                if(!bHome)return Fail(TEXT("ramp_return_button"));
+                if(!bHome || !R.EntranceTimes[S].IsValid())return Fail(TEXT("ramp_return_button"));
                 const auto File=FString::Printf(TEXT("%02d-Landing.png"),S+1);
                 if(R.PendingFrame.IsEmpty())
                 {

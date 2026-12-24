@@ -87,3 +87,18 @@ The geometry check uses the final integer terrain faces, both rotated floor boxe
 ### Native ramp verification
 
 Use [the Ramps mode](../../Tools/Alpine/NativeTrial/START-HERE.md#ramp-and-terrain-test) in a separate candidate. Expected horizontal travel for each extra down-and-back walk is between 47.80 and 50.20 m. Refuse any sample without a supported player, with more than 9 cm of vertical error, an implausible movement step or the wrong ticket state. The controller tests include 216 simulated walks from 10 to 240 Hz with three walking speeds and variable frame intervals. Unreal must separately establish contact with a procedural mesh at the lower landing and an instanced static mesh at the platform. Check the real image of the 17 m direction cue first, then the two deck views at that station.
+
+## R48 station entrances and shelter glazing
+
+All six ramps have a two-sided sign. On the way in, the upper line names the station and the lower line uses the same train, door state and clock as the hanging platform display. When the train is waiting for somebody to step off, a right of way or a door to clear, the text follows that state. On the way out, look for **Ausgang / Exit**, the station name and elevation in the game. Both ends of the original platform now have names on their outer faces too.
+
+The gate is level, even where the platform is steep. Each steel post has its own length. The sill is 2.72 m above the centre of the approach. There are 286 parts across the six entrances, including the front and rear information plates, white railcar and exit symbols, lamps, trim and four snow caps. The actor batches matching parts. Only the solid structure blocks the player. The windbreaks still block movement in both modes. In a fresh prepared POLARIS trial PBR or Snow uses the translucent glass material on all 20 shelter panes. Light or Original keeps the opaque windbreak. High-voltage insulators are separate. Glowing strips use an emissive material without additional dynamic lights.
+
+```sh
+python3 Tests/Alpine/run_portable.py "$cache" --case entrance --case ramp --case platforms
+python3 Tests/Alpine/test_rail_deck_log.py --pwsh pwsh
+```
+
+The portable entrance check confirms 12 post bases embedded at all four corners, 274 contacts, 6,674 pair checks, both label faces, headroom, all 20 panes and the six displayed elevations. The ramp test includes the new structural boxes in all 738 guided approaches. The 52 synthetic parser checks cover changed counts and missing or wrong glazing. They do not prove in-game legibility or shader compilation.
+
+For a native comparison use a fresh trial and its own Materials step. Run Ramps with the basic train, then POLARIS in PBR or Snow. Inspect all six landing shots for station name, destination, countdown, transparent panels and clear floor. The new log requires `EBM_R48_ENTRANCE stations=6 signs=12 panes=20 clear=1 pieces=286` when PBR is active and `clear=0` otherwise. Compare the text in the running game from the platform and from the walk up the ramp. Ramps holds the clock, so also check a normal departure in Ride. Keep the private map, character and captures local.

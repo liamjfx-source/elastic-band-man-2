@@ -356,6 +356,13 @@ for ($i=0; $i -lt $required.Count; ++$i) {
     }
 }
 if ($ramps) {
+    $clear=if ($Finish -eq 'Original') {0} else {1}
+    $entrance=[regex]::Matches($record,'EBM_R48_ENTRANCE\b[^\r\n]+')
+    if ($entrance.Count -ne 1 -or
+        $entrance[0].Index -gt [regex]::Match($record,'EBM_R48_GEOMETRY\b').Index -or
+        $entrance[0].Value -cnotmatch "^EBM_R48_ENTRANCE stations=6 signs=12 panes=20 clear=$clear pieces=286\b") {
+        throw 'Missing ramp fixtures or unexpected glazing.'
+    }
     $outward=[regex]::Matches($record,'EBM_R48_RAMP_LAND\b[^\r\n]+')
     $returns=[regex]::Matches($record,'EBM_R48_RAMP_BACK\b[^\r\n]+')
     if ($outward.Count -ne 6 -or $returns.Count -ne 6 -or $record -match 'EBM_WORLD_FALL|TravelFailure:|LoadMapFailure') {
