@@ -301,16 +301,42 @@ def hub(h):
             detail.box((-9+s*2.52,-20.219,z*.5),(.075,.047,z),'ice')
     return kit
 
-def cells(data):
+def silhouette(b):
+    # First-placement variant. Keep each real footprint, roof and tier
+    # height. Exteriors seal the doorways until the full rooms are baked.
+    pieces=Parts()
+    d,w,z=b['depth'],b['width'],b['height']
+    kind=b['style']
+    v=b['variant']
+    if kind in ('gable','sawtooth'):
+        spring=max(4.18,z-2.21)
+        pieces['Brick'].box((0,0,spring/2-.022),(d,w,spring+.044),'brick' if v%2 else 'charbrick')
+        roof_gables(pieces,d,w,spring,z,1 if kind=='gable' else 3)
+    else:
+        rounded_tower=kind in ('sail','lantern','spire')
+        profile=rounded(d,w,min(d,w)*(.39 if rounded_tower else .08),2)
+        shoulder=z-(min(12.,z*.11) if kind=='spire' else 0)
+        low=ring(profile,-.04)
+        top=ring(profile,shoulder,0,0,.61 if rounded_tower else .89)
+        pieces['Facade'].band(low,top,('ocean','mist','sky','indigo','slate','lagoon','sky','ocean')[v],
+                              panels=True)
+        pieces['Structure'].face(top,'pearl')
+        if kind=='spire':
+            pieces['Structure'].tube((0,0,shoulder-.01),(0,0,z),min(w,d)*.12,'ceramic',8,.32)
+    return pieces
+
+def cells(data,preview=False):
+    extent=360 if preview else 180
     clusters=defaultdict(list)
     for b in data['buildings']:
         x,y=b['at']
-        clusters[floor(x/180),floor(y/180)].append(b)
+        clusters[floor(x/extent),floor(y/extent)].append(b)
     for (i,j),group in sorted(clusters.items()):
-        centre=(180*i+90,180*j+90,0)
+        centre=(extent*(i+.5),extent*(j+.5),0)
         batch=Parts()
         for b in group:
-            for kind,mesh in building(b).items():
+            kit=silhouette(b) if preview else building(b)
+            for kind,mesh in kit.items():
                 batch[kind].paste(mesh,(*b['at'],0),b['yaw'])
         yield f'Block_{i:02}_{j+6:02}',centre,batch
 

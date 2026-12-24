@@ -63,14 +63,14 @@ def aligned(data,work):
         raise ValueError('Unresolved native turn-in or road seam height')
     return proposal,survey,site
 
-def bake(data,work,compact):
+def bake(data,work,compact,preview):
     proposal,survey,site=aligned(data,work)
     dst=work/('pack_'+site['revision'])
     dst.mkdir(exist_ok=False)
     manifest=dict(schema=1,layout_sha256=digest(TARGET),survey_sha256=digest(work/'survey.json'),
                   fit_sha256=digest(work/'site.json'),source=survey['source'],
                   source_sha256=survey['source_sha256'],origin_cm=proposal['origin_cm'],
-                  yaw=proposal['yaw'],revision=site['revision'],compact=compact,
+                  yaw=proposal['yaw'],revision=site['revision'],compact=compact,preview=preview,
                   palette=PAINT,light=GLOW,meshes=[],service={k:data[k] for k in ('schema','hubs','air')},
                   labels=[],lights=[],landmarks=[],roads=[],districts=[])
     def emit(name,layer,centre,mesh):
@@ -93,8 +93,8 @@ def bake(data,work,compact):
             emit(name,layer,centre,mesh)
     for name,m in models().items():emit(name,'Vehicle',(0,0,0),m)
     group('Approach',(-240,0,0),approach(data,site))
-    for producer in (city_cells,cells,public_rooms):
-        for name,centre,parts in producer(data):
+    for chunks in (city_cells(data,preview),cells(data,preview),public_rooms(data)):
+        for name,centre,parts in chunks:
             group(name,centre,parts)
     for h in data['hubs']:
         a,p,z=h['yaw'],h['centre'],h['roof']
@@ -127,8 +127,10 @@ if __name__=='__main__':
     parser.add_argument('action',choices=['request','bake'])
     parser.add_argument('work',type=Path)
     parser.add_argument('--compact',action='store_true',help='omit tree clusters and reduce ambient traffic for device profiling')
+    parser.add_argument('--preview',action='store_true',
+                        help='first load with sealed secondary buildings, all streets, six full hubs and vehicles')
     cli=parser.parse_args()
     location=cli.work.resolve()
     if location.is_relative_to(ROOT):raise SystemExit('Choose a private staging folder outside Git')
     if cli.action=='request':request(read(TARGET),location)
-    else:bake(read(TARGET),location,cli.compact)
+    else:bake(read(TARGET),location,cli.compact,cli.preview)

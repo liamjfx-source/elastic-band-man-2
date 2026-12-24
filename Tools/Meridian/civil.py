@@ -5,6 +5,7 @@ across the forecourts and the gaps left in their kerbs. No overlapping roads.
 """
 from math import hypot, atan2, degrees, sin, cos, pi
 from random import Random
+import math
 
 from shapely import (LineString, Point, Polygon, STRtree, box, unary_union,
                      constrained_delaunay_triangles, intersection, orient_polygons,
@@ -150,7 +151,8 @@ def landscape(m,x,y,size,j):
                 ring(outline,top*.87,u,v,.85),ring(outline,top,u,v,.19)],
                ('cedar','fern','sage','orchard')[(i+j)%4])
 
-def city_cells(data):
+def city_cells(data,preview=False):
+    scale=480 if preview else CELL
     land,areas,posts,gardens,street=rule_bank(data)
     # Split each road material spatially once. A cell boundary never creates
     # an extra upstand across the carriageway.
@@ -173,12 +175,12 @@ def city_cells(data):
             if not canplant.contains(p):continue
             if gardens.contains(p) or rng.random()<.31:
                 trees.append((u,v,rng.uniform(4.25,10.8),rng.randrange(9)))
-    for i in range(11):
-        for j in range(-5,5):
-            left,bottom=i*CELL,j*CELL
-            clip=box(left,bottom,left+CELL,bottom+CELL)
+    for i in range(math.ceil(2640/scale)):
+        for j in range(-math.ceil(1040/scale),math.ceil(1040/scale)):
+            left,bottom=i*scale,j*scale
+            clip=box(left,bottom,left+scale,bottom+scale)
             if not clip.intersects(land):continue
-            origin=(left+CELL/2,bottom+CELL/2,0)
+            origin=(left+scale/2,bottom+scale/2,0)
             parts=Parts()
             for label,shapes,index,z,colour in banks:
                 for k in index.query(clip):
@@ -192,10 +194,15 @@ def city_cells(data):
                             coords=list(line.coords)
                             parts[label].band(ring(coords,-.035),ring(coords,z),'kerb',False)
             for pos,yaw in posts:
-                if left<=pos[0]<left+CELL and bottom<=pos[1]<bottom+CELL:
+                if left<=pos[0]<left+scale and bottom<=pos[1]<bottom+scale:
                     street_lamp(parts['Detail'],pos,yaw)
-            for x,y,h,k in trees:
-                if left<=x<left+CELL and bottom<=y<bottom+CELL:landscape(parts['Garden'],x,y,h,k)
+            if preview:
+                # Keep the same collision topology and marked surface types.
+                parts['Paving'].paste(parts.pop('Cycle',Mesh()))
+                parts['Lines'].paste(parts.pop('Detail',Mesh()))
+            else:
+                for x,y,h,k in trees:
+                    if left<=x<left+scale and bottom<=y<bottom+scale:landscape(parts['Garden'],x,y,h,k)
             yield f'Public_{i:02}_{j+5:02}',origin,parts
 
 def approach_rows(data):

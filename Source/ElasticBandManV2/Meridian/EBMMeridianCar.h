@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Pawn.h"
+#include "GameFramework/Actor.h"
 #include "EBMMeridianCar.generated.h"
 
 class AEBMCharacter;
@@ -22,21 +22,21 @@ struct FMeridianStop
     bool bHasRoof=false;
 };
 
-// A driver keeps their original character, possessions and progress.
-// The controller possesses this vehicle only until it parks and hands back.
+// The player keeps one possessed character for the entire trip. Only the
+// camera, seat and active input context change while piloting.
 UCLASS()
-class ELASTICBANDMANV2_API AEBMMeridianCar : public APawn
+class ELASTICBANDMANV2_API AEBMMeridianCar : public AActor
 {
     GENERATED_BODY()
 public:
     AEBMMeridianCar();
     virtual void Tick(float DeltaSeconds) override;
-    virtual void UnPossessed() override;
+    static bool Drives(const APlayerController& PC);
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     void SetFleet(bool bCanFly,UStaticMesh* BodyMesh,UStaticMesh* WheelMesh,
                   const TArray<FMeridianStop>& Stations,double CeilingZ);
     bool Board(AEBMCharacter& Player,APlayerController& PC);
-    bool Available() const { return !Driver&&!GetController()&&!bFlying; }
+    bool Available() const { return !Driver&&!bFlying; }
     bool CanFly() const { return bFlightKit; }
 
 private:
@@ -51,7 +51,7 @@ private:
     UPROPERTY(Transient) TWeakObjectPtr<APlayerController> Pilot;
     FTransform EntryTransform;
     bool bCharacterTick=true;
-    bool bChangingSeat=false;
+    bool bInputHeld=false;
     bool bFlightKit=false;
     bool bFlying=false;
     bool bFreshKeys=false;

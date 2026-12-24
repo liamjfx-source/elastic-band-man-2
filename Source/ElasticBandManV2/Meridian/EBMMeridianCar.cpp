@@ -40,8 +40,6 @@ AEBMMeridianCar::AEBMMeridianCar()
 {
     PrimaryActorTick.bCanEverTick=true;
     PrimaryActorTick.bStartWithTickEnabled=false;
-    AutoPossessPlayer=EAutoReceiveInput::Disabled;
-    AutoPossessAI=EAutoPossessAI::Disabled;
     Hull=CreateDefaultSubobject<UBoxComponent>(TEXT("Safety cell"));
     SetRootComponent(Hull);
     Hull->InitBoxExtent(FVector(231,105,73));
@@ -132,17 +130,16 @@ bool AEBMMeridianCar::Board(AEBMCharacter& Player,APlayerController& PC)
     Player.SetActorTickEnabled(false);
     Driver=&Player;
     Pilot=&PC;
-    bChangingSeat=true;
-    PC.Possess(this);
-    bChangingSeat=false;
-    if(PC.GetPawn()!=this||
-       !Player.AttachToComponent(Hull,FAttachmentTransformRules::SnapToTargetNotIncludingScale))
+    if(!Player.AttachToComponent(Hull,FAttachmentTransformRules::SnapToTargetNotIncludingScale))
     {
         Restore(EntryTransform,&PC);
         return false;
     }
     Player.Target=nullptr;
     Player.PendingSpecial.Reset();
+    PC.SetIgnoreMoveInput(true);
+    PC.SetIgnoreLookInput(true);
+    bInputHeld=true;
     PC.SetViewTarget(this);
     Instruments->SetVisibility(true);
     bFreshKeys=false;
@@ -160,6 +157,12 @@ void AEBMMeridianCar::Restore(const FTransform& Transform,APlayerController* PC)
     SetActorTickEnabled(false);
     Speed=Climb=0;
     Destination=INDEX_NONE;
+    if(bInputHeld&&IsValid(PC))
+    {
+        PC->SetIgnoreMoveInput(false);
+        PC->SetIgnoreLookInput(false);
+    }
+    bInputHeld=false;
     if(!IsValid(Rider)) return;
     Rider->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
     Rider->SetActorTransform(Transform,false,nullptr,ETeleportType::TeleportPhysics);
@@ -167,25 +170,24 @@ void AEBMMeridianCar::Restore(const FTransform& Transform,APlayerController* PC)
     Rider->SetActorEnableCollision(true);
     Rider->SetActorTickEnabled(bCharacterTick);
     Rider->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-    if(IsValid(PC)&&(!PC->GetPawn()||PC->GetPawn()==this||PC->GetPawn()==Rider))
+    if(IsValid(PC)&&PC->GetPawn()==Rider)
     {
-        if(PC->GetPawn()!=Rider) PC->Possess(Rider);
         PC->SetControlRotation(FRotator(-18,Transform.Rotator().Yaw,0));
         PC->SetViewTarget(Rider);
     }
 }
 
-void AEBMMeridianCar::UnPossessed()
+bool AEBMMeridianCar::Drives(const APlayerController& PC)
 {
-    Super::UnPossessed();
-    // External possession changes (e.g. a host travel event) must not leave
-    // an invisible collisionless character. Never steal the new possession.
-    if(Driver&&!bChangingSeat) Restore(EntryTransform,nullptr);
+    const auto* Rider=PC.GetPawn();
+    const auto* Car=Rider?Cast<AEBMMeridianCar>(Rider->GetAttachParentActor()):nullptr;
+    return Car&&Car->Driver.Get()==Rider&&Car->Pilot.Get()==&PC;
 }
 
 void AEBMMeridianCar::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if(Driver&&Reason==EEndPlayReason::Destroyed) Restore(EntryTransform,Pilot.Get());
+    if(Driver&&(Reason==EEndPlayReason::Destroyed||Reason==EEndPlayReason::RemovedFromWorld))
+        Restore(EntryTransform,Pilot.Get());
     Super::EndPlay(Reason);
 }
 
@@ -467,7 +469,13 @@ void AEBMMeridianCar::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     auto* PC=Pilot.Get();
-    if(!IsValid(Driver)||!PC||PC->GetPawn()!=this||!HasAuthority()||DeltaSeconds<=0) return;
+    if(!HasAuthority()||DeltaSeconds<=0) return;
+    if(!IsValid(Driver)||!PC||PC->GetPawn()!=Driver.Get()||Driver->GetAttachParentActor()!=this)
+    {
+        // Never possess another pawn or leave the original driver hidden.
+        Restore(EntryTransform,PC);
+        return;
+    }
     const bool bExit=PC->WasInputKeyJustPressed(EKeys::F)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
     const bool bUse=PC->WasInputKeyJustPressed(EKeys::E)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
     if(!bFreshKeys)
