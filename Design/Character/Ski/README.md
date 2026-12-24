@@ -4,6 +4,8 @@
 
 Liam requested skiing on the current Classic Coil. Use this source with the original skeleton and the existing 15 sequences. Keep the black mouth, six facial morphs, six palette materials, LODs and normal character driver. The ski poses only key translations and quaternions on the existing 47 bones. No asset import, native build, performance or gameplay result is claimed here. No world or persistent data is changed.
 
+[Playback and equipment contract](PLAYBACK.md)
+
 ## Motion library
 
 The [joint targets](../../../Tools/ClassicCoil/Ski/ski_poses.py) use the signed side labels and asymmetric arm lengths in [skin.py](../../../Tools/ClassicCoil/skin.py) with the armature-space solver in [motion.py](../../../Tools/ClassicCoil/motion.py). The art faces −Y with anatomical left at +X and Z up. Values are centimetres. Do not mirror the result a second time at import.
