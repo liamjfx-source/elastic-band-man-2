@@ -113,6 +113,14 @@ public:
         elapsed=0; x0=x; y0=y;
         phase=allowed&&Finite(x)&&Finite(y)?Phase::Pending:Phase::Cancelled;
     }
+    // V, RT and the on-screen Ping control already have a single purpose.
+    // They can move the aim point immediately without becoming an orbit.
+    void PressAim(bool allowed)
+    {
+        if(phase!=Phase::Idle) return;
+        elapsed=HoldSeconds;
+        phase=allowed?Phase::Charging:Phase::Cancelled;
+    }
     Phase Tick(double x,double y,double dt,bool allowed)
     {
         if(phase==Phase::Idle||phase==Phase::Cancelled) return phase;
