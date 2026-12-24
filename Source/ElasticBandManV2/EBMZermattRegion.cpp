@@ -22,6 +22,9 @@
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "EBMWorld.h"
 #include "UnrealClient.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -434,6 +437,54 @@ static bool InstallEastApron(UWorld& World,const FCollisionQueryParams& Query)
     if(Good!=21){Ramp->Destroy();return false;}
     return true;
 }
+static void BeginSeamWalkSmoke(UWorld& World)
+{
+    auto* PC=World.GetFirstPlayerController();auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;AActor* Ramp=nullptr;
+    for(TActorIterator<AActor> It(&World);It;++It)if(It->ActorHasTag(TEXT("EBM_ZERMATT_APRON_PREVIEW"))){Ramp=*It;break;}
+    if(!Hero||!Ramp||!Hero->GetCharacterMovement()||!Hero->GetCapsuleComponent()){UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_WALK_FAIL missing pawn or ramp"));FPlatformMisc::RequestExitWithStatus(false,70);return;}
+    const FVector A=Ramp->GetActorTransform().TransformPosition(FVector(-50,0,50));const FVector B=Ramp->GetActorTransform().TransformPosition(FVector(50,0,50));const FVector Dir=(B-A).GetSafeNormal2D();
+    const FVector Old=A-Dir*220.,New=B+Dir*220.;UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_WALK_INIT A=%s B=%s old=%s new=%s ramp_scale=%s"),*A.ToString(),*B.ToString(),*Old.ToString(),*New.ToString(),*Ramp->GetActorScale3D().ToString());const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattWalkStart),true,Hero);FHitResult Ground;
+    if(!World.LineTraceSingleByProfile(Ground,Old+FVector(0,0,2000.),Old-FVector(0,0,2000.),TEXT("Pawn"),Q)){FPlatformMisc::RequestExitWithStatus(false,71);return;}
+    const double Half=Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();const FVector Start=Ground.ImpactPoint+FVector(0,0,Half+3.);
+    if(World.OverlapBlockingTestByProfile(Start,FQuat::Identity,TEXT("Pawn"),FCollisionShape::MakeCapsule(Hero->GetCapsuleComponent()->GetScaledCapsuleRadius(),Half),Q)||!Hero->SetActorLocation(Start,false,nullptr,ETeleportType::TeleportPhysics)){FPlatformMisc::RequestExitWithStatus(false,72);return;}
+    auto* Move=Hero->GetCharacterMovement();Move->StopMovementImmediately();Move->SetMovementMode(MOVE_Walking);
+    struct FWalk{FTimerHandle Timer;double Begin=0.;int32 Stage=0,RampSteps=0,NewSteps=0,OldSteps=0,Diagnostic=0;int32 Money=0;TMap<FString,int32> Inventory;TWeakObjectPtr<AEBMCharacter> Pawn;};
+    auto Data=MakeShared<FWalk>();Data->Begin=World.GetTimeSeconds();Data->Money=Hero->Money;Data->Inventory=Hero->Inventory;Data->Pawn=Hero;
+    World.GetTimerManager().SetTimer(Data->Timer,FTimerDelegate::CreateLambda([&World,Data,Old,New,Dir]()
+    {
+        const auto* Controller=World.GetFirstPlayerController();auto* P=Data->Pawn.Get();const bool Same=P&&Controller&&Controller->GetPawn()==P;
+        bool Fail=!Same||World.GetTimeSeconds()-Data->Begin>25.||P->bWaitingAfterWorldFall;
+        if(!Fail)
+        {
+            auto* C=P->GetCharacterMovement();const auto Floor=C->CurrentFloor.HitResult.GetActor();
+            if(C->IsMovingOnGround()&&Floor)
+            {
+                if(Floor->ActorHasTag(TEXT("EBM_ZERMATT_APRON_PREVIEW")))++Data->RampSteps;
+                else if(Floor->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))++Data->NewSteps;
+                else ++Data->OldSteps;
+            }
+            const FVector Pos=P->GetActorLocation();
+            if(++Data->Diagnostic%100==0)
+            {
+                FHitResult H; const auto* Cap=P->GetCapsuleComponent();const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattWalkObstruction),false,P);
+                const bool Obstruction=World.SweepSingleByProfile(H,Pos+FVector(0,0,3.),Pos+FVector(0,0,3.)+(Data->Stage==0?Dir:-Dir)*150.,FQuat::Identity,TEXT("Pawn"),FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius(),Cap->GetScaledCapsuleHalfHeight()-2.),Q);
+                UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_WALK_DIAG loc=%s vel=%s floor=%s obstruction=%d actor=%s point=%s normal=%s"),*Pos.ToString(),*C->Velocity.ToString(),*GetNameSafe(Floor),Obstruction?1:0,*GetNameSafe(H.GetActor()),*H.ImpactPoint.ToString(),*H.ImpactNormal.ToString());
+            }
+            const double Along=FVector::DotProduct(Pos-Old,Dir);const double Distance=FVector::DotProduct(New-Old,Dir);
+            if(Data->Stage==0&&Along>=Distance-30.&&Data->NewSteps>0){Data->Stage=1;UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_WALK_OUTBOUND same_pawn=1 location=%s"),*Pos.ToString());}
+            if(Data->Stage==1&&Along<=30.&&Data->OldSteps>0)
+            {
+                const bool Preserved=P->Money==Data->Money&&P->Inventory.OrderIndependentCompareEqual(Data->Inventory);
+                const bool Good=Data->RampSteps>0&&Data->NewSteps>0&&Data->OldSteps>0&&Preserved;
+                C->StopMovementImmediately();World.GetTimerManager().ClearTimer(Data->Timer);
+                UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_WALK_ROUNDTRIP pass=%d ramp=%d new=%d old=%d wallet_inventory_unchanged=%d"),Good?1:0,Data->RampSteps,Data->NewSteps,Data->OldSteps,Preserved?1:0);FPlatformMisc::RequestExitWithStatus(false,Good?0:73);return;
+            }
+            P->AddMovementInput(Data->Stage==0?Dir:-Dir,1.f,true);
+            Fail|=Pos.Z<-1000.||FVector::Dist2D(Pos,Old)>2500.;
+        }
+        if(Fail){World.GetTimerManager().ClearTimer(Data->Timer);UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_WALK_FAIL stage=%d ramp=%d new=%d old=%d location=%s"),Data->Stage,Data->RampSteps,Data->NewSteps,Data->OldSteps,P?*P->GetActorLocation().ToString():TEXT("no pawn"));FPlatformMisc::RequestExitWithStatus(false,74);}
+    }),.02f,true);
+}
 static bool InstallForestPreview(UWorld& World)
 {
     auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));if(!Material)return false;
@@ -512,6 +563,7 @@ void VerifyStaticPreview(UWorld& World)
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStreetSurvey")))SurveyWalk(World,GroundQuery);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattForestPreview")))InstallForestPreview(World);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPhoto")))PreviewPhoto(World);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattWalkSmoke")))BeginSeamWalkSmoke(World);
         UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_GAME_SMOKE %d/8 terrain=%d town=%d; service not enabled"),Hits,GroundActors,TownActors);
         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticSmokeExit")))FPlatformMisc::RequestExit(false);
     }));
