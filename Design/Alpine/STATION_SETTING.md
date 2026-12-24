@@ -2,6 +2,8 @@
 
 This is an offline reference for the passenger railway. It does not place buildings, grant access to property or change the town in the game. Keep [the source credits](SOURCES.md) with the study.
 
+[Zermatt GGB and the Matter Vispa](../../Art/Alpine/Preview/R48-Zermatt-Study.png) • [Hotel Hemizeus reference locations](../../Art/Alpine/Preview/R48-Hemizeus-References.png)
+
 ## Survey
 
 The [two Swiss source tiles](../../Art/Alpine/Data/swiss_stations.json) cover the station at Zermatt GGB and the valley at Findelbach. Their **2020 edition contains geometry from several years**. The crop includes 1,335 solids dated 2012, 81 dated 2015, three each from 2016 and 2017, and 64 dated 2020. Some present-day structures and uses will differ.
@@ -61,7 +63,9 @@ blender -b --factory-startup --python-exit-code 1 -P Art/Alpine/rail_view.py -- 
   "$REPLAY" "$CACHE/Zermatt_R48_4033.png" "$REPLAY/Setting.png" \
   --frame 0 --surface "$CACHE/R48Ground.r48" --setting "$REPLAY/TownReady.npz" \
   --paths "$REPLAY/Gardens.npz" --woodland --station-kit --station 0 --camera village \
-  --width 1600 --samples 12
+  --width 1640 --samples 12
 ```
+
+The [labelled view](../../Art/Alpine/Preview/R48-Hemizeus-References.png) uses `--station 1 --camera quarter --hotel-pins --width 1500 --samples 16` in place of the station, camera and resolution options above. Choose a fresh output file. The red circle marks the accommodation point. The gold square marks the named building.
 
 For a comparison at dusk, add `--dusk`. Compare the view against the standard replay without the setting options, and keep the registration and source notices with the images. None of these additional layers is staged into a playable archive.

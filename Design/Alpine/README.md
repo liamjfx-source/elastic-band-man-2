@@ -8,6 +8,8 @@ See [portable railway checks](PORTABLE.md), [native test evidence](NATIVE.md), t
 
 [Findelbach and Hotel Hemizeus](../../Art/Alpine/Preview/README.md#findelbach-and-southern-zermatt) shows the railway alignment and nearby real-world references. [Coach A](../../Art/Alpine/Preview/R48-Coach-A-Matterhorn.png) and [coach B](../../Art/Alpine/Preview/R48-Coach-B-Matterhorn.png) show two optional passenger views in Blender.
 
+[Zermatt GGB from above](../../Art/Alpine/Preview/R48-Zermatt-Study.png) and [the two Hotel Hemizeus markers](../../Art/Alpine/Preview/R48-Hemizeus-References.png) are [Blender setting studies](STATION_SETTING.md). The town and hotel await design review.
+
 ## Survey checkpoint 01
 
 This is an isolated, reproducible candidate for UE 5.9. Keep the running game, its original High Ridge, controls and launcher intact. Start with [the native import card](IMPORT.md) and keep the [source notices](SOURCES.md). The survey archive carries a single grayscale 4033² input, a non-persistent Editor overlay, machine-readable route guides and an overhead plan. This first checkpoint establishes geography. The temporary overlay is not a passenger service.

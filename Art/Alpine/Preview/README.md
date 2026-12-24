@@ -73,6 +73,8 @@ For coach A use `--coach A --camera window`. To check the occupied near-window o
 
 ## Findelbach and southern Zermatt
 
+[Zermatt from above](R48-Zermatt-Study.png) • [Hotel Hemizeus references](R48-Hemizeus-References.png) • [Rebuild these two Blender studies](../../../Design/Alpine/STATION_SETTING.md). The Swiss buildings use a 2020 edition of the survey. The surface finishes and windows are estimates. Federal Office of Topography swisstopo. © OpenStreetMap contributors.
+
 [Station location sheet](R48-Findelbach.png) • [OpenStreetMap extract](../Data/findelbach.json) • [Sources](../../../Design/Alpine/SOURCES.md)
 
 The hotel is a geographic reference only. The accommodation point near Untere Tuftra is 352 m from the Matterhorn Express gondola and 482 m from the R48 game stop in a straight line. The original OpenStreetMap station marker is 494 m away. The game platform uses a projection onto the track. A separate building carrying the hotel name is about 68 m east of the accommodation point. The two symbols do not assert that either outline covers the full hotel. Keep both for design review. The passenger project contains no hotel, continuous town streets or operating valley lift at this location.
