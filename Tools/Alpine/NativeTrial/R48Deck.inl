@@ -288,6 +288,7 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
 #if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
     if(!R.Seat.Active(R.Parts[1].Get()))return Fail(TEXT("missing_rider"));
 #endif
+    if(R.bMeasureB && ++R.SettledFrames<10)return;
     if(R.QaWait<.25)return;
     if(!R.Car.second || R.View!=0 || R.bCab)return Fail(TEXT("wrong_car"));
     const auto Back=EBMRailMotion::Basis(R.Track.coach(T.distance(),false));
@@ -304,6 +305,10 @@ void AEBMGornergratRail::CheckPlatforms(float Seconds)
     const double GlassY=FR48Runtime::Views==5?-92.:-57.;
     if((Vest-Walk::Position{-485.,-12.,58.}).length()>.2 ||
        (Window-Walk::Position{-805.,GlassY,202.}).length()>.2)return Fail(TEXT("coach_B_frame"));
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+    if(R.bMeasureB && (!R.Seat.Fitted() || !R.Seat.Measure(R.Parts[1].Get(),2*S+Phase-5)))
+        return Fail(TEXT("coach_B_scan"));
+#endif
     if(Phase==6)
     {
         Command(ER48Command::Skip);

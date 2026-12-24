@@ -115,8 +115,8 @@ struct FR48CoilSeat
                 Frame,Skin.Num(),Reading.LeftCount,Reading.RightCount,Reading.HipCount,Reading.Top);
             return false;
         }
-        UE_LOG(LogTemp,Display,TEXT("EBM_R48_FOOT id=%d aisle_cm=%.2f window_cm=%.2f cushion_cm=%.2f top_cm=%.2f"),
-            Frame,Reading.Aisle,Reading.Window,Reading.Cushion,Reading.Top);
+        UE_LOG(LogTemp,Display,TEXT("EBM_R48_FOOT id=%d aisle_cm=%.2f window_cm=%.2f cushion_cm=%.2f top_cm=%.2f car=%s"),
+            Frame,Reading.Aisle,Reading.Window,Reading.Cushion,Reading.Top,bCarB?TEXT("B"):TEXT("A"));
         return true;
 #else
         return false;

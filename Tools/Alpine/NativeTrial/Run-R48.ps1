@@ -122,8 +122,9 @@ if ($Signals -and ($Stock -ne 'Polaris' -or $Finish -eq 'Original' -or
         !$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48Cab.h'))) {
     throw 'Cab signals require POLARIS and either PBR or Snow with the new source.'
 }
-if ($SeatScan -and (!$coil -or $Stock -ne 'Polaris' -or $Mode -ne 'Views')) {
-    throw 'SeatScan requires private POLARIS Views.'
+if ($SeatScan -and (!$coil -or $Stock -ne 'Polaris' -or
+    ($Mode -ne 'Views' -and ($Pose -ne 'Train' -or $Mode -notin @('Platforms','Ramps'))))) {
+    throw 'SeatScan requires private POLARIS Views or fitted Platforms or Ramps.'
 }
 if ($Stock -eq 'Polaris' -and (!$hasModel -or !$validated.ContainsKey('prepare_finishes.py'))) {
     throw 'This source package has no POLARIS model. Use the detailed archive or select Light.'

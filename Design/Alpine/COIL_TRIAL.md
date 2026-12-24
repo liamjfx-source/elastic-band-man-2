@@ -157,3 +157,16 @@ The game first checks the three disembark positions at the same door. If all thr
 Use the [portable test instructions](PORTABLE.md) with `--case vehicle --case deck --case camera --case motion`. The POLARIS 3091 geometry has 8,069 face corners covering 1,871 distinct position and finish combinations around each seat at 0.1 mm precision. A half-turn about coach-local up matches these two sets exactly. The portable check samples both car frames at 25 cm intervals plus the terminal, comparing 676,350 eye, focus, seat and streaming coordinates to the actual coach transforms. It also checks 108 boarding positions. No private mesh is needed for this geometry check.
 
 The updated Platforms and Ramps checks require six B purchases, six B exits and six return walks through the unmarked gap to A with normal movement. The capsule and default window have a 2 mm tolerance relative to coach B before and after each skip. The portable controller completed 216 reverse walks of 9.69–9.72 m and 216 ramp circuits under varied time steps and walking rates. Never reuse previous UE receipts for this change. Re-check current Win64 camera, attachment, restoration and sole contact. Existing desktop copies retain their earlier seating behaviour.
+
+### Measuring the passenger in B on Win64
+
+In a new private fitted build after Verify and Materials, choose one of the following with the same editor arguments as the other view checks. This optional operation reads the final animated skin. Keep measurements out of ordinary play and performance comparisons.
+
+```powershell
+.\Run-R48.ps1 @run -Mode Platforms -Pose Train -Finish Snow -SeatScan
+.\Run-R48.ps1 @run -Mode Ramps -Pose Train -Finish Snow -SeatScan
+```
+
+Require one FOOT measurement before and one after each of the six skips, numbered 1–12 and identified as car B. Each reading follows at least ten frames and 0.25 seconds of animation. The B export is a half-turn in the coach's frame. Undo this turn in the sampled points before comparing soles and cushion to the same surfaces as A.
+
+The [#68 A reference](https://github.com/liamjfx-source/elastic-band-man-2/pull/68) recorded signed aisle and window clearances of +0.02 to +0.03 cm and −0.17 cm, cushion +0.10 cm and top 226.48–227.01 cm. For this comparison flag any absolute foot or cushion error above 0.50 cm or a top outside 225–229 cm. Inspect signed values and the seated view in person too. Preserve failed evidence for diagnosis. The earlier A-only Views measurements and the comparison without a new pose are unchanged. Export numbers only. Keep skin data, local frames and private content off GitHub.

@@ -91,8 +91,9 @@ if ($Pose -eq 'Train') {
         throw 'Missing or mismatched fitted seat.'
     }
 } elseif ($fitted.Count) { throw 'Unexpected train pose.' }
-if ($SeatScan -and (!$Coil -or $Stock -ne 'Polaris' -or $Mode -ne 'Views')) {
-    throw 'SeatScan requires private POLARIS Views.'
+if ($SeatScan -and (!$Coil -or $Stock -ne 'Polaris' -or
+    ($Mode -ne 'Views' -and ($Pose -ne 'Train' -or $Mode -ne 'Platforms')))) {
+    throw 'SeatScan requires private POLARIS Views or fitted Platforms or Ramps.'
 }
 $views=if ($Coil) {5} else {4}
 if ($Coil -and $record -notmatch 'COIL active bones=47 clips=15\b') {
@@ -144,7 +145,12 @@ if ($Mode -eq 'RouteMap') {
         $cash-=2
         if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
         $required+="BOARD start=$s target=$to money=$cash car=B\b"
+        if ($SeatScan) {
+            $measure='aisle_cm=-?\d+\.\d{2} window_cm=-?\d+\.\d{2} cushion_cm=-?\d+\.\d{2} top_cm=\d+\.\d{2} car=B$'
+            $required+="FOOT id=$(2*$s+1) $measure"
+        }
         $required+="SKIP stop=$to arrivals=$calls\b"
+        if ($SeatScan) { $required+="FOOT id=$(2*$s+2) $measure" }
         if ($Coil) { $required+='UNSEAT restored=1\b' }
         $required+="EXIT stop=$to money=$cash at="
         $required+="BAY stop=$to car=B camera=1 exit=B via=gap to=A distance_cm=\d+\.\d{2} samples=\d+\b"
@@ -676,6 +682,21 @@ if ($inspectGate -or $Mode -in @('Profile','Views','RouteMap','Platforms')) {
     }
 }
 if ($SeatScan) {
+    if ($Mode -eq 'Platforms') {
+        # Calibration for the fitted seat only. Retain signed measurements.
+        $seen=0
+        foreach ($event in $events) {
+            if (!$event.Value.StartsWith('EBM_R48_FOOT ')) { continue }
+            if ($event.Value -cnotmatch 'aisle_cm=(-?\d+\.\d+) window_cm=(-?\d+\.\d+) cushion_cm=(-?\d+\.\d+) top_cm=(\d+\.\d+) car=B$' -or
+                [Math]::Abs([double]$Matches[1]) -gt .5 -or [Math]::Abs([double]$Matches[2]) -gt .5 -or
+                [Math]::Abs([double]$Matches[3]) -gt .5 -or [double]$Matches[4] -lt 225. -or [double]$Matches[4] -gt 229.) {
+                throw 'Coach B fit outside the comparison range. Review the signed readings.'
+            }
+            ++$seen
+        }
+        if ($seen -ne 12) { throw 'Expected twelve contacts in coach B.' }
+        Write-Host 'Coach B seat check, twelve samples in range.'
+    }
     Write-Host 'Signed clearances in cm. Positive is above the model surface. Inspect with the third passenger view.'
     foreach ($event in $events) {
         if ($event.Value -cmatch '^EBM_R48_FOOT ') { Write-Host $event.Value }

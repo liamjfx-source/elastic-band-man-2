@@ -10,7 +10,7 @@ from test_rail_controls_log import HERE,example
 from test_rail_cab_log import UP,DOWN
 
 
-def fixture(coil,signals,ramps=False):
+def fixture(coil,signals,ramps=False,scan=False):
     prefix='SYNTHETIC TEST ONLY | EBM_R48_'
     raw=example(coil)[0].split(prefix+'INPUT step=1')[0]
     if signals:
@@ -19,6 +19,8 @@ def fixture(coil,signals,ramps=False):
     if ramps:
         raw=raw.replace(prefix+'GEOMETRY',
                         prefix+f'ENTRANCE stations=6 signs=12 panes=20 clear={int(coil)} pieces=286\n'+prefix+'GEOMETRY')
+    def foot(index):
+        return f'FOOT id={index} aisle_cm=0.03 window_cm=-0.17 cushion_cm=0.10 top_cm=226.82 car=B'
     records=[]
     for s in range(6):
         countdown=24 if s in (0,5) else 15
@@ -36,8 +38,10 @@ def fixture(coil,signals,ramps=False):
         records.append(f'CROSS stop={s} from=A via=gap to=B accepted=0 distance_cm=972.25 samples=750')
         if coil:records.append('SEAT coil=1 attached=1 fitted=1')
         records.append(f'BOARD start={s} target={to} money={money-2} car=B')
+        if scan:records.append(foot(2*s+1))
         if signals and to in (5,0):records.append((DOWN if to==5 else UP)[8:])
         records.append(f'SKIP stop={to} arrivals={calls}')
+        if scan:records.append(foot(2*s+2))
         if coil:records.append('UNSEAT restored=1')
         records.append(f'EXIT stop={to} money={money-2} at=(fixture)')
         records.append(f'BAY stop={to} car=B camera=1 exit=B via=gap to=A distance_cm=970.50 samples=899')
@@ -57,12 +61,13 @@ def main(pwsh):
                 image=Image.new('RGB',(640,360),(s,40,90 if at=='Door' else 128))
                 image.save(file,compress_level=0)
 
-        def check(raw,ok=False,coil=True,signals=True,ramps=False):
+        def check(raw,ok=False,coil=True,signals=True,ramps=False,scan=False):
             nonlocal num
             log.write_text(raw,encoding='utf-8')
             flags=['-Mode','Ramps' if ramps else 'Platforms','-LogPath',str(log),'-ViewFolder',str(folder)]
             if coil:flags+=['-Coil','-Stock','Polaris','-Pose','Train','-Glass','-Forest','-Finish','Snow']
             if signals:flags+=['-Signals']
+            if scan:flags+=['-SeatScan']
             run=subprocess.run([pwsh,'-NoProfile','-NonInteractive','-File',str(HERE/'Check-R48Log.ps1'),*flags],
                                capture_output=True,text=True,timeout=30)
             if (run.returncode==0)!=ok:raise AssertionError(f'check {num} '+run.stdout+run.stderr)
@@ -70,6 +75,9 @@ def main(pwsh):
                 assert '5833.5 cm' in run.stdout
                 assert '5823 cm' in run.stdout
                 total=67 if signals else 66 if coil else 46
+                if scan:
+                    assert 'Coach B seat check, twelve samples in range.' in run.stdout
+                    total+=12
                 if ramps:
                     assert 'Eighteen unique PNG' in run.stdout and '29191.2 cm' in run.stdout
                     total+=12
@@ -81,6 +89,20 @@ def main(pwsh):
         check(fixture(True,False),True,True,False)
         good=fixture(True,True)
         check(good,True)
+        measured=fixture(True,True,scan=True)
+        check(measured,True,scan=True)
+        check(measured)
+        check(good,scan=True)
+        check(fixture(False,False,scan=True),False,False,False,scan=True)
+        for field,value in (('id=4 aisle','id=3 aisle'),('FOOT id=11','NO_READ id=11'),
+                            ('0.03 window','0.51 window'),('0.03 window','-0.51 window'),
+                            ('-0.17 cushion','0.59 cushion'),('-0.17 cushion','-0.61 cushion'),
+                            ('0.10 top','0.62 top'),('0.10 top','-0.79 top'),
+                            ('226.82 car','224.99 car'),('226.82 car','229.01 car'),
+                            ('226.82 car=B','226.82 car=A'),('226.82 car=B','226.82'),
+                            ('0.10 top','NaN top')):
+            assert field in measured
+            check(measured.replace(field,value,1),scan=True)
         for key,replace in (('at=A','at=B'),('from=A','from=B'),('via=gap','via=A'),('accepted=0','accepted=1'),
                             ('car=B','car=A'),('camera=1','camera=0'),('exit=B','exit=A'),('BAY stop=3','BAY stop=1'),
                             ('to=A distance','to=B distance'),('970.50','500.00'),('970.50','1100.01'),
@@ -105,6 +127,7 @@ def main(pwsh):
         check(fixture(True,False,True),True,True,False,True)
         walks=fixture(True,True,True)
         check(walks,True,ramps=True)
+        check(fixture(True,True,True,True),True,ramps=True,scan=True)
         check(walks)
         check(good,ramps=True)
         for key,replace in (('clear=1 pieces','clear=0 pieces'),('pieces=286','pieces=0'),

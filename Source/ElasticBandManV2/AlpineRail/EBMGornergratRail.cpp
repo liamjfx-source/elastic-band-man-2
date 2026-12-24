@@ -209,7 +209,7 @@ struct FR48Runtime
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
     bool bExitWalk=false,bRampBlocked=false,bExitQAInput=false;
 #endif
-    bool bPlatformStudy=false,bRouteStudy=false,bRampStudy=false;
+    bool bPlatformStudy=false,bRouteStudy=false,bRampStudy=false,bMeasureB=false;
     int32 PlatformStep=0;
     R48Film::Capture Film;
     TArray<FString> FilmLog;
@@ -626,10 +626,14 @@ void AEBMGornergratRail::BeginPlay()
         R.bRampStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailRamps"));
         R.bPlatformStudy=R.bRampStudy || FParse::Param(FCommandLine::Get(),TEXT("EBMRailPlatforms"));
         R.bRouteStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailRouteStudy"));
+        const bool bScan=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSeatScan"));
+#if defined(EBM_RAIL_COIL) && EBM_RAIL_COIL
+        R.bMeasureB=R.bPlatformStudy && bScan && FParse::Param(FCommandLine::Get(),TEXT("EBMRailPolaris")) &&
+                      FParse::Param(FCommandLine::Get(),TEXT("EBMRailFitted"));
+#endif
         if ((R.bPlatformStudy || R.bRouteStudy) && (R.Profile.enabled || R.bCabStudy || R.Film.Enabled ||
             (R.bPlatformStudy && R.bRouteStudy) ||
-            FParse::Param(FCommandLine::Get(),TEXT("EBMRailSeatScan")) ||
-            FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")) ||
+            (bScan && !R.bMeasureB) || FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")) ||
             !FParse::Param(FCommandLine::Get(),TEXT("unattended"))))
         {
             UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid platform request"));

@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-// Geometry is measured in centimetres relative to the uphill coach, never
-// world height. A mountain grade must not turn into an apparent foot gap.
+// Geometry is measured in centimetres in the seat frame, after undoing
+// the half-turn in B. A mountain grade must not change the foot gap.
 namespace R48Footing
 {
 struct Reading
