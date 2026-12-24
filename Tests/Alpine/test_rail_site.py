@@ -6,7 +6,7 @@ import argparse
 from collections import namedtuple
 import hashlib
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import subprocess
 import sys
 import tempfile
@@ -35,6 +35,8 @@ class Marker:
 
     def get_actor_location(self):return XYZ(*self.position)
     def get_actor_label(self):return self.title
+    def get_actor_bounds(self,colliding):return self.get_actor_location(),XYZ(1.,1.,1.)
+    def get_component_by_class(self,kind):return None
 
 
 class Impact:
@@ -58,6 +60,8 @@ class Trace:
 
 
 class EditorFixture:
+    log=staticmethod(lambda value:None)
+    StaticMeshComponent=object
     Vector=XYZ
     SystemLibrary=Trace
     Name=str
@@ -119,9 +123,13 @@ class TestFootprint(unittest.TestCase):
         with patch.object(Trace,'capsule_trace_single_by_profile',return_value=None):
             with self.assertRaisesRegex(ValueError,'Control capsule'):
                 capture.inspect(None,list(markers()),EditorFixture)
-        with patch.object(Trace,'line_trace_single_by_profile',return_value=None):
+        messages=[]
+        with patch.object(Trace,'line_trace_single_by_profile',return_value=None), \
+                patch.object(EditorFixture,'log',messages.append):
             with self.assertRaisesRegex(ValueError,'hire floor'):
-                capture.inspect(None,list(markers()),EditorFixture)
+                capture.inspect(None,[*markers(),Marker(position=site.HIRE)],EditorFixture)
+        self.assertEqual(sum(m.startswith('R48_HIRE_DIAG ') for m in messages),14)
+        self.assertEqual(sum(m.startswith('R48_HIRE_BROAD ') for m in messages),7)
 
     def test_two_sides_of_gully(self):
         with patch.dict(os.environ,{'EBM_R48_HASH':HASH}):
@@ -159,6 +167,16 @@ class TestInputs(unittest.TestCase):
             (root/self.map).parent.mkdir(parents=True)
             (root/self.map).write_bytes(BLOB)
             (root/'ElasticBandManV2.uproject').write_text('{}')
+
+    def test_long_nt_paths(self):
+        path=PureWindowsPath('C:/Trial')/('Alpine'*30)/('HighRidge'*15+'.umap')
+        self.assertGreater(len(str(path)),300)
+        with patch.object(capture,'Path',PureWindowsPath),patch.object(capture.os,'name','nt'):
+            long_path=capture.winio(path)
+            self.assertEqual(str(long_path),'\\\\?\\'+str(path))
+            self.assertEqual(capture.winio(long_path),long_path)
+            for other in [r'\\server\volume\map.umap',r'C:relative.umap',r'\no-drive.umap']:
+                with self.assertRaisesRegex(ValueError,'Local drive'):capture.winio(other)
 
     def test_source_preserved(self):
         candidate,original=capture.inputs(self.copy,self.original,LEVEL,HASH)
