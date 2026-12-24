@@ -5,17 +5,30 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/DateTime.h"
 
+FString EBMProfiles::NormaliseDisplayName(const FString& Name, int32 Number)
+{
+    FString Result;
+    for (TCHAR Ch : Name)
+    {
+        if (Result.Len() >= 18) break;
+        if (FChar::IsAlnum(Ch) || Ch == TEXT('-') || Ch == TEXT('_') || Ch == TEXT(' ')) Result.AppendChar(Ch);
+    }
+    Result.TrimStartAndEndInline();
+    return Result.IsEmpty() ? FString::Printf(TEXT("Player %d"), Number + 1) : Result;
+}
+
 bool UEBMProfileSave::ValidProfile() const
 {
     return ProfileFormat == EBMProfiles::Format && Schema == EBMSaveRules::Version &&
         EBMProfiles::ValidNumber(ProfileNumber) && EBMProfiles::ValidColour(HeroPaletteIndex) &&
+        (DisplayName.IsEmpty() || DisplayName == EBMProfiles::NormaliseDisplayName(DisplayName, ProfileNumber)) &&
         AdventureId.IsValid() && SavedUtcTicks > 0 && SavedUtcTicks <= FDateTime::MaxValue().GetTicks();
 }
 
 bool UEBMProfileSave::SameProfile(const UEBMProfileSave& Other) const
 {
     return ProfileFormat == Other.ProfileFormat && ProfileNumber == Other.ProfileNumber &&
-        AdventureId == Other.AdventureId && SavedUtcTicks == Other.SavedUtcTicks && Matches(Other);
+        AdventureId == Other.AdventureId && SavedUtcTicks == Other.SavedUtcTicks && DisplayName == Other.DisplayName && Matches(Other);
 }
 
 namespace EBMProfiles
@@ -90,6 +103,7 @@ FPair Open(int32 Number)
     const auto& Source = Files.Copies[Best];
     const auto& Progress = *Source.Data;
     Card.Colour = Progress.HeroPaletteIndex < 0 ? 0 : Progress.HeroPaletteIndex;
+    Card.DisplayName = NormaliseDisplayName(Card.bOlder ? FString() : Profiles[Best]->DisplayName, Number);
     Card.Sequence = Progress.Sequence;
     Card.Pounds = Progress.Money;
     for (int64 XP : Progress.XP) Card.TotalLevel += EBMProgression::LevelForXp(XP);
@@ -118,7 +132,7 @@ bool Fresh(const AEBMCharacter& Player)
 }
 
 bool Store(AEBMCharacter& Player, FCard& Card, int32 Colour, const EBMLocalSave::FPreferences& Settings,
-           bool bCreating, FString& Error)
+           bool bCreating, FString& Error, const FString& Name)
 {
     Error.Reset();
     if (!ValidColour(Colour) || !Card.Writable() || (bCreating ? !Card.Empty() : !Card.Readable()))
@@ -135,6 +149,7 @@ bool Store(AEBMCharacter& Player, FCard& Card, int32 Colour, const EBMLocalSave:
     Data->Sequence = Current.Files.Choice.NextSequence;
     Data->ProfileFormat = Format;
     Data->ProfileNumber = Card.Number;
+    Data->DisplayName = NormaliseDisplayName(bCreating ? Name : Card.DisplayName, Card.Number);
     Data->HeroPaletteIndex = Colour;
     Data->AdventureId = Card.AdventureId.IsValid() ? Card.AdventureId : FGuid::NewGuid();
     Data->SavedUtcTicks = FDateTime::UtcNow().GetTicks();
@@ -167,7 +182,7 @@ bool FCard::SameRevision(const FCard& Other) const
 {
     return Number == Other.Number && Sequence == Other.Sequence && AdventureId == Other.AdventureId &&
         Copies[0].Matches(Other.Copies[0]) && Copies[1].Matches(Other.Copies[1]) &&
-        Colour == Other.Colour && Issue == Other.Issue && bOlder == Other.bOlder;
+        Colour == Other.Colour && DisplayName == Other.DisplayName && Issue == Other.Issue && bOlder == Other.bOlder;
 }
 
 FCard Inspect(int32 Number) { return Open(Number).Card; }
@@ -200,14 +215,14 @@ bool AtRest(AEBMCharacter& Player, bool bRequireCamp, FString& Error)
 }
 
 bool Create(AEBMCharacter& Player, FCard& Card, int32 Colour, const EBMLocalSave::FPreferences& Settings,
-            FString& Error)
+            FString& Error, const FString& DisplayName)
 {
-    return Store(Player, Card, Colour, Settings, true, Error);
+    return Store(Player, Card, Colour, Settings, true, Error, DisplayName);
 }
 
 bool Save(AEBMCharacter& Player, FCard& Card, const EBMLocalSave::FPreferences& Settings, FString& Error)
 {
-    return Store(Player, Card, Card.Colour, Settings, false, Error);
+    return Store(Player, Card, Card.Colour, Settings, false, Error, FString());
 }
 
 bool Load(AEBMCharacter& Player, const FCard& Card, EBMLocalSave::FPreferences& Settings, FString& Error)

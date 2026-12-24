@@ -5,6 +5,11 @@
 #include "EBMWoodlandGuide.h"
 #include "UObject/Package.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "GameFramework/PlayerState.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -72,8 +77,35 @@ bool UEBMStartMenu::CanPause() const
         !(Bridge.OtherUI && Bridge.OtherUI(*Local, *Hero));
 }
 
+void UEBMStartMenu::UpdatePlayerNameTag()
+{
+    if (!IsValid(Hero) || !IsValid(Local) || !Active.Readable()) return;
+    const bool Visible = Page == EPage::Playing && (!Bridge.OtherUI || !Bridge.OtherUI(*Local, *Hero));
+    if (!PlayerNameTag && Visible)
+    {
+        PlayerNameTag = NewObject<UTextRenderComponent>(Hero, NAME_None, RF_Transient);
+        PlayerNameTag->SetHorizontalAlignment(EHTA_Center);
+        PlayerNameTag->SetVerticalAlignment(EVRTA_TextBottom);
+        PlayerNameTag->SetTextRenderColor(FColor::White);
+        PlayerNameTag->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        PlayerNameTag->SetCastShadow(false);
+        PlayerNameTag->RegisterComponent();
+    }
+    if (!PlayerNameTag) return;
+    PlayerNameTag->SetVisibility(Visible);
+    if (!Visible) return;
+    const FVector At = Hero->GetActorLocation() + FVector(0, 0, Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2.f);
+    FVector Camera; FRotator View; Local->GetPlayerViewPoint(Camera, View);
+    PlayerNameTag->SetWorldLocationAndRotation(At, (Camera-At).Rotation());
+    const float Size = FMath::Clamp(static_cast<float>(FVector::Dist(Camera,At)*.027), 14.f, 40.f);
+    if (FMath::Abs(PlayerNameTag->WorldSize - Size) > .5f) PlayerNameTag->SetWorldSize(Size);
+    const FText Name = FText::FromString(Active.DisplayName);
+    if (!PlayerNameTag->Text.EqualTo(Name)) PlayerNameTag->SetText(Name);
+}
+
 bool UEBMStartMenu::Step()
 {
+    UpdatePlayerNameTag();
     if (Page == EPage::Off) return false;
     if (Page == EPage::Starting)
     {
@@ -179,6 +211,8 @@ void UEBMStartMenu::Detach()
     TitleArt.Reset();
     Choices.Reset();
     Guide.Reset();
+    NameField.Reset();
+    if (PlayerNameTag) { PlayerNameTag->DestroyComponent(); PlayerNameTag=nullptr; }
     Page = EPage::Off;
 }
 
@@ -220,6 +254,7 @@ const TCHAR* UEBMStartMenu::ColourName(int32 Index)
 void UEBMStartMenu::Display(EPage Next, const FString& Status)
 {
     Page = Next;
+    UpdatePlayerNameTag();
     UpdateGuide(true);
     Message = Status;
     ++Generation;
@@ -233,6 +268,7 @@ void UEBMStartMenu::SelectSlot(int32 Number)
     if (Card.Readable()) { Enter(Card, false); return; }
     if (!Card.Empty()) { Display(EPage::Slots, EBMProfiles::Problem(Card)); return; }
     NewSlot = Number;
+    DraftPlayerName = EBMProfiles::NormaliseDisplayName(FString(), Number);
     Selection = 0;
     bGuideVisible = true;
     ColourSource = Page;
@@ -277,7 +313,7 @@ void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
         if (Bridge.Read) Bridge.Read(*Local, *Hero, Incoming);
         if (Bridge.SetGuide) Incoming.bTutorialEnabled = bGuideVisible;
     }
-    const bool Ready = bNew ? EBMProfiles::Create(*Hero, Selected, Colour, Incoming, Why)
+    const bool Ready = bNew ? EBMProfiles::Create(*Hero, Selected, Colour, Incoming, Why, DraftPlayerName)
                             : EBMProfiles::Load(*Hero, Selected, Incoming, Why);
     if (!Ready)
     {
@@ -286,6 +322,7 @@ void UEBMStartMenu::Enter(const EBMProfiles::FCard& Card, bool bNew)
         return;
     }
     Active = Selected;
+    if (auto* PS = Hero->GetPlayerState()) PS->SetPlayerName(Active.DisplayName);
     Settings = Incoming;
     bGuideVisible = Settings.bTutorialEnabled;
     Mesh->SetMaterial(0, Material.Get());
@@ -371,6 +408,9 @@ void UEBMStartMenu::Handle(EAction Action, int32 Value)
             Selection = Value;
             Display(EPage::Colours);
         }
+        break;
+    case EAction::EditName:
+        if (Page == EPage::Colours && NameField) FSlateApplication::Get().SetKeyboardFocus(NameField, EFocusCause::SetDirectly);
         break;
     case EAction::Create:
         if (Page == EPage::Colours && EBMProfiles::ValidNumber(NewSlot)) Enter(Cards[NewSlot], true);
