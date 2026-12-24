@@ -2,6 +2,7 @@
 
 #include "R48Pedestrian.h"
 #include "AlpineRun.h"
+#include <algorithm>
 
 // Two separate levels in one disposable process. Only value data crosses.
 // No actor, live ticket, transform or save slot leaves the loaded level.
@@ -13,6 +14,93 @@ constexpr const char* name(Gate Place)
 {
     return Place==Gate::Hire?"hire":Place==Gate::Outside?"outside":"none";
 }
+
+// Store only the controls that were actually painted on the village HUD.
+// The atlas consumes its own input. A tap cannot survive a gate change,
+// a hidden panel, an interrupted pointer or a change in viewport size.
+enum class Button { None, Transfer, Map };
+struct Card
+{
+    struct Box
+    {
+        double X,Y,W,H;
+        bool contains(double x,double y) const {return x>X && x<X+W && y>Y && y<Y+H;}
+    };
+    static constexpr double Margin=14.,Width=356.,Height=188.;
+    static constexpr Box Ride{14.,102.,327.,44.},Atlas{259.,5.,82.,40.};
+    int PixelsX=0,PixelsY=0;
+    Gate Where=Gate::Neither;
+    bool Map=false;
+    double scale() const
+    {
+        if(PixelsX<240 || PixelsY<180)return 0.;
+        const double ui=std::clamp(std::min(PixelsX/825.,PixelsY/555.),1.,1.45);
+        return std::min({ui,PixelsX/(Width+2.*Margin),PixelsY/(Height+2.*Margin)});
+    }
+    Button hit(double x,double y) const
+    {
+        const double u=scale();
+        if(u<=0. || !std::isfinite(x) || !std::isfinite(y))return Button::None;
+        const double left=x/u-Margin,top=y/u-Margin;
+        if(Map && Atlas.contains(left,top))return Button::Map;
+        if((Where==Gate::Hire || Where==Gate::Outside) && Ride.contains(left,top))return Button::Transfer;
+        return Button::None;
+    }
+    bool same(const Card& b) const
+    {
+        return PixelsX==b.PixelsX && PixelsY==b.PixelsY && Where==b.Where && Map==b.Map;
+    }
+};
+
+struct Tap
+{
+    Card Shown{};
+    Button Held=Button::None;
+    bool Neutral=false,Finger=false;
+    double Painted=-1.,Since=0.,X=0.,Y=0.;
+    void cancel(){Neutral=false;Held=Button::None;}
+    void hide(){*this=Tap{};}
+    void draw(Card now,double time)
+    {
+        if(!now.same(Shown) || time<Painted || time-Painted>.50)cancel();
+        if(!std::isfinite(time) || now.scale()<=0.)return hide();
+        Shown=now;
+        Painted=time;
+    }
+    struct Sample
+    {
+        double x,y,seconds;
+        bool touch,start,down,end;
+    };
+    Button read(Card actual,Sample p)
+    {
+        const auto Abandon=[this](){cancel();return Button::None;};
+        if(!actual.same(Shown) || Painted<0. || !std::isfinite(p.seconds) ||
+           p.seconds<Painted || p.seconds-Painted>.50)return Abandon();
+        if(!p.start && !p.down && !p.end)
+        {
+            cancel();
+            Neutral=true;
+            return Button::None;
+        }
+        const auto over=Shown.hit(p.x,p.y);
+        if(over==Button::None)return Abandon();
+        if(p.start)
+        {
+            if(!Neutral || Held!=Button::None || (!p.down && !p.end))return Abandon();
+            Neutral=false;
+            X=p.x;Y=p.y;
+            Finger=p.touch;
+            Held=over;
+            Since=p.seconds;
+        }
+        if(Held!=over || Finger!=p.touch || p.seconds<Since || p.seconds-Since>1.5 ||
+           std::hypot(p.x-X,p.y-Y)>(Finger?13.:7.)*Shown.scale())return Abandon();
+        if(!p.end)return Button::None;
+        cancel();
+        return over;
+    }
+};
 
 // Game-thread startup, possession and support are different events. Shader
 // or skinned-mesh compilation during SpawnActor cannot consume a landing

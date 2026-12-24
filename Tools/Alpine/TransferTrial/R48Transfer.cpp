@@ -1,12 +1,12 @@
 #include "R48Transfer.h"
 
 #include "R48LinkState.h"
+#include "Engine/GameViewportClient.h"
+#include "UnrealClient.h"
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
 #include "R48GateGuide.h"
-#include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/Guid.h"
-#include "UnrealClient.h"
 #include "RailTickets.h"
 #endif
 #include "R48Coil.h"
@@ -102,7 +102,13 @@ struct FR48TransferRuntime
     TArray<FVector> Lifts;
     FString Village;
     bool bQA=false,bDirect=false,bLoop=false;
+    R48Transfer::Tap CardTap;
+    bool bCardFinger=false,bCardStudy=false;
+    int32 CardStep=0;
+    double CardStart=0.;
+    FVector2D LastCardContact=FVector2D::ZeroVector;
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+    static constexpr bool HasAtlas=true;
     R48GateGuide::Gesture Pointer;
     bool bFinger=false;
     struct Study
@@ -114,6 +120,8 @@ struct FR48TransferRuntime
         double Time=0.;
         bool Pressed=false,Released=false;
     } Inspection;
+#else
+    static constexpr bool HasAtlas=false;
 #endif
 
     bool Read(UWorld* World)
@@ -242,6 +250,10 @@ void AR48TransferMode::StartPlay()
             FParse::Param(Cmd,TEXT("EBMRailExit")) && FParse::Param(Cmd,TEXT("unattended"));
         Link->Transit->bDirect=FParse::Param(Cmd,TEXT("EBMRailDirect"));
         Link->Transit->bLoop=FParse::Param(Cmd,TEXT("EBMRailLoop"));
+        Link->Transit->bCardStudy=FParse::Param(Cmd,TEXT("EBMRailWalkExit"));
+        if(Link->Transit->bCardStudy && (!Link->Transit->bQA || Link->Transit->bLoop ||
+            FParse::Param(Cmd,TEXT("EBMRailGateStudy"))))
+            return Stop(TEXT("card_study_needs_exit"));
         if(Link->Transit->bLoop && (!Link->Transit->bQA || !Link->Transit->bDirect))
             return Stop(TEXT("loop_needs_unattended_direct"));
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
@@ -250,6 +262,8 @@ void AR48TransferMode::StartPlay()
         if(FParse::Param(Cmd,TEXT("EBMRailGateStudy")))return Stop(TEXT("atlas_unavailable"));
 #endif
     }
+    Link->Transit->CardTap.hide();
+    Link->Transit->bCardFinger=false;
     bReturning=Link->Transit->Trip.Stage==R48Transfer::Phase::ToVillage;
     if(!bReturning && Link->Transit->Trip.Stage!=R48Transfer::Phase::New)return Stop(TEXT("bad_entry"));
     SetActorTickEnabled(true);
@@ -280,6 +294,7 @@ void AR48TransferMode::UseTransfer()
     if(!R.Stable(GetWorld()))return Stop(TEXT("changed_lifts"));
     const auto Call=R.Trip.departure();
     if(!R.Trip.transfer(Place,true))return;
+    R.CardTap.hide();
     UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK DEPART gate=%s money=%d next=%.3f"),
            label(Place),R.Trip.Wallet,Call.Opens);
     bDone=true;
@@ -380,9 +395,52 @@ void AR48TransferMode::Tick(float DeltaSeconds)
         if(Result!=R48VillageReview::Status::Complete)return Stop(TEXT("atlas_review"));
     }
 #endif
+    // ConnectionExit uses the card that the local HUD actually drew.
+    // Scripted samples exercise hit testing, not operating system devices.
+    if(!bReturning && R.bCardStudy && R.CardStep)
+    {
+        const auto StopAt=R.bDirect?Gate::Hire:Gate::Outside;
+        const auto Now=FPlatformTime::Seconds();
+        if(R.Trip.Wallet!=12 || R.Trip.Returns!=0 ||
+           R.Trip.Stage!=Phase::Village || location(Q,Here)!=StopAt || Now-R.CardStart>12.)
+            return Stop(TEXT("card_entrance"));
+        int32 Width=0,Height=0;
+        PC->GetViewportSize(Width,Height);
+        const Card Actual{Width,Height,StopAt,FR48TransferRuntime::HasAtlas};
+        auto& Touch=R.CardTap;
+        if(!Actual.same(Touch.Shown) || Touch.Painted<=R.CardStart || Now-Touch.Painted>.5)
+        {
+            if(R.CardStep==1)return;
+            return Stop(TEXT("card_lost"));
+        }
+        const double U=Actual.scale();
+        const int32 Stage=R.CardStep;
+        const bool Press=Stage==2 || Stage==6;
+        const bool Drag=Stage==3;
+        const bool Release=Stage==4 || Stage==7;
+        const bool Finger=!R.bDirect;
+        const auto Action=Touch.read(Actual,{(191.5+(Drag?35.:0.))*U,138.*U,Now,
+            Finger,Press,Press || Drag,Release});
+        if((Press && Touch.Held!=Button::Transfer) || (Drag && Touch.Held!=Button::None) ||
+           (Stage<7 && Action!=Button::None) || (Stage==7 && Action!=Button::Transfer))
+            return Stop(TEXT("card_result"));
+        ++R.CardStep;
+        if(Stage<7)return;
+        UE_LOG(LogR48Link,Display,TEXT("EBM_R48_CARD gate=%s sample=%s drag=0 transfer=1 money=12"),
+               label(StopAt),Finger?TEXT("touch"):TEXT("mouse"));
+        UseTransfer();
+        if(!Link->InTransit())return Stop(TEXT("card_return"));
+        return;
+    }
+    const auto Depart=[&]()
+    {
+        if(!R.bCardStudy){UseTransfer();return;}
+        R.CardStart=FPlatformTime::Seconds();
+        R.CardStep=1;
+    };
     if(R.bDirect)
     {
-        if(!bReturning){UseTransfer();return;}
+        if(!bReturning){Depart();return;}
     }
     else
     {
@@ -403,7 +461,7 @@ void AR48TransferMode::Tick(float DeltaSeconds)
             }
             case Step::Return:
                 if(bReturning || location(Q,Here)!=Gate::Outside)return Stop(TEXT("invalid_turn"));
-                UseTransfer();
+                Depart();
                 return;
             case Step::Done:break;
             default:
@@ -451,18 +509,65 @@ void AR48TransferController::BeginPlay()
     SetInputMode(Mode);
 }
 
+// The HUD and the controller share pixel coordinates. Avoid consuming a
+// mouse event synthesized by the platform for the same touch. A held mouse
+// or finger must come up before a newly visible card can accept a tap.
+static R48Transfer::Button ReadR48Card(AR48TransferController& Controller,
+    FR48TransferRuntime& R,R48Transfer::Gate Where)
+{
+    using namespace R48Transfer;
+    int32 W=0,H=0;
+    Controller.GetViewportSize(W,H);
+    auto* Client=Controller.GetWorld()->GetGameViewport();
+    float X=0.f,Y=0.f,OtherX=0.f,OtherY=0.f;
+    bool Finger=false,Other=false;
+    Controller.GetInputTouchState(ETouchIndex::Touch1,X,Y,Finger);
+    Controller.GetInputTouchState(ETouchIndex::Touch2,OtherX,OtherY,Other);
+    const bool Contact=Finger || R.bCardFinger;
+    const bool Begin=Contact ? Finger && !R.bCardFinger:
+        Controller.WasInputKeyJustPressed(EKeys::LeftMouseButton);
+    const bool End=Contact ? !Finger:Controller.WasInputKeyJustReleased(EKeys::LeftMouseButton);
+    const bool Down=Contact ? Finger:Controller.IsInputKeyDown(EKeys::LeftMouseButton);
+    R.bCardFinger=Finger;
+    if(!Client || !Client->Viewport || !Client->Viewport->HasFocus() || Other ||
+       Controller.IsInputKeyDown(EKeys::RightMouseButton) ||
+       (!Contact && (Begin || Down || End) && !Controller.GetMousePosition(X,Y)))
+    {
+        R.CardTap.cancel();
+        return Button::None;
+    }
+    if(Finger)R.LastCardContact=FVector2D(X,Y);
+    else if(Contact)
+    {
+        // Some platforms zero the touch position on lift.
+        if(X==0.f && Y==0.f)
+        {
+            X=static_cast<float>(R.LastCardContact.X);
+            Y=static_cast<float>(R.LastCardContact.Y);
+        }
+    }
+    return R.CardTap.read({W,H,Where,FR48TransferRuntime::HasAtlas},
+        {X,Y,FPlatformTime::Seconds(),Contact,Begin,Down,End});
+}
+
 void AR48TransferController::PlayerTick(float DeltaTime)
 {
     Super::PlayerTick(DeltaTime);
     auto* Link=UR48TransferInstance::Active(GetWorld());
     auto* PlayerCharacter=Cast<ACharacter>(GetPawn());
     auto* VillageMode=GetWorld()->GetAuthGameMode<AR48TransferMode>();
-    if(!PlayerCharacter || !Link || !Link->Transit || !VillageMode ||
-       Link->Transit->Trip.Stage!=R48Transfer::Phase::Village || !IsLocalController() ||
-       UGameplayStatics::IsGamePaused(this))return;
+    if(!Link || !Link->Transit)return;
+    auto& Journey=*Link->Transit;
+    if(!PlayerCharacter || !VillageMode || Journey.Trip.Stage!=R48Transfer::Phase::Village ||
+       !IsLocalController() || UGameplayStatics::IsGamePaused(this) || IsMoveInputIgnored())
+    {
+        Journey.CardTap.hide();
+        return;
+    }
+    const auto Where=R48Transfer::standing(PlayerCharacter) ?
+        R48Transfer::location(Journey.Walk,R48Transfer::foot(PlayerCharacter)):R48Transfer::Gate::Neither;
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
-    const bool AtGate=R48Transfer::standing(PlayerCharacter) &&
-        R48Transfer::location(Link->Transit->Walk,R48Transfer::foot(PlayerCharacter))!=R48Transfer::Gate::Neither;
+    const bool AtGate=Where!=R48Transfer::Gate::Neither;
     if(Link->Transit->bQA)
     {
         auto& Evidence=Link->Transit->Inspection;
@@ -472,7 +577,11 @@ void AR48TransferController::PlayerTick(float DeltaTime)
         if(Evidence.Edge==2 && WasInputKeyJustReleased(Evidence.Key))Evidence.Released=true;
         return;
     }
-    if(HandleAtlas(DeltaTime,AtGate))return;
+    if(HandleAtlas(DeltaTime,AtGate))
+    {
+        Journey.CardTap.hide();
+        return;
+    }
 #else
     if(Link->Transit->bQA)return;
 #endif
@@ -481,6 +590,24 @@ void AR48TransferController::PlayerTick(float DeltaTime)
         VillageMode->UseTransfer();
         return;
     }
+    const auto Pick=ReadR48Card(*this,Journey,Where);
+    if(Pick==R48Transfer::Button::Transfer)
+    {
+        VillageMode->UseTransfer();
+        return;
+    }
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+    if(Pick==R48Transfer::Button::Map)
+    {
+        Journey.CardTap.hide();
+        Journey.Pointer.cancel();
+        Journey.bFinger=false;
+        bMiniMapExpanded=true;
+        if(!bAtlasInitialized)ResetUnifiedAtlas();
+        PlayerCharacter->StopJumping();
+        return;
+    }
+#endif
     if(WasInputKeyJustPressed(EKeys::R) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up))
         Link->Transit->Walk.Sign*=-1;
 
@@ -522,6 +649,7 @@ void AR48TransferHUD::DrawHUD()
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
     if(const auto* Controller=Cast<AR48TransferController>(PC); Controller && Controller->bMiniMapExpanded)
     {
+        Link->Transit->CardTap.hide();
         if(const auto* Walker=Cast<AEBMCharacter>(Hero))
         {
             DrawUnifiedAtlas(*Walker);
@@ -537,8 +665,13 @@ void AR48TransferHUD::DrawHUD()
     const auto Which=standing(Hero)?location(Data.Walk,Here):Gate::Neither;
     const Arrow Cue=next(Data.Walk,Here);
     const bool bUphill=Data.Walk.Sign>0;
-    const float U=FMath::Clamp(FMath::Min(Canvas->ClipX/825.f,Canvas->ClipY/555.f),.58f,1.45f);
-    const float X=20.f*U,Y=20.f*U;
+    const Card Layout{FMath::RoundToInt(Canvas->ClipX),FMath::RoundToInt(Canvas->ClipY),
+        Which,FR48TransferRuntime::HasAtlas};
+    auto& TapTarget=Link->Transit->CardTap;
+    TapTarget.draw(Layout,FPlatformTime::Seconds());
+    const float U=static_cast<float>(Layout.scale());
+    if(U<=0.f)return;
+    const float X=static_cast<float>(Card::Margin)*U,Y=X;
     const FLinearColor Ink(.005f,.017f,.028f,.94f),White(.93f,.97f,.96f),Teal(.17f,.83f,.72f);
     const FLinearColor Gold(1.f,.58f,.085f);
     const auto TextAt=[&](const FString& Value,float Left,float Top,float Height,float Wide,FLinearColor Colour)
@@ -548,28 +681,35 @@ void AR48TransferHUD::DrawHUD()
         const float Size=U*FMath::Min(Height/FMath::Max(TH,1.f),Wide/FMath::Max(TW,1.f));
         DrawText(Value,Colour,X+Left*U,Y+Top*U,Typeface,Size,false);
     };
-    DrawRect(Ink,X,Y,356.f*U,159.f*U);
-    DrawRect(Teal,X,Y,4.f*U,159.f*U);
+    const auto Tile=[&](const Card::Box& Bounds,FLinearColor Tint)
+    {
+        DrawRect(Tint,X+static_cast<float>(Bounds.X)*U,Y+static_cast<float>(Bounds.Y)*U,
+                 static_cast<float>(Bounds.W)*U,static_cast<float>(Bounds.H)*U);
+    };
+    DrawRect(Ink,X,Y,static_cast<float>(Card::Width)*U,static_cast<float>(Card::Height)*U);
+    DrawRect(Teal,X,Y,4.f*U,static_cast<float>(Card::Height)*U);
 #if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
-    TextAt(TEXT("HIGH RIDGE    /    R48    /    M   Map"),16,11,15,323,Teal);
+    TextAt(TEXT("HIGH RIDGE    /    R48"),16,16,16,235,Teal);
+    Tile(Card::Atlas,TapTarget.Held==Button::Map?Gold:Teal);
+    TextAt(TEXT("M  Map"),270,16,17,62,Ink);
 #else
-    TextAt(TEXT("HIGH RIDGE    /    R48    /    TRANSFER"),16,11,15,323,Teal);
+    TextAt(TEXT("HIGH RIDGE    /    R48    /    TRANSFER"),16,16,16,323,Teal);
 #endif
     const FString DestinationLabel=bUphill?TEXT("Railway transfer"):TEXT("Ski hire");
-    TextAt(FString::Printf(TEXT("%s    %.0f m"),*DestinationLabel,Cue.Remaining*.01),16,32,25,308,White);
+    TextAt(FString::Printf(TEXT("%s    %.0f m"),*DestinationLabel,Cue.Remaining*.01),16,45,25,321,White);
     const FString Route=Cue.OffRoute>180.?TEXT("Return to the marked path"):
         TEXT("Steep walk   /   R or D-pad up to reverse");
-    TextAt(Route,16,64,15,321,White);
+    TextAt(Route,16,76,16,321,White);
     if(Which!=Gate::Neither)
     {
-        DrawRect(Gold,X+14.f*U,Y+89.f*U,327.f*U,31.f*U);
+        Tile(Card::Ride,TapTarget.Held==Button::Transfer?White:Gold);
         const FString Prompt=Which==Gate::Hire?TEXT("T / B   Direct transfer to Zermatt GGB"):
                                                TEXT("T / B   Transfer to Zermatt GGB");
-        TextAt(Prompt,22,95,17,311,Ink);
+        TextAt(Prompt,22,114,18,311,Ink);
     }
     else
     {
-        TextAt(TEXT("Direct transfer available at ski hire"),16,96,16,320,Gold);
+        TextAt(TEXT("Direct transfer available at ski hire"),16,115,16,320,Gold);
     }
     const auto Call=Data.Trip.departure();
     const int32 Ticks=FMath::Max(0,FMath::CeilToInt32(Call.boarding()?Call.Closes:Call.Opens));
@@ -578,7 +718,7 @@ void AR48TransferHUD::DrawHUD()
         Call.Opens<0.?TEXT("Service on hold"):
         FString::Printf(TEXT("%s %02d:%02d"),Call.boarding()?TEXT("Doors close in"):TEXT("Next train in"),
                         Ticks/60,Ticks%60);
-    TextAt(FString::Printf(TEXT("GBP %d   /   %s"),Data.Trip.Wallet,*Due),16,131,16,324,Teal);
+    TextAt(FString::Printf(TEXT("GBP %d   /   %s"),Data.Trip.Wallet,*Due),16,157,16,324,Teal);
     const FVector Ahead(Cue.Aim.X-Here.X,Cue.Aim.Y-Here.Y,0.);
     if(Ahead.Size2D()<8.)return;
     const double Angle=FMath::DegreesToRadians(Ahead.Rotation().Yaw-PC->GetControlRotation().Yaw);

@@ -203,8 +203,14 @@ Key=unwanted
                       '-Approach',which,'-RouteCm','4010.138']
                 shell(TOOLS/'NativeTrial/Check-R48Log.ps1',args,ok,'Exit via Zermatt landing PASS' if ok else '')
 
-            def attach(which,mark=stamp):
-                return log(which).replace('EBM_R48_LINK BACK',mark+'EBM_R48_LINK BACK')
+            def card(which):
+                gate,pointer=('hire','mouse') if which=='Direct' else ('outside','touch')
+                return f'EBM_R48_CARD gate={gate} sample={pointer} drag=0 transfer=1 money=12\n'
+
+            def attach(which,mark=stamp,button=None):
+                data=log(which).replace('EBM_R48_LINK BACK',mark+'EBM_R48_LINK BACK')
+                pre=card(which) if button is None else button
+                return data.replace('EBM_R48_LINK DEPART',pre+'EBM_R48_LINK DEPART')
 
             check(attach('Direct'),True)
             check(attach('Walk'),True,'Walk')
@@ -213,6 +219,16 @@ Key=unwanted
             check(log('Direct')+stamp)
             check(stamp+log('Direct'))
             check(attach('Direct',stamp*2))
+            direct=card('Direct')
+            for invalid in ('',direct*2,card('Walk'),direct.replace('mouse','touch'),
+                            direct.replace('drag=0','drag=1'),direct.replace('transfer=1','transfer=0'),
+                            direct.replace('money=12','money=10')):
+                check(attach('Direct',button=invalid))
+            check(direct+attach('Direct',button=''))
+            check(attach('Direct',button='')+direct)
+            check(attach('Direct',mark=''),mode='ConnectionTest')
+            check(attach('Direct',mark=''))
+            check(attach('Direct',mark=stamp)+stamp)
             for key,replacement in (('terrain=1','terrain=0'),('blocked=1','blocked=0'),('board=0','board=1'),
                                     ('money=8','money=6'),('stop=0','stop=1'),('2432.57','2520.00'),
                                     ('2432.57','1000.99'),('samples=1746','samples=1'),

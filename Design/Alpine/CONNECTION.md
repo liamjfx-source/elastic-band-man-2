@@ -106,3 +106,11 @@ For the new private candidate only, follow the usual Direct and Walk checks with
 ```
 
 The normal two-ticket return runs first. From Zermatt A the game then uses movement input to cover 23.90–25.10 m, including the ramp, without pausing the service. The incline must reject a transfer and the terrain must offer only the free return, with no waiting or ticket buttons. The probe presses and releases the actual panel item. Require a single `EBM_R48_EXIT_LAND` between train PASS and the BACK event, six travel markers, £8 on arrival, the unchanged village map and a clean exit. The separate village walking figure excludes this station walk. Terrain samples must stay within 9 cm of the route surface. The portable ramp model and synthetic acceptance checks alone cannot verify Unreal movement or UI dispatch.
+
+## High Ridge pointer controls
+
+New candidates have a gold transfer button wherever T or B works. Click it or tap it once and release without dragging. The separate Map button opens the [village chart](ATLAS.md) in the optional `--atlas` build, including away from the two gates. Closing the chart consumes the input. The next transfer always requires a fresh action. Keyboard and controller commands still work independently. These controls cover the panel only. Free walking still needs movement input.
+
+The HUD and pointer share one scaled rectangle for each action. Each press needs a recent, visible panel with the same viewport, gate and map availability on release. An interrupted press, second finger, mouse look, drag, loss of focus or stale view cancels it. Both the hit test and the level transfer check the current gate. No ticket is bought when using the gold button.
+
+In the updated ConnectionExit check, require exactly one `EBM_R48_CARD` between the first village landing and departure. Direct supplies simulated mouse samples at hire and Walk supplies simulated touch samples outside. The probe first drags off the target threshold, then releases a new tap against the drawn card. Reject a charge or a transfer on the drag. This tests in-process panel handling without moving the computer’s mouse. Check actual mouse and touchscreen controls on their respective devices before advertising support.

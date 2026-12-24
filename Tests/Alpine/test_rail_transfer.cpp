@@ -184,6 +184,104 @@ void testLanding()
     assert(L.sample(652.,-.1,true,0.,true)==Status::Failed);
 }
 
+void testTap()
+{
+    int scenarios=0,activations=0;
+    constexpr Button None=Button::None;
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    Tap entry;
+    assert(Card{}.scale()==0.);
+    for(int w:{240,320,360,375,390,414,480,640,768,1024,1280,1366,1440,1920,2560,3840})
+    for(int h:{180,240,320,360,480,568,640,720,768,810,900,1080,1440,2160})
+    for(bool atlas:{false,true})
+    for(Gate gate:{Gate::Neither,Gate::Hire,Gate::Outside})
+    {
+        const Card shown{w,h,gate,atlas};
+        const double u=shown.scale();
+        assert(u>0. && (Card::Width+2.*Card::Margin)*u<=w+.001 &&
+               (Card::Height+2.*Card::Margin)*u<=h+.001);
+        for(bool touch:{false,true})
+        for(bool map:{false,true})
+        {
+            const auto rect=map?Card::Atlas:Card::Ride;
+            const double x=(Card::Margin+rect.X+rect.W*.5)*u,y=(Card::Margin+rect.Y+rect.H*.5)*u;
+            const auto want=map?(atlas?Button::Map:None):(gate==Gate::Neither?None:Button::Transfer);
+            assert(shown.hit(x,y)==want && shown.hit(x,nan)==None && shown.hit(-1.,y)==None);
+            for(double dx:{-.49,0.,.49})
+            for(double dy:{-.49,0.,.49})
+                assert(shown.hit(x+dx*rect.W*u,y+dy*rect.H*u)==want);
+            assert(shown.hit(x-.501*rect.W*u,y)==None && shown.hit(x+.501*rect.W*u,y)==None);
+            const Tap::Sample idle{x,y,30.,false,false,false,false};
+            const Tap::Sample press{x,y,30.01,touch,true,true,false};
+            const Tap::Sample end{x,y,30.12,touch,false,false,true};
+            entry.hide();
+            assert(entry.read(shown,press)==None);
+            entry.draw(shown,30.);
+            assert(entry.read(shown,press)==None && entry.read(shown,end)==None); // inherited hold
+            assert(entry.read(shown,idle)==None && entry.read(shown,press)==None);
+            assert(entry.Held==want);
+            assert(entry.read(shown,{x+u*3.,y,30.04,touch,false,true,false})==None);
+            entry.draw(shown,30.10);
+            assert(entry.read(shown,end)==want);
+            assert(entry.read(shown,end)==None && entry.Held==None);
+            entry.draw(shown,30.);
+            assert(entry.read(shown,idle)==None && entry.read(shown,{x,y,30.01,touch,true,false,true})==want);
+            ++scenarios;
+            if(want==None)continue;
+            activations+=2;
+            const auto arm=[&]()
+            {
+                entry.hide();
+                entry.draw(shown,30.);
+                assert(entry.read(shown,idle)==None && entry.read(shown,press)==None && entry.Held==want);
+            };
+            auto other=shown;
+            other.Where=gate==Gate::Outside?Gate::Hire:Gate::Outside;
+            arm();
+            assert(entry.read(other,end)==None);
+            arm();
+            entry.draw(other,30.06);
+            entry.draw(shown,30.07);
+            assert(entry.read(shown,end)==None);
+            arm();
+            other=shown;
+            other.PixelsX++;
+            assert(entry.read(other,end)==None);
+            arm();
+            entry.hide();
+            assert(entry.read(shown,end)==None);
+            arm();
+            entry.cancel();
+            assert(entry.read(shown,end)==None);
+            arm();
+            assert(entry.read(shown,{x+19.*u,y,30.06,touch,false,true,false})==None);
+            assert(entry.read(shown,end)==None);
+            arm();
+            assert(entry.read(shown,{x,y,30.08,!touch,false,false,true})==None);
+            arm();
+            assert(entry.read(shown,{x,y,31.,touch,false,false,true})==None);
+            arm();
+            for(int i=1;i<=5;++i)entry.draw(shown,30.+i*.31);
+            assert(entry.read(shown,{x,y,31.56,touch,false,false,true})==None);
+            arm();
+            assert(entry.read(shown,{x,nan,30.1,touch,false,false,true})==None);
+            arm();
+            assert(entry.read(shown,{x,y,nan,touch,false,false,true})==None);
+            arm();
+            assert(entry.read(shown,{x,y,30.,touch,false,false,true})==None);
+            arm();
+            assert(entry.read(shown,{x,y,30.1,touch,false,false,false})==None);
+            assert(entry.read(shown,end)==None);
+            arm();
+            assert(entry.read(shown,{x,y,30.1,touch,true,true,false})==None && entry.read(shown,end)==None);
+            arm();
+            assert(entry.read(shown,{x,165.*u,30.08,touch,false,true,false})==None);
+            assert(entry.read(shown,end)==None);
+        }
+    }
+    std::printf("PASS %d village card scenarios, %d releases, 15 invalid sequences per active button. ",scenarios,activations);
+}
+
 void testGates()
 {
     Route Q;
@@ -222,6 +320,7 @@ int main(int argc,char** argv)
     testPurse(Track,Gate::Outside);
     testContinuity(Track);
     testGates();
+    testTap();
     testLanding();
     const EBMRailTickets::HomeTicket Ticket{true,-1};
     for(int cash=-4;cash<=16;++cash)

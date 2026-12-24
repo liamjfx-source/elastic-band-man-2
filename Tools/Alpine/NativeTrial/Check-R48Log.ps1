@@ -505,6 +505,14 @@ if ($loop) {
     }
     Write-Host "High Ridge return PASS. Gate $gate. Walking cm $walked. Trial pounds 8."
 } elseif ($travel.Count) { throw 'Unexpected connection travel.' }
+$cards=[regex]::Matches($record,'EBM_R48_CARD\b[^\r\n]*')
+if ($walkExit) {
+    $pointer=if ($Approach -eq 'Direct') {'mouse'} else {'touch'}
+    if ($cards.Count -ne 1 -or $cards[0].Index -le $travel[0].Index -or $cards[0].Index -ge $travel[1].Index -or
+        $cards[0].Value -cne "EBM_R48_CARD gate=$gate sample=$pointer drag=0 transfer=1 money=12") {
+        throw 'Missing or invalid release on the High Ridge card.'
+    }
+} elseif ($cards.Count) { throw 'Unexpected scripted gate tap.' }
 $landings=[regex]::Matches($record,'EBM_R48_EXIT_LAND\b[^\r\n]*')
 if ($walkExit) {
     if ($landings.Count -ne 1 -or $landings[0].Index -le $events[$events.Count-1].Index -or
