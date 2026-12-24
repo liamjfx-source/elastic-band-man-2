@@ -1,7 +1,7 @@
 #pragma once
 
-#include "EBMWorld.h"
-#include "EBMCoilAnim.h"
+#include "../EBMWorld.h"
+#include "../EBMCoilAnim.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/CapsuleComponent.h"
