@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "source": "© OpenStreetMap contributors, ODbL 1.0 | https://www.openstreetmap.org/copyright",
   "licence": "https://opendatacommons.org/licenses/odbl/1-0/",
   "source_commit": "a4e01795248303a942369d6e4e3620b5f3dc9097",
@@ -18,5 +18,6 @@
     {"key": "K2", "family": "Kumme", "from": "Tufternkumme", "to": "Rothorn", "reverse_for_trip": false, "id": "w903540908", "source_name": "Kumme", "ref": "", "plan_m": 1829.32, "places": 8, "nominal_people_hour": 1500, "source_duration": "6.1", "reference_seconds": 366, "stations_in_source_order": [{"node": 6180872900, "label": "Tufternkumme", "ele": "2660", "vertex_index": 0}, {"node": 8404662658, "label": "Rothorn", "ele": null, "vertex_index": 8}], "xy_cm": [[307390, -394394], [312174, -382798], [323467, -355423], [335825, -325464], [339804, -315819], [355199, -278503], [369168, -244647], [374963, -230602], [377156, -225288]]},
     {"key": "GR1", "family": "Glacier Ride I", "from": "Trockener Steg", "to": "Klein Matterhorn", "reverse_for_trip": true, "id": "w519981791", "source_name": "Trockener Steg - Klein Matterhorn Glacier Ride", "ref": "", "plan_m": 3733.09, "places": 28, "nominal_people_hour": 2000, "source_duration": "9", "reference_seconds": 540, "stations_in_source_order": [{"node": 5069111999, "label": "Matterhorn Glacier Paradise", "ele": null, "vertex_index": 0}, {"node": 5069111993, "label": "Trockener Steg", "ele": "2923", "vertex_index": 4}], "xy_cm": [[-154477, 695269], [-156492, 683320], [-200102, 424654], [-210242, 364491], [-216534, 327154]]},
     {"key": "GR2", "family": "Glacier Ride II", "from": "Italian terminal", "to": "Klein Matterhorn", "reverse_for_trip": false, "id": "w618950310", "source_name": "Matterhorn Glacier Ride II", "ref": "", "plan_m": 1714.66, "places": 28, "nominal_people_hour": 1300, "source_duration": "4", "reference_seconds": 240, "stations_in_source_order": [{"node": 5849604060, "label": null, "ele": "3458", "vertex_index": 0}, {"node": 11017749649, "label": "Matterhorn Glacier Paradise", "ele": "3883", "vertex_index": 2}], "xy_cm": [[-321955, 736004], [-156274, 697832], [-154862, 697528]]}
-  ]
+  ],
+  "mixed_ways": [{"key": "A2", "source_name": "Sunnegga-Blauherd", "id": "w171854366", "ref": "A2", "kind": "mixed_lift", "from": "Sunnegga", "to": "Blauherd", "reverse_for_trip": false, "plan_m": 1187.96, "source_occupancy": "6;8", "nominal_people_hour": 2200, "source_duration": "7", "stations_in_source_order": [{"node": 632377709, "label": "Sunnegga", "ele": null, "vertex_index": 0}, {"node": 1678698573, "label": "Blauherd", "ele": null, "vertex_index": 15}], "xy_cm": [[157638, -183720], [164349, -183555], [177968, -183219], [188915, -182993], [197893, -182728], [207997, -182443], [219679, -182191], [231894, -181892], [238669, -181726], [240174, -181688], [248143, -181492], [255384, -181315], [265880, -181057], [272798, -180888], [273520, -180871], [276398, -180800]]}]
 }

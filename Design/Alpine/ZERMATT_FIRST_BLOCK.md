@@ -53,7 +53,7 @@ Use the eight-seat detachable chair with a blue hood and straight-ahead boarding
 
 [Network and platform map](../../Art/Alpine/Resort/Sheets/Gondolas.png) · [Operator figures and sources](../../Art/Alpine/Resort/Source/LiftSpecifications.json) · [Original mapped ways](../../Art/Alpine/Resort/Source/Gondolas.json)
 
-The five systems have **eight operator sections on nine mapped lines**. The [Zermatt Bergbahnen technical list](https://www.matterhornparadise.ch/en/about/company/anlagenpark) supplies the places, nominal duration and overall length for each section. The ODbL ways supply the plan. Keep the seven separately mapped cable-car ways, eleven chairlift ways and mixed Sunnegga–Blauherd line outside this count. This is a game reference for these five services. It contains no live operating timetable.
+The five systems have **eight operator sections on nine mapped lines**. The [Zermatt Bergbahnen technical list](https://www.matterhornparadise.ch/en/about/company/anlagenpark) supplies the places, nominal duration and overall length for each section. The ODbL ways supply the plan. Keep the seven separately mapped cable-car ways, eleven chairlift ways and mixed Sunnegga–Blauherd line outside this count. This is a game reference for the Swiss operator's dedicated gondolas and its mixed line. It contains no live operating timetable.
 
 | Service and mapped keys | Itinerary | Places | Operator length | Nominal time |
 | --- | --- | ---: | ---: | ---: |
@@ -65,6 +65,8 @@ The five systems have **eight operator sections on nine mapped lines**. The [Zer
 | Kumme K2 | Tufternkumme to Rothorn | **10** | 1,853 m | 6 min 6 s |
 | Glacier Ride I GR1 | Trockener Steg to Matterhorn Glacier Paradise | 28 | 3,787 m | 9 min |
 | Glacier Ride II GR2 | Testa Grigia to Matterhorn Glacier Paradise | 28 | 1,675 m | 4 min |
+
+The **Sunnegga–Blauherd mixed lift A2** also carries gondola passengers. Its [mapped line](https://www.openstreetmap.org/way/171854366) has a separate `mixed_ways` entry in the database. The operator lists **eight-seat cabins and six-seat chairs** on the same line, with 2,200 people per hour across both types, 1,221 m and seven minutes. It lists 277 m of rise while the station elevations differ by 304 m. Keep both source values for review. No cabin-to-chair sequence, dispatch interval, exact height or connection to the nearby Rothorn cable car is assumed.
 
 Only Q is a source route code in this table. ME1–4, K1–2 and GR1–2 are local lookup keys. Apply `reverse_for_trip` to the original path and station indices together. The mapped ME3 descends to Furgg and ME4 climbs out. On the drawing these appear as ME3a and ME3b, two parts of one operator section. Preserve Aroleid as a separate mapped marker. GR1 also runs against the original way direction. For Kumme use the operator's ten places even though the retained mapping tags say eight. Keep the two Glacier Ride terminals distinct where the listed elevations differ. For those services use separately designed 28-place cabins. Shared station names do not establish a common boarding point, walking connection or through service.
 

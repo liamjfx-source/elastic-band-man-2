@@ -14,6 +14,7 @@ INK, MID, PALE = "#102d42", "#50697c", "#d0dde2"
 PAPER, WHITE = "#eff4f4", "#ffffff"
 Q, EXPRESS, KUMME = "#cb393b", "#067c78", "#9b5819"
 ICE, GLACIER, BLUE, RAIL = "#3353a2", "#82468d", "#1d80bd", "#53687b"
+MIXED = "#835138"
 COLOUR = {"Q": Q, "ME1": EXPRESS, "ME2": EXPRESS, "ME3": EXPRESS,
           "ME4": EXPRESS, "K1": KUMME, "K2": KUMME, "GR1": ICE, "GR2": GLACIER}
 
@@ -98,6 +99,16 @@ def network(d, routes, gondolas, profile):
         c = COLOUR[s["key"]]
         for end in (s["xy_cm"][0], s["xy_cm"][-1]):
             d.dot(*xy(end), c, 6.4, WHITE, 3.8)
+    mixed = next(s for s in gondolas["mixed_ways"] if s["key"] == "A2")
+    path(mixed, MIXED, 5.5, "14 6 3 6")
+    for point in (mixed["xy_cm"][0], mixed["xy_cm"][-1]):
+        d.dot(*xy(point), MIXED, 6, WHITE, 3.5)
+    q = next(s for s in gondolas["ways"] if s["key"] == "Q")
+    intermediate = next(s for s in q["stations_in_source_order"] if s["label"] == "Schweigmatten")
+    sx, sy = xy(q["xy_cm"][intermediate["vertex_index"]])
+    d.dot(sx, sy, Q, 4.5, WHITE, 3)
+    d.line([(sx-3, sy+6), (368, 554), (352, 570)], MID, 1.3)
+    d.words(341, 589, "Schweigmatten", 17, INK, 600)
     for x, y, label, colour, anchor in (
         (417, 303, "Zermatt GGB", INK, "end"), (414, 395, "Zermatt", EXPRESS, "end"),
         (490, 437, "Findelbach", MID, "start"), (348, 488, "Furi", EXPRESS, "end"),
@@ -107,10 +118,13 @@ def network(d, routes, gondolas, profile):
         (219, 633, "Furgg", EXPRESS, "end"), (330, 761, "Trockener Steg", INK, "start"),
         (382, 1052, "Klein Matterhorn", INK, "start"), (206, 1086, "Testa Grigia", GLACIER, "end"),
         (592, 217, "Tuftern", KUMME, "end"), (687, 184, "Tufternkumme", KUMME, "middle"),
-        (768, 365, "Rothorn", KUMME, "middle")):
+        (768, 365, "Rothorn", KUMME, "middle"),
+        (601, 399, "Sunnegga", MIXED, "end"), (682, 399, "Blauherd", MIXED, "start")):
         d.words(x, y, label, 20, colour, 700, anchor)
-    d.words(624, 313, "Kumme", 22, KUMME, 700)
-    d.words(624, 339, "10 places", 18, MID)
+    d.words(624, 293, "Kumme", 22, KUMME, 700)
+    d.words(624, 319, "10 places", 18, MID)
+    d.words(628, 433, "8-seat cabins", 18, MIXED, 600)
+    d.words(628, 455, "6-seat chairs", 18, MIXED, 600)
     d.words(92, 438, "Matterhorn Express", 22, EXPRESS, 700)
     d.words(92, 465, "8 places", 18, MID)
     d.words(443, 900, "Glacier Ride I and II", 22, ICE, 700)
@@ -119,7 +133,8 @@ def network(d, routes, gondolas, profile):
     d.line([(429, 298), (459, 298), (467, 310)], MID, 1.6)
     d.line([(548, 550), (530, 550), (514, 567)], MID, 1.6)
     d.line([(577, 655), (577, 663)], MID, 1.5)
-    for key, c, x, y in (("Q", Q, 402, 553), ("ME1", EXPRESS, 371, 435),
+    for key, c, x, y in (("Q", Q, 415, 557), ("A2", MIXED, 642, 395),
+                          ("ME1", EXPRESS, 371, 435),
                           ("ME2", EXPRESS, 277, 504), ("ME3a", EXPRESS, 282, 603),
                           ("ME3b", EXPRESS, 238, 711), ("K1", KUMME, 668, 230),
                           ("K2", KUMME, 778, 258), ("GR1", ICE, 371, 900), ("GR2", GLACIER, 296, 1032)):
@@ -127,11 +142,12 @@ def network(d, routes, gondolas, profile):
         d.box(x-width/2, y-14, width, 28, c, 7)
         d.words(x, y+6, key, 16, WHITE, 700, "middle")
     d.line([(78, 1120), (870, 1120)], PALE, 1.7)
-    for x, y, title, c, dash in ((85, 1150, "Gondola", Q, None), (272, 1150, "Railway", RAIL, "7 6"),
-                                 (458, 1150, "Chair M", INK, "2 6"), (656, 1150, "Lower 36", BLUE, None)):
+    for x, y, title, c, dash in ((84, 1150, "Gondola", Q, None), (246, 1150, "Mixed A2", MIXED, "14 6 3 6"),
+                                 (412, 1150, "Railway", RAIL, "7 6"), (562, 1150, "Chair M", INK, "2 6"),
+                                 (713, 1150, "Lower 36", BLUE, None)):
         d.line([(x, y), (x+43, y)], c, 4, dash)
         d.words(x+54, y+6, title, 18, INK, 600)
-    d.words(84, 1186, "ME3a and ME3b share one official section. The Gifthittli chair is shown separately.", 16, MID, 500)
+    d.words(84, 1186, "ME3a and ME3b share one official section. A2 is a separate line with cabins and chairs.", 16, MID, 500)
     return line
 
 
@@ -208,7 +224,7 @@ def gondola_sheet(folder, destination):
     gondolas = json.loads((ART/"Source/Gondolas.json").read_bytes())
     profile = json.loads((ART/"Source/Riffelberg.json").read_bytes())
     cabin = json.loads((ART/"Models/RiffelbergQ.json").read_bytes())
-    d = Sheet("Zermatt gondolas", "Nine mapped sections, the proposed eight-place cabin, and separate Riffelberg arrival points.")
+    d = Sheet("Zermatt gondolas", "Eight operator sections on nine lines, the mixed lift A2, a cabin plan and separate Riffelberg arrivals.")
     d.heading("01", "Zermatt gondolas", "Mapped routes and proposed cabin")
     line = network(d, routes, gondolas, profile)
     data = json.loads((ART/"Source/LiftSpecifications.json").read_bytes())

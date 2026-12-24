@@ -191,6 +191,29 @@
       "manufacturer": "Leitner"
     }
   ],
+  "mixed_lift": {
+    "key": "A2",
+    "name": "Sunnegga–Blauherd",
+    "type": "combi cable car",
+    "lower": {
+      "name": "Sunnegga",
+      "altitude_m": 2292
+    },
+    "upper": {
+      "name": "Blauherd",
+      "altitude_m": 2596
+    },
+    "rise_m": 277,
+    "length_m": 1221,
+    "gondola_places": 8,
+    "chair_places": 6,
+    "places_per_hour": 2200,
+    "journey_s": 420,
+    "built": 2005,
+    "manufacturer": "Garaventa",
+    "sequence": null,
+    "note": "The published rise differs from the 304 m derived from the station altitudes. Resolve with a site survey before vertical placement. No ratio or boarding order is inferred."
+  },
   "chairlift": {
     "key": "M",
     "name": "Gifthittli",

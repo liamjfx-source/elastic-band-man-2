@@ -1,4 +1,4 @@
-"""Author the nine separate gondola sections in the December R48 snapshot.
+"""Author the nine gondola ways and the separate mixed line in the R48 snapshot.
 
 The raw tag strings and source way orientation are retained. The passenger
 itinerary is a separate layer, with no implicit walk, lift or ticket between
@@ -39,21 +39,25 @@ def collect(folder):
     mapped = {int(r["id"][1:]): r for r in guide["features"] if r["kind"] == "gondola"}
     if set(mapped) != {s[2] for s in SECTIONS}:
         raise ValueError("New or removed gondola sections require an explicit review")
+    hybrid = {int(r["id"][1:]): r for r in guide["features"] if r["kind"] == "mixed_lift"}
+    if set(hybrid) != {171854366}:
+        raise ValueError("Review the mixed lift separately from the dedicated lines")
     stations = defaultdict(list)
     for i, tags, (e, n) in osm["points"]:
         if tags.get("aerialway") != "station":
             continue
         xy = round((e-ORIGIN[0])*100), round((ORIGIN[1]-n)*100)
         stations[xy].append({"node": i, "label": tags.get("name"), "ele": tags.get("ele")})
+    def markers(xy):
+        return [dict(station, vertex_index=i) for i, pt in enumerate(xy)
+                for station in stations.get(tuple(pt), [])]
+
     items = []
     for key, family, way, start, finish, reverse in SECTIONS:
         source = mapped[way]
         tags = lines[way]
         xy = source["xy_cm"]
-        marks = []
-        for i, pt in enumerate(xy):
-            for station in stations.get(tuple(pt), []):
-                marks.append(dict(station, vertex_index=i))
+        marks = markers(xy)
         duration = tags["aerialway:duration"]
         items.append({
             "key": key, "family": family, "from": start, "to": finish,
@@ -63,13 +67,22 @@ def collect(folder):
             "source_duration": duration, "reference_seconds": int(Decimal(duration)*60),
             "stations_in_source_order": marks, "xy_cm": xy
         })
+    source = hybrid[171854366]
+    tags = lines[171854366]
+    mixed = {
+        "key": "A2", "source_name": source["name"], "id": source["id"], "ref": source["ref"],
+        "kind": source["kind"], "from": "Sunnegga", "to": "Blauherd", "reverse_for_trip": False,
+        "plan_m": source["plan_length_m"], "source_occupancy": tags["aerialway:occupancy"],
+        "nominal_people_hour": int(tags["aerialway:capacity"]), "source_duration": tags["aerialway:duration"],
+        "stations_in_source_order": markers(source["xy_cm"]), "xy_cm": source["xy_cm"]
+    }
     return {
-        "schema": 1, "source": guide["source"], "licence": "https://opendatacommons.org/licenses/odbl/1-0/",
+        "schema": 2, "source": guide["source"], "licence": "https://opendatacommons.org/licenses/odbl/1-0/",
         "source_commit": SOURCE_COMMIT, "timestamp": guide["timestamp"], "origin_m": ORIGIN[:2],
         "frame": "EPSG:2056. Original vertex order, centimetres east and south, no cable elevations.",
         "use": "Authoring reference only. Service, stations, dwell times, loading and tower profiles need review.",
         "itineraries": [["Q"], ["ME1", "ME2", "ME3", "ME4"], ["K1", "K2"], ["GR1"], ["GR2"]],
-        "ways": items,
+        "ways": items, "mixed_ways": [mixed],
     }
 
 
