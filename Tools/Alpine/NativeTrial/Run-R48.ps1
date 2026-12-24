@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Matrix','Views','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -209,6 +209,7 @@ if ($link) {
 if ($Mode -notin @('Ride','Connection')) {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
     if ($Mode -in @('Smoke','ConnectionTest')) { $arguments+='-EBMRailSmoke' }
+    elseif ($Mode -eq 'Controls') { $arguments+='-EBMRailControls' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
     elseif ($Mode -in @('Views','Profile')) {
         $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()

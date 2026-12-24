@@ -22,6 +22,9 @@
 #include "R48Stock.h"
 #include "R48ViewTour.h"
 #include "R48RunProfile.h"
+#include "R48Controls.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/FileHelper.h"
 #include "HAL/FileManager.h"
@@ -89,6 +92,7 @@ void EndScript(const UWorld* World)
         (FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke")) ||
          FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull")) ||
          FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("EBMRailControls")) ||
          FParse::Param(FCommandLine::Get(),TEXT("EBMRailViews"))))
         FPlatformMisc::RequestExit(false);
 }
@@ -185,6 +189,13 @@ struct FR48Runtime
     FString ViewFolder,PendingFrame;
     int32 SettledFrames=0;
     R48RunProfile::Run Profile;
+    struct FInputTrial
+    {
+        FKey Key;
+        bool bDown=false,bUp=false;
+        int32 Stage=0,Keyboard=0,Gamepad=0,Panel=0;
+        double Time=0.,Stable=0.;
+    } Inputs;
     double FrameBoundary=0.;
     bool bPrepared=false;
 #endif
@@ -210,7 +221,8 @@ struct FR48Runtime
     uint8 PreviousCustom=0;
     int32 Selected=5,Platform=-1,LastPlatform=-1,View=0,SignDirection=0;
     bool bReady=false,bQa=false,bAutomatic=false,bMatrix=false,bViews=false,bQaFinished=false;
-    bool Scripted() const {return bQa || bAutomatic || bMatrix || bViews;}
+    bool bControls=false;
+    bool Scripted() const {return bQa || bAutomatic || bMatrix || bViews || bControls;}
     int32 QaStep=0;
     double QaTime=0.,QaWait=0.,RetryTime=0.,Now=0.,MessageUntil=0.;
     FString Message;
@@ -407,6 +419,22 @@ void AEBMGornergratRail::BeginPlay()
     R.bAutomatic=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"));
     R.bMatrix=FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"));
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailControls")))
+    {
+        const TCHAR* Args=FCommandLine::Get();
+        if (R.Scripted() || GetWorld()->WorldType!=EWorldType::Game ||
+            GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry") ||
+            !FParse::Param(Args,TEXT("EBMRailExit")) || !FParse::Param(Args,TEXT("unattended")) ||
+            FParse::Param(Args,TEXT("EBMRailConnect")) || FParse::Param(Args,TEXT("EBMRailViews")) ||
+            FParse::Param(Args,TEXT("EBMRailTimetable")))
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid controls request"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
+        R.bControls=true;
+        R.Purse.TrialPounds=2*EBMAlpine::Service::Ticket;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailTimetable")))
     {
         if (!R.bAutomatic || R.bQa || R.bMatrix || GetWorld()->WorldType!=EWorldType::Game ||
@@ -1191,7 +1219,8 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     if (R.Scripted() && !R.bQaFinished)
     {
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
-        if (R.Profile.enabled) CheckProfile(DeltaSeconds);
+        if (R.bControls) CheckControls(DeltaSeconds);
+        else if (R.Profile.enabled) CheckProfile(DeltaSeconds);
         else if (R.bViews) CheckViews(DeltaSeconds);
         else
 #endif
@@ -1210,6 +1239,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 
 #include "RailJourneys.inl"
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+#include "R48Controls.inl"
 #include "R48ViewTour.inl"
 #include "R48RunProfile.inl"
 #endif
@@ -1461,6 +1491,16 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
     auto* Rail=EBMNativeR48::Find(GetWorld());
     auto* Hero=Cast<ACharacter>(GetPawn());
     if (!Rail || !Hero || !IsLocalController() || UGameplayStatics::IsGamePaused(this)) return;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    // Observe the same pressed and released edges that reach this game's
+    // bindings. InputKey's return value alone does not establish delivery.
+    if (Rail->Run && Rail->Run->bControls)
+    {
+        auto& Proof=Rail->Run->Inputs;
+        if (Proof.Stage==1 && WasInputKeyJustPressed(Proof.Key)) Proof.bDown=true;
+        if (Proof.Stage==2 && WasInputKeyJustReleased(Proof.Key)) Proof.bUp=true;
+    }
+#endif
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
     if (WasInputKeyJustPressed(EKeys::T) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right))
     {

@@ -58,6 +58,8 @@ private:
     void CheckJourneys(float Seconds);
     void CheckViews(float Seconds);
     void CheckProfile(float Seconds);
+    void CheckControls(float Seconds);
+    friend class AEBMGornergratController;
 };
 
 // Opt-in test mode. The normal project game mode, HUD, controls and saves

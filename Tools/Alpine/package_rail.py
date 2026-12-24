@@ -13,7 +13,8 @@ RUNTIME=('AlpineRun.h','EBMGornergratRail.h','EBMGornergratRail.cpp','RailCoach.
          'RailData.h','RailInfrastructure.h','RailProfile.inl','RailMotion.h','RailJourneys.h','RailJourneys.inl',
          'RailCamera.h','RailBoards.h','RailProtection.h','RailTickets.h','RailEntry.h','RailTimetable.h')
 GROUND=('R48Ground.h','R48Ground.cpp','R48SurfaceFormat.h','R48Stock.cpp','R48Stock.h','R48StockFormat.h','R48Finishes.h',
-        'R48Lighting.h','R48ViewTour.h','R48ViewTour.inl','R48RunProfile.h','R48RunProfile.inl')
+        'R48Lighting.h','R48ViewTour.h','R48ViewTour.inl','R48RunProfile.h','R48RunProfile.inl',
+        'R48Controls.h','R48Controls.inl')
 
 
 def sha(data):

@@ -85,3 +85,7 @@ Use `.\Run-R48.ps1 -Mode Timetable` in a free test window with about 70 minutes 
 ## Your last return ticket
 
 The trial keeps the last £2 for Zermatt. Get off early on that last trip and you can continue from the same platform without paying again. Select Zermatt GGB, use Q for a downhill train and press E when the doors open. The panel shows **Paid return**. Cancelling a resumed boarding keeps the ticket and refunds no cash. Arriving at Zermatt uses up the ticket.
+
+## Controller check
+
+Use `.\Run-R48.ps1 -Mode Controls` in a free Win64 test slot. It uses a separate £4 test purse. The running Unreal controller receives simulated keyboard and gamepad events inside the game. Six pairs of screen coordinates exercise the actual panel hit areas. It tests a cancelled purchase, switching cameras, a moving lock, a stopover on the last paid ticket and return to Zermatt. There are two deliberate timetable advances. It exits after checking the resulting state. Run Ride to play with your own devices. See Provenance/SERVICE.md for the exact sequence.
