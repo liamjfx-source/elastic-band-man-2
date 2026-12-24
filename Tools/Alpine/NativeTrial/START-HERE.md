@@ -125,3 +125,9 @@ If only encoding fails after the launcher's log check passed, preserve the origi
 ## Finding your train
 
 Look for the white corners and **A** or **B** on the ground behind the yellow line. Both serve the same train. Off the boarding spots the panel gives your nearest letter, distance and direction while you are on the platform. The board below the shelter roof shows the next service and when its doors will open or shut. At either end the next destination changes as the train comes to a stop. Stand clear during closing, wait for riders to get off first and use Q if you missed the departure. No fare is charged until you board.
+
+## Walking and boarding test
+
+Use `.\Run-R48.ps1 -Mode Platforms` on a fresh Win64 build. In a fitted Woodland candidate use `-Finish Snow -Pose Train`. Optional `-Signals` also checks both direction changes. Leave the mouse and controller alone. This is an unattended diagnostic. It pauses the service clock for each walk and uses ride skips between stations.
+
+The real player starts at A, walks to read the shelter board between the two doors and attempts to board from that gap. That attempt must fail without taking money. The character continues to B and boards from there. Repeat at all six stops. The final return to Zermatt takes the last £2. Check the twelve local game views in the folder printed by the launcher. Review the physical paint, panel alignment, station labels, current destination, legibility, floor contact and camera. Only a normal process exit, log acceptance and human visual review establish the result.

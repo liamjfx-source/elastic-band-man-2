@@ -131,3 +131,17 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/Al
 ```
 
 The portable test checks all 324 markings, attachment to each actual canopy, the original threshold limits, 96,600 departures sampled at quarter-second intervals and the caller's actual door events. A native player still needs to walk between both doors and inspect tilt, clipping, text width and direction at all six stations.
+
+## Check both ends of every boarding area
+
+In a fresh build, use the [Platforms test](../../Tools/Alpine/NativeTrial/START-HERE.md#walking-and-boarding-test). This opt-in test uses the trial character, the ordinary character movement component, a player camera, the same ticket commands as Ride and six paid legs. The service waits at each platform to make the photo and movement checks repeatable. The initial landing and each train exit use the existing safe platform procedure. The walk supplies movement input only. It rejects an unsupported or penetrating floor, incorrect station, displaced landing, a jump across the path, mismatched ticket balance or a successful purchase in the gap.
+
+Each station has two photos, first looking along the platform from door A, then towards the hanging sign from the gap. A 9.44–11 m horizontal walk must lead to door B. The character then takes the next uphill service, or the return to Zermatt from Gornergrat. Check the exact six departure destinations, terminal reversals, £12 spent, ten arrivals, £0 balance and restored player control. The sign identifies the terminus of the service even when the ticket is for an earlier stop. Six skips are intentional. These runs make no real-time or physical gamepad claim.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/NativeTrial Tests/Alpine/test_rail_deck.cpp -o /tmp/r48-deck
+/tmp/r48-deck
+python3 Tests/Alpine/test_rail_deck_log.py --pwsh pwsh
+```
+
+The portable simulation approximates walking inertia, including a different delta on the movement tick after the input. It checks 36 six-ticket returns over three speed caps and twelve tick patterns. Pillow and PowerShell are used for the separate synthetic image and log tests. No test fixture establishes that the platform is usable on a Windows build.

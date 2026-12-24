@@ -26,6 +26,7 @@
 #include "R48RunProfile.h"
 #include "R48Controls.h"
 #include "R48Film.h"
+#include "R48Deck.h"
 #include "Misc/App.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
@@ -193,6 +194,9 @@ struct FR48Runtime
     FString ViewFolder,PendingFrame;
     int32 SettledFrames=0;
     R48RunProfile::Run Profile;
+    R48Deck::Crossing Crossing;
+    bool bPlatformStudy=false;
+    int32 PlatformStep=0;
     R48Film::Capture Film;
     TArray<FString> FilmLog;
     struct FInputTrial
@@ -530,6 +534,16 @@ void AEBMGornergratRail::BeginPlay()
         R.bCabStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailCabStudy"));
         R.Profile.enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailProfile"));
         R.Film.Enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFilm"));
+        R.bPlatformStudy=FParse::Param(FCommandLine::Get(),TEXT("EBMRailPlatforms"));
+        if (R.bPlatformStudy && (R.Profile.enabled || R.bCabStudy || R.Film.Enabled ||
+            FParse::Param(FCommandLine::Get(),TEXT("EBMRailSeatScan")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")) ||
+            !FParse::Param(FCommandLine::Get(),TEXT("unattended"))))
+        {
+            UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid platform request"));
+            EBMNativeR48::EndScript(GetWorld());
+            return;
+        }
         if (R.Film.Enabled)
         {
             const TCHAR* Args=FCommandLine::Get();
@@ -1380,6 +1394,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     {
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
         if (R.bControls) CheckControls(DeltaSeconds);
+        else if (R.bPlatformStudy) CheckPlatforms(DeltaSeconds);
         else if (R.Film.Enabled) CheckFilm(DeltaSeconds);
         else if (R.Profile.enabled) CheckProfile(DeltaSeconds);
         else if (R.bViews) CheckViews(DeltaSeconds);
@@ -1402,6 +1417,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
 #include "R48Controls.inl"
 #include "R48Film.inl"
+#include "R48Deck.inl"
 #include "R48ViewTour.inl"
 #include "R48RunProfile.inl"
 #endif

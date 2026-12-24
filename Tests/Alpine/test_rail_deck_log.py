@@ -1,0 +1,89 @@
+"""Feed synthetic station receipts to PowerShell. No captured game images."""
+import argparse
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from PIL import Image
+
+from test_rail_controls_log import HERE,example
+from test_rail_cab_log import UP,DOWN
+
+
+def fixture(coil,signals):
+    prefix='SYNTHETIC TEST ONLY | EBM_R48_'
+    raw=example(coil)[0].split(prefix+'INPUT step=1')[0]
+    if signals:
+        raw=raw.replace(prefix+'CABIN',prefix+UP[8:]+'\n'+prefix+
+                        'SIGNALS covers=1416 ends=2 active=2 palette=65\n'+prefix+'CABIN')
+    records=[]
+    for s in range(6):
+        countdown=24 if s in (0,5) else 15
+        terminus=5 if s<5 else 0
+        to=s+1 if s<5 else 0
+        calls=s+1 if s<5 else 10
+        money=12-s*2
+        for at,view in (('A','Door'),('gap','Board')):
+            records.append(f'PLATFORM stop={s} at={at} end={terminus} closes={countdown} money={money} '
+                           f'file={s+1:02}-{view}.png')
+        records.append(f'CROSS stop={s} from=A via=gap to=B accepted=0 distance_cm=972.25 samples=750')
+        if coil:records.append('SEAT coil=1 attached=1 fitted=1')
+        records.append(f'BOARD start={s} target={to} money={money-2}')
+        if signals and to in (5,0):records.append((DOWN if to==5 else UP)[8:])
+        records.append(f'SKIP stop={to} arrivals={calls}')
+        if coil:records.append('UNSEAT restored=1')
+        records.append(f'EXIT stop={to} money={money-2} at=(fixture)')
+    records.append('PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1')
+    return raw+''.join(prefix+v+'\n' for v in records)
+
+
+def main(pwsh):
+    with TemporaryDirectory() as tmp:
+        folder=Path(tmp)
+        num=0
+        log=folder/'fiction.log'
+        for s in range(6):
+            for at in ('Door','Board'):
+                file=folder/f'{s+1:02}-{at}.png'
+                image=Image.new('RGB',(640,360),(s,40,90 if at=='Door' else 128))
+                image.save(file,compress_level=0)
+
+        def check(raw,ok=False,coil=True,signals=True):
+            nonlocal num
+            log.write_text(raw,encoding='utf-8')
+            flags=['-Mode','Platforms','-LogPath',str(log),'-ViewFolder',str(folder)]
+            if coil:flags+=['-Coil','-Stock','Polaris','-Pose','Train','-Glass','-Forest','-Finish','Snow']
+            if signals:flags+=['-Signals']
+            run=subprocess.run([pwsh,'-NoProfile','-NonInteractive','-File',str(HERE/'Check-R48Log.ps1'),*flags],
+                               capture_output=True,text=True,timeout=30)
+            if (run.returncode==0)!=ok:raise AssertionError(f'check {num} '+run.stdout+run.stderr)
+            if ok:
+                assert 'Twelve unique PNG' in run.stdout and '5833.5 cm' in run.stdout
+                total=61 if signals else 60 if coil else 40
+                assert f'matches all {total} expected events' in run.stdout,run.stdout[-300:]
+            num+=1
+
+        check(fixture(False,False),True,False,False)
+        check(fixture(True,False),True,True,False)
+        good=fixture(True,True)
+        check(good,True)
+        for key,replace in (('at=A','at=B'),('from=A','from=B'),('via=gap','via=A'),('accepted=0','accepted=1'),
+                            ('closes=24','closes=15'),('closes=15','closes=14'),('972.25','902.00'),
+                            ('972.25','1100.10'),('samples=750','samples=4'),('restored=1','restored=0'),
+                            (DOWN,''),('end=0','end=5'),('file=04-Board','file=03-Board'),
+                            ('money=10','money=8'),('money=0','money=2'),('arrivals=10','arrivals=7')):
+            assert key in good
+            check(good.replace(key,replace,1))
+        check(good+'EBM_R48_FAIL fixture')
+        one=folder/'01-Door.png'
+        one.unlink()
+        check(good)
+        one.write_bytes((folder/'03-Board.png').read_bytes())
+        check(good)
+        print('PASS',num,'synthetic platform walks, image and payment receipt checks. No UE claim.')
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--pwsh',required=True)
+    main(parser.parse_args().pwsh)

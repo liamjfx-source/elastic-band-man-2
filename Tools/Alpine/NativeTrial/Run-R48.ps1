@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Film','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Platforms','Film','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -231,11 +231,12 @@ if ($Mode -notin @('Ride','Connection')) {
     if ($Mode -in @('Smoke','ConnectionTest')) { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Controls') { $arguments+='-EBMRailControls' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
-    elseif ($Mode -in @('Views','CabViews','Film','Profile')) {
+    elseif ($Mode -in @('Views','CabViews','Platforms','Film','Profile')) {
         $proof=[guid]::NewGuid().ToString('N').ToUpperInvariant()
         $proofFolder=Join-Path $PSScriptRoot "Saved\R48\Views\$proof"
         if (Test-Path -LiteralPath $proofFolder) { throw 'Use a fresh view identifier.' }
         $arguments+=@('-EBMRailViews',"-EBMRailProof=$proof")
+        if ($Mode -eq 'Platforms') { $arguments+='-EBMRailPlatforms' }
         if ($Mode -eq 'Film') { $arguments+=@('-EBMRailFilm','-UseFixedTimeStep','-FPS=24','-NoVSync') }
         if ($Mode -eq 'Profile') { $arguments+=@('-EBMRailProfile','-NoVSync') }
     }
@@ -268,6 +269,7 @@ if ($Mode -eq 'Film') {
     }
     Write-Host "Inspect all six shots locally in $proofFolder. This is a fixed-step recording with cuts."
 }
+if ($Mode -eq 'Platforms') { Write-Host "Review both player views at all six stations in $proofFolder" }
 if ($Mode -in @('Views','CabViews')) { Write-Host "Inspect the ten local game frames in $proofFolder" }
 if ($Mode -eq 'Profile') { Write-Host "Inspect the six game frames and frame intervals in $proofFolder" }
 Write-Host "R48 native scripted $Mode PASS. Keep this log and build receipt with the branch revision."

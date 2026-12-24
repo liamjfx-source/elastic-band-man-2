@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Film','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','Platforms','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -32,7 +32,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:PLATFORM|PLATFORMS_PASS|CROSS|OPTICS|REEL|FILM_PASS|SIGNALS|INPUT_PASS|INPUT|CONTINUE|READY|SURFACE|CABIN|STOCK|FOREST|REFLECT|SLOPE|INITIAL|GROUNDED|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|TIME|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FOOT|FRAME|VIEWS_PASS|SAMPLE|PROFILE_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -96,7 +96,28 @@ if ($Coil) {
     $required+='INITIAL stop=0 root_cm=280000 gap_cm=2\.15\b'
     $required+='GROUNDED stop=0 stable=3 platform=1 coil=1\b'
 }
-if ($Mode -eq 'Film') {
+if ($Mode -eq 'Platforms') {
+    $stems=@()
+    for ($s=0; $s -lt 6; $s++) {
+        $number=('{0:D2}' -f ($s+1))
+        $end=if ($s -eq 5) {0} else {5}
+        $to=if ($s -eq 5) {0} else {$s+1}
+        $calls=if ($s -eq 5) {10} else {$s+1}
+        $closes=if ($s -in @(0,5)) {24} else {15}
+        $cash=12-2*$s
+        $stems+=@("$number-Door","$number-Board")
+        $required+="PLATFORM stop=$s at=A end=$end closes=$closes money=$cash file=$number-Door\.png\b"
+        $required+="PLATFORM stop=$s at=gap end=$end closes=$closes money=$cash file=$number-Board\.png\b"
+        $required+="CROSS stop=$s from=A via=gap to=B accepted=0 distance_cm=\d+\.\d{2} samples=\d+\b"
+        $cash-=2
+        if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+        $required+="BOARD start=$s target=$to money=$cash\b"
+        $required+="SKIP stop=$to arrivals=$calls\b"
+        if ($Coil) { $required+='UNSEAT restored=1\b' }
+        $required+="EXIT stop=$to money=$cash at="
+    }
+    $required+='PLATFORMS_PASS stations=6 walks=6 frames=12 arrivals=10 paid=12 money=0 restored=1\b'
+} elseif ($Mode -eq 'Film') {
     if (!$Forest -or !$Glass -or $Finish -eq 'Original') { throw 'Missing Film rendering prerequisites.' }
     if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
     $required+='BOARD start=0 target=5 money=10\b'
@@ -287,6 +308,21 @@ for ($i=0; $i -lt $required.Count; ++$i) {
         throw "Failed R48 event $i. Expected $pattern. See $LogPath"
     }
 }
+if ($Mode -eq 'Platforms') {
+    $distances=0.
+    $crossings=[regex]::Matches($record,'EBM_R48_CROSS\b[^\r\n]+')
+    if ($crossings.Count -ne 6) { throw 'Missing a station crossing.' }
+    foreach ($walk in $crossings) {
+        if ($walk.Value -cnotmatch 'distance_cm=([0-9]+\.[0-9]{2}) samples=(\d+)\b' -or
+            [double]$Matches[1] -lt 944 -or [double]$Matches[1] -gt 1100 -or
+            [int]$Matches[2] -lt 10) { throw 'Unexpected walk distance or step count.' }
+        $distances+=[double]$Matches[1]
+    }
+    if ($Signals -and ($swaps.Count -ne 3 -or
+        $swaps[1].Index -lt $crossings[4].Index -or $swaps[1].Index -gt $crossings[5].Index -or
+        $swaps[2].Index -lt $crossings[5].Index)) { throw 'Expected both terminal reversals.' }
+    Write-Host "All six platform crossings, total horizontal travel $distances cm"
+}
 if ($Mode -eq 'Film') {
     for ($i=0;$i -lt 6;$i++) {
         $event=$events[$firstCut+$i].Value
@@ -358,12 +394,13 @@ if ($Mode -eq 'Timetable') {
         throw 'Unexpected return time.'
     }
 }
-if ($Mode -in @('Profile','Views')) {
+if ($Mode -in @('Profile','Views','Platforms')) {
     if (!$ViewFolder -or !(Test-Path -LiteralPath $ViewFolder -PathType Container)) {
         throw 'Views requires the fresh game screenshot folder.'
     }
     $items=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.png' -Force)
     if ($items.Count -ne $stems.Count) {
+        if ($Mode -eq 'Platforms') { throw 'Expected two player views per station.' }
         if ($Mode -eq 'Views') { throw 'Expected exactly ten game screenshots.' }
         throw 'Expected exactly six profile screenshots.'
     }
@@ -389,7 +426,9 @@ if ($Mode -in @('Profile','Views')) {
         $hashes.Add($digest,$stem)
         Write-Host "$stem.png   $dimensions   $digest"
     }
-    if ($Mode -eq 'Views') {
+    if ($Mode -eq 'Platforms') {
+        Write-Host 'Twelve unique PNG containers found. Check each door marking and sign in game.'
+    } elseif ($Mode -eq 'Views') {
         Write-Host 'Ten unique PNG containers found. Inspect exposure and composition manually.'
     } else {
         $intervals=@(Get-ChildItem -LiteralPath $ViewFolder -File -Filter '*.us' -Force)
