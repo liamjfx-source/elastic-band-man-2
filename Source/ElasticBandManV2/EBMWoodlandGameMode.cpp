@@ -2,6 +2,7 @@
 #include "EBMWoodlandRules.h"
 #include "EBMZermattRegion.h"
 #include "EBMZermattStaticRuntime.h"
+#include "EBMZermattCivil.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "EBMWorld.h"
@@ -52,7 +53,7 @@ void AEBMWoodlandGameMode::StartPlay() {
     Super::StartPlay();
     UWorld* W=GetWorld();
     if (!W) return;
-    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticRuntime"))) EBMZermatt::InstallStaticTiles(*W,FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTownPreview")));
+    if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticRuntime"))) { const bool Installed=EBMZermatt::InstallStaticTiles(*W,FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTownPreview"))); if(Installed&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattCivilPreview"))) EBMZermatt::InstallRailCivil(*W,true); }
     if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticSmoke"))) EBMZermatt::VerifyStaticPreview(*W);
     if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainPreview")) && !EBMZermatt::InstallRegionPreview(*W)) UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_TERRAIN_PREVIEW rejected"));
     auto Fail=[W](const TCHAR* Reason) {
