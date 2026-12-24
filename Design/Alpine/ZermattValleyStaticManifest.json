@@ -1,0 +1,580 @@
+{
+  "schema": 1,
+  "source": "OSM ways draped on exact Swiss terrain; bridge visuals not physical decks",
+  "credit": "\u00a9 OpenStreetMap contributors, ODbL 1.0; Federal Office of Topography swisstopo",
+  "tiles": [
+    {
+      "name": "ZValley_trail_N02_P01",
+      "layer": "trail",
+      "origin_cm": [
+        -300000.0,
+        300000.0,
+        14000.0
+      ],
+      "vertices": 584,
+      "triangles": 581,
+      "visual_only": true,
+      "fbx_sha256": "e7615ae2580c393986bcdff9f357828738c0ae43c50bcccd145048f51ff9cec8",
+      "fbx_bytes": 41260,
+      "bounds_local_cm": [
+        [
+          78837,
+          -96514,
+          -2457
+        ],
+        [
+          100948,
+          -53472,
+          3254
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_trail_N01_P00",
+      "layer": "trail",
+      "origin_cm": [
+        -100000.0,
+        100000.0,
+        3000.0
+      ],
+      "vertices": 8985,
+      "triangles": 9009,
+      "visual_only": true,
+      "fbx_sha256": "570065139c1631bd6f2887e78c1d0fd6d5c81bb3979f8a7e036bd36358021d6d",
+      "fbx_bytes": 408844,
+      "bounds_local_cm": [
+        [
+          -92221,
+          21759,
+          -2073
+        ],
+        [
+          100158,
+          100875,
+          51131
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_trail_N01_P01",
+      "layer": "trail",
+      "origin_cm": [
+        -100000.0,
+        300000.0,
+        14000.0
+      ],
+      "vertices": 14224,
+      "triangles": 14490,
+      "visual_only": true,
+      "fbx_sha256": "df8f437233cc2047c3d5b9993b69a66e9abd5954e71ce565b0ee5f1d107e2a0f",
+      "fbx_bytes": 651788,
+      "bounds_local_cm": [
+        [
+          -101158,
+          -100660,
+          -11202
+        ],
+        [
+          100303,
+          36034,
+          44878
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_trail_P00_P00",
+      "layer": "trail",
+      "origin_cm": [
+        100000.0,
+        100000.0,
+        8000.0
+      ],
+      "vertices": 3730,
+      "triangles": 3704,
+      "visual_only": true,
+      "fbx_sha256": "4b5d02c62184256995043bc30481bb6793373f90c6d756abbf37965f6d01b9a7",
+      "fbx_bytes": 180732,
+      "bounds_local_cm": [
+        [
+          -100203,
+          26600,
+          -7791
+        ],
+        [
+          15171,
+          100729,
+          18356
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_trail_P00_P01",
+      "layer": "trail",
+      "origin_cm": [
+        100000.0,
+        300000.0,
+        22000.0
+      ],
+      "vertices": 449,
+      "triangles": 447,
+      "visual_only": true,
+      "fbx_sha256": "bb80e3cccb30f542ae3b54b9f19531105e9df0cd4d69519a355baebbea1f2d2d",
+      "fbx_bytes": 35164,
+      "bounds_local_cm": [
+        [
+          -100181,
+          -100581,
+          -10011
+        ],
+        [
+          -52976,
+          -10340,
+          37049
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_lane_N01_P00",
+      "layer": "lane",
+      "origin_cm": [
+        -100000.0,
+        100000.0,
+        1000.0
+      ],
+      "vertices": 12,
+      "triangles": 10,
+      "visual_only": true,
+      "fbx_sha256": "25ee0a56a77dc08909fe5db5d053e7309dff26e91831a43d07106da7fdf29d5e",
+      "fbx_bytes": 15932,
+      "bounds_local_cm": [
+        [
+          99679,
+          38180,
+          89
+        ],
+        [
+          100070,
+          39265,
+          203
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_lane_N01_P01",
+      "layer": "lane",
+      "origin_cm": [
+        -100000.0,
+        300000.0,
+        8000.0
+      ],
+      "vertices": 462,
+      "triangles": 469,
+      "visual_only": true,
+      "fbx_sha256": "192632a2aa107c806ff9b3b33bf6210f261df00130598284eddccba2639bf31a",
+      "fbx_bytes": 35820,
+      "bounds_local_cm": [
+        [
+          -36219,
+          -77696,
+          -2295
+        ],
+        [
+          20908,
+          -46802,
+          1111
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_lane_P00_P00",
+      "layer": "lane",
+      "origin_cm": [
+        100000.0,
+        100000.0,
+        1000.0
+      ],
+      "vertices": 299,
+      "triangles": 305,
+      "visual_only": true,
+      "fbx_sha256": "1f07465d13792b42f907b3236ee0abf7f43c2c3ce2e06b1828d1b9917030d40e",
+      "fbx_bytes": 28604,
+      "bounds_local_cm": [
+        [
+          -100028,
+          26600,
+          -919
+        ],
+        [
+          -60196,
+          39878,
+          652
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_pedestrian_N01_P00",
+      "layer": "pedestrian",
+      "origin_cm": [
+        -100000.0,
+        100000.0,
+        2000.0
+      ],
+      "vertices": 7282,
+      "triangles": 7995,
+      "visual_only": true,
+      "fbx_sha256": "14c9f48e10b16a7edfdb97b7c1d08c875b0df3c77be7bf4fb0cef5087c31f920",
+      "fbx_bytes": 347420,
+      "bounds_local_cm": [
+        [
+          -14444,
+          31943,
+          -1330
+        ],
+        [
+          100425,
+          100533,
+          5473
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_pedestrian_N01_P01",
+      "layer": "pedestrian",
+      "origin_cm": [
+        -100000.0,
+        300000.0,
+        7000.0
+      ],
+      "vertices": 2078,
+      "triangles": 2191,
+      "visual_only": true,
+      "fbx_sha256": "a6da09c5a4d786e02f5c0e3dd985ceda22105fba53dea99d884935d95650483a",
+      "fbx_bytes": 108284,
+      "bounds_local_cm": [
+        [
+          -24086,
+          -100558,
+          -4313
+        ],
+        [
+          72500,
+          -47316,
+          3314
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_pedestrian_P00_P00",
+      "layer": "pedestrian",
+      "origin_cm": [
+        100000.0,
+        100000.0,
+        1000.0
+      ],
+      "vertices": 1882,
+      "triangles": 1993,
+      "visual_only": true,
+      "fbx_sha256": "504eba11686b8f595f630fe729b46e8d74352ed5fccac226e2975e1a5ec8377d",
+      "fbx_bytes": 101052,
+      "bounds_local_cm": [
+        [
+          -100153,
+          26600,
+          -1166
+        ],
+        [
+          -42420,
+          87152,
+          7114
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_square_N01_P00",
+      "layer": "square",
+      "origin_cm": [
+        -100000.0,
+        100000.0,
+        2000.0
+      ],
+      "vertices": 340,
+      "triangles": 417,
+      "visual_only": true,
+      "fbx_sha256": "e214e9bf994c073115d0dd6e19f4230b185831676f668daa1ebc8fa6f44c5162",
+      "fbx_bytes": 30876,
+      "bounds_local_cm": [
+        [
+          41900,
+          34932,
+          -1284
+        ],
+        [
+          98878,
+          75331,
+          821
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_square_N01_P01",
+      "layer": "square",
+      "origin_cm": [
+        -100000.0,
+        300000.0,
+        5000.0
+      ],
+      "vertices": 40,
+      "triangles": 43,
+      "visual_only": true,
+      "fbx_sha256": "0fb14b63ddb22ca4b9719b692a0cd46c46979c55d6a2b8a976c63065d30dbcd6",
+      "fbx_bytes": 17036,
+      "bounds_local_cm": [
+        [
+          35150,
+          -86739,
+          272
+        ],
+        [
+          35972,
+          -84856,
+          645
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_bank_N01_P00",
+      "layer": "bank",
+      "origin_cm": [
+        -100000.0,
+        100000.0,
+        2000.0
+      ],
+      "vertices": 1549,
+      "triangles": 1751,
+      "visual_only": true,
+      "fbx_sha256": "ba3ba6fdf61aa7fa4ecddbe736d31aed0505073ebe45b7f04cbe4135597c91bf",
+      "fbx_bytes": 85484,
+      "bounds_local_cm": [
+        [
+          -65588,
+          47314,
+          -1424
+        ],
+        [
+          100231,
+          100472,
+          38187
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_bank_N01_P01",
+      "layer": "bank",
+      "origin_cm": [
+        -100000.0,
+        300000.0,
+        28000.0
+      ],
+      "vertices": 337,
+      "triangles": 352,
+      "visual_only": true,
+      "fbx_sha256": "8046352ac5921b0e88c405fcf713b2b31cdddbcca0ae339fd302720c80ffdbd8",
+      "fbx_bytes": 30236,
+      "bounds_local_cm": [
+        [
+          -53955,
+          -100244,
+          -25088
+        ],
+        [
+          26122,
+          27557,
+          25968
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_bank_P00_P00",
+      "layer": "bank",
+      "origin_cm": [
+        100000.0,
+        100000.0,
+        0.0
+      ],
+      "vertices": 393,
+      "triangles": 454,
+      "visual_only": true,
+      "fbx_sha256": "b5f7be95ea9b744b56bad213fd4df5abbd6de5d14a6a100f6ce57c6835a23a41",
+      "fbx_bytes": 33148,
+      "bounds_local_cm": [
+        [
+          -100302,
+          26600,
+          -193
+        ],
+        [
+          -52882,
+          62493,
+          787
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_water_N01_P00",
+      "layer": "water",
+      "origin_cm": [
+        -100000.0,
+        100000.0,
+        1000.0
+      ],
+      "vertices": 1245,
+      "triangles": 1401,
+      "visual_only": true,
+      "fbx_sha256": "837c2ec9f5e4c3545322e75d7ce3917ce488c09c60a70c96b9edf8d6ade5fc5f",
+      "fbx_bytes": 72156,
+      "bounds_local_cm": [
+        [
+          -65478,
+          47423,
+          -422
+        ],
+        [
+          100207,
+          100324,
+          39102
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_water_N01_P01",
+      "layer": "water",
+      "origin_cm": [
+        -100000.0,
+        300000.0,
+        29000.0
+      ],
+      "vertices": 282,
+      "triangles": 287,
+      "visual_only": true,
+      "fbx_sha256": "dd3b58a0b925793763ec9224e5582252da076dfc6f2d86c649cf00174eb48cb6",
+      "fbx_bytes": 27868,
+      "bounds_local_cm": [
+        [
+          -53846,
+          -100166,
+          -26086
+        ],
+        [
+          26012,
+          27448,
+          24883
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_water_P00_P00",
+      "layer": "water",
+      "origin_cm": [
+        100000.0,
+        100000.0,
+        0.0
+      ],
+      "vertices": 335,
+      "triangles": 387,
+      "visual_only": true,
+      "fbx_sha256": "87a515f23a5d21a37b2e6b35abbb95534c6acff7ca774921a5400ab6fddfb32a",
+      "fbx_bytes": 30716,
+      "bounds_local_cm": [
+        [
+          -100266,
+          26600,
+          -191
+        ],
+        [
+          -53182,
+          62028,
+          764
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_bridge_N01_P00",
+      "layer": "bridge",
+      "origin_cm": [
+        -100000.0,
+        100000.0,
+        2000.0
+      ],
+      "vertices": 345,
+      "triangles": 335,
+      "visual_only": true,
+      "fbx_sha256": "01de25c81b91ee9c955ff2da40c83acb1772ab0a882c3a143ae0db25077fd005",
+      "fbx_bytes": 30428,
+      "bounds_local_cm": [
+        [
+          -10545,
+          32216,
+          -1360
+        ],
+        [
+          98398,
+          92521,
+          10784
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_bridge_N01_P01",
+      "layer": "bridge",
+      "origin_cm": [
+        -100000.0,
+        300000.0,
+        12000.0
+      ],
+      "vertices": 278,
+      "triangles": 265,
+      "visual_only": true,
+      "fbx_sha256": "7ac12e685806de6fc6ad38ab6b88c44f71450312c60e8ded63fc8449e1d9a11e",
+      "fbx_bytes": 27324,
+      "bounds_local_cm": [
+        [
+          -75944,
+          -91526,
+          -8827
+        ],
+        [
+          13922,
+          -20371,
+          8570
+        ]
+      ]
+    },
+    {
+      "name": "ZValley_bridge_P00_P00",
+      "layer": "bridge",
+      "origin_cm": [
+        100000.0,
+        100000.0,
+        1000.0
+      ],
+      "vertices": 36,
+      "triangles": 32,
+      "visual_only": true,
+      "fbx_sha256": "b470be52ebc96816cc9f7ae6b9b842b2bb8332dac4a2083d17408b551fc35bd1",
+      "fbx_bytes": 16732,
+      "bounds_local_cm": [
+        [
+          -87992,
+          32094,
+          -742
+        ],
+        [
+          -64186,
+          54110,
+          -392
+        ]
+      ]
+    }
+  ],
+  "triangles": 46918
+}
