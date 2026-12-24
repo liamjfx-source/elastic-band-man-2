@@ -1,0 +1,102 @@
+[
+  {
+    "id": "old_terrace_shop",
+    "new_support": "OldTerrace | sealed aluminium housing",
+    "scale": 1.42,
+    "location": [
+      17650.0,
+      503.3499777664627,
+      348.0
+    ],
+    "clearance": 292.91
+  },
+  {
+    "id": "old_terrace_services",
+    "new_support": "Services | sealed aluminium housing",
+    "scale": 0.94,
+    "location": [
+      26063.349981173156,
+      13490.0,
+      498.1728
+    ],
+    "clearance": 278.6498
+  },
+  {
+    "id": "larch_bakery",
+    "new_support": "Larch Bakery balcony rail 1",
+    "scale": 0.92,
+    "location": [
+      1460.7000136005379,
+      56525.0,
+      2575.0
+    ],
+    "clearance": 275.03999999999996
+  },
+  {
+    "id": "north_ridge_outfitters",
+    "new_support": "North Ridge Outfitters balcony rail 1",
+    "scale": 0.85,
+    "location": [
+      2574.2999870627395,
+      56725.0,
+      2567.0
+    ],
+    "clearance": 272.5999999999999
+  },
+  {
+    "id": "matterhorn_view_inn",
+    "new_support": "Matterhorn View Inn balcony rail 1",
+    "scale": 0.82,
+    "location": [
+      1578.2000129036014,
+      57870.0,
+      2620.0
+    ],
+    "clearance": 269.0
+  },
+  {
+    "id": "high_ridge_ski_hire",
+    "new_support": "Hire roof deck",
+    "scale": 0.84,
+    "location": [
+      4500.0,
+      58858.799987214945,
+      2426.5915
+    ],
+    "clearance": 287.9994999999999
+  },
+  {
+    "id": "high_ridge_ski_lodge",
+    "new_support": "High Ridge Ski Lodge timber roof",
+    "scale": 0.72,
+    "location": [
+      700.0,
+      60698.799988670005,
+      2721.3823
+    ],
+    "clearance": 262.9993000000004
+  },
+  {
+    "id": "meadow_golf_clubhouse",
+    "new_support": "Meadow Golf Clubhouse timber roof",
+    "scale": 0.72,
+    "location": [
+      54900.0,
+      20963.799989299452,
+      1227.0191
+    ],
+    "clearance": 264.79909999999995
+  },
+  {
+    "hidden_superseded_lettering": "OldTerrace | LED lettering"
+  },
+  {
+    "hidden_superseded_lettering": "Services | LED lettering"
+  },
+  {
+    "hidden_superseded_lettering": "Bakery | LED lettering"
+  },
+  {
+    "hidden_superseded_lettering": "Outfitters | LED lettering"
+  }
+]
