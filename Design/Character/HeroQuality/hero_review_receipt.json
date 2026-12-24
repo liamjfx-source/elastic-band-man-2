@@ -1,0 +1,49 @@
+{
+  "master_triangles": 1011256,
+  "baseline_triangles": 150000,
+  "master_verts": 536105,
+  "baseline_verts": 83883,
+  "weight_zero": 0,
+  "weight_outside_0_8_to_1_2": 0,
+  "rest_height": [
+    -2.1267238636824004e-08,
+    1.8999998569488525
+  ],
+  "master_scale": 1.1848754271755324,
+  "posed_bounds_master": [
+    [
+      -0.3960822820663452,
+      0.3676091134548187
+    ],
+    [
+      -0.7434556484222412,
+      0.45484182238578796
+    ],
+    [
+      0.016299504786729813,
+      1.9009311199188232
+    ]
+  ],
+  "posed_bounds_original": [
+    [
+      -0.395099401473999,
+      0.36662137508392334
+    ],
+    [
+      -0.7422886490821838,
+      0.4537912607192993
+    ],
+    [
+      0.01689261943101883,
+      1.8967760801315308
+    ]
+  ],
+  "look": "vivid dielectric rubber",
+  "roughness": 0.4,
+  "metallic": 0,
+  "normal_strength": 0.67,
+  "preview_texture_limit": 4096,
+  "base_texture_full_resolution": 8192,
+  "source_master_sha": "1f0b0f7c617ccc0498364d53f7f14a3314ba8c862b4756c636fdc0766836ae6f",
+  "disclaimer": "Blender review only. Not a runtime benchmark, no Unreal integration or promotion."
+}
