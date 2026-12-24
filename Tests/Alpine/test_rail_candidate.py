@@ -79,6 +79,32 @@ def check(surface,pwsh,folder):
     altered.write_bytes(prior+b'\n// unreviewed hook')
     fail('Reviewed Classic Coil source')
     altered.write_bytes(prior)
+    # Permit the exact pair of read-only accessors from the main branch's
+    # public native_smoke_adapter.py. Keep rejecting all other variants.
+    header=src/MODULE/'EBMCoilAnim.h'
+    baseline=header.read_bytes()
+    canonical=baseline.decode('utf-8-sig').replace('\r\n','\n')
+    signature='    void Drive(AEBMCharacter& Hero, float Dt, bool bSki);'
+    getters=['    FName GetSmokeState() const { return Current; }',
+             '    int32 GetSmokeClipCount() const { return Clips.Num(); }']
+    assert canonical.count(signature)==1
+    adapted=canonical.replace(signature,'\n'.join([signature,*getters]))
+    for test in [adapted.replace(getters[1]+'\n',''),adapted.replace(getters[0]+'\n',''),
+                 adapted.replace('return Clips.Num();','return 0;'),
+                 adapted.replace('return Current;', 'return FName();'),
+                 adapted+'\n// unexpected extension',adapted.replace(signature,signature+'\n'+getters[1])]:
+        header.write_bytes(test.encode())
+        fail('Reviewed Classic Coil source')
+    for data in [adapted.encode(),b'\xef\xbb\xbf'+adapted.replace('\n','\r\n').encode()]:
+        header.write_bytes(data)
+        before=snapshot(src)
+        assert candidate.derive(src,surface,out)['private']
+        assert snapshot(src)==before and not out.exists()
+        checks+=1
+    altered.write_bytes(prior+b'\n// unexpected cpp on a valid test header')
+    fail('Reviewed Classic Coil source')
+    altered.write_bytes(prior)
+    header.write_bytes(baseline)
     rules=src/MODULE/'ElasticBandManV2.Build.cs'
     prior=rules.read_bytes()
     rules.write_bytes(prior+b'\n// EBM_RAIL_COIL')

@@ -42,3 +42,7 @@ python Tests/Alpine/test_rail_checkout.py
 ```
 
 The candidate tests use temporary placeholder file headers, the public integration recipes and labelled parser fixtures. They assert no source change, dry-run safety, rejection of an altered driver, missing animation, unsafe target and linked assets, and a correct test manifest. These checks do not use private files or launch Unreal. Native acceptance and a world junction are separate.
+
+## Reviewed character headers
+
+The donor's `EBMCoilAnim.h` can be either the canonical Classic Coil header or the exact pair of public read-only getters inserted by `Tools/ClassicCoil/native_smoke_adapter.py` at main commit `8b8d42e`. Both getters must appear together and keep the reviewed return expressions and location. The .cpp must still match the canonical source. The check reads UTF-8, allows a byte order mark, normalises line endings and trims outer whitespace. It never patches the donor. PR #55 supplied this compatibility change. Run `Tests/Alpine/test_rail_candidate.py` against the passenger cache to test both forms and the refusal cases.
