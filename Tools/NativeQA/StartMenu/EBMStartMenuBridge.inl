@@ -12,47 +12,47 @@ if (UEBMStartMenu::Enabled(GetWorld()))
         {
             return PC.bMiniMapExpanded || PC.bKeyMarkerSettingsOpen || EBMArcade::Active(PC);
         };
-        Hooks.Busy = [](AEBMController& PC, AEBMCharacter& Player)
+        Hooks.Busy = [](AEBMController& PC, AEBMCharacter& MenuPlayer)
         {
-            return Player.bWaitingAfterWorldFall || EBMAlpineSkiGear::Mounted(Player) ||
-                Player.RoofPhase != AEBMCharacter::ERoofPhase::None ||
+            return MenuPlayer.bWaitingAfterWorldFall || EBMAlpineSkiGear::Mounted(MenuPlayer) ||
+                MenuPlayer.RoofPhase != AEBMCharacter::ERoofPhase::None ||
                 PC.StretchFlightOwner.IsValid() || PC.StretchOwner.IsValid() ||
                 PC.RivercrestRider.IsValid() || PC.RivercrestCoasterRiding() ||
-                Player.GetAttachParentActor() != nullptr;
+                MenuPlayer.GetAttachParentActor() != nullptr;
         };
-        Hooks.Read = [](AEBMController& PC, AEBMCharacter& Player, EBMLocalSave::FPreferences& State)
+        Hooks.Read = [](AEBMController& PC, AEBMCharacter& MenuPlayer, EBMLocalSave::FPreferences& State)
         {
-            State = {Player.bStarterAxe, Player.StarterJournal.ForSave(),
-                     Player.bStarterGuide, PC.CameraZoomGoal};
+            State = {MenuPlayer.bStarterAxe, MenuPlayer.StarterJournal.ForSave(),
+                     MenuPlayer.bStarterGuide, PC.CameraZoomGoal};
         };
-        Hooks.Apply = [](AEBMController& PC, AEBMCharacter& Player,
+        Hooks.Apply = [](AEBMController& PC, AEBMCharacter& MenuPlayer,
                          const EBMLocalSave::FPreferences& State, int32 Colour)
         {
-            Player.HeroPaletteIndex = Colour;
-            Player.bHeroPalettePicker = false;
-            Player.bStarterAxe = State.bAxeEquipped;
-            Player.bStarterGuide = State.bTutorialEnabled;
-            Player.StarterJournal.Restored(State.TutorialMilestones);
+            MenuPlayer.HeroPaletteIndex = Colour;
+            MenuPlayer.bHeroPalettePicker = false;
+            MenuPlayer.bStarterAxe = State.bAxeEquipped;
+            MenuPlayer.bStarterGuide = State.bTutorialEnabled;
+            MenuPlayer.StarterJournal.Restored(State.TutorialMilestones);
             PC.CameraZoomGoal = State.CameraZoom;
         };
-        Hooks.Saved = [](AEBMCharacter& Player) { Player.StarterJournal.Saved(true); };
-        Hooks.SetGuide = [](AEBMCharacter& Player, bool Visible) { Player.bStarterGuide = Visible; };
-        Hooks.Lessons = [](AEBMCharacter& Player, EBMWoodlandGuide::FProgress& Progress)
+        Hooks.Saved = [](AEBMCharacter& MenuPlayer) { MenuPlayer.StarterJournal.Saved(true); };
+        Hooks.SetGuide = [](AEBMCharacter& MenuPlayer, bool Visible) { MenuPlayer.bStarterGuide = Visible; };
+        Hooks.Lessons = [](AEBMCharacter& MenuPlayer, EBMWoodlandGuide::FProgress& Progress)
         {
-            if (!Player.AdventureEnabled()) return false;
-            Progress = {Player.StarterJournal.Earned, Player.bStarterGuide, Player.bStarterAxe};
+            if (!MenuPlayer.AdventureEnabled()) return false;
+            Progress = {MenuPlayer.StarterJournal.Earned, MenuPlayer.bStarterGuide, MenuPlayer.bStarterAxe};
             return true;
         };
-        Hooks.ConfirmLaunch = [](AEBMCharacter& Player)
+        Hooks.ConfirmLaunch = [](AEBMCharacter& MenuPlayer)
         {
-            Player.StarterJournal.Record(EBMAdventure::Lesson::Launch);
+            MenuPlayer.StarterJournal.Record(EBMAdventure::Lesson::Launch);
         };
-        Hooks.ToggleAxe = [](AEBMCharacter& Player)
+        Hooks.ToggleAxe = [](AEBMCharacter& MenuPlayer)
         {
-            if (!EBMAdventure::ToggleAxe(Player.Inventory.FindRef(TEXT("Basic axe")), Player.bStarterAxe))
+            if (!EBMAdventure::ToggleAxe(MenuPlayer.Inventory.FindRef(TEXT("Basic axe")), MenuPlayer.bStarterAxe))
                 return false;
-            if (Player.bStarterAxe) Player.RecordStarter(EBMAdventure::Lesson::Equip);
-            Player.Notify(Player.bStarterAxe ? TEXT("Basic axe equipped") : TEXT("Basic axe unequipped"));
+            if (MenuPlayer.bStarterAxe) MenuPlayer.RecordStarter(EBMAdventure::Lesson::Equip);
+            MenuPlayer.Notify(MenuPlayer.bStarterAxe ? TEXT("Basic axe equipped") : TEXT("Basic axe unequipped"));
             return true;
         };
         return Hooks;
