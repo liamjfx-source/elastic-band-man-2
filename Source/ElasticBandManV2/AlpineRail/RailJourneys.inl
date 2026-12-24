@@ -133,6 +133,48 @@ void AEBMGornergratRail::CheckJourneys(float Seconds)
     if (!Foot(0,0) || !Select(5)) {Fail(TEXT("empty wallet setup"));return;}
     Command(ER48Command::Use);
     if (!Foot(0,0)) {Fail(TEXT("empty wallet accepted"));return;}
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    // A disposable, on-foot approach test. Move the test capsule 50 m
+    // down the line, then exercise the actual service and Home command.
+    const double Start=T.distance();
+    const auto PointOnTrack=R.Track.at(Start+5000.);
+    auto* Capsule=Hero->GetCapsuleComponent();
+    const float HalfHeight=Capsule->GetScaledCapsuleHalfHeight();
+    const float Radius=Capsule->GetScaledCapsuleRadius();
+    FVector Landing;
+    if (!SafeExit(0,Landing) || !Hero->SetActorLocation(
+        Point(PointOnTrack)+FVector(0.,0.,HalfHeight+8.),false,nullptr,ETeleportType::TeleportPhysics))
+    {Fail(TEXT("clearance test setup"));return;}
+    R.Platform=-1;
+    const auto Observer=[&]()
+    {
+        const auto Where=Hero->GetActorLocation();
+        return EBMRailProtection::Walker{{Where.X,Where.Y,Where.Z},Radius,HalfHeight};
+    };
+    const auto Person=Observer();
+    R.Caution.reset();
+    for (int32 Step=0;Step<800 && !R.Caution.stopped;++Step)
+    {
+        T.threshold(false);
+        R.Caution.update(T,R.Track,Person,.1);
+    }
+    PlaceTrain();
+    const double Stopped=T.distance();
+    if (!R.Caution.stopped || Stopped<=Start+1000. || Stopped>=Start+3200. ||
+        EBMRailProtection::conflict(R.Track,Stopped,Person) || T.door()>.0001)
+    {Fail(TEXT("track approach"));return;}
+    for (int32 Step=0;Step<10;++Step) R.Caution.update(T,R.Track,Person,1.);
+    if (T.distance()!=Stopped) {Fail(TEXT("track hold"));return;}
+    Command(ER48Command::ReturnToPlatform);
+    if (FVector::Dist(Hero->GetActorLocation(),Landing)>2. || R.Purse.TrialPounds!=0 ||
+        PC->GetViewTarget()!=Hero || !Hero->GetActorEnableCollision())
+    {Fail(TEXT("manual platform recovery"));return;}
+    for (int32 Step=0;Step<90;++Step) R.Caution.update(T,R.Track,Observer(),.1);
+    PlaceTrain();
+    if (!R.bReady || R.Caution.warning || T.distance()<Stopped+1500.)
+    {Fail(TEXT("track restart"));return;}
+    UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_PROTECTION brake=1 held=10 returned=1 restarted=1 balance=0"));
+#endif
     R.bQaFinished=true;
     UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_MATRIX_PASS pairs=%d refund=1 blocked=1 early=1 denied=1 paid=%d balance=0 restored=1 seconds=%.2f"),
            TripCount,Budget,R.QaTime);

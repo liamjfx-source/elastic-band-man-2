@@ -17,7 +17,7 @@ $kind=if ($Mode -eq 'Smoke') {'skip'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
     throw "Native failure or no evidence. Keep the prior build. See $LogPath"
 }
-$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|FRAME|VIEWS_PASS)\b[^\r\n]*')
+$events=[regex]::Matches($record,'EBM_R48_(?:READY|CABIN|STOCK|SEAT|UNSEAT|GROUND|GEOMETRY|INTERLOCK|BOARD|OPEN|EXIT|SKIP|PASS|REFUND|HOLD|PAIR|EARLY|MATRIX_PASS|RECOVER|PROTECTION|FRAME|VIEWS_PASS)\b[^\r\n]*')
 $required=@(
     'GEOMETRY fixed=\d+ train=\d+ batches=\d+ walkable=12\b',
     'GROUND vertices=249966 faces=498922\b',
@@ -105,6 +105,8 @@ if ($Mode -eq 'Views') {
         $required+="EXIT stop=$end money=$refund at="
         if ($extra) { $required+=$extra }
     }
+    $required+='RECOVER stop=0 money=0\b'
+    $required+='PROTECTION brake=1 held=10 returned=1 restarted=1 balance=0\b'
     $required+='MATRIX_PASS pairs=30 refund=1 blocked=1 early=1 denied=1 paid=64 balance=0 restored=1 seconds=\d+\.\d+\b'
 } else {
 foreach ($j in 0,1) {

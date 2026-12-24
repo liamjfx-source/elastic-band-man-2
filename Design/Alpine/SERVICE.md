@@ -38,3 +38,17 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti \
 ```
 
 The `panels` and `boards 4 5 24 32` commands in `Tools/Alpine/rail_replay.cpp` export `panels.tsv` and `departure-boards.tsv` for a matching Rotenboden still. Use `--camera aisle --information` in the Blender viewer. Blender downlights are illustrative. Native label direction, scaling, contrast, coverage and performance require inspection in the actual game.
+
+## Track occupancy in the isolated trial
+
+[RailProtection.h](../../Source/ElasticBandManV2/AlpineRail/RailProtection.h) supplements the door interlock and moving vehicle envelopes. It checks the local player's upright capsule against the two rigid halves along up to 26 m of track ahead of their current position. A 25 cm look-ahead sampling step and 1.8 m braking margin precede a stop. The controller scales the existing schedule clock using the remaining room and a nominal 85 cm/s² braking limit. A sudden intrusion may require an immediate stop. Clearing the route restores motion progressively. A seated passenger does not obstruct their own train. The unoccupied model caps an exceptional frame stall at one second. It is a game safeguard for one local character, without AI or network signalling.
+
+Use **Home** or D-pad down when lost on foot. A visible recovery button is available away from the doors. The Entry trial alone can return the existing visitor to Zermatt or the most recent successful exit, after the normal walkability and capsule checks. Recovery cannot change the ticketed destination, pay a fare, skip a journey, buy currency or relocate a player during combat. The full game retains its existing controls.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti \
+  -ISource/ElasticBandManV2/AlpineRail Tests/Alpine/test_rail_protection.cpp -o /tmp/r48-signal
+/tmp/r48-signal
+```
+
+The portable checks cover all ten directed station legs, a sequence of bends, 30 and 120 Hz, 400 ms stalls, the platform edge, a station obstruction and three capsule radii for the first departure. In Matrix the additional script starts with a zero balance and a test pawn on the track 50 m from the articulation. It requires braking clear of the capsule, ten seconds of stopped simulation, return to the last platform and resumption of service. The scripted case accelerates time. Inspect an ordinary approach and a late crossing in a free Windows slot before accepting the gameplay behaviour.

@@ -43,15 +43,18 @@ Start on the Zermatt GGB platform. The destination defaults to Gornergrat. Press
 | Re-centre the onboard view | F | Press right stick |
 | Toggle the onboard panel | H | Left shoulder |
 | Jump | Space | Bottom face button |
+| Return on foot to the last platform | Home | D-pad down |
 
 The two passenger views let you look through the windows. The tracking view orbits the train and retreats to a window if obstructed. Changing seats or leaving resets the camera. The panel reappears at each arrival and when using E or K.
+
+If you step into the train's path, the unoccupied service checks its approach, brakes and holds. Move clear to release it. If you lose the station, press Home or use the return button. This only returns you to the starting platform or the last station where you got off. Recovery checks for a free landing and leaves your purse alone. It is disabled during a trip and only available in the isolated trial.
 
 The panel has clickable controls. Stand near either pair of platform doors, about 3.6 m from the track centre. If you walk away, return to the central part of the platform near the door positions. This trial starts as a first-person visitor with a temporary £12 purse. A £2 ticket covers the selected journey. Boarding cancellation before departure refunds it. Reopening the trial resets this test balance. The live character, progression and wallet stay in the full game.
 
 ## What to verify
 
 - Smoke checks the actual platform queries, two paid rides, moving exit refusal, both directions, skip, restoration and camera handoff. RoundTrip advances the same timetable at 60× while occupied. It checks ten arrivals. Only a manual Ride test establishes ordinary player control and timing.
-- Matrix is a separate scripted ticket and platform test. It starts with £64 of disposable test funds, checks a cancellation and refund, all 30 directed journeys in sequence, both physically blocked door landings at Riffelalp, recovery after removal, an early exit at Findelbach, a final return and refusal at zero balance. It uses skip to accelerate the directed journeys. It cannot replace the moving RoundTrip test or manual input.
+- Matrix is a separate scripted ticket and platform test. It starts with £64 of disposable test funds, checks a cancellation and refund, all 30 directed journeys in sequence, both physically blocked door landings at Riffelalp, recovery after removal, an early exit at Findelbach, a final return and refusal at zero balance. It also places the trial pawn 50 m ahead, checks the approach brake, ten seconds of hold, safe recovery to the last station and subsequent restart. It uses skip to accelerate the directed journeys. It cannot replace the moving RoundTrip test or manual input.
 - Views records ten local viewport images during a scripted ascent. For a detailed comparison run `.\Run-R48.ps1 -Mode Views -Cabin Original`, then separately `.\Run-R48.ps1 -Mode Views -Cabin Aisle`. Each creates a fresh folder under Saved/R48/Views. Inspect frames 01, 02 and 05 for brightness at the platform, down the aisle and under cover. Check the station views, exterior cameras, ascent and final exit. Verify the images visually even if the file checks pass. The game renders while the train holds each sampled position. Keep private character captures local.
 - In Ride, try all six stops in both directions. Check the ramps, operation from each side of the service, underground visibility, exit collision and the Matterhorn view. Capture a first-person screenshot on the platform and an in-car clip.
 - The included terrain is the rail-only trial surface. Both vehicle options are original project geometry. The high-detail source model is maintained separately in Git LFS. The original survey and the trial have different height digests. Rails are fitted for this simulation. This is not navigation or live timetable data.

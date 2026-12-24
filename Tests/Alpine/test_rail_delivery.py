@@ -58,6 +58,7 @@ def matrix_fixture():
     lines += ['BOARD start=0 target=5 money=2','EXIT stop=1 money=2 at=(test)',
               'EARLY stop=1 ticket=5 balance=2','BOARD start=1 target=0 money=0',
               'SKIP stop=0 arrivals=220','EXIT stop=0 money=0 at=(test)',
+              'RECOVER stop=0 money=0','PROTECTION brake=1 held=10 returned=1 restarted=1 balance=0',
               'MATRIX_PASS pairs=30 refund=1 blocked=1 early=1 denied=1 paid=64 balance=0 restored=1 seconds=12.34']
     return '\n'.join('SYNTHETIC FIXTURE | EBM_R48_'+line for line in lines)+'\n'
 
@@ -211,7 +212,8 @@ def check(surface,pwsh,temp,polaris):
     log.write_text(matrix)
     launch('Check-R48Log.ps1',args,True,'log sequence matches')
     for old,new in [('PAIR ordinal=8','PAIR ordinal=7'),('held=1','held=0'),
-                    ('REFUND balance=64','REFUND balance=62'),('ticket=5','ticket=4')]:
+                    ('REFUND balance=64','REFUND balance=62'),('ticket=5','ticket=4'),
+                    ('RECOVER stop=0','RECOVER stop=3'),('restarted=1','restarted=0')]:
         log.write_text(matrix.replace(old,new))
         launch('Check-R48Log.ps1',args,False,'Failed R48 event')
     log.write_text(matrix.replace('arrivals=14','arrivals=1'))

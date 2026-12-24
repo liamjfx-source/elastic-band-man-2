@@ -5,6 +5,7 @@
 #include "RailData.h"
 #include "RailCamera.h"
 #include "RailBoards.h"
+#include "RailProtection.h"
 #include "RailJourneys.h"
 #include "Camera/CameraTypes.h"
 #include "Camera/CameraComponent.h"
@@ -158,6 +159,8 @@ struct FR48Runtime
     EBMAlpine::Service Train;
     EBMNativeR48::Fare Purse;
     EBMRailCamera::Head Optics;
+    EBMRailProtection::Signal Caution;
+    int32 ReturnStop=0;
     bool bScenic=false;
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
     TSharedPtr<FR48Stock> Polaris;
@@ -474,7 +477,12 @@ void AEBMGornergratRail::UpdateBoards()
 {
     using namespace EBMNativeR48;
     auto& R=*Run;
-    const auto Info=EBMRailBoards::read(R.Train);
+    auto Info=EBMRailBoards::read(R.Train);
+    if (R.Caution.warning)
+    {
+        Info.state=EBMRailBoards::State::Hold;
+        Info.seconds=0;
+    }
     if (Info==R.PreviousBoard) return;
     using Status=EBMRailBoards::State;
     const TCHAR* Caption=Info.state==Status::Hold ? TEXT("HOLDING") :
@@ -688,6 +696,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
         RestorePassenger(Exit);
         R.Platform=T.station();
         R.LastPlatform=R.Platform;
+        R.ReturnStop=R.Platform;
         R.Selected=Previous==R.Platform ? (R.Platform==5 ? 0:5) : Previous;
         R.Tell(Station(R.Platform)+(Before<After ? TEXT("   |   Ticket refunded") : TEXT("   |   Journey complete")));
         UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_EXIT stop=%d money=%d at=%s"),
@@ -695,6 +704,40 @@ void AEBMGornergratRail::Command(ER48Command Action)
         return;
     }
     if (T.riding()) return;
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (Action==ER48Command::ReturnToPlatform)
+    {
+        // Local recovery only. The destination is the spawn point or last
+        // successful alighting, never the selected ticket or a missed train.
+        if (R.Purse.bPlayerWallet || GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry"))
+            return;
+        const auto* Health=FindFProperty<FIntProperty>(Hero->GetClass(),TEXT("Bands"));
+        const auto* Hostiles=FindFProperty<FArrayProperty>(Hero->GetClass(),TEXT("Aggro"));
+        const auto* Walk=Hero->GetCharacterMovement();
+        if ((Health && Health->GetPropertyValue_InContainer(Hero)<=0) ||
+            (Hostiles && FScriptArrayHelper(Hostiles,Hostiles->ContainerPtrToValuePtr<void>(Hero)).Num()>0) ||
+            (!Walk->IsMovingOnGround() && !Walk->IsFalling()) || !Hero->GetActorEnableCollision())
+        {
+            R.Tell(TEXT("Platform return unavailable in this state."));
+            return;
+        }
+        FVector Safe;
+        if (!SafeExit(R.ReturnStop,Safe) ||
+            !Hero->SetActorLocation(Safe,false,nullptr,ETeleportType::TeleportPhysics))
+        {
+            R.Tell(TEXT("No clear landing on the last platform."));
+            return;
+        }
+        Hero->GetCharacterMovement()->StopMovementImmediately();
+        Hero->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+        PC->SetControlRotation(FRotator(-9.,R.Track.station(R.ReturnStop).yaw-90.,0.));
+        R.Platform=-1;
+        R.Tell(TEXT("Back at ")+Station(R.ReturnStop)+TEXT(". No fare charged."));
+        UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_RECOVER stop=%d money=%d"),
+               R.ReturnStop,R.Purse.TrialPounds);
+        return;
+    }
+#endif
     if (R.Platform<0) {R.Tell(TEXT("Stand on the platform near the train doors."));return;}
     if (Action==ER48Command::Previous || Action==ER48Command::Next)
     {
@@ -708,6 +751,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
         const auto Status=T.waitFor(R.Platform,R.Selected,true);
         if (Status!=Result::Accepted) {Reject(Status);return;}
         PlaceTrain();
+        R.Caution.reset();
         R.Tell(TEXT("Train ready. Board for ")+Station(R.Selected)+TEXT("."),2.);
         return;
     }
@@ -752,6 +796,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
         return;
     }
     T=Trial;
+    R.Caution.reset();
     R.Passenger=Hero;
     R.OriginalView=PC->GetControlRotation();
     R.OriginalSpot=Hero->GetActorLocation();
@@ -872,6 +917,8 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
         else R.Seat.Stand();
 #endif
         R.Passenger.Reset();
+        R.Caution.reset();
+        R.ReturnStop=0;
         T.start(R.Track);
         PlaceTrain();
         R.Tell(TEXT("Service reset after player change."));
@@ -910,7 +957,18 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
     const double Rate=R.bAutomatic && T.riding() ? 60. : 1.;
     // Views leaves the game rendering at full frame rate while the paid
     // timetable is advanced to explicit, repeatable camera samples.
-    if (!R.bViews) T.advance(static_cast<double>(DeltaSeconds)*Rate);
+    if (!R.bViews)
+    {
+        const auto Where=Hero->GetActorLocation();
+        const auto* Capsule=Hero->GetCapsuleComponent();
+        const EBMRailProtection::Walker Person{{Where.X,Where.Y,Where.Z},
+            Capsule->GetScaledCapsuleRadius(),Capsule->GetScaledCapsuleHalfHeight()};
+        const bool bWasStopped=R.Caution.stopped;
+        R.Caution.update(T,R.Track,Person,static_cast<double>(DeltaSeconds)*Rate);
+        if (bWasStopped!=R.Caution.stopped)
+            UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_CAUTION stopped=%d chainage=%.1f"),
+                R.Caution.stopped?1:0,T.distance());
+    }
     if (Before!=Phase::Open || T.phase()!=Phase::Open || Previous!=T.arrivals()) PlaceTrain();
     if (!R.bReady) return;
     if (T.arrivals()!=Previous)
@@ -1206,6 +1264,10 @@ void AEBMGornergratController::PlayerTick(float DeltaSeconds)
                     GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis),DeltaSeconds);
         return;
     }
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+    if (WasInputKeyJustPressed(EKeys::Home) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))
+        Rail->Command(ER48Command::ReturnToPlatform);
+#endif
     // Scoped rail-trial locomotion only. Existing EBM controller is untouched.
     FRotator View=GetControlRotation();
     View.Yaw+=DX*.23+120.*GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds;
@@ -1301,7 +1363,8 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0);
     const bool Balance=Hero && R.Purse.Read(*Hero,Cash);
     const FString End=Station(T.way()>0 ? 5:0);
-    const FString State=T.held() ? TEXT("Holding") : T.doorsOpen() ? TEXT("Doors open") :
+    const FString State=R.Caution.stopped ? TEXT("Stopped") : R.Caution.warning ? TEXT("Braking") :
+                 T.held() ? TEXT("Holding") : T.doorsOpen() ? TEXT("Doors open") :
                  Opening ? TEXT("Opening") : T.phase()==Phase::Closing ? TEXT("Closing") : TEXT("Next stop");
     const double Height=Narrow?212.:166.;
     Rect(0.,0.,Width,Height,Ink);
@@ -1330,7 +1393,8 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
     }
     Rect(Along(T.distance())-6.,65.,12.,13.,Gold);
     FString Hint;
-    if (R.MessageUntil>R.Now) Hint=R.Message;
+    if (R.Caution.warning) Hint=TEXT("Train approaching. Step clear of the rails.");
+    else if (R.MessageUntil>R.Now) Hint=R.Message;
     else if (!On && !Near) Hint=TEXT("Walk to the door markers   /   WASD to move   /   right-drag to look");
     else if (!On && !T.serves(R.Platform,R.Selected))
         Hint=TEXT("Choose Wait for the train to ")+Station(R.Selected)+TEXT(".");
@@ -1369,7 +1433,15 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         Button(X,Y,Large,TEXT("Q   Wait"),ER48Command::Wait,!Ready);
         Button(X+Large+7.,Y,Large,TEXT("E   Board"),ER48Command::Use,Ready);
     }
-    else Label(18.,116.,TEXT("R48    |    Stand by either pair of sliding doors."),17.,White,Width-33.);
+    else
+    {
+#if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
+        Button(16.,112.,Width-32.,TEXT("Home   Return to ")+Station(R.ReturnStop),
+               ER48Command::ReturnToPlatform,R.Caution.warning);
+#else
+        Label(18.,116.,TEXT("R48    |    Stand by either pair of sliding doors."),17.,White,Width-33.);
+#endif
+    }
     if (Narrow && On) Label(18.,163.,TEXT("Right-drag   /   Wheel   /   F   Centre   /   H   Hide"),15.,Teal,Width-35.);
     else if (Narrow && !Near) Label(18.,163.,TEXT("Zermatt   /   Riffelberg   /   Gornergrat"),15.,Teal,Width-35.);
 }
