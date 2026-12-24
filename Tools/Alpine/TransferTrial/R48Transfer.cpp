@@ -1,6 +1,10 @@
 #include "R48Transfer.h"
 
 #include "R48LinkState.h"
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+#include "R48GateGuide.h"
+#include "RailTickets.h"
+#endif
 #include "R48Coil.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/Canvas.h"
@@ -94,6 +98,10 @@ struct FR48TransferRuntime
     TArray<FVector> Lifts;
     FString Village;
     bool bQA=false,bDirect=false,bLoop=false;
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+    R48GateGuide::Gesture Pointer;
+    bool bFinger=false;
+#endif
 
     bool Read(UWorld* World)
     {
@@ -403,6 +411,10 @@ void AR48TransferMode::Tick(float DeltaSeconds)
     Stop(nullptr);
 }
 
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+#include "R48VillageAtlas.inl"
+#endif
+
 void AR48TransferController::BeginPlay()
 {
     Super::BeginPlay();
@@ -421,6 +433,11 @@ void AR48TransferController::PlayerTick(float DeltaTime)
     if(!PlayerCharacter || !Link || !Link->Transit || !VillageMode || Link->Transit->bQA ||
        Link->Transit->Trip.Stage!=R48Transfer::Phase::Village || !IsLocalController() ||
        UGameplayStatics::IsGamePaused(this))return;
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+    const bool AtGate=R48Transfer::standing(PlayerCharacter) &&
+        R48Transfer::location(Link->Transit->Walk,R48Transfer::foot(PlayerCharacter))!=R48Transfer::Gate::Neither;
+    if(HandleAtlas(DeltaTime,AtGate))return;
+#endif
     if(WasInputKeyJustPressed(EKeys::T) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right))
     {
         VillageMode->UseTransfer();
@@ -464,6 +481,13 @@ void AR48TransferHUD::DrawHUD()
     auto* Hero=Cast<ACharacter>(GetOwningPawn());
     if(!Link || !Link->Transit || !PC || !Canvas || !GEngine || !Hero ||
        Link->Transit->Trip.Stage!=Phase::Village)return;
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+    if(const auto* Controller=Cast<AR48TransferController>(PC); Controller && Controller->bMiniMapExpanded)
+    {
+        if(const auto* Walker=Cast<AEBMCharacter>(Hero))DrawUnifiedAtlas(*Walker);
+        return;
+    }
+#endif
     auto* Typeface=GEngine->GetMediumFont();
     if(!Typeface)return;
     const auto& Data=*Link->Transit;
@@ -484,7 +508,11 @@ void AR48TransferHUD::DrawHUD()
     };
     DrawRect(Ink,X,Y,356.f*U,159.f*U);
     DrawRect(Teal,X,Y,4.f*U,159.f*U);
+#if defined(EBM_RAIL_ATLAS) && EBM_RAIL_ATLAS
+    TextAt(TEXT("HIGH RIDGE    /    R48    /    M   Map"),16,11,15,323,Teal);
+#else
     TextAt(TEXT("HIGH RIDGE    /    R48    /    TRANSFER"),16,11,15,323,Teal);
+#endif
     const FString DestinationLabel=bUphill?TEXT("Railway transfer"):TEXT("Ski hire");
     TextAt(FString::Printf(TEXT("%s    %.0f m"),*DestinationLabel,Cue.Remaining*.01),16,32,25,308,White);
     const FString Route=Cue.OffRoute>180.?TEXT("Return to the marked path"):

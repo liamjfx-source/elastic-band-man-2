@@ -83,6 +83,21 @@ if ($combined) {
         $receipt.transfer.length_cm -lt 1000 -or $receipt.transfer.length_cm -gt 24000) {
         throw 'Measured route mismatch.'
     }
+    $atlas=$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48VillageAtlas.inl')
+    if ($atlas -ne ($receipt.transfer.PSObject.Properties.Name -contains 'atlas')) {
+        throw 'Atlas entry disagrees with staged source.'
+    }
+    if ($atlas) {
+        $guideCode=$receipt.files | Where-Object { $_.path -ceq 'Source/ElasticBandManV2/AlpineRail/R48VillageAtlas.inl' }
+        if (!$validated.ContainsKey('Source/ElasticBandManV2/AlpineRail/R48GateGuide.h') -or
+            !$validated.ContainsKey('Source/ElasticBandManV2/EBMUnifiedAtlas.h') -or
+            !$validated.ContainsKey('Source/ElasticBandManV2/EBMUnifiedAtlas.cpp') -or
+            $receipt.transfer.atlas.source -cne '4958fb0d2f37279d66b9b61790e2f483eb1e662b' -or
+            $receipt.transfer.atlas.overlay -cne $guideCode.sha256) {
+            throw 'Incomplete High Ridge atlas adapter.'
+        }
+        Write-Host 'Verified #33 UnifiedAtlas transfer view. M to open, R for railway entrances.'
+    }
     Write-Host 'Verified a local High Ridge return path. The walk is steep. A direct transfer is available.'
 }
 if ($link -and (!$combined -or $Stock -ne 'Polaris')) {

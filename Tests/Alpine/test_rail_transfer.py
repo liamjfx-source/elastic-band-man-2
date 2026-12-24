@@ -225,6 +225,48 @@ class Stage(unittest.TestCase):
         shell(run,['-Mode','Verify'],False,'Expected one matching private map')
         self.assertEqual(before,donor.snapshot(self.copy))
         self.assertEqual(original,donor.snapshot(src))
+        # A second, opt-in copy adapts the real #33 view, using an
+        # invented controller module and level for this staging test.
+        import village_atlas
+        with_atlas=workspace/'Atlas Connection'
+        overlay=transfer.Connection(*self.params,atlas=True)
+        params=dict(scenic=True,transfer=overlay)
+        with self.assertRaisesRegex(ValueError,'Missing unified atlas'):
+            donor.candidate.derive(src,SURFACE,with_atlas,**params)
+        self.assertFalse(with_atlas.exists())
+        folder=src/donor.MODULE
+        for name in village_atlas.REQUIRED:
+            data=((village_atlas.ORIGINAL/name).read_bytes() if name.startswith('EBMUnified')
+                  else b'// SYNTHETIC HEADER. NO NATIVE CLAIM.\n')
+            (folder/name).write_bytes(data)
+        paper=folder/'EBMUnifiedAtlas.h'
+        paper.write_bytes(b'// Altered projection\n')
+        with self.assertRaisesRegex(ValueError,'Unreviewed atlas'):
+            donor.candidate.derive(src,SURFACE,with_atlas,**params)
+        self.assertFalse(with_atlas.exists())
+        paper.write_bytes(b'\xef\xbb\xbf'+(village_atlas.ORIGINAL/paper.name).read_bytes().replace(b'\n',b'\r\n'))
+        src_after=donor.snapshot(src)
+        preview=donor.candidate.derive(src,SURFACE,with_atlas,**params)
+        self.assertFalse(with_atlas.exists())
+        receipt=donor.candidate.derive(src,SURFACE,with_atlas,stage=True,**params)
+        self.assertEqual(preview,receipt)
+        self.assertEqual(src_after,donor.snapshot(src))
+        self.assertEqual(before,donor.snapshot(self.copy))
+        self.assertEqual((with_atlas/RUNTIME.REL).read_bytes(),RUNTIME.DUMMY)
+        out=with_atlas/donor.MODULE
+        self.assertEqual((out/'EBMUnifiedAtlas.h').read_bytes(),paper.read_bytes())
+        self.assertTrue((out/'AlpineRail/R48GateGuide.h').is_file())
+        self.assertNotIn('EBM_RAIL_ATLAS=1',(module/'ElasticBandManV2.Build.cs').read_text())
+        self.assertIn('EBM_RAIL_ATLAS=1',(out/'ElasticBandManV2.Build.cs').read_text())
+        view=out/'AlpineRail/R48VillageAtlas.inl'
+        self.assertEqual(view.read_bytes(),village_atlas.build())
+        self.assertEqual(receipt['transfer']['atlas']['overlay'],donor.candidate.digest(view))
+        self.assertNotIn('ClickDeveloperAtlas',view.read_text())
+        self.assertIn('EBMCityCartography::Get(GetWorld())',view.read_text())
+        shell(with_atlas/'Run-R48.ps1',['-Mode','Verify'],True,'Verified #33 UnifiedAtlas')
+        receipt['transfer']['atlas']['overlay']='c'*64
+        (with_atlas/'R48-FILES.json').write_bytes(donor.candidate.trial.encode(receipt))
+        shell(with_atlas/'Run-R48.ps1',['-Mode','Verify'],False,'Incomplete High Ridge atlas')
         self.receipt.write_bytes(b'{}')
         with self.assertRaisesRegex(ValueError,'successful two-way'):transfer.Connection(*self.params)
 

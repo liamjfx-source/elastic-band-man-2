@@ -95,3 +95,18 @@ Both scripted processes loaded Zermatt and returned to the original gate. Each r
 - Film with Signals passed 23/23. The Windows operator reviewed six cuts from the actual game, 96 distinct frames each. The local 1440 × 900 silent MJPEG AVI lasts 24 seconds at 24 fps. One £2 ticket, five calls and control restoration passed. This fixed-step recording cannot establish real-time performance.
 
 The [route map](ROUTE_MAP.md), dark platform undercoats and smaller panel postdate this source. The earlier connected copy remains separate.
+
+## 24 December 2026, 08:25 UTC
+
+[Windows report #73](https://github.com/liamjfx-source/elastic-band-man-2/blob/ca48d30a6ce86a3a9ff9eb289b468f4d11189c80/Design/Alpine/DOT_NATIVE_ROUTE_MAP_QA_20261224.md) covers `42211dae60e741046d21daae00b9a451e42dccfc`. In a separate Woodland copy with the fitted passenger and no private village level, UE 5.9 Win64 built 48/48 actions in 177.21 s and verified 185 inputs. All six processes exited normally.
+
+| Test | Events | Observations |
+| --- | ---: | --- |
+| RouteMap | 25/25 | Four actual 1440 × 900 images. Legible relief, time, altitude and stations. Train moved, selection changed, unsafe actions blocked, chart dismissed at arrival. £8 after two tickets. |
+| Platforms | 60/60 | Six crossings, 58.1379 m, 12 views reviewed. Improved sunlit A/B marks. Smaller panel kept feet and floor visible. |
+| Controls | 70/70 | In-process input. No physical device claim. |
+| Smoke | 24/24 | Skip, exit and restore. |
+| RoundTrip | 32/32 | Accelerated service. |
+| Matrix | 210/210 | All 30 directed pairs. |
+
+The #71 shortcut stayed on its own connected build. This report predates the repeat-transfer clock, right face button update and [optional High Ridge entrance overlay](ATLAS.md). Each needs separate native verification.

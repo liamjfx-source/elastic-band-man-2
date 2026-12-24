@@ -54,6 +54,18 @@ class ELASTICBANDMANV2_API AR48TransferController final : public APlayerControll
 public:
     virtual void BeginPlay() override;
     virtual void PlayerTick(float DeltaTime) override;
+    // Implemented only in the optional, isolated UnifiedAtlas copy.
+    bool bMiniMapExpanded=false,bAtlasInitialized=false;
+    double AtlasZoom=12.;
+    FVector2D AtlasCenter=FVector2D::ZeroVector;
+    TOptional<FVector2D> AtlasPin;
+    FString AtlasPinLabel,AtlasNotice;
+    void ResetUnifiedAtlas(bool Whole=false);
+    void PanUnifiedAtlas(FVector2D Delta);
+    void ZoomUnifiedAtlas(double Steps,FVector2D Pointer);
+    void ClickUnifiedAtlas(FVector2D Click,const struct FEBMMiniMapOverview& Overview);
+    void FocusRailway();
+    bool HandleAtlas(float Seconds,bool bAtGate);
 };
 
 UCLASS(Transient,NotBlueprintable)
@@ -62,4 +74,5 @@ class ELASTICBANDMANV2_API AR48TransferHUD final : public AHUD
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+    void DrawUnifiedAtlas(const class AEBMCharacter& Hero);
 };

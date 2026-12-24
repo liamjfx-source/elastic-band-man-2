@@ -58,7 +58,8 @@ class Connection:
     read_path=staticmethod(regular)
     write_path=staticmethod(primary.winio)
 
-    def __init__(self,reference,copy,level,expected,walk_id):
+    def __init__(self,reference,copy,level,expected,walk_id,atlas=False):
+        self.atlas=atlas
         if not re.fullmatch('[0-9a-f]{32}',walk_id):raise ValueError('Use the verified walk ID')
         self.copy=plain(copy)
         self.reference=plain(reference)
@@ -133,6 +134,9 @@ class Connection:
             public[(MODULE/'AlpineRail'/name).as_posix()]=regular(HERE/'TransferTrial'/name).read_bytes()
         public[(MODULE/'AlpineRail/R48Pedestrian.h').as_posix()]=regular(
             HERE/'WalkTrial/R48Pedestrian.h').read_bytes()
+        if self.atlas:
+            import village_atlas
+            self.metadata['atlas']=village_atlas.stage(MODULE,public,private)
         public['Content/RailTrial/R48Transfer.path']=self.route
         public['PRIVATE-TEST.md']=regular(HERE/'TransferTrial/PRIVATE-TEST.md').read_bytes()
 
@@ -146,9 +150,10 @@ def main():
     cli.add_argument('--map-sha256',required=True)
     cli.add_argument('--walk',required=True)
     cli.add_argument('--seat',type=Path)
+    cli.add_argument('--atlas',action='store_true',help='Use the reviewed #33 atlas in this High Ridge copy')
     cli.add_argument('--stage',action='store_true')
     args=cli.parse_args()
-    link=Connection(args.reference,args.copy,args.level,args.map_sha256,args.walk)
+    link=Connection(args.reference,args.copy,args.level,args.map_sha256,args.walk,atlas=args.atlas)
     candidate.derive(args.source,args.surface,args.destination,stage=args.stage,
                      scenic=True,seat=args.seat,transfer=link)
     print('One private level,',link.metadata['points'],'walk points, max sampled grade',
