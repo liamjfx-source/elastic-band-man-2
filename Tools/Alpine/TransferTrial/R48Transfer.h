@@ -8,6 +8,7 @@
 #include "R48Transfer.generated.h"
 
 class ACharacter;
+namespace EBMAlpine { class Service; }
 struct FR48TransferRuntime;
 
 // These types are available only in the separate, local two-level trial.
@@ -18,10 +19,12 @@ class ELASTICBANDMANV2_API UR48TransferInstance final : public UGameInstance
 public:
     static UR48TransferInstance* Active(UWorld* World);
     static bool ReadyToReturn(ACharacter* Hero);
-    bool Arrive(int32& Pounds);
-    bool Return(int32 Platform,bool bRiding,ACharacter* Hero,int32 Pounds);
+    bool Arrive(int32& Pounds,EBMAlpine::Service& Train,bool& Small);
+    bool Return(int32 Platform,bool bRiding,ACharacter* Hero,int32 Pounds,
+                const EBMAlpine::Service& Train,bool Small);
     bool InTransit() const;
     bool AtRail() const;
+    int32 LoopIndex() const;
     TSharedPtr<FR48TransferRuntime> Transit;
 };
 

@@ -3,8 +3,8 @@
 #include "R48Pedestrian.h"
 #include "AlpineRun.h"
 
-// Two separate loaded levels in one disposable process. Only the endpoint
-// and trial purse persist. No actor, ticket, transform or save slot crosses.
+// Two separate levels in one disposable process. Only value data crosses.
+// No actor, live ticket, transform or save slot leaves the loaded level.
 namespace R48Transfer
 {
 enum class Phase { New, Village, ToRail, Platform, ToVillage };
@@ -70,21 +70,71 @@ struct Session
         return true;
     }
 
-    bool arrive(int& Cash)
+    // Only an unoccupied service can leave the loaded railway. Advance
+    // using playable village time. Loads, initial placement and pauses
+    // cannot consume the remaining door time or add phantom stops.
+    EBMAlpine::Service AwayTrain;
+    bool Compact=false;
+    double AwaySeconds=0.;
+
+    bool arrive(int& Cash,EBMAlpine::Service& Train,bool& Small)
     {
-        if(Stage!=Phase::ToRail || !validBalance(Wallet) || From==Gate::Neither)return false;
+        if(Stage!=Phase::ToRail || !validBalance(Wallet) || From==Gate::Neither ||
+           !Train.ready() || Train.riding() || AwayTrain.riding() ||
+           (Returns>0)!=AwayTrain.ready())return false;
+        if(AwayTrain.ready())Train=AwayTrain;
+        AwayTrain=EBMAlpine::Service{};
         Cash=Wallet;
+        Small=Compact;
         Stage=Phase::Platform;
         return true;
     }
 
-    bool back(int Platform,bool Occupied,bool Standing,int Cash)
+    bool back(int Platform,bool Occupied,bool Standing,int Cash,
+              const EBMAlpine::Service& Train,bool Small)
     {
         if(Stage!=Phase::Platform || Platform!=0 || Occupied || !Standing ||
-            !validBalance(Cash) || Cash>Wallet || From==Gate::Neither)return false;
+           !Train.ready() || Train.riding() || AwayTrain.ready() ||
+           !validBalance(Cash) || Cash>Wallet || From==Gate::Neither)return false;
         Wallet=Cash;
+        Compact=Small;
+        AwayTrain=Train;
+        // Neither the passenger nor a previous overlap survives unloading.
+        AwayTrain.threshold(false);
+        AwaySeconds=0.;
         Stage=Phase::ToVillage;
         return true;
+    }
+
+    void advance(double Seconds)
+    {
+        if(Stage!=Phase::Village || !AwayTrain.ready() || !std::isfinite(Seconds) ||
+           Seconds<=0. || Seconds>86400.)return;
+        AwayTrain.advance(Seconds);
+        AwaySeconds+=Seconds;
+    }
+
+    struct Departure
+    {
+        double Opens=-1.,Closes=-1.;
+        bool boarding() const {return Opens==0. && Closes>0.;}
+    };
+
+    Departure departure()const
+    {
+        if(Stage!=Phase::Village)return {};
+        if(!AwayTrain.ready())return {0.,EBMAlpine::Schedule::Turn};
+        auto Preview=AwayTrain;
+        double Time=0.;
+        for(int i=0;i<=8*EBMAlpine::NumStations;++i)
+        {
+            if(Preview.held())return {};
+            if(Preview.serves(0,1))return {Time,Time+Preview.remaining()};
+            const double Step=std::max(1.e-8,Preview.remaining());
+            Preview.advance(Step);
+            Time+=Step;
+        }
+        return {};
     }
 };
 

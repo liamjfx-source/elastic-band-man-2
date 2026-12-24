@@ -242,7 +242,8 @@ struct FR48Runtime
     bool bReady=false,bQa=false,bAutomatic=false,bMatrix=false,bViews=false,bQaFinished=false;
     bool bControls=false;
     bool Scripted() const {return bQa || bAutomatic || bMatrix || bViews || bControls;}
-    int32 QaStep=0;
+    int32 QaStep=0,QaPurse=12;
+    uint64 QaCalls=0;
     double QaTime=0.,QaWait=0.,RetryTime=0.,Now=0.,MessageUntil=0.;
     FString Message;
     void Tell(const FString& Text,double Duration=4.)
@@ -481,6 +482,7 @@ void AEBMGornergratRail::BeginPlay()
     Run=MakeShared<FR48Runtime>();
     auto& R=*Run;
     R.Track=EBMRailData::makeLine();
+    const bool LineReady=R.Train.start(R.Track);
     R.bQa=FParse::Param(FCommandLine::Get(),TEXT("EBMRailSmoke"));
     R.bAutomatic=FParse::Param(FCommandLine::Get(),TEXT("EBMRailFull"));
     R.bMatrix=FParse::Param(FCommandLine::Get(),TEXT("EBMRailMatrix"));
@@ -582,7 +584,7 @@ void AEBMGornergratRail::BeginPlay()
     if (FParse::Param(FCommandLine::Get(),TEXT("EBMRailConnect")))
     {
         auto* Link=UR48TransferInstance::Active(GetWorld());
-        if (!Link || R.Purse.bPlayerWallet || !Link->Arrive(R.Purse.TrialPounds))
+        if (!Link || R.Purse.bPlayerWallet || !Link->Arrive(R.Purse.TrialPounds,R.Train,R.bCompact))
         {
             UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL invalid High Ridge transfer"));
             EBMNativeR48::EndScript(GetWorld());
@@ -590,7 +592,7 @@ void AEBMGornergratRail::BeginPlay()
         }
     }
 #endif
-    if (!R.Train.start(R.Track) || !MakeGeometry())
+    if (!LineReady || !MakeGeometry())
     {
         UE_LOG(LogEBMR48,Error,TEXT("EBM_R48_FAIL geometry or line rejected"));
         EBMNativeR48::EndScript(GetWorld());
@@ -900,7 +902,7 @@ void AEBMGornergratRail::Command(ER48Command Action)
         if (auto* Link=UR48TransferInstance::Active(GetWorld()))
         {
             if (!R.Scripted() && !R.Purse.bPlayerWallet && !Link->InTransit() &&
-                !Link->Return(R.Platform,T.riding() || HasRider(),Hero,R.Purse.TrialPounds))
+                !Link->Return(R.Platform,T.riding() || HasRider(),Hero,R.Purse.TrialPounds,T,R.bCompact))
                 R.Tell(TEXT("Return from Zermatt GGB after leaving the train."));
         }
 #endif
@@ -1498,13 +1500,26 @@ void AEBMGornergratRail::Smoke(float Seconds)
             FVector Landing;
             if (!SafeExit(S,Landing)) {Fail(TEXT("station landing"));return;}
         }
+#if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
+        if (auto* Link=UR48TransferInstance::Active(GetWorld()); Link && Link->LoopIndex()>=0)
+        {
+            const int32 Visits=Link->LoopIndex();
+            if (Visits>2 || R.bCompact!=(Visits%2!=0) ||
+                (Visits>0 && (T.phase()!=EBMAlpine::Phase::Moving || T.station()!=0 || T.velocity()<=0.)))
+            {Fail(TEXT("lost service between visits"));return;}
+            R.QaPurse=12-Visits*4;
+            R.QaCalls=static_cast<uint64>(Visits)*20u;
+        }
+#endif
         if (!R.Timetable.enabled) Command(ER48Command::Wait);
+        if (R.Purse.TrialPounds!=R.QaPurse || T.arrivals()!=R.QaCalls)
+        {Fail(TEXT("unexpected fare or service before boarding"));return;}
         Command(ER48Command::Use);
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
         if (R.Timetable.enabled && !R.Timetable.arm(T,FPlatformTime::Seconds()))
         {Fail(TEXT("timetable origin"));return;}
 #endif
-        if (!HasRider() || T.target()!=5 || R.Purse.TrialPounds!=10) {Fail(TEXT("uphill boarding"));return;}
+        if (!HasRider() || T.target()!=5 || R.Purse.TrialPounds!=R.QaPurse-2) {Fail(TEXT("uphill boarding"));return;}
         Next(); break;
     case 1:
     case 3:
@@ -1559,14 +1574,14 @@ void AEBMGornergratRail::Smoke(float Seconds)
         Next(); break;
     case 2:
         if (HasRider() || R.Platform!=5) return;
-        if (T.arrivals()!=5 || R.Selected!=0 || T.way()!=-1) {Fail(TEXT("terminal reversal"));return;}
+        if (T.arrivals()!=R.QaCalls+5 || R.Selected!=0 || T.way()!=-1) {Fail(TEXT("terminal reversal"));return;}
         if (!R.Timetable.enabled) Command(ER48Command::Wait);
         Command(ER48Command::Use);
 #if defined(EBM_RAIL_TRIAL) && EBM_RAIL_TRIAL
         if (R.Timetable.enabled && !R.Timetable.arm(T,FPlatformTime::Seconds()))
         {Fail(TEXT("timetable origin"));return;}
 #endif
-        if (!HasRider() || T.target()!=0 || R.Purse.TrialPounds!=8) {Fail(TEXT("return boarding"));return;}
+        if (!HasRider() || T.target()!=0 || R.Purse.TrialPounds!=R.QaPurse-4) {Fail(TEXT("return boarding"));return;}
         Next(); break;
     case 4:
         if (HasRider() || R.Platform!=0) return;
@@ -1576,7 +1591,7 @@ void AEBMGornergratRail::Smoke(float Seconds)
         if (UR48TransferInstance::Active(GetWorld()) &&
             !UR48TransferInstance::ReadyToReturn(UGameplayStatics::GetPlayerCharacter(this,0))) return;
 #endif
-        if (T.arrivals()!=10 || T.way()!=1 || R.Purse.TrialPounds!=8) {Fail(TEXT("wrong return"));return;}
+        if (T.arrivals()!=R.QaCalls+10 || T.way()!=1 || R.Purse.TrialPounds!=R.QaPurse-4) {Fail(TEXT("wrong return"));return;}
         if (auto* Hero=UGameplayStatics::GetPlayerCharacter(this,0))
         {
             const auto* PC=Cast<APlayerController>(Hero->GetController());
@@ -1597,8 +1612,9 @@ void AEBMGornergratRail::Smoke(float Seconds)
 #if defined(EBM_RAIL_TRANSFER) && EBM_RAIL_TRANSFER
         if (auto* Link=UR48TransferInstance::Active(GetWorld()))
         {
+            if (Link->LoopIndex()>=0) Command(ER48Command::TicketPanel);
             if (!Link->Return(R.Platform,T.riding() || HasRider(),
-                              UGameplayStatics::GetPlayerCharacter(this,0),R.Purse.TrialPounds))
+                              UGameplayStatics::GetPlayerCharacter(this,0),R.Purse.TrialPounds,T,R.bCompact))
                 Fail(TEXT("connection return refused"));
         }
 #endif

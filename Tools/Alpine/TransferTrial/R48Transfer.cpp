@@ -93,7 +93,7 @@ struct FR48TransferRuntime
     R48Transfer::Route Walk;
     TArray<FVector> Lifts;
     FString Village;
-    bool bQA=false,bDirect=false;
+    bool bQA=false,bDirect=false,bLoop=false;
 
     bool Read(UWorld* World)
     {
@@ -150,11 +150,13 @@ bool UR48TransferInstance::ReadyToReturn(ACharacter* Hero)
     return R48Transfer::standing(Hero);
 }
 
-bool UR48TransferInstance::Arrive(int32& Pounds)
+bool UR48TransferInstance::Arrive(int32& Pounds,EBMAlpine::Service& Train,bool& Small)
 {
     if(!Transit || GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry") ||
-       !Transit->Trip.arrive(Pounds))return false;
-    UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK ARRIVE stop=0 money=%d"),Pounds);
+       !Transit->Trip.arrive(Pounds,Train,Small))return false;
+    UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK ARRIVE stop=0 money=%d visit=%d away=%.3f calls=%llu cm=%.2f speed=%.3f small=%d"),
+           Pounds,Transit->Trip.Returns+1,Transit->Trip.AwaySeconds,
+           static_cast<unsigned long long>(Train.arrivals()),Train.distance(),Train.velocity(),Small?1:0);
     return true;
 }
 
@@ -163,18 +165,25 @@ bool UR48TransferInstance::AtRail()const
     return Transit && Transit->Trip.Stage==R48Transfer::Phase::Platform;
 }
 
+int32 UR48TransferInstance::LoopIndex()const
+{
+    return Transit && Transit->bQA && Transit->bLoop ? Transit->Trip.Returns:-1;
+}
+
 bool UR48TransferInstance::InTransit()const
 {
     return Transit && (Transit->Trip.Stage==R48Transfer::Phase::ToRail ||
                        Transit->Trip.Stage==R48Transfer::Phase::ToVillage);
 }
 
-bool UR48TransferInstance::Return(int32 Platform,bool bRiding,ACharacter* Hero,int32 Pounds)
+bool UR48TransferInstance::Return(int32 Platform,bool bRiding,ACharacter* Hero,int32 Pounds,
+                                   const EBMAlpine::Service& Train,bool Small)
 {
     if(!AtRail() || GetWorld()->GetPackage()->GetName()!=TEXT("/Engine/Maps/Entry") ||
-       !Transit->Trip.back(Platform,bRiding,R48Transfer::standing(Hero),Pounds))return false;
-    UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK BACK gate=%s money=%d"),
-           R48Transfer::label(Transit->Trip.From),Pounds);
+       !Transit->Trip.back(Platform,bRiding,R48Transfer::standing(Hero),Pounds,Train,Small))return false;
+    UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK BACK gate=%s money=%d calls=%llu remaining=%.6f small=%d"),
+           R48Transfer::label(Transit->Trip.From),Pounds,static_cast<unsigned long long>(Train.arrivals()),
+           Train.remaining(),Small?1:0);
     UGameplayStatics::OpenLevel(GetWorld(),FName(*Transit->Village),true,
         TEXT("game=/Script/ElasticBandManV2.R48TransferMode"));
     return true;
@@ -206,6 +215,9 @@ void AR48TransferMode::StartPlay()
         Link->Transit->bQA=FParse::Param(Cmd,TEXT("EBMRailSmoke")) &&
             FParse::Param(Cmd,TEXT("EBMRailExit")) && FParse::Param(Cmd,TEXT("unattended"));
         Link->Transit->bDirect=FParse::Param(Cmd,TEXT("EBMRailDirect"));
+        Link->Transit->bLoop=FParse::Param(Cmd,TEXT("EBMRailLoop"));
+        if(Link->Transit->bLoop && (!Link->Transit->bQA || !Link->Transit->bDirect))
+            return Stop(TEXT("loop_needs_unattended_direct"));
     }
     bReturning=Link->Transit->Trip.Stage==R48Transfer::Phase::ToVillage;
     if(!bReturning && Link->Transit->Trip.Stage!=R48Transfer::Phase::New)return Stop(TEXT("bad_entry"));
@@ -235,9 +247,10 @@ void AR48TransferMode::UseTransfer()
     const auto Place=location(R.Walk,foot(Hero));
     if(Place==Gate::Neither)return;
     if(!R.Stable(GetWorld()))return Stop(TEXT("changed_lifts"));
+    const auto Call=R.Trip.departure();
     if(!R.Trip.transfer(Place,true))return;
-    UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK DEPART gate=%s money=%d"),
-           label(Place),R.Trip.Wallet);
+    UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK DEPART gate=%s money=%d next=%.3f"),
+           label(Place),R.Trip.Wallet,Call.Opens);
     bDone=true;
     UGameplayStatics::OpenLevel(GetWorld(),FName(TEXT("/Engine/Maps/Entry")),true,
         TEXT("game=/Script/ElasticBandManV2.EBMGornergratMode"));
@@ -294,6 +307,7 @@ void AR48TransferMode::Tick(float DeltaSeconds)
     if(!Hero || PC->GetPawn()!=Hero || PC->IsMoveInputIgnored())return Stop(TEXT("lost_player"));
     const Point Here=foot(Hero);
     const bool Solid=standing(Hero);
+    if(bGrounded)R.Trip.advance(DeltaSeconds);
     if(!bGrounded)
     {
         const Gate Required=bOutside?Gate::Outside:Gate::Hire;
@@ -357,6 +371,30 @@ void AR48TransferMode::Tick(float DeltaSeconds)
                 UE_LOG(LogR48Link,Error,TEXT("EBM_R48_FAIL connection walk index=%d sign=%d"),Q.Target,Q.Sign);
                 return Stop(TEXT("movement"));
         }
+    }
+    if(R.bLoop)
+    {
+        const int32 Done=R.Trip.Returns;
+        if(!bReturning || Done<1 || Done>3 || R.Trip.Wallet!=12-4*Done ||
+           location(Q,Here)!=Gate::Hire || !R.Trip.AwayTrain.ready() ||
+           R.Trip.AwayTrain.riding() || R.Trip.Compact!=(Done%2!=0))
+            return Stop(TEXT("loop_landing"));
+        if(Done<3)
+        {
+            // Let the service depart while the passenger stays in the village.
+            // Exercise actual gameplay ticks, never a skip or load-time delta.
+            if(R.Trip.AwaySeconds<30.)return;
+            const auto& Away=R.Trip.AwayTrain;
+            if(R.Trip.AwaySeconds>45. || Away.velocity()<=0. || Away.station()!=0 ||
+               Away.phase()!=EBMAlpine::Phase::Moving || R.Trip.departure().Opens<=0.)
+                return Stop(TEXT("loop_no_departure"));
+            UseTransfer();
+            return;
+        }
+        if(!R.Stable(World) || R.Trip.AwayTrain.arrivals()!=50 || !R.Trip.AwayTrain.doorsOpen())
+            return Stop(TEXT("loop_completion"));
+        UE_LOG(LogR48Link,Display,TEXT("EBM_R48_LINK COMPLETE gate=hire returns=3 money=0 home=1 walked_cm=0.00 calls=50"));
+        return Stop(nullptr);
     }
     if(!bReturning || R.Trip.Returns!=1 || R.Trip.Wallet!=8 || location(Q,Here)!=Gate::Hire ||
        !R.Stable(World) || (!R.bDirect && !Q.Finished))return Stop(TEXT("return_state"));
@@ -444,8 +482,8 @@ void AR48TransferHUD::DrawHUD()
         const float Size=U*FMath::Min(Height/FMath::Max(TH,1.f),Wide/FMath::Max(TW,1.f));
         DrawText(Value,Colour,X+Left*U,Y+Top*U,Typeface,Size,false);
     };
-    DrawRect(Ink,X,Y,356.f*U,131.f*U);
-    DrawRect(Teal,X,Y,4.f*U,131.f*U);
+    DrawRect(Ink,X,Y,356.f*U,159.f*U);
+    DrawRect(Teal,X,Y,4.f*U,159.f*U);
     TextAt(TEXT("HIGH RIDGE    /    R48    /    TRANSFER"),16,11,15,323,Teal);
     const FString DestinationLabel=bUphill?TEXT("Railway transfer"):TEXT("Ski hire");
     TextAt(FString::Printf(TEXT("%s    %.0f m"),*DestinationLabel,Cue.Remaining*.01),16,32,25,308,White);
@@ -463,6 +501,14 @@ void AR48TransferHUD::DrawHUD()
     {
         TextAt(TEXT("Direct transfer available at ski hire"),16,96,16,320,Gold);
     }
+    const auto Call=Data.Trip.departure();
+    const int32 Ticks=FMath::Max(0,FMath::CeilToInt32(Call.boarding()?Call.Closes:Call.Opens));
+    const FString Due=Data.Trip.Wallet<4?TEXT("A new return costs GBP 4"):
+        Data.Trip.Returns==0?TEXT("Train ready at Zermatt"):
+        Call.Opens<0.?TEXT("Service on hold"):
+        FString::Printf(TEXT("%s %02d:%02d"),Call.boarding()?TEXT("Doors close in"):TEXT("Next train in"),
+                        Ticks/60,Ticks%60);
+    TextAt(FString::Printf(TEXT("GBP %d   /   %s"),Data.Trip.Wallet,*Due),16,131,16,324,Teal);
     const FVector Ahead(Cue.Aim.X-Here.X,Cue.Aim.Y-Here.Y,0.);
     if(Ahead.Size2D()<8.)return;
     const double Angle=FMath::DegreesToRadians(Ahead.Rotation().Yaw-PC->GetControlRotation().Yaw);

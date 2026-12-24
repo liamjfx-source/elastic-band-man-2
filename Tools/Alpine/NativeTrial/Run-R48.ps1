@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')]
+    [ValidateSet('Verify','Build','Materials','Ride','Connection','ConnectionTest','ConnectionLoop','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')]
     [string]$Mode='Ride',
     [ValidateSet('Auto','Light','Polaris')]
     [string]$Stock='Auto',
@@ -62,7 +62,7 @@ if ($coil -and (!$validated.ContainsKey('Source/ElasticBandManV2/EBMCoilAnim.cpp
     throw 'The private character trial is incomplete.'
 }
 if ($Stock -eq 'Auto') { $Stock=if ($hasModel) {'Polaris'} else {'Light'} }
-$link=$Mode -in @('Connection','ConnectionTest')
+$link=$Mode -in @('Connection','ConnectionTest','ConnectionLoop')
 $combined=$validated.ContainsKey('Content/RailTrial/R48Transfer.path')
 if ($combined) {
     if (!$coil -or !$receipt.private -or !$receipt.transfer.trial_only -or
@@ -88,8 +88,9 @@ if ($combined) {
 if ($link -and (!$combined -or $Stock -ne 'Polaris')) {
     throw 'Connection requires the private combined trial and POLARIS.'
 }
-if ($Approach -eq 'Direct' -and $Mode -ne 'ConnectionTest') {
-    throw 'Direct route selection is for ConnectionTest only. Choose either gate during play.'
+if ($Mode -eq 'ConnectionLoop') { $Approach='Direct' }
+if ($Approach -eq 'Direct' -and $Mode -notin @('ConnectionTest','ConnectionLoop')) {
+    throw 'Direct route selection is for connection tests. Choose either gate during play.'
 }
 $seatSource=$validated.ContainsKey('Pose/AN_Coil_R48Seat.fbx')
 if ($seatSource -ne $validated.ContainsKey('prepare_seat.py') -or
@@ -225,10 +226,11 @@ if ($link) {
     $arguments[1]=$receipt.transfer.level+'?game=/Script/ElasticBandManV2.R48TransferMode'
     $arguments+=@('-EBMRailConnect','-NoP4','-NoAutoSave')
     if ($Approach -eq 'Direct') { $arguments+='-EBMRailDirect' }
+    if ($Mode -eq 'ConnectionLoop') { $arguments+='-EBMRailLoop' }
 }
 if ($Mode -notin @('Ride','Connection')) {
     $arguments+=@('-unattended','-NoSound','-EBMRailExit')
-    if ($Mode -in @('Smoke','ConnectionTest')) { $arguments+='-EBMRailSmoke' }
+    if ($Mode -in @('Smoke','ConnectionTest','ConnectionLoop')) { $arguments+='-EBMRailSmoke' }
     elseif ($Mode -eq 'Controls') { $arguments+='-EBMRailControls' }
     elseif ($Mode -eq 'Matrix') { $arguments+='-EBMRailMatrix' }
     elseif ($Mode -in @('Views','CabViews','RouteMap','Platforms','Film','Profile')) {

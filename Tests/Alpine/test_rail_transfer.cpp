@@ -13,8 +13,11 @@ void testPurse(const EBMAlpine::Line& Line,Gate GateName)
 {
     Session Travel;
     int Balance=12;
+    EBMAlpine::Service Train;
+    bool Small=false;
+    assert(Train.start(Line));
     const EBMRailTickets::HomeTicket Ticket{true,-1};
-    assert(!Travel.arrive(Balance) && !Travel.transfer(GateName,true));
+    assert(!Travel.arrive(Balance,Train,Small) && !Travel.transfer(GateName,true));
     assert(!Travel.land(Gate::Outside,true) && !Travel.land(Gate::Hire,false));
     assert(Travel.land(Gate::Hire,true));
     for(int turn=1;turn<=3;++turn)
@@ -23,34 +26,91 @@ void testPurse(const EBMAlpine::Line& Line,Gate GateName)
         assert(!Travel.transfer(GateName,false));
         assert(Travel.transfer(GateName,true));
         assert(!Travel.transfer(GateName,true) && !Travel.land(GateName,true));
-        assert(Travel.arrive(Balance));
-        assert(Balance==12-4*(turn-1));
-        assert(!Travel.arrive(Balance) && !Travel.transfer(GateName,true));
-        EBMAlpine::Service Train;
         assert(Train.start(Line));
+        assert(Travel.arrive(Balance,Train,Small));
+        assert(Balance==12-4*(turn-1));
+        assert(!Travel.arrive(Balance,Train,Small) && !Travel.transfer(GateName,true));
+        assert(Train.arrivals()==static_cast<unsigned>((turn-1)*10) && Small==(turn%2==0));
         using Decision=EBMAlpine::Result;
         for(int stop:{5,0})
         {
             const int from=5-stop;
             assert(Ticket.offer(from,stop,Balance)==EBMRailTickets::Offer::Buy);
             assert(Ticket.board(Train,from,stop,Balance,true,true)==Decision::Accepted);
-            assert(!Travel.back(from,true,true,Balance));
+            assert(!Travel.back(from,true,true,Balance,Train,turn%2!=0));
             assert(Train.skip()==Decision::Accepted && Train.station()==stop);
-            assert(!Travel.back(stop,true,false,Balance));
+            assert(!Travel.back(stop,true,false,Balance,Train,turn%2!=0));
             assert(Train.exit(Balance,true)==Decision::Accepted);
-            if(stop==5)assert(!Travel.back(stop,false,true,Balance));
+            if(stop==5)assert(!Travel.back(stop,false,true,Balance,Train,turn%2!=0));
         }
-        assert(!Travel.back(0,false,false,Balance) && !Travel.back(0,false,true,Travel.Wallet+2));
-        assert(Travel.back(0,false,true,Balance));
-        assert(!Travel.back(0,false,true,Balance));
+        assert(!Travel.back(0,false,false,Balance,Train,turn%2!=0) && !Travel.back(0,false,true,Travel.Wallet+2,Train,turn%2!=0));
+        assert(Travel.back(0,false,true,Balance,Train,turn%2!=0));
+        assert(!Travel.back(0,false,true,Balance,Train,turn%2!=0));
         assert(!Travel.land(GateName==Gate::Outside?Gate::Hire:Gate::Outside,true));
         assert(Travel.land(GateName,true) && Travel.Wallet==12-turn*4 && Travel.Returns==turn);
     }
     assert(Travel.transfer(GateName,true));
     Balance=12;
-    assert(Travel.arrive(Balance) && Balance==0);
-    assert(Ticket.offer(5,0,Balance)==EBMRailTickets::Offer::Empty && Travel.back(0,false,true,0));
+    assert(Travel.arrive(Balance,Train,Small) && Balance==0);
+    assert(Ticket.offer(5,0,Balance)==EBMRailTickets::Offer::Empty && Travel.back(0,false,true,0,Train,false));
     assert(Travel.land(GateName,true));
+}
+
+// The status just before departure must survive two map loads at every
+// point in a return journey. Compare to a continuously running train and
+// separately to the ticket calculator's prediction of its next service.
+void testContinuity(const EBMAlpine::Line& Line)
+{
+    EBMAlpine::Service Reference;
+    using Decision=EBMAlpine::Result;
+    assert(Reference.start(Line));
+    for(int tick=0;tick<=16032;++tick)
+    {
+        Session Trip;
+        int cash=12;
+        bool small=false;
+        auto Loaded=Reference;
+        assert(Trip.land(Gate::Hire,true));
+        Trip.advance(999.);
+        assert(!Trip.AwayTrain.ready() && Trip.AwaySeconds==0. && Trip.departure().boarding());
+        assert(Trip.transfer(Gate::Hire,true) && Trip.arrive(cash,Loaded,small));
+        assert(!small && cash==12);
+        const bool choice=tick%2==0;
+        assert(Trip.back(0,false,true,10,Loaded,choice));
+        // No stale time from load, pause, travel or invalid inputs.
+        Trip.advance(71.);
+        assert(Trip.AwaySeconds==0. && Trip.departure().Opens<0.);
+        assert(Trip.land(Gate::Hire,true));
+        for(double dt:{-1.,0.,86401.,std::numeric_limits<double>::infinity(),
+                       std::numeric_limits<double>::quiet_NaN()})Trip.advance(dt);
+        assert(Trip.AwaySeconds==0.);
+        auto Expected=Reference;
+        // Keep some samples on the exact quarter-second boundary.
+        const double elapsed=tick%3==0?0.:tick%3==1?30.:999.625;
+        for(int step=0;step<8;++step)Trip.advance(elapsed*.125);
+        Expected.advance(elapsed);
+        const auto Quote=EBMRailTickets::quote(Expected,Line,0,5);
+        const auto Display=Trip.departure();
+        assert(Trip.AwaySeconds==elapsed && Quote.available() && Display.Opens>=0.);
+        assert(std::abs(Quote.board-Display.Opens)<1.e-6 && std::abs(Quote.closes-Display.Closes)<1.e-6);
+        assert(Display.boarding()==Expected.serves(0,5));
+        assert(Trip.transfer(Gate::Outside,true));
+        Trip.advance(103.);
+        EBMAlpine::Service New;
+        assert(!Trip.arrive(cash,New,small) && cash==12 && !small);
+        assert(New.start(Line) && Trip.arrive(cash,New,small));
+        assert(cash==10 && small==choice && !Trip.AwayTrain.ready());
+        assert(New.station()==Expected.station() && New.phase()==Expected.phase() &&
+               New.way()==Expected.way() && New.arrivals()==Expected.arrivals() &&
+               std::abs(New.remaining()-Expected.remaining())<1.e-6 &&
+               std::abs(New.distance()-Expected.distance())<1.e-5 &&
+               std::abs(New.door()-Expected.door())<1.e-6 &&
+               std::abs(New.velocity()-Expected.velocity())<1.e-6);
+        assert(New.waitFor(0,5,true)==Decision::Accepted && New.serves(0,5));
+        assert(New.board(0,5,cash,true,true)==Decision::Accepted && cash==8);
+        assert(!Trip.back(0,false,true,8,New,true));
+        Reference.advance(.25);
+    }
 }
 
 void testLanding()
@@ -112,6 +172,7 @@ int main()
     assert(Track.ready);
     testPurse(Track,Gate::Hire);
     testPurse(Track,Gate::Outside);
+    testContinuity(Track);
     testGates();
     testLanding();
     const EBMRailTickets::HomeTicket Ticket{true,-1};
@@ -120,5 +181,5 @@ int main()
             assert((R48Transfer::Session::validBalance(cash) &&
                     Ticket.offer(dest==0 ? 5:0,dest,cash)==EBMRailTickets::Offer::Buy)==
                 (cash>=2 && cash<=12 && !(cash%2) && dest>=0 && dest<=5 && (!dest || cash>=4)));
-    std::puts("Transfer passed 2 entrances, 6 real fare returns, 168 cash choices, bent route, gate height and cold-load support clock.");
+    std::puts("Transfer passed 16,033 cross-level timetable comparisons, 2 entrances, 6 real fare returns, 168 cash choices, bent route, gate height and cold-load support clock.");
 }

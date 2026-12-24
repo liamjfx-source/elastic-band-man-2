@@ -11,3 +11,7 @@ The loaded ski area uses a dedicated transfer mode for this test. No shops, game
 ## Your last return ticket
 
 The trial keeps the last £2 for Zermatt. Get off early on that last trip and you can continue from the same platform without paying again. Select Zermatt GGB, use Q for a downhill train and press E when the doors open. The panel shows **Paid return**. Cancelling a resumed boarding keeps the ticket and refunds no cash. Arriving at Zermatt uses up the ticket.
+
+After returning to High Ridge you can go back to the train again. The trial keeps the same service, small-panel preference and remaining money until you close it. Time spent in the village counts. Wait with Q if the train has gone. Two fares cost £4 in total.
+
+For a repeated connection test, run `.\Run-R48.ps1 -Mode ConnectionLoop -Pose Train -Finish Snow` in a new fitted copy. It uses only the direct gate, three visits, six rides with skips and two waits of at least 30 seconds in High Ridge. Verify the original and candidate map after the test. Keep all output local.

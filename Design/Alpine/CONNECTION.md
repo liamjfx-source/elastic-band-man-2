@@ -59,3 +59,30 @@ The C++ tests use the actual railway fare and service logic. The Python checks u
 On revision `dfbaa077ec5fd007aeb0f9b08fcfea9ccdcf6829` Dot's first Direct attempt compiled 49 of 49 actions and passed the staging and material checks. It stopped at the first landing, frame 26. The previous wall timer began before loading the pawn. The first post-spawn sample had already exceeded its 15 seconds. Neither transfer nor a fare was exercised. The result is inconclusive for the floor. Preserve that log and the independent working builds.
 
 Use the same original receipts, a new short output directory and the exact revised source. Check the memory headroom and use a free slot with no concurrent Unreal asset work. Direct goes first. Record the `EBM_R48_POSSESSED` startup seconds and the new `EBM_R48_LANDING` records on each side. Startup and possession have a separate 240 second wall limit. After possession the floor check allows 15 seconds of active ticks, each counted up to 0.25 seconds, with a 150 second hard wall bound. It requires the same five consecutive grounded frames, possession, camera, collision, tick, walkable non-penetrating floor, visible Coil, correct gate and speed no higher than 2 cm/s. A failed possession or missing character cannot trigger a second spawn. On failure retain the first and last diagnostic. Never force the character into a floor or remove any support check.
+
+## Returning to the railway within a session
+
+In a new connected candidate containing this change, the train and the test balance survive repeat transfers. At first entry a train is ready at Zermatt. After any transfer back, the unoccupied train keeps its current position, velocity, direction, remaining dwell or door motion and cumulative number of calls. On the next visit, Q still brings the next suitable service. The village panel shows the trial balance and the next boarding time. The small ticket panel preference follows the player.
+
+Only time actually spent playing after the gate landing advances the service. The transfer, asset load, incoming grounding checks and pause menu consume no timetable time. The game instance holds numeric state in memory. It carries no live passenger, actor, character asset, outstanding ticket, save slot or substitute fare balance through a load. Closing the game ends the session. The original #71 shortcut retains its original behaviour.
+
+### Three paid returns
+
+After the Direct and Walk tests, check the repeated connection in a separate process. This requires a new private connected candidate with the new launcher. Use the same engine and pose arguments as the first run.
+
+```powershell
+.\Run-R48.ps1 @run @pose -Mode ConnectionLoop -Finish Snow
+.\Run-R48.ps1 @run @pose -Mode Verify
+```
+
+Expect a single process with three transfers from hire and three returns to hire. The test spends at least 30 seconds of actual game ticks in the village after the first two visits. The train must have left Zermatt by each re-entry. The receipt independently calculates the position, speed and next boarding time from the last terminal dwell, elapsed village time, 12-second ramp and track length. On every return the display switches size and the next visit checks the retained preference. At £2 per ticket the expected balances at hire are £8, £4 and £0.
+
+The procedure uses Q and skips on six paid legs. Ten calls occur during each pair of rides and ten during each of two waits for the empty train to return. Look for 50 total calls, 14 travel markers, 72 rail events on a fitted Snow candidate or 75 with Signals, seven grounded player arrivals, unchanged map digest, no world fall and a normal exit. The first two visit intervals test continuity across map loads. They cannot establish real-time running over the whole line.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -ISource/ElasticBandManV2/AlpineRail -ITools/Alpine/WalkTrial -ITools/Alpine/TransferTrial Tests/Alpine/test_rail_transfer.cpp -o /tmp/r48-link
+/tmp/r48-link
+python3 Tests/Alpine/test_rail_transfer.py ../Passenger --pwsh pwsh
+```
+
+The portable comparison transfers at 16,033 quarter-second samples across the 4,008-second cycle, adding zero, 30 or 999.625 seconds in the village. It compares the returning service with a second running clock and checks the displayed time against the ordinary ticket quote. The Python suite uses synthetic logs and a mock private map.

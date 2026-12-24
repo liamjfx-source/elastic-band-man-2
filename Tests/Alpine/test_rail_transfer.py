@@ -41,6 +41,39 @@ def log(which):
     return begin+proof+end
 
 
+def sequence(signals):
+    from test_rail_cab_log import UP,DOWN
+    stage=log('Direct')
+    entry=stage[stage.index('EBM_R48_CABIN'):stage.index('EBM_R48_LINK BACK')]
+    entry=entry.replace('fitted=0','fitted=1')
+    skin='SYNTHETIC TEST COIL active bones=47 clips=15 height=170.00\n'
+    record=skin+'EBM_R48_LINK LAND gate=hire returns=0 money=12 grounded=1\n'
+    for turn in range(3):
+        calls=0 if not turn else turn*20-10
+        away=(0.,30.009,39.502)[turn]
+        next_train=0. if not turn else 23.4+3984.-away
+        time=max(away-25.,0.)
+        speed=939329.30/1844.
+        u=min(time/12.,1.)
+        distance=12.*speed*u**3*(1.-u*.5)+max(0.,time-12.)*speed
+        velocity=speed*u*u*(3.-2.*u)
+        funds=12-4*turn
+        record+=f'EBM_R48_LINK DEPART gate=hire money={funds} next={next_train:.3f}\n'
+        record+=(f'EBM_R48_LINK ARRIVE stop=0 money={funds} visit={turn+1} away={away:.3f} calls={calls} '
+                 f'cm={distance:.2f} speed={velocity:.3f} small={turn%2}\n'+skin)
+        part=entry.replace('money=10',f'money={funds-2}').replace('money=8',f'money={funds-4}')
+        for stop in (5,0):
+            n=5 if stop else 10
+            part=part.replace(f'SKIP stop={stop} arrivals={n}',f'SKIP stop={stop} arrivals={20*turn+n}')
+        if signals:
+            part='EBM_R48_SURFACE setup=PBR palette=63\n'+UP+'\nEBM_R48_SIGNALS covers=1416 ends=2 active=2 palette=65\n'+part
+            part=part.replace('EBM_R48_SKIP stop=5',DOWN+'\nEBM_R48_SKIP stop=5')
+            part=part.replace('EBM_R48_SKIP stop=0',UP+'\nEBM_R48_SKIP stop=0')
+        record+=part+f'EBM_R48_LINK BACK gate=hire money={funds-4} calls={20*turn+10} remaining=23.400000 small={1-turn%2}\n'
+        record+=skin+f'EBM_R48_LINK LAND gate=hire returns={turn+1} money={funds-4} grounded=1\n'
+    return record+'EBM_R48_LINK COMPLETE gate=hire returns=3 money=0 home=1 walked_cm=0.00 calls=50\n'
+
+
 def shell(path,params,success,phrase):
     proc=subprocess.run([PWSH,'-NoProfile','-NonInteractive','-File',str(path),*params],
                         text=True,capture_output=True,timeout=90)
@@ -72,6 +105,33 @@ Key=unwanted
         source['Plugins'].append({'Name':'ProceduralVegetationEditor','Enabled':False})
         project=json.loads(transfer.local_plugins('{"Plugins":[]}',source))
         self.assertEqual(project['Plugins'],[{'Name':'PythonScriptPlugin','Enabled':True}])
+
+    def test_loop(self):
+        with donor.TemporaryDirectory() as temp:
+            path=Path(temp)/'synthetic.log'
+            def check(value,ok=False,signals=True):
+                path.write_text(value)
+                args=['-Mode','ConnectionLoop','-LogPath',str(path),'-Stock','Polaris','-Coil','-Glass',
+                      '-Approach','Direct','-RouteCm','4010.138','-Pose','Train']
+                if signals:args.extend(['-Finish','PBR','-Signals'])
+                shell(TOOLS/'NativeTrial/Check-R48Log.ps1',args,ok,'Three High Ridge returns PASS' if ok else '')
+            check(sequence(False),True,False)
+            loop=sequence(True)
+            check(loop,True)
+            for key,replacement in (
+                ('away=30.009','away=30.505'),('next=3977.391','next=3968.000'),('calls=10 cm=','calls=0 cm='),
+                ('cm=0.00 speed=0.000','cm=2.15 speed=0.100'),('calls=30 cm=','calls=30 cm=1'),
+                ('visit=2','visit=1'),('small=1','small=0'),('remaining=23.400000','remaining=23.700000'),
+                ('gate=hire returns=3','gate=outside returns=3'),('arrivals=45','arrivals=5'),
+                ('calls=50','calls=30'),('money=0','money=4'),
+                ('money=6','money=10'),('SEAT coil=1 attached=1 fitted=1','SEAT coil=1 attached=1 fitted=0'),
+                ('COIL active','missing'),('grounded=1','grounded=0'),('CAB_SWAP leading=0','CAB_SWAP leading=1'),
+                ('EBM_R48_LINK COMPLETE','EBM_R48_LINK ARRIVE'),('SKIP stop=0 arrivals=50','SKIP stop=0 arrivals=30')):
+                self.assertIn(key,loop)
+                check(loop.replace(key,replacement,1))
+            check(loop+'EBM_R48_FAIL test')
+            check(loop+'EBM_WORLD_FALL')
+            check(loop+'LoadMapFailure')
 
     def test_evidence(self):
         with donor.TemporaryDirectory() as temp:

@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$LogPath,
-    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')][string]$Mode,
+    [Parameter(Mandatory=$true)][ValidateSet('ConnectionTest','ConnectionLoop','Smoke','RoundTrip','Timetable','Controls','Matrix','Views','CabViews','RouteMap','Platforms','Film','Profile')][string]$Mode,
     [ValidateSet('Light','Polaris')][string]$Stock='Light',
     [ValidateSet('Aisle','Original')][string]$Cabin='Aisle',
     [ValidateSet('Original','PBR','Snow')][string]$Finish='Original',
@@ -26,7 +26,8 @@ if ($cabStudy) {
     $Mode='Views'
     $Signals=$true
 }
-$link=$Mode -eq 'ConnectionTest'
+$loop=$Mode -eq 'ConnectionLoop'
+$link=$loop -or $Mode -eq 'ConnectionTest'
 if ($link) { $Mode='Smoke' }
 $kind=if ($Mode -eq 'Smoke') {'skip'} elseif ($Mode -eq 'Timetable') {'timetable'} else {'accelerated'}
 if (!$record -or $record -match 'EBM_R48_FAIL|Fatal error:|Assertion failed:|Ensure condition failed:') {
@@ -68,12 +69,13 @@ if ($Signals) {
     $required=@($required[0],'SIGNALS covers=1416 ends=2 active=2 palette=65\b')+
         @($required[1..($required.Count-1)])
     for ($n=0;$n -lt $swaps.Count;++$n) {
-        $front=$n%2
+        $front=if ($loop) {($n%3)%2} else {$n%2}
         if ($swaps[$n].Value -cnotmatch "^EBM_R48_CAB_SWAP leading=$front trailing=$(1-$front) white=1 red=1 beams=2\b") {
             throw "Cab direction failure on change $n."
         }
     }
-    if (($Mode -in @('Smoke','RoundTrip','Timetable','Controls') -and $swaps.Count -ne 3) -or
+    $trainStarts=if ($loop) {3} else {1}
+    if (($Mode -in @('Smoke','RoundTrip','Timetable','Controls') -and $swaps.Count -ne (3*$trainStarts)) -or
         ($Mode -eq 'Views' -and $swaps.Count -ne 2)) { throw 'Unexpected cab reversal count.' }
     Write-Host "Cab lamp direction changes including start $($swaps.Count)"
 } elseif ($swaps.Count) { throw 'Unexpected cab lamp selection.' }
@@ -294,30 +296,37 @@ if ($Mode -eq 'RouteMap') {
     $required+='PROTECTION brake=1 held=10 returned=1 restarted=1 balance=0\b'
     $required+='MATRIX_PASS pairs=30 refund=1 blocked=1 early=1 denied=1 paid=64 balance=0 restored=1 seconds=\d+\.\d+\b'
 } else {
-foreach ($j in 0,1) {
-    $source=if ($j -eq 0) {0} else {5}
-    $end=5-$source
-    $cash=10-2*$j
-    $stage=2*$j+1
-    if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
-    $required+="BOARD start=$source target=$end money=$cash\b"
-    $required+="INTERLOCK moving=1 cameras=$views step=$stage\b"
-    if ($Mode -eq 'Smoke') {
-        $required+="SKIP stop=$end arrivals=$((1+$j)*5)\b"
-    } else {
-        for ($i=1; $i -le 5; $i++) {
-            $stop=$source+(1-2*$j)*$i
-            $arrival=5*$j+$i
-            if ($Mode -eq 'Timetable') {
-                $required+="TIME id=$arrival stop=$stop game=\d+\.\d{3} wall=\d+\.\d{3} frames=\d+ peak=\d+\.\d{3}\b"
+    $startup=$required
+    $required=@()
+    $cycles=if ($loop) {3} else {1}
+    for ($cycle=0;$cycle -lt $cycles;$cycle++) {
+        $required+=$startup
+        foreach ($j in 0,1) {
+            $source=if ($j -eq 0) {0} else {5}
+            $end=5-$source
+            $cash=10-2*$j-4*$cycle
+            $stage=2*$j+1
+            if ($Coil) { $required+='SEAT coil=1 attached=1\b' }
+            $required+="BOARD start=$source target=$end money=$cash\b"
+            $required+="INTERLOCK moving=1 cameras=$views step=$stage\b"
+            if ($Mode -eq 'Smoke') {
+                $required+="SKIP stop=$end arrivals=$((1+$j)*5+20*$cycle)\b"
+            } else {
+                for ($i=1; $i -le 5; $i++) {
+                    $stop=$source+(1-2*$j)*$i
+                    $arrival=5*$j+$i
+                    if ($Mode -eq 'Timetable') {
+                        $required+="TIME id=$arrival stop=$stop game=\d+\.\d{3} wall=\d+\.\d{3} frames=\d+ peak=\d+\.\d{3}\b"
+                    }
+                    $required+="OPEN stop=$stop arrivals=$arrival z_cm=-?\d+\.\d+ speed=0\.000\b"
+                }
             }
-            $required+="OPEN stop=$stop arrivals=$arrival z_cm=-?\d+\.\d+ speed=0\.000\b"
+            if ($Coil) { $required+='UNSEAT restored=1\b' }
+            $required+="EXIT stop=$end money=$cash at="
         }
+        $required+="PASS mode=$kind stops=6 arrivals=10 paid=4 restored=1 seconds=\d+\.\d+\b"
+        if ($cycle -eq 0) { $blockSize=$required.Count }
     }
-    if ($Coil) { $required+='UNSEAT restored=1\b' }
-    $required+="EXIT stop=$end money=$cash at="
-}
-$required+="PASS mode=$kind stops=6 arrivals=10 paid=4 restored=1 seconds=\d+\.\d+\b"
 }
 if ($events.Count -ne $required.Count) {
     throw "Wrong event count. Expected $($required.Count), got $($events.Count). See $LogPath"
@@ -362,7 +371,67 @@ if ($Mode -eq 'Film') {
     Write-Host 'All six shots found. Verify 576 frames and per-frame door and train movement before encoding.'
 }
 $travel=[regex]::Matches($record,'EBM_R48_LINK [^\r\n]*')
-if ($link) {
+if ($loop) {
+    if (!$Coil -or $Stock -ne 'Polaris' -or $Approach -ne 'Direct' -or $travel.Count -ne 14 -or
+        $RouteCm -lt 1000 -or $RouteCm -gt 24000 -or $record -match 'EBM_WORLD_FALL|TravelFailure:|LoadMapFailure' -or
+        [regex]::Matches($record,'COIL active bones=47 clips=15\b').Count -lt 7 -or
+        $travel[0].Value -cnotmatch '^EBM_R48_LINK LAND gate=hire returns=0 money=12 grounded=1\b' -or
+        $travel[13].Value -cnotmatch '^EBM_R48_LINK COMPLETE gate=hire returns=3 money=0 home=1 walked_cm=0\.00 calls=50\b') {
+        throw 'Incomplete three-visit connection.'
+    }
+    $previous=0.
+    $cruise=939329.30/1844.
+    for ($j=0;$j -lt 3;$j++) {
+        $idx=1+4*$j
+        $visit=$j+1
+        $before=12-4*$j
+        $after=$before-4
+        $called=if ($j) {20*$j-10} else {0}
+        $lastCall=20*$j+10
+        $small=$j%2
+        if ($travel[$idx].Value -cnotmatch "^EBM_R48_LINK DEPART gate=hire money=$before next=(\d+\.\d{3})\b") {
+            throw "Missing departure $visit."
+        }
+        $next=[double]$Matches[1]
+        if ($travel[$idx+1].Value -cnotmatch "^EBM_R48_LINK ARRIVE stop=0 money=$before visit=$visit away=(\d+\.\d{3}) calls=$called cm=(\d+\.\d{2}) speed=(\d+\.\d{3}) small=$small\b") {
+            throw "Bad arrival $visit."
+        }
+        $away=[double]$Matches[1]
+        $cm=[double]$Matches[2]
+        $speed=[double]$Matches[3]
+        if ($j -eq 0) {
+            if ($cm -ne 0. -or $away -ne 0. -or $speed -ne 0. -or $next -ne 0.) {
+                throw 'Wrong initial service.'
+            }
+        } else {
+            # Independent reconstruction from the previous remaining dwell
+            # and active village time. Allow for rounded log fields.
+            $time=$away-$previous-1.6
+            $u=$time/12.
+            $position=if ($time -ge 12.) { $cruise*($time-6.) } else { 12.*$cruise*$u*$u*$u*(1.-.5*$u) }
+            $velocity=if ($time -ge 12.) { $cruise } else { $cruise*$u*$u*(3.-2.*$u) }
+            if ($away -lt 30. -or $away -gt 45. -or $time -le 0. -or $cm -le 0. -or $speed -le 0. -or
+                [Math]::Abs($cm-$position) -gt .30 -or [Math]::Abs($speed-$velocity) -gt .04 -or
+                [Math]::Abs($next-($previous+3984.-$away)) -gt .002) {
+                throw "Service clock or position reset at visit $visit."
+            }
+        }
+        if ($travel[$idx+2].Value -cnotmatch "^EBM_R48_LINK BACK gate=hire money=$after calls=$lastCall remaining=(\d+\.\d{6}) small=$(1-$small)\b") {
+            throw "Missing return $visit."
+        }
+        $previous=[double]$Matches[1]
+        $startEvent=$j*$blockSize
+        $lastEvent=$startEvent+$blockSize-1
+        if ($previous -le 0. -or $previous -gt 24. -or
+            $travel[$idx+3].Value -cnotmatch "^EBM_R48_LINK LAND gate=hire returns=$visit money=$after grounded=1\b" -or
+            $events[$startEvent].Index -le $travel[$idx+1].Index -or $events[$lastEvent].Index -ge $travel[$idx+2].Index -or
+            ($Signals -and ($swaps[3*$j].Index -le $travel[$idx+1].Index -or
+                            $swaps[3*$j+2].Index -ge $travel[$idx+2].Index))) {
+            throw "Transfers or events out of sequence at visit $visit."
+        }
+    }
+    Write-Host 'Three High Ridge returns PASS. Six paid legs, 50 calls including 20 while waiting, GBP 0.'
+} elseif ($link) {
     if (!$Coil -or $Stock -ne 'Polaris' -or $travel.Count -ne 6 -or
         $RouteCm -lt 1000 -or $RouteCm -gt 24000 -or $record -match 'EBM_WORLD_FALL|TravelFailure:|LoadMapFailure' -or
         [regex]::Matches($record,'COIL active bones=47 clips=15\b').Count -lt 3) {
