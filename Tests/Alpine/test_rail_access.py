@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import test_rail_site_runtime as prior
 import access_site as survey
+import transit_site as transit
 
 RUN='d78e'*8
 ID=prior.ID
@@ -125,6 +126,83 @@ class Access(unittest.TestCase):
         seeds,_,summary=survey.connections(nodes2,cells,{(0,-1)})
         self.assertGreater(summary['excluded']['protected'],0)
         self.assertEqual(len(seeds),1)
+
+    def test_exit_boundary(self):
+        line=[(i,0,210000,i-1) for i in range(13)]
+        cells={(i,0):2100. for i in range(4)}
+        zone={'VILLAGE'}
+        for at in [lambda i,j:zone if i<5 or i>7 else set(),
+                   lambda i,j:zone if i<5 else {'A1'},
+                   lambda i,j:zone if i<5 or i==6.5 else set(),
+                   lambda i,j:zone if i<5 else {'MEADOW'}]:
+            ties,summary=transit.egress(line,cells,at)
+            self.assertFalse(ties)
+            self.assertEqual(summary['excluded'],dict(still_inside=2,entered_or_returned=2))
+        with self.assertRaisesRegex(ValueError,'piste'):
+            transit.egress(line,cells,lambda i,j:{'G1'})
+        ties,summary=transit.egress(line,cells,lambda i,j:zone if i<5 else set())
+        self.assertEqual([p for p,*_ in ties],[(2,0),(3,0)])
+        self.assertEqual(summary['gentle_ties'],2)
+
+    def test_exit_separate_grades(self):
+        base=prior.survey.decode(self.raw,ID,HASH)
+        steep,_=self.parse(self.steep)
+        base[1]['VILLAGE']=[[4238.,59047.,2100.],[-25000.,59047.,2100.]]
+        for p in base[0]:
+            if p[0] or p[1]:p[2]=2023.27
+        result=transit.inspect(base,steep)
+        self.assertEqual(result['gentle_inspection'],dict(connected=0,clear=0,sites={}))
+        self.assertEqual(result['ties']['gentle_ties'],0)
+        self.assertGreater(result['ties']['least_maximum_step_cm'],9.)
+        diagnostic=result['steeper_walk_diagnostic_only']
+        self.assertGreater(diagnostic['clear'],1000)
+        self.assertGreater(diagnostic['sites']['apron']['inspection_only'][0]['max_grade_pct'],38.)
+
+    def test_existing_lift_exit(self):
+        def move_lift(raw):
+            return raw.replace('L 0 -2500 55500','L 0 4238 59047').replace(
+                'L 1 -25600 55500','L 1 -25600 59047')
+        self.original_paths['grid'].write_text(move_lift(self.raw))
+        self.lifts=prior.survey.decode(move_lift(self.raw),ID,HASH)[1]
+        survey.perform('stage')
+        paths=survey.preflight()[-1]
+        raw=move_lift(self.flat)
+        nodes,diag=self.parse(raw)
+        paths['grid'].write_text(raw)
+        paths['log'].write_text(f'EBM_R48_ACCESS_BEGIN {RUN} parent={ID}\n'
+            f'EBM_R48_ACCESS_BODY radius=38.00 half=90.00\nEBM_R48_ACCESS_END {RUN} '
+            f'reachable={len(nodes)} line={diag["line"]} capsule={diag["support"]+diag["sweeps"]}\n')
+        survey.perform('finish')
+        old=paths['json'].read_bytes()
+        self.assertFalse(json.loads(old)['scored'])
+        paths['json'].write_text('{}')
+        with self.assertRaisesRegex(ValueError,'original access'):transit.review()
+        paths['json'].write_bytes(old)
+        before=prior.all_bytes(self.copy)
+        cmd=[sys.executable,'-I','-B',str(prior.TOOLS/'transit_site.py'),'-Reference',str(self.ref),
+             '-Copy',str(self.copy),'-Level',prior.LEVEL,'-MapSha256',HASH,
+             '-AccessFrom',ID,'-AccessId',RUN]
+        run=subprocess.run(cmd,capture_output=True,text=True,timeout=60)
+        self.assertEqual(run.returncode,0,run.stderr)
+        report=json.loads((self.copy/f'Saved/R48/Transit-{RUN}.json').read_bytes())
+        self.assertEqual(report['ties']['control_reservations'],['VILLAGE'])
+        self.assertGreater(report['ties']['gentle_ties'],0)
+        self.assertNotIn('steeper_walk_diagnostic_only',report)
+        self.assertFalse(report['walk_verified'] or report['placement_authorised'] or
+                         report['join_verified'] or report['original_scored'])
+        reserved=survey.site.exclusions(self.lifts)
+        for kind,rows in report['gentle_inspection']['sites'].items():
+            self.assertTrue(rows['inspection_only'])
+            for row in rows['inspection_only']:
+                self.assertEqual(row['max_grade_pct'],0.)
+                x,y=row['centre_xy_cm']
+                for i,j in survey.site.mask(kind,row['bearing_deg']):
+                    self.assertNotIn(((x-4838)/100+i,(y-59047)/100+j),reserved)
+                self.assertEqual(row['approach_cm'][0],[4838.,59047.,2100.])
+        current=prior.all_bytes(self.copy)
+        self.assertEqual(len(current),len(before)+1)
+        self.assertTrue(all(current[k]==value for k,value in before.items()))
+        with self.assertRaisesRegex(ValueError,'already exists'):transit.review()
 
     def test_reject_malformed_links(self):
         def change(index,value):

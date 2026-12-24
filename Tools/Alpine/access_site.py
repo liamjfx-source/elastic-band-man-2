@@ -207,6 +207,12 @@ def perform(action):
         if any(paths[k].exists() for k in ('grid','log','json')):raise ValueError('Used access identifier')
         return
     if action!='finish':raise ValueError('Unexpected access phase')
+    result,_=read_access(root,base,seal,paths)
+    with paths['json'].open('x',encoding='ascii') as out:json.dump(result,out,indent=2,allow_nan=False)
+
+
+def read_access(root,base,seal,paths):
+    """Validate the two native runs and reconstruct the original decision."""
     run,parent,expected=seal['run'],seal['parent'],seal['map']
     grid=regular(paths['grid'])
     if grid.stat().st_size>1_600_000:raise ValueError('Unexpected local survey size')
@@ -224,7 +230,7 @@ def perform(action):
     result.update(access_grid_sha256=sha(grid),site_grid_sha256=seal['prior']['grid'])
     inputs(root,os.environ['EBM_R48_REFERENCE'],os.environ['EBM_R48_LEVEL'],expected)
     if preflight()[4]!=seal:raise ValueError('Session inputs changed before receipt')
-    with paths['json'].open('x',encoding='ascii') as out:json.dump(result,out,indent=2,allow_nan=False)
+    return result,nodes
 
 
 if __name__=='__main__':

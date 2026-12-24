@@ -92,3 +92,17 @@ python Tests/Alpine/test_rail_site.py --pwsh pwsh
 python Tests/Alpine/test_rail_site_runtime.py --pwsh pwsh
 python Tests/Alpine/test_rail_access.py --pwsh pwsh
 ```
+
+## Inspect an existing walk out from under a lift
+
+The [second native result in #64](https://github.com/liamjfx-source/elastic-band-man-2/pull/64) records 20,165 fine-grid points reached by sweeps and 953 contacts with the main survey. Every contact had a reservation somewhere in its measured approach. The original access result remains refused. That finding does not establish which cells were under a reservation, or that a person could walk the route both ways.
+
+Use the same private independent copy with both original adapters, grids, logs and seals, the refused Access JSON and unchanged map. Set `$accessId` to the 32 hexadecimal characters after Access- in the second receipt. This reads both original measurements offline. No builds or launches. A single new numeric file `Saved/R48/Transit-<accessId>.json` stays in the test copy. The command refuses to overwrite it.
+
+```powershell
+python -I -B .\Tools\Alpine\transit_site.py -Reference $argsSite.Reference -Copy $argsSite.Copy -Level $argsSite.Level -MapSha256 $argsSite.MapSha256 -AccessFrom $parentId -AccessId $accessId
+```
+
+The review reconstructs the previous decision and checks it against the saved receipt. At the doorway, only exit from a lift reserve already surrounding the standing control is considered. No entrance onto a piste or ski link is allowed. The checks at each measured centre and halfway point reject entering a new zone or returning to a zone after leaving it. Only an exterior tie at matching height can continue on the original wider graph, which excludes all 21 corridors. Every construction cell still needs the original terrain and clearance checks, including the full ski-hire reservation. A successful inspection never grants permission to build or regrade.
+
+Report the control reservations, outside ties, smallest peak step, connected and clear counts, footprint counts and any best centre, grade, bearing, relief and walking distance privately. Inspect gentle routes first. A separate steeper result is for diagnosing a doorstep only. It may not be used as a verified route. Keep individual point data, logs and all private project content local. Next, test any shortlisted route in both directions with the actual walking character, check live lift clearances and sight lines, and verify the entire footprint and onward railway before proposing a join.
