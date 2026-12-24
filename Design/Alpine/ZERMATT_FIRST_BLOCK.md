@@ -10,6 +10,26 @@ The [station study](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4
 
 The design study proposes a ski-hire shop for this footprint. Its use, doors, fit-out and window pattern are game design choices. The survey supplies none of them. The separate [Hotel Hemizeus markers](https://github.com/liamjfx-source/elastic-band-man-2/blob/a4e01795248303a942369d6e4e3620b5f3dc9097/Art/Alpine/Preview/R48-Hemizeus-References.png) are about 68 metres apart. Neither marker identifies a doorway. Keep them separate until the building group, frontage and publicly accessible entrance can be established.
 
+### Walk-in shop review model
+
+[StationHire.glb](../../Art/Alpine/Resort/Models/StationHire.glb) · [anchors, dimensions, fixtures and proposed collision boxes](../../Art/Alpine/Resort/Models/StationHire.json)
+
+The station shop is **one design sample**. The GLB keeps the original roof and the part of the building solid above the 2.96 m cut. Below that cut a rectangular fit-out uses the width and depth between the measured eave corners. Expect millimetre differences at the seam. The proposed floor is at 1,604.14 m in the local height datum. The 12.734 × 11.818 m footprint gives about 150.5 m² before subtracting walls. The outside entrance, thresholds, landing heights and pavement still require on-site alignment with the game terrain. Do not apply an automatic convex hull over the shop.
+
+The entrance is open between oak jambs, nominally 1.80 m wide and 2.40 m high before mat and sill finishes. Three front display windows and the other ground floor bays have real openings with individual panes. A central path leads to the hire desk, with a lower counter for returns and side aisles for fittings. The ski sets, pole baskets, boot cubbies, benches, desk terminals, shutters and balconies are original geometry. Upper windows are decorative. No floors above the shop, real tenant, interactive shop stock, working tills, opening-hours logic, automatic doors or lighting changes are claimed.
+
+To inspect the floor plan, hide **Upper_Survey**, **Roof_Survey**, **Upper_Trim** and **Ceiling** in a separate copy of the model. The supplied 38,336-triangle model is a close-range review asset. Before scaling up, share the ski and boot meshes, use material instances, simplify distant shop windows, stream the detailed fit-out near an entrance, and group the distant shell into the district's HLOD. Preserve a simple permanent entrance collision boundary while switching levels of detail.
+
+The [geometry writer](../../Tools/Alpine/Resort/geometry.py), [shop builder](../../Tools/Alpine/Resort/shop.py) and [fittings](../../Tools/Alpine/Resort/fittings.py) use the Python 3.11+ standard library with the checked-in geometry subset. Use a new destination without existing StationHire files.
+
+```sh
+python3 -B Tools/Alpine/Resort/shop.py "$OUT/Models"
+```
+
+The model's local axes run along the frontage, inward and up in metres. The three corner anchors and threshold in the sidecar map those axes to R48 east/south/up centimetres. The native owner must compare the orientation at all three corners and import the separate visuals without a blocking hull. The proposed boxes are in the authoring frame with their full size and yaw in degrees. They are a source manifest, not cooked collision. Do not load the original closed building behind this opening.
+
+For Dot after visual approval, verify the approach, ground height, door, overhead camera, window visibility, interactions, navigation and return route at player height on an isolated copy. Include the slope, rail clearance, ski equipment, exit through the same opening and four proposed interior interaction points. Keep UK currency and the existing ski-hire system. No new property privilege should be granted. Future public shops follow hours, while private homes need ownership or permission.
+
 ## A measured lift and descent
 
 The [Riffelberg source](../../Art/Alpine/Resort/Source/Riffelberg.json) keeps the original way vertices. Begin with the Gifthittli chair and the lower part of piste 36. These four source lines share endpoints in the selected direction. The figures below are horizontal polyline lengths, not cable or snow-surface distances.
