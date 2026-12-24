@@ -18,11 +18,11 @@ public:
     const EBMStretchNative::FPreview& Destination() const { return Flight; }
 
 protected:
-    virtual void PhysCustom(float DeltaSeconds,int32 Iterations) override;
+    virtual void PhysFalling(float DeltaSeconds,int32 Iterations) override;
     virtual void OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode) override;
 
 private:
-    static constexpr uint8 PingMode=1;
+    void ClearFlight();
     EBMStretchNative::FPreview Flight;
     double Elapsed=0;
     int32 NextSegment=1;

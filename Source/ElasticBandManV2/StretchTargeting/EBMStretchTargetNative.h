@@ -238,7 +238,7 @@ inline void Draw(AHUD& HUD,APlayerController& PC,const FPreview& P,bool bInFligh
     HUD.DrawText(Label(P.State),Status,X+10,Y+6,Font,1.12f);
     if(P.Path.Valid())
     {
-        const FString RangeText=FString::Printf(TEXT("%.1f m away    %+.1f m up"),
+        const FString RangeText=FString::Printf(TEXT("%.1f m away    %+.1f m height"),
             Horizontal(P.Path.start,P.Path.end)/100.0,(P.Path.end.z-P.Path.start.z)/100.0);
         HUD.DrawText(RangeText,FLinearColor::White,X+10,Y+25,Font,.93f);
     }
@@ -250,7 +250,7 @@ inline void Draw(AHUD& HUD,APlayerController& PC,const FPreview& P,bool bInFligh
     HUD.DrawRect(Yellow(),X+10,Y+67,Bar*P.Charge,7);
     if(P.Path.Valid()&&bPossible)
     {
-        const double Required=Unit((ReachCost(P.Path.start,P.Path.end,P.Elasticity)-0.32)/0.68);
+        const double Required=ChargeNeeded(ReachCost(P.Path.start,P.Path.end,P.Elasticity));
         HUD.DrawRect(FLinearColor::White,X+9+Required*Bar,Y+64,2,13);
     }
 }

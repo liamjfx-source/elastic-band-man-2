@@ -1,4 +1,7 @@
-#include "EBMWorld.h"
+#include "../EBMWorld.h"
+#if __has_include("../EBMStartMenu.h")
+#include "../EBMStartMenu.h"
+#endif
 #include "EBMPingMovement.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
@@ -57,6 +60,8 @@ void AEBMController::ReadLocationPing(AEBMCharacter& Hero,float Dt,bool bHasMous
         return;
     }
     if(!Held&&PingSource==EPingSource::None) return;
+    // An unbound controller axis or a popped modal cannot manufacture a
+    // second gesture from the tail of a previous one.
     if(W<=0||H<=0||!IsLocalController()||!Hero.HasAuthority()||!GetWorld()||GetWorld()->IsPaused()||
        IsMoveInputIgnored()||IsLookInputIgnored()||Hero.Bands<=0||Hero.GetAttachParentActor()||
        Hero.bGrappling||Hero.bCharging||bOtherAction||Held>1||
@@ -152,6 +157,8 @@ void AEBMController::ReadLocationPing(AEBMCharacter& Hero,float Dt,bool bHasMous
         return;
     }
 
+    // A release outside the viewport is cancellation. An early drag may
+    // still own the camera, but it never clicks when it ends.
     const auto Before=PingDriver.State();
     const auto Decision=PingDriver.Finish(Hero,*this,
         PingSource==EPingSource::Pointer?Cursor:PingPoint,Skill,true);
@@ -167,6 +174,9 @@ void AEBMController::ReadLocationPing(AEBMCharacter& Hero,float Dt,bool bHasMous
         if(Move&&Move->BeginPing(Decision.Plan))
         {
             StretchFlightOwner=&Hero;
+#if __has_include("../EBMStartMenu.h")
+            UEBMStartMenu::AwaitLaunch(Hero);
+#endif
             Hero.Target=nullptr;
             Hero.PendingSpecial.Reset();
             return;
@@ -187,7 +197,8 @@ void AEBMController::DrawLocationPing(AHUD& HUD)
     int32 W=0,H=0; GetViewportSize(W,H);
     if(W<=0||H<=0) return;
     HUD.DrawRect(FLinearColor(.034f,.04f,.074f,.94f),W-98,H-316,94,48);
-    HUD.DrawText(TEXT("Ping"),EBMStretchNative::Yellow(),W-90,H-301,nullptr,1.15f);
+    HUD.DrawText(TEXT("Ping"),EBMStretchNative::Yellow(),W-90,H-301,
+                 GEngine?GEngine->GetSmallFont():nullptr,1.15f);
     if(StretchOwner.Get()==Hero&&PingDriver.State()==EBMStretchTarget::Phase::Charging)
         EBMStretchNative::Draw(HUD,*this,PingDriver.Preview());
     else if(auto* Move=Cast<UEBMPingMovement>(Hero->GetCharacterMovement()))

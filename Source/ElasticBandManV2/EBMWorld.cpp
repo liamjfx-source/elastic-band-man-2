@@ -1,4 +1,7 @@
 #include "EBMWorld.h"
+#if __has_include("EBMStartMenu.h")
+#include "EBMStartMenu.h"
+#endif
 #include "EBMWoodlandGameMode.h"
 #include "StretchTargeting/EBMPingMovement.h"
 #include "EBMWoodlandRules.h"
@@ -317,6 +320,20 @@ void AEBMController::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     auto* P=Cast<AEBMCharacter>(GetPawn());
     if(!P) { CancelLocationPing(); return; }
+#if __has_include("EBMStartMenu.h")
+    // On the public menu branch keep the menu ahead of all world input.
+    // Dot's combined controller passes its existing third-argument hooks here.
+    if(UEBMStartMenu::Route(*this,*P))
+    {
+        CancelLocationPing();
+        WasMouse=WasRight=WasSpace=WasHeal=WasSpecial=WasRun=false;
+        for(auto& Pressed:WasMode) Pressed=false;
+        for(auto& Down:TouchDown) Down=false;
+        for(auto& Role:TouchRole) Role=0;
+        PinchDistance=0;
+        return;
+    }
+#endif
 
     int32 W=0,H=0;
     GetViewportSize(W,H);

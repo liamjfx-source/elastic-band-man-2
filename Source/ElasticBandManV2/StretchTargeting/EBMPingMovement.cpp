@@ -2,7 +2,7 @@
 
 bool UEBMPingMovement::InPing() const
 {
-    return MovementMode==MOVE_Custom&&CustomMovementMode==PingMode&&Flight.Ready();
+    return MovementMode==MOVE_Falling&&Flight.Ready();
 }
 
 bool UEBMPingMovement::BeginPing(const EBMStretchNative::FPreview& CheckedPlan)
@@ -19,21 +19,25 @@ bool UEBMPingMovement::BeginPing(const EBMStretchNative::FPreview& CheckedPlan)
     Flight=CheckedPlan;
     Elapsed=0;
     NextSegment=1;
-    SetMovementMode(MOVE_Custom,PingMode);
-    if(!InPing()) return false;
-    Velocity=EBMStretchNative::ToVector(Flight.Path.velocity);
-    return true;
+    // Use the normal launch and falling events, including the Woodland
+    // witness that looks for an actual airborne rise after acceptance.
+    SetMovementMode(MOVE_Falling);
+    if(!InPing()) { ClearFlight(); return false; }
+    CharacterOwner->LaunchCharacter(EBMStretchNative::ToVector(Flight.Path.velocity),true,true);
+    return InPing();
 }
 
 void UEBMPingMovement::OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode)
 {
-    if(PreviousMode==MOVE_Custom&&PreviousCustomMode==PingMode&&!InPing())
-    {
-        Flight={};
-        Elapsed=0;
-        NextSegment=1;
-    }
+    if(PreviousMode==MOVE_Falling&&MovementMode!=MOVE_Falling) ClearFlight();
     Super::OnMovementModeChanged(PreviousMode,PreviousCustomMode);
+}
+
+void UEBMPingMovement::ClearFlight()
+{
+    Flight={};
+    Elapsed=0;
+    NextSegment=1;
 }
 
 void UEBMPingMovement::InterruptPing()
@@ -41,17 +45,22 @@ void UEBMPingMovement::InterruptPing()
     if(!InPing()) return;
     StopMovementImmediately();
     ClearAccumulatedForces();
-    SetMovementMode(MOVE_Falling);
+    ClearFlight();
 }
 
-void UEBMPingMovement::PhysCustom(float DeltaSeconds,int32 Iterations)
+void UEBMPingMovement::PhysFalling(float DeltaSeconds,int32 Iterations)
 {
     if(!InPing())
     {
-        Super::PhysCustom(DeltaSeconds,Iterations);
+        Super::PhysFalling(DeltaSeconds,Iterations);
         return;
     }
     if(!HasValidData()||DeltaSeconds<MIN_TICK_TIME) return;
+    if(!Flight.Surface.IsValid()||CharacterOwner->GetAttachParentActor())
+    {
+        InterruptPing();
+        return;
+    }
 
     // Use the same world-time samples as preview. Frame boundaries may split
     // a segment but can never skip one. No terminal-velocity clamping,

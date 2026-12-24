@@ -1,4 +1,6 @@
-# V2-012F — hold left mouse, select landing, scale with Elasticity
+# V2-012F — original targeting library and portable evidence
+
+**Historical record for #29.** Read [the V2-012H controller and yellow marker handover](PING_TO_MARKER.md) for the later gameplay implementation. Its yellow guide, locked endpoint, input hooks and movement integration supersede the original mint preview and hookup checklist.
 
 Owner request 22 December 2026; Game Plan ch03/04/10/11/13. This supersedes the previous conflicting left-drag control **during an accepted stretch hold**, not ordinary interactions. Behavioural reference only: V1 preview has dashed arc, landing rings and clear/invalid feedback. No V1 gameplay code reused. Existing native maps, rig, private flight owner and controls are not overwritten.
 
