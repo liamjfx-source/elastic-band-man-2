@@ -10,6 +10,7 @@
 #include "ProceduralMeshComponent.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "HAL/PlatformMisc.h"
@@ -134,6 +135,21 @@ bool InstallRegionPreview(UWorld& World)
     const FVector Placement=Wide?FVector(0.,0.,Offset.Z):Offset;
     FMesh Mesh;
     if(!Build(Mesh,Data,Wide))return false;
+    if(Wide && FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainSmoke")))
+    {
+        const FVector2D Q(-10471.77,146018.75);
+        int32 Found=0;double Z=0.;
+        for(int32 I=0;I<Mesh.Indices.Num();I+=3)
+        {
+            const FVector A=Mesh.P[Mesh.Indices[I]],B=Mesh.P[Mesh.Indices[I+1]],C=Mesh.P[Mesh.Indices[I+2]];
+            const double Den=(B.Y-C.Y)*(A.X-C.X)+(C.X-B.X)*(A.Y-C.Y);
+            if(FMath::Abs(Den)<1.e-6)continue;
+            const double U=((B.Y-C.Y)*(Q.X-C.X)+(C.X-B.X)*(Q.Y-C.Y))/Den;
+            const double V=((C.Y-A.Y)*(Q.X-C.X)+(A.X-C.X)*(Q.Y-C.Y))/Den;
+            if(U>=-1.e-8&&V>=-1.e-8&&U+V<=1.+1.e-8){++Found;Z=U*A.Z+V*B.Z+(1.-U-V)*C.Z+Placement.Z;}
+        }
+        UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_ANALYTIC ground_faces=%d z=%.2f expected=1580.66"),Found,Z);
+    }
     auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/RailTrial/Finishes/M_R48_Slope.M_R48_Slope"));
     if(!Material)return false;
     auto* Host=World.SpawnActor<AActor>();
@@ -143,20 +159,78 @@ bool InstallRegionPreview(UWorld& World)
     Root->SetRelativeLocation(Placement); Root->SetMobility(EComponentMobility::Static); Root->RegisterComponent();
     if(!Host->GetActorLocation().Equals(Placement,.01)){Host->Destroy();return false;}
     Host->Tags.Add(TEXT("EBM_ZERMATT_PREVIEW"));
-    auto* Ground=NewObject<UProceduralMeshComponent>(Host,NAME_None,RF_Transient);
-    Host->AddInstanceComponent(Ground);Ground->SetupAttachment(Root);
-    Ground->SetMobility(EComponentMobility::Static);
-    Ground->bUseAsyncCooking=false;Ground->bUseComplexAsSimpleCollision=true;
-    Ground->SetGenerateOverlapEvents(false);Ground->SetCanEverAffectNavigation(false);
-    Ground->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-    Ground->SetCollisionResponseToAllChannels(ECR_Block);Ground->SetCastShadow(true);
-    Ground->CreateMeshSection_LinearColor(0,Mesh.P,Mesh.Indices,Mesh.N,TArray<FVector2D>(),
-        Mesh.C,TArray<FProcMeshTangent>(),true);
-    Ground->SetMaterial(0,Material);Ground->RegisterComponent();
+    TArray<AActor*> TileActors;
+    auto Rollback=[&](){for(auto* A:TileActors)if(IsValid(A))A->Destroy();Host->Destroy();};
+    auto InstallTile=[&](const FMesh& M,const FVector& Local)
+    {
+        auto* Tile=Wide?World.SpawnActor<AActor>():Host;
+        if(!Tile)return false;
+        if(Wide){TileActors.Add(Tile);Tile->Tags.Add(TEXT("EBM_ZERMATT_PREVIEW"));}
+        auto* Ground=NewObject<UProceduralMeshComponent>(Tile,NAME_None,RF_Transient);
+        Tile->AddInstanceComponent(Ground);
+        if(Wide)
+        {
+            Tile->SetRootComponent(Ground);
+            Ground->SetRelativeLocation(Placement+Local);
+        }
+        else
+        {
+            Ground->SetupAttachment(Root);Ground->SetRelativeLocation(Local);
+        }
+        Ground->SetMobility(EComponentMobility::Static);
+        Ground->bUseAsyncCooking=false;Ground->bUseComplexAsSimpleCollision=true;
+        Ground->SetGenerateOverlapEvents(false);Ground->SetCanEverAffectNavigation(false);
+        Ground->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Ground->SetCollisionResponseToAllChannels(ECR_Block);Ground->SetCastShadow(true);
+        // Register at final transform before cooking; the original game had
+        // broadphase bodies at an earlier transform when cooked off-world.
+        Ground->RegisterComponent();Ground->UpdateComponentToWorld();
+        Ground->CreateMeshSection_LinearColor(0,M.P,M.Indices,M.N,TArray<FVector2D>(),
+            M.C,TArray<FProcMeshTangent>(),true);
+        Ground->SetMaterial(0,Material);
+        Ground->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Ground->RecreatePhysicsState();
+        if(auto* Body=Ground->GetBodyInstance())
+        {
+            if(!Body->IsValidBodyInstance())return false;
+            Body->SetBodyTransform(Ground->GetComponentTransform(),ETeleportType::TeleportPhysics,true);
+            if(!Body->GetUnrealWorldTransform().GetLocation().Equals(Ground->GetComponentLocation(),1.))return false;
+        }
+        else return false;
+        return Ground->GetComponentLocation().Equals(Placement+Local,0.1);
+    };
+    int32 Tiles=1;
+    if(!Wide)
+    {
+        if(!InstallTile(Mesh,FVector::ZeroVector)){Rollback();return false;}
+    }
+    else
+    {
+        // Keep Chaos meshes close to their own local origins, and limit
+        // individual collision BVH bounds at the 17 km region scale.
+        constexpr double TileSize=100000.;
+        TMap<FIntPoint,FMesh> LocalMeshes;
+        for(int32 I=0;I<Mesh.Indices.Num();I+=3)
+        {
+            const int32 A=Mesh.Indices[I],B=Mesh.Indices[I+1],C=Mesh.Indices[I+2];
+            const FVector Mid=(Mesh.P[A]+Mesh.P[B]+Mesh.P[C])/3.;
+            const FIntPoint Key(FMath::FloorToInt(Mid.X/TileSize),FMath::FloorToInt(Mid.Y/TileSize));
+            const FVector Local((Key.X+.5)*TileSize,(Key.Y+.5)*TileSize,0.);
+            auto& T=LocalMeshes.FindOrAdd(Key);
+            for(int32 J:{A,B,C})T.Indices.Add(T.Add({Mesh.P[J]-Local,Mesh.N[J],Mesh.C[J]}));
+        }
+        Tiles=LocalMeshes.Num();
+        for(auto& Pair:LocalMeshes)
+        {
+            const FVector Local((Pair.Key.X+.5)*TileSize,(Pair.Key.Y+.5)*TileSize,0.);
+            if(!InstallTile(Pair.Value,Local)){Rollback();return false;}
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_TERRAIN_TILES count=%d"),Tiles);
     UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_TERRAIN_PREVIEW vertices=%d triangles=%d ground_offset=%s"),Mesh.P.Num(),Mesh.Indices.Num()/3,*Placement.ToString());
     if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTerrainSmoke")))
     {
-        World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([Ground,&World,Wide]()
+        World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([Host,&World,Wide]()
         {
             const FVector Stations[]={{10788.75,174611.,1580.66},{7565.75,331113.,18163.42},
                 {52717.75,384244.,62411.9},{58454.75,517787.,99349.71},{137892.75,610590.,122737.41},
@@ -169,11 +243,28 @@ bool InstallRegionPreview(UWorld& World)
             {
                 const FVector& P=Wide?WideStations[I]:Stations[I]; FHitResult Hit;
                 const bool Good=World.LineTraceSingleByChannel(Hit,P+FVector(0,0,30000.),P-FVector(0,0,30000.),ECC_Visibility,
-                    FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true))&&Hit.GetComponent()==Ground&&
+                    FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true))&&Hit.GetActor()&&Hit.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_PREVIEW"))&&
                     FMath::Abs(Hit.ImpactPoint.Z-P.Z)<15.;
                 Hits+=Good?1:0;
                 UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATION_GROUND %d ok=%d actual=%.2f expected=%.2f slope_up=%.3f"),
                     I,Good?1:0,Hit.ImpactPoint.Z,P.Z,Hit.ImpactNormal.Z);
+                if(I==0)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_TRACE_HIT actor=%s component=%s point=%s transform=%s face=%d"),
+                        *GetNameSafe(Hit.GetActor()),*GetNameSafe(Hit.GetComponent()),*Hit.ImpactPoint.ToString(),
+                        Hit.GetComponent()?*Hit.GetComponent()->GetComponentLocation().ToString():TEXT("none"),Hit.FaceIndex);
+                    TArray<UProceduralMeshComponent*> Parts; for(TActorIterator<AActor> It(&World);It;++It) if(It->ActorHasTag(TEXT("EBM_ZERMATT_PREVIEW"))){TArray<UProceduralMeshComponent*> A;It->GetComponents(A);Parts.Append(A);}
+                    for(auto* Part:Parts)
+                    {
+                        const FVector O=Part->Bounds.Origin,E=Part->Bounds.BoxExtent;
+                        if(FMath::Abs(O.X-P.X)>E.X||FMath::Abs(O.Y-P.Y)>E.Y)continue;
+                        FHitResult Direct;
+                        const bool Yes=Part->LineTraceComponent(Direct,P+FVector(0,0,100000.),P-FVector(0,0,100000.),
+                            FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true));
+                        UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_DIRECT name=%s origin=%s local=%s hit=%d z=%.2f"),
+                            *Part->GetName(),*Part->GetComponentLocation().ToString(),*Part->GetRelativeLocation().ToString(),Yes?1:0,Direct.ImpactPoint.Z);
+                    }
+                }
             }
             int32 Pairs=0;
             for(double X:{Wide?39325.11:42204.84,Wide?48157.92:46552.26})
@@ -183,7 +274,7 @@ bool InstallRegionPreview(UWorld& World)
                     FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true));
                 const bool OB=World.LineTraceSingleByChannel(B,FVector(X,126700.,50000.),FVector(X,126700.,-50000.),ECC_Visibility,
                     FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true));
-                const bool Found=OA&&OB&&A.GetComponent()!=Ground&&B.GetComponent()==Ground;
+                const bool Found=OA&&OB&&A.GetActor()&&B.GetActor()&&!A.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_PREVIEW"))&&B.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_PREVIEW"));
                 Pairs+=Found?1:0;
                 UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_SEAM_BANK x=%.2f both=%d main_z=%.2f region_z=%.2f difference=%.2f"),
                     X,Found?1:0,A.ImpactPoint.Z,B.ImpactPoint.Z,B.ImpactPoint.Z-A.ImpactPoint.Z);
@@ -197,7 +288,41 @@ bool InstallRegionPreview(UWorld& World)
     // Do not set EBM_TERRAIN_TILE or activate developer teleport before surveyed seam.
     return true;
 }
+void VerifyStaticPreview(UWorld& World)
+{
+    if(World.GetNetMode()!=NM_Standalone||!World.GetPackage()->GetName().Contains(TEXT("/WoodlandScenery/")))return;
+    World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([&World]()
+    {
+        int32 GroundActors=0,TownActors=0,Hits=0;
+        for(TActorIterator<AActor> It(&World);It;++It)
+        {
+            GroundActors+=It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))?1:0;
+            TownActors+=It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TOWN"))?1:0;
+        }
+        const FVector Stations[]={{-10471.77,146018.75,1580.66},{-102877.76,272369.05,18163.42},
+            {-96366.09,341789.54,62411.9},{-168263.74,454472.17,99349.71},{-156421.55,576055.7,122737.41},
+            {-56447.47,660635.58,150015.67},{-109941.38,200323.17,4685.53},{-259276.15,272200.05,26992.48}};
+        for(int32 I=0;I<UE_ARRAY_COUNT(Stations);++I)
+        {
+            const FVector& P=Stations[I];FHitResult Hit;
+            const bool Good=World.LineTraceSingleByProfile(Hit,P+FVector(0,0,30000.),P-FVector(0,0,30000.),TEXT("Pawn"),
+                FCollisionQueryParams(SCENE_QUERY_STAT(EBMZermattFooting),true))&&Hit.GetActor()&&
+                Hit.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))&&FMath::Abs(Hit.ImpactPoint.Z-P.Z)<15.;
+            Hits+=Good?1:0;
+            UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_GAME_TRACE %d ok=%d actual=%.2f expected=%.2f actor=%s"),I,Good?1:0,
+                Hit.ImpactPoint.Z,P.Z,*GetNameSafe(Hit.GetActor()));
+        }
+        UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_GAME_SMOKE %d/8 terrain=%d town=%d; service not enabled"),Hits,GroundActors,TownActors);
+        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticSmokeExit")))FPlatformMisc::RequestExit(false);
+    }));
 }
+}
+
+
+
+
+
+
 
 
 
