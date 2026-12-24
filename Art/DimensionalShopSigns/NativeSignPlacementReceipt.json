@@ -1,0 +1,98 @@
+{
+  "status": "PLACED_PENDING_GAMEPLAY_AND_VISUAL_QA",
+  "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom",
+  "placements": [
+    {
+      "id": "old_terrace_shop",
+      "actor": "Dimensional Sign | old_terrace_shop",
+      "support": "shop.fascia",
+      "old_text_hidden": [
+        "shop"
+      ],
+      "lights": []
+    },
+    {
+      "id": "old_terrace_services",
+      "actor": "Dimensional Sign | old_terrace_services",
+      "support": "South Link | Painted storefront fascia",
+      "old_text_hidden": [
+        "South Link | Store front sign"
+      ],
+      "lights": []
+    },
+    {
+      "id": "larch_bakery",
+      "actor": "Dimensional Sign | larch_bakery",
+      "support": "Larch Bakery original signboard",
+      "old_text_hidden": [
+        "Larch Bakery sign"
+      ],
+      "lights": []
+    },
+    {
+      "id": "riverside_coffee",
+      "actor": "Dimensional Sign | riverside_coffee",
+      "support": "Riverside Coffee sign housing",
+      "old_text_hidden": [
+        "Riverside Coffee original storefront name",
+        "Riverside Coffee illuminated sign"
+      ],
+      "lights": []
+    },
+    {
+      "id": "north_ridge_outfitters",
+      "actor": "Dimensional Sign | north_ridge_outfitters",
+      "support": "North Ridge Outfitters original signboard",
+      "old_text_hidden": [
+        "North Ridge Outfitters sign"
+      ],
+      "lights": []
+    },
+    {
+      "id": "matterhorn_view_inn",
+      "actor": "Dimensional Sign | matterhorn_view_inn",
+      "support": "Matterhorn View Inn original signboard",
+      "old_text_hidden": [
+        "Matterhorn View Inn sign"
+      ],
+      "lights": []
+    },
+    {
+      "id": "high_ridge_ski_hire",
+      "actor": "Dimensional Sign | high_ridge_ski_hire",
+      "support": "Hire entry header",
+      "old_text_hidden": [
+        "Hire shop sign"
+      ],
+      "lights": []
+    },
+    {
+      "id": "high_ridge_ski_lodge",
+      "actor": "Dimensional Sign | high_ridge_ski_lodge",
+      "support": "High Ridge Ski Lodge continuous lintel",
+      "old_text_hidden": [
+        "High Ridge Ski Lodge doorway header"
+      ],
+      "lights": []
+    },
+    {
+      "id": "meadow_golf_clubhouse",
+      "actor": "Dimensional Sign | meadow_golf_clubhouse",
+      "support": "Meadow Golf Clubhouse continuous lintel",
+      "old_text_hidden": [
+        "Meadow Golf Clubhouse doorway header"
+      ],
+      "lights": []
+    },
+    {
+      "id": "rivercrest_arcade",
+      "actor": "Dimensional Sign | rivercrest_arcade",
+      "support": "Arcade marquee lightbox",
+      "old_text_hidden": [
+        "Rivercrest Arcade marquee",
+        "Rivercrest Arcade subline"
+      ],
+      "lights": []
+    }
+  ]
+}
