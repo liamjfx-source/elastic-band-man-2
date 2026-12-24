@@ -224,3 +224,41 @@ Run the Blender tests above substituting the module names `bistro`,
 `menus`, `florist`, `dressers`, `terrace` and `displays`. These check mesh
 connectivity, winding, UVs, menu mounting and directional clearance.
 Only the first 31 meshes have a reported native import at this checkpoint.
+
+## Replay and packaging
+
+Run the following with Python 3.10 or later from the repository root. The
+temporary path must be new and outside the checkout.
+
+```sh
+python Tests/Storefronts/test_high_street.py -v
+python Tests/Storefronts/test_survey.py -v
+python Tools/Storefronts/native_assets.py ../ShopReviewGLB
+```
+
+The unchanged [#35 packer](../../Tools/Storefronts/pack_native.py) from
+`f8e6af22cda09cd059641876fad9fbc1d86859a3` emits one embedded GLB per
+model for Interchange. Every position, normal, UV, triangle, material and
+texture reference is checked after conversion. The 14 new models contain
+90,048 triangles. Reuse the first 31 from the two private Generated roots
+on the #36 descendant. GLBs are temporary inputs. Keep the separate
+source meshes, manifests, PBR textures and recipes on GitHub.
+
+The [offline replay](../../Tools/Storefronts/rehearsal.py) uses #35's
+25 original actor positions, four invisible collision boxes and ten
+aisle probes. Room bounds, ceilings and unobstructed floors are test
+fixtures. An actual shop survey may omit some or all of the new pieces.
+The [room review](../../Art/Storefronts/review_rooms.py) adds a separate
+studio backdrop, camera and softboxes. It never reads a live map.
+Render with a Blender 5.2.6 Python wheel for Open Image Denoise, or run
+the same script in Blender 4.3.2 with more samples.
+
+```sh
+python Art/Storefronts/review_rooms.py -- ../Riverside.png --view riverside --width 1750 --samples 56
+python Art/Storefronts/review_rooms.py -- ../Larch.png --view larch --width 1750 --samples 56
+```
+
+The [private source receipt](../../Tools/Storefronts/native_source.json)
+is pinned to the FWaitingRoom map shared by #38 and #39. Preserve the hero,
+Liam's waiting room and the older playable shortcuts. No generated level
+or native screenshot is included in this art checkout.
