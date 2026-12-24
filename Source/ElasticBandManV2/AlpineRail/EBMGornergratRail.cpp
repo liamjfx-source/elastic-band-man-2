@@ -305,12 +305,7 @@ bool AEBMGornergratRail::MakeGeometry()
         const int32 M=static_cast<int32>(Box.finish);
         const bool bWalk=EBMInfra::walkable(Box);
         if (bWalk) ++Walkable;
-        // Fixed architecture can block the player. Exclude sleepers, wires,
-        // trim and markings so they cannot become collision steps.
-        const bool bSolid=bWalk || (Box.finish==EBMInfra::Finish::Timber && Box.height>=40.) ||
-            (Box.finish==EBMInfra::Finish::Glass && Box.height>60.) ||
-            (Box.finish==EBMInfra::Finish::Wall && Box.height>25.) ||
-            (Box.finish==EBMInfra::Finish::Roof && Box.width>50.);
+        const bool bSolid=EBMInfra::blocksWalker(Box);
         const FRotator OrientationInWorld(Box.pitch,Box.yaw,Box.roll);
         FVector Centre(Box.x,Box.y,Box.z);
         double Height=Box.height;
@@ -1988,15 +1983,18 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         {
             const FVector Feet=Hero->GetActorLocation()-GetActorLocation()-
                 FVector(0.,0.,Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-            const auto Goal=EBMRailPlatforms::nearest(R.Track,{Feet.X,Feet.Y,Feet.Z});
+            const auto Goal=EBMRailPlatforms::guideToDoor(R.Track,{Feet.X,Feet.Y,Feet.Z});
             if (Goal.station>=0)
             {
                 const double Relative=FRotator::NormalizeAxis(Point(Goal.delta).Rotation().Yaw-
                     Hero->GetControlRotation().Yaw);
                 const TCHAR* Guide=FMath::Abs(Relative)<28.?TEXT("ahead"):
                     FMath::Abs(Relative)>148.?TEXT("behind"):Relative>0.?TEXT("right"):TEXT("left");
-                Hint=FString::Printf(TEXT("%s   /   Door %s   %.1f m %s"),*Station(Goal.station),
-                    Goal.side>0?TEXT("A"):TEXT("B"),Goal.metres,Guide);
+                const TCHAR* Waypoint=Goal.aim==EBMRailPlatforms::Aim::Ramp ? TEXT("Ramp entrance") :
+                    Goal.aim==EBMRailPlatforms::Aim::Platform ? TEXT("Platform") :
+                    Goal.side>0?TEXT("Door A"):TEXT("Door B");
+                Hint=FString::Printf(TEXT("%s   /   %s   %.1f m %s"),*Station(Goal.station),
+                    Waypoint,Goal.metres,Guide);
             }
         }
     }

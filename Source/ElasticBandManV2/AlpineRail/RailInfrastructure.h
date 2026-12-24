@@ -34,6 +34,36 @@ inline constexpr bool walkable(const Box& b)
         || (b.height == 18. && b.width > 1200. && b.width < 1210. && b.roll > 0.));
 }
 
+// Station frame in horizontal centimetres, measured from the track axis.
+// The walkway, reverse route to the train and native test use one slope.
+struct Ramp
+{
+    static constexpr double Centre=1230.,Half=120.,Top=680.,Bottom=1880.;
+    static constexpr double Length=Bottom-Top,Middle=(Top+Bottom)*.5;
+    static constexpr double Height=116.,Slope=Height/Length;
+    static constexpr double surface(double side)
+    {
+        return side<=Top ? 58. : side>=Bottom ? -58. : 58.-(side-Top)*Slope;
+    }
+};
+
+inline constexpr bool handrail(const Box& b)
+{
+    return b.finish==Finish::Timber && b.width>Ramp::Length && b.width<Ramp::Length+10. &&
+           b.height==8. && b.roll>0.;
+}
+
+// Small trim and markings must never act as collision steps. The sloped
+// timber at hand height stops players going through the sides of the ramp.
+inline constexpr bool blocksWalker(const Box& b)
+{
+    return walkable(b) || handrail(b) ||
+        (b.finish==Finish::Timber && b.height>=40.) ||
+        (b.finish==Finish::Glass && b.height>60.) ||
+        (b.finish==Finish::Wall && b.height>25.) ||
+        (b.finish==Finish::Roof && b.width>50.);
+}
+
 namespace Detail
 {
 constexpr double Degrees = 57.29577951308232;
@@ -255,18 +285,18 @@ inline void ramp(std::vector<Box>& out, const Frame& f)
     // A +Y ramp is crossfall in the track frame. Compensate for pitch:
     // at fixed horizontal station X the world slope is -tan(roll)/cos(pitch).
     // Tangent-relative elevations at Y=680 and 1880 are +58 and -58 cm.
-    constexpr double slope = 116./1200.;
+    constexpr double slope = Ramp::Slope;
     const double roll = std::atan(slope*f.cp);
     const double cr = std::cos(roll), sr = std::sin(roll);
     const auto flight = [&](Finish finish, double offset, double rise, double span, double height)
     {
-        const double u = 1230.+offset;
-        const double x = u+f.sp*cr*height*.5, y = 1280.-sr*height*.5;
+        const double u = Ramp::Centre+offset;
+        const double x = u+f.sp*cr*height*.5, y = Ramp::Middle-sr*height*.5;
         out.push_back({finish, f.origin.x+f.fx*x-f.fy*y, f.origin.y+f.fy*x+f.fx*y,
                        f.origin.z+u*f.sp/f.cp+rise-f.cp*cr*height*.5,
-                       span/f.cp, 1200./cr, height, f.yaw, f.pitch, roll*Degrees});
+                       span/f.cp, Ramp::Length/cr, height, f.yaw, f.pitch, roll*Degrees});
     };
-    flight(Finish::Concrete, 0., 0., 240., 18.);
+    flight(Finish::Concrete, 0., 0., 2.*Ramp::Half, 18.);
     for (double side : {-1., 1.})
     {
         flight(Finish::Warning, side*116., 5., 7., 6.);
@@ -274,18 +304,18 @@ inline void ramp(std::vector<Box>& out, const Frame& f)
         for (int i=-2; i<=2; ++i)
         {
             const double dy = i*292.;
-            const double x = 1230.+side*116.+dy*slope*f.sp*f.cp;
+            const double x = Ramp::Centre+side*116.+dy*slope*f.sp*f.cp;
             Frame post = f;
             post.origin.x += f.fx*x;
             post.origin.y += f.fy*x;
             post.origin.z += x*f.sp/f.cp-dy*slope;
-            post.upright(out, Finish::Mast, 1280.+dy, -3., 90., 7., 7.);
+            post.upright(out, Finish::Mast, Ramp::Middle+dy, -3., 90., 7., 7.);
         }
     }
     for (double dy : {-470., -210., 50., 310.})
     {
         const double top = -slope*dy-16.;
-        f.add(out, Finish::Wall, 1230./f.cp, 1280.+dy, (top-68.)*.5*f.cp,
+        f.add(out, Finish::Wall, Ramp::Centre/f.cp, Ramp::Middle+dy, (top-68.)*.5*f.cp,
               204., 42., (top+68.)*f.cp);
     }
 }

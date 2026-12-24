@@ -71,3 +71,15 @@ All 153 footprint samples were embedded in the original terrain. The minimum mea
 Use a separate staging level. Inspect the track at rider height, both portals of each bore, the gorge trusses and all six station approaches. Walk up and down both edges of every ramp and check the centre boarding lane in each direction. Confirm the six deck contacts and six landing contacts in the engine. Check draw calls, collision body count, memory and frame time on target hardware. The portable geometry evidence does not establish these results.
 
 No existing level or terrain asset is changed by this header. Remove the isolated actor or return the test level to its pre-import copy to undo the generated geometry.
+
+## Returning on foot from the landing
+
+From the prepared ground at the bottom of each ramp, the ticket panel points to the ramp entrance, then up the slope and across the unobstructed part of the platform to A. Follow the directions on the full or compact panel. At the landing the player lines up outside the ends of the rails first. The timber handrails now block the player, while the small paint and edging remain decorative. Walking here cannot board the train or spend a ticket. Home remains available for recovery in the trial.
+
+Use the [portable cache](PORTABLE.md) and run the following from the repository root.
+
+```sh
+python3 Tests/Alpine/run_portable.py "$cache" --case ramp --case infrastructure_survey --case platforms
+```
+
+The geometry check uses the final integer terrain faces, both rotated floor boxes and the same solid structure filter used by the actor. It checks a 38 cm radius, 90 cm half-height capsule with overlapping spheres. It samples the three walking lines every 2 cm and follows the actual direction cues from 123 starting points per stop in 10 cm steps. The six stops passed 202,218 support samples, 2,748 handrail probes and all 738 guided approaches. The largest measured terrain difference from the fitted landing plane was 3.117 cm. The minimum extra clearance to an obstacle along the sampled routes was 15.22 cm. This covers the marked approach on the trial terrain. Actual game movement, camera contact with the timber, close-up visibility and manual steering need an Unreal check.

@@ -2,6 +2,7 @@
 // from the platform. All are expressed in the measured station frame.
 #pragma once
 #include "RailMotion.h"
+#include "RailInfrastructure.h"
 
 namespace EBMRailPlatforms
 {
@@ -23,11 +24,13 @@ inline bool obstructs(double x,double y,double z)
     return y>98. && y<206. && std::abs(std::abs(x)-Door)<127. && std::abs(z)<170.;
 }
 
+enum class Aim { DoorMark, Ramp, Platform };
 struct Approach
 {
     int station=-1,side=0;
     Position delta{};
     double metres=0.;
+    Aim aim=Aim::DoorMark;
 };
 inline Approach nearest(const Line& line,Position feet)
 {
@@ -46,6 +49,33 @@ inline Approach nearest(const Line& line,Position feet)
         return {i,sign,delta,std::hypot(delta.x,delta.y)*.01};
     }
     return result;
+}
+
+// Turn onto the centre of the ramp from the prepared landing. Wait until
+// the player has cleared both handrails and the shelter before directing
+// them to A. This guidance cannot grant boarding or move the player.
+inline Approach guideToDoor(const Line& line,Position feet)
+{
+    using Flight=EBMInfra::Ramp;
+    if(!line.ready || !feet.finite())return {};
+    for(int i=0;i<NumStations;++i)
+    {
+        const auto pose=line.station(i);
+        if((pose.point-feet).length()>3400.)continue;
+        const auto d=EBMRailMotion::Basis({pose.point,pose.yaw,0.}).local(feet);
+        if(d.y<=448. || d.y>2220.)continue;
+        const double error=d.z-d.x*std::tan(pose.pitch/DegPerRad)-Flight::surface(d.y);
+        if(std::abs(error)>14.)continue;
+        const double lateral=std::abs(d.x-Flight::Centre);
+        const bool align=d.y>=Flight::Bottom+60. && lateral>54. && d.x>=400. && d.x<=1850.;
+        const bool inside=lateral<=74. || (d.y<=Flight::Top-60. && lateral<=244.);
+        if(!align && !inside)continue;
+        const double y=align?Flight::Bottom+160.:Waiting;
+        const auto target=pose.platform(Flight::Centre,y,Flight::surface(y));
+        const auto delta=target-feet;
+        return {i,1,delta,std::hypot(delta.x,delta.y)*.01,align?Aim::Ramp:Aim::Platform};
+    }
+    return nearest(line,feet);
 }
 
 enum class State { Unknown, Due, Opening, Boarding, Closing, Held, Alighting };
