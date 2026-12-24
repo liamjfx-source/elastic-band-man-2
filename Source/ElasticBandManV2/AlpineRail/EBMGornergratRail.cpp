@@ -1544,7 +1544,7 @@ void AEBMGornergratRail::DrawPanel(UCanvas* Surface,AHUD* Painter)
         const double Eta=EBMRailBoards::untilDestination(T,R.Track);
         Hint=TEXT("Next in ")+Clock(T.secondsToNextOpen())+TEXT("   /   ")+Station(T.target());
         if (Eta>=0.) Hint+=TEXT(" in ")+Clock(Eta);
-        if (!Narrow) Hint+=FString::Printf(TEXT("   /   %d m"),FMath::RoundToInt(
+        if (!Narrow) Hint+=FString::Printf(TEXT("   /   %d m"),FMath::RoundToInt32(
             2800.+R.Track.at(T.distance()).z*.01));
     }
     else if (T.doorsOpen()) Hint=TEXT("To ")+End+TEXT("   /   Doors close in ")+Clock(T.remaining());
