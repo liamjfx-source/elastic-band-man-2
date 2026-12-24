@@ -182,3 +182,45 @@ on the private map. A first attempt exhausted the stock on the first
 two shelves. The planner now fills each available fixture in turn.
 The early alternative mesh conversion experiment was retired once #35
 established a working native import path.
+
+## Furniture, menu signs and flowers
+
+Dot's [recovery](ASTRA_RECOVERY.md) at
+`2adf3fd70c9ad7b8de016e10db38522de9589105` kept the ten new models and
+their generators together. After the session resumed all 13 generated
+files matched the original exports byte for byte. The lamp pins have the
+same values in a different key order. The original Service and Stock
+exports also matched independent rebuilds.
+
+| Manifest | Contents | Material maps |
+| --- | --- | --- |
+| [Interior](../../Art/Storefronts/Ready/Interior.json) | 9 models, 52,804 triangles. Two wall menus, a two-sided café counter card, table, bentwood chair, daisies, flower stall and two pails of 14 stems | One 2048 × 1024 base colour, ARM and normal set |
+| [Lamps](../../Art/Storefronts/Ready/Lamps.json) | One open-cage green pendant, 8,812 triangles. Sized to 34 × 34 × 84 cm | Three 1024² maps plus emission |
+| [Millwork](../../Art/Storefronts/Ready/Millwork.json) | Two freestanding menu dressers, one fitted frame for three existing shelves and one till front | One 1024² set |
+
+The lamp is adapted from Kuutti Siitonen’s
+[Hanging Industrial Lamp](https://polyhaven.com/a/hanging_industrial_lamp)
+under CC0. Its [seven inputs](../../Art/Storefronts/pendant.json) include a
+glass pass. This version keeps the enamel shade, visible bulb, wire cage
+and suspension. Omitting the outer glass saves a transparent draw. The
+remaining new models and illustrations are original project work.
+
+The menu backs accept 132 × 84 cm boards at 150 cm above the floor. The
+108 cm shelf supports the stock below them. The café sign moved 4 cm
+to the right and 4 cm towards the customer after a deck check found the
+base straddling a bevel. The two chairs are separate floor pieces so each
+footprint can be checked. The Old Terrace frame wraps three unmodified
+240 × 78 cm decks. The fascia touches the front of the existing till.
+
+```sh
+python Art/Storefronts/pendant.py ../StoreCC0 --download
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Interior
+blender -b -t 1 --factory-startup --python-exit-code 1 -P Art/Storefronts/export_stock.py -- Millwork
+python Tests/Storefronts/test_interior.py -v
+python Tools/Storefronts/geometry.py
+```
+
+Run the Blender tests above substituting the module names `bistro`,
+`menus`, `florist`, `dressers`, `terrace` and `displays`. These check mesh
+connectivity, winding, UVs, menu mounting and directional clearance.
+Only the first 31 meshes have a reported native import at this checkpoint.

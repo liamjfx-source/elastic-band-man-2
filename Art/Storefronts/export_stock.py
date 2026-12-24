@@ -17,7 +17,8 @@ import kit
 
 FAMILIES = {"Stock": {"bakery": "bread", "orchard": "produce", "pantry": "grocery"},
             "Service": {"checkout": "till", "coffee": "cafe", "joinery": "counter"},
-            "Interior": {"menus": "signage", "bistro": "seating", "florist": "flowers"}}
+            "Interior": {"menus": "signage", "bistro": "seating", "florist": "flowers"},
+            "Millwork": {"dressers": "dresser", "terrace": "surround"}}
 PADDING = 8
 SIZE = 2048
 
@@ -60,11 +61,11 @@ def paint_patch(name, attrs):
     return pix(colour + patina[:, :, None]), pix(arm), pix(127.5 + normal*127.5)
 
 
-def package(paints, atlas_height=SIZE):
-    canvases = [Image.new("RGB", (SIZE, atlas_height), c)
+def package(paints, atlas_height=SIZE, atlas_width=SIZE):
+    canvases = [Image.new("RGB", (atlas_width, atlas_height), c)
                 for c in ("#745751", "#ffab00", "#8080ff")]
     parts = [(name, paint_patch(name, attrs)) for name, attrs in paints.items()]
-    skyline = np.zeros(SIZE, dtype=int)
+    skyline = np.zeros(atlas_width, dtype=int)
     boxes = {}
     for name, patches in sorted(parts, key=lambda p: (-p[1][0].height, -p[1][0].width, p[0])):
         width, height = [v+PADDING*2 for v in patches[0].size]
@@ -80,7 +81,7 @@ def package(paints, atlas_height=SIZE):
     return canvases, boxes
 
 
-def part(obj, boxes, atlas_height=SIZE):
+def part(obj, boxes, atlas_height=SIZE, atlas_width=SIZE):
     """Split at hard normals and UV seams only, preserving intentional smooth shading."""
     mesh = obj.data
     mesh.calc_loop_triangles()
@@ -114,7 +115,7 @@ def part(obj, boxes, atlas_height=SIZE):
             else:
                 s, t = projection[vi, a], projection[vi, b]
             inset = PADDING + .5
-            uv = ((x + inset + s*(width - inset*2)) / SIZE,
+            uv = ((x + inset + s*(width - inset*2)) / atlas_width,
                   (y + inset + (1.-t)*(height - inset*2)) / atlas_height)
             point = mw @ mesh.vertices[vi].co
             normal = (normal_m @ normals[li].vector).normalized()
@@ -133,11 +134,12 @@ def export(group, output):
                 raise ValueError("Duplicate or empty model " + name)
             assets[name] = (module, role, pieces)
     bpy.context.view_layer.update()
-    atlas_height = 1024 if group == "Interior" else SIZE
-    pages, boxes = package(kit.PAINTS, atlas_height)
+    atlas_height = 1024 if group in ("Interior", "Millwork") else SIZE
+    atlas_width = 1024 if group == "Millwork" else SIZE
+    pages, boxes = package(kit.PAINTS, atlas_height, atlas_width)
     catalogue = Catalogue(group, output)
     for name, (module, role, pieces) in assets.items():
-        arrays = combine(part(ob, boxes, atlas_height) for ob in pieces)
+        arrays = combine(part(ob, boxes, atlas_height, atlas_width) for ob in pieces)
         if len(arrays[3]) > 15000:
             raise ValueError("Split large stock displays for culling " + name)
         catalogue.add(name, arrays, role, module + ".py")

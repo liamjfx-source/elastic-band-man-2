@@ -20,6 +20,22 @@ class Piece:
 PINE = (41.34502, 78.97052, 116.46394, 154.19714)
 RACK = (13.39606, 63.96775, 114.60330, 165.22469)
 ORDER = {
+    "LarchBack": (
+        Piece("LarchDresser"),
+        Piece("LarchMenu", 0, 15.5, 150),
+        Piece("ButterCroissants", -48, -2, 108),
+        Piece("TeaCaddies", -5, -3, 108),
+        Piece("Preserves", 31, -3, 108),
+        Piece("TablePosy", 59, -3, 108),
+    ),
+    "RiverBack": (
+        Piece("RiverDresser"),
+        Piece("RiversideMenu", 0, 15.5, 150),
+        Piece("CoffeeBags", -52, -2, 108),
+        Piece("TeaCaddies", -17, -2, 108),
+        Piece("OrchardHerbs", 21, -2, 108),
+        Piece("Preserves", 55, -3, 108),
+    ),
     "FreshFlowers": (
         Piece("FloristBench"),
         Piece("TulipBucket", -24, 0, 54, -4),
@@ -101,7 +117,7 @@ ORDER = {
 }
 
 # Keep the six-piece native CoffeeBar layout stable for the #35 receipt.
-ORDER["Takeaway"] = ORDER["CoffeeBar"] + (Piece("CafeTent", 12, -22, 94, -6),)
+ORDER["Takeaway"] = ORDER["CoffeeBar"] + (Piece("CafeTent", 16, -26, 94, -6),)
 
 # Matching bentwood seats are floor objects, separately checked for clearance.
 SEATS = (Piece("BistroChair", -60, 0, 0, 90), Piece("BistroChair", 60, 0, 0, -90))

@@ -10,11 +10,11 @@ import geometry
 import displays
 
 
-def placed(g, item, dz=0.):
+def placed(g, item, dz=0., dy=0.):
     from mathutils.bvhtree import BVHTree
     a = math.radians(-item.angle)
     s, c = math.sin(a), math.cos(a)
-    pts = [(c*x-s*y-item.right, s*x+c*y+item.back, z+item.up+dz) for x, y, z in g.vertices]
+    pts = [(c*x-s*y-item.right, s*x+c*y+item.back+dy, z+item.up+dz) for x, y, z in g.vertices]
     return BVHTree.FromPolygons(pts, g.faces, all_triangles=True)
 
 
@@ -37,8 +37,12 @@ class DisplayTests(unittest.TestCase):
                 with self.subTest(group=key, stock=item):
                     # Move 0.2 mm either side of contact. A missing shelf or
                     # side-wall intrusion fails one of the two assertions.
-                    self.assertFalse(rack.overlap(placed(geo, item, .02)))
-                    self.assertTrue(rack.overlap(placed(geo, item, -.02)))
+                    if item.asset in {"RiversideMenu", "LarchMenu"}:
+                        self.assertFalse(rack.overlap(placed(geo, item, dy=-.02)))
+                        self.assertTrue(rack.overlap(placed(geo, item, dy=.02)))
+                    else:
+                        self.assertFalse(rack.overlap(placed(geo, item, .02)))
+                        self.assertTrue(rack.overlap(placed(geo, item, -.02)))
 
     def test_separation(self):
         for key, parts in displays.ORDER.items():

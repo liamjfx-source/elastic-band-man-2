@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "catalogue": "Millwork",
+  "assets": {
+    "LarchDresser": {
+      "size_cm": [
+        164.0,
+        44.0,
+        248.0
+      ],
+      "triangles": 9568,
+      "vertices": 18216,
+      "role": "dresser",
+      "source": "dressers.py"
+    },
+    "RiverDresser": {
+      "size_cm": [
+        164.0,
+        44.0,
+        248.0
+      ],
+      "triangles": 6976,
+      "vertices": 13072,
+      "role": "dresser",
+      "source": "dressers.py"
+    },
+    "TerraceRackFrame": {
+      "size_cm": [
+        256.0,
+        88.0,
+        240.0
+      ],
+      "triangles": 7828,
+      "vertices": 14660,
+      "role": "surround",
+      "source": "terrace.py"
+    },
+    "TerraceCounterFront": {
+      "size_cm": [
+        395.0,
+        6.0,
+        95.0
+      ],
+      "triangles": 4060,
+      "vertices": 7816,
+      "role": "surround",
+      "source": "terrace.py"
+    }
+  },
+  "sha256": {
+    "Millwork.gltf": "73cd6329407dc56871c4314a30373c12c2b14be98deb1ac0d340c49bb7a121ba",
+    "Millwork.bin": "4ca7dd693dc55dcaf1fc64ab26b8582a6c54a059fb321d3974bd59c49dfe8762",
+    "Millwork_BaseColor.png": "d283623303c66a08f2144ded8149c556ae730272ef148e91a62053b99b67f73b",
+    "Millwork_ARM.png": "c116996dd3a2ef1a930d83b5294b44bef229133a90059f53a9cc6b227714fd58",
+    "Millwork_NormalGL.png": "44349e45ecc2492fe164a6305f0234eb67d7d3e2ac33d2527341e2a9e4af41d7"
+  }
+}
