@@ -1,0 +1,66 @@
+--- a/Source/ElasticBandManV2/EBMZermattRegion.cpp
++++ b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+@@ -5,4 +5,7 @@
+ #include "GameFramework/PlayerInput.h"
+ #include "MeridianFuture/EBMMeridianLighting.h"
++#include "Environment/EBMDayNightCycle.h"
++#include "EBMZermattExposure.h"
++#include "Components/SpotLightComponent.h"
+ #include "EBMZermattStationHire.h"
+ #include "EBMZermattValley.h"
+--- a/Source/ElasticBandManV2/MeridianFuture/FutureNativeQA.inl
++++ b/Source/ElasticBandManV2/MeridianFuture/FutureNativeQA.inl
+@@ -2,4 +2,5 @@
+ #include "InteriorGalleryPhotos.inl"
+ #include "FutureGalleryPhotos.inl"
++#include "MarqueeNativeQA.inl"
+ // Opt-in native witness. Reads private geometry guide; no changes to gameplay or level.
+ 
+@@ -72,5 +73,5 @@
+     if(Walk)for(const auto& P:Walk->GetArrayField(TEXT("centres"))){FVector G;++WalkCount;if(Ground(Read(P->AsArray()),115.,G))++WalkPass;}
+     UE_LOG(LogTemp,Display,TEXT("EBM_FUTURE_NATIVE new=%d retired=%d old_active=%d beam_owners=%d mounts=%d doors=%d/%d shops=%d/%d helix=%d/%d helix_sweep=%d/%d walk=%d/%d"),Future,Retired,OldActive,BeamActors,Montage,Passed,Doors,SixPass,Six,HelixPass,Helix,HelixClear,HelixLinks,WalkPass,WalkCount);
+-    if(!PC)return; if(!H||Visit.IsZero()){MeridianFutureGalleryPhotos(World,PC);return;}
++    if(!PC)return; if(!H||Visit.IsZero()){if(FParse::Param(FCommandLine::Get(),TEXT("EBMMarqueeQA"))) MeridianMarqueePhotos(World,PC);else MeridianFutureGalleryPhotos(World,PC);return;}
+     // Actual walking character through one checked shop entrance. No testing teleports in user launcher.
+     H->Select(nullptr);H->CancelElasticPowers(); H->ApplyHeroPalette(0,false); PC->ResetIgnoreMoveInput(); PC->ResetIgnoreLookInput();
+@@ -93,5 +94,5 @@
+                 FTimerHandle Snapshot;World.GetTimerManager().SetTimer(Snapshot,FTimerDelegate::CreateLambda([&World,PC](){
+                     FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("MeridianDressedInterior.png")),true,false);
+-                    FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([&World,PC](){if(FParse::Param(FCommandLine::Get(),TEXT("EBMInteriorQA"))) MeridianInteriorGalleryPhotos(World,PC);else MeridianFutureGalleryPhotos(World,PC);}),2.f,false);
++                    FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([&World,PC](){if(FParse::Param(FCommandLine::Get(),TEXT("EBMMarqueeQA"))) MeridianMarqueePhotos(World,PC);else if(FParse::Param(FCommandLine::Get(),TEXT("EBMInteriorQA"))) MeridianInteriorGalleryPhotos(World,PC);else MeridianFutureGalleryPhotos(World,PC);}),2.f,false);
+                 }),1.f,false);
+             }),FParse::Param(FCommandLine::Get(),TEXT("EBMFixtureQA"))?3.1f:1.45f,false);
+--- a/Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp
++++ b/Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp
+@@ -10,4 +10,10 @@
+ {
+     constexpr double CellCm=4800.;
++    // The approved E1 streets use the original surveyed lamp mounts and one beam owner.
++    // Preserve previous preview and mobile budgets; only PC E1 doubles its bounded pool.
++    bool Marquee(const AActor& Owner)
++    {
++        return Owner.GetWorld() && Owner.GetWorld()->GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1"));
++    }
+     FIntVector Cell(const FVector& P)
+     {
+@@ -62,5 +68,5 @@
+ #else
+     const int32 Count=
+-        FMath::Clamp(BeamBudget,0,bReduced?4:24);
++        MeridianOptics::Marquee(*this) ? FMath::Clamp(FMath::Max(BeamBudget,8),0,12) : FMath::Clamp(BeamBudget,0,bReduced?4:24);
+ #endif
+     for(int32 I=0;I<Count;++I)
+@@ -97,5 +103,5 @@
+     Beam->SetRelativeLocation(MountsCm[Source]);
+     Beam->SetLightColor(FMath::Lerp(Base,Accent,bRoom?.06f:.23f),true);
+-    Beam->SetAttenuationRadius(bStreet?1190.f:(bRoom?615.f:514.f));
++    Beam->SetAttenuationRadius(bStreet?(MeridianOptics::Marquee(*this)?1550.f:1190.f):(bRoom?615.f:514.f));
+     Beam->SetOuterConeAngle(bStreet?59.f:(bRoom?49.f:43.f));
+     Slots[Index].Mount=Source;
+@@ -123,5 +129,5 @@
+             const double Weight=EBMDayNight::DistanceWeight(Distance,Range)*Level;
+             if(Weight<=.001) continue;
+-            const double Lumens=bStreet?5200.:(bRoom?2380.:1520.);
++            const double Lumens=bStreet?(MeridianOptics::Marquee(*this)?7800.:5200.):(bRoom?2380.:1520.);
+             // Weight real doorways slightly ahead of a similarly close row of poles.
+             Nearby.Add(FLampChoice{I,Distance*(Kind==1.f?.82:1.)/FMath::Sqrt(Level),
