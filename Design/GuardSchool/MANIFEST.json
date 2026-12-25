@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "task": "V2-016H",
+  "version": 1,
+  "base": "8cb36e53dbed4f54972ab1bc01e689e6e5a63b02",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562 Checkpoint, Journey and AdventureJoin including original #117 887be88d9eeab3589ace8f14f97cbeb5160f20b5",
+    "#155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d book shelves",
+    "Optional #158 abeff4b3fe00063762e49ab1b43b2a9285eadb4b"
+  ],
+  "privateProducts": [
+    "Expanded private freight marker world and separate named profiles"
+  ],
+  "notes": [
+    "Keep Prototype Overseer and Calderwick owners independent.",
+    "The optional switch can be off while retaining the guardcard reader."
+  ],
+  "files": [
+    {
+      "path": "Design/GuardSchool/DOT.md",
+      "sha256": "a2bf16680496f5b9ae903a6ad9c5786c4d9f21acb6def7f4ff0323567c8daa9e"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GuardSchool/EBMGuardCard.cpp",
+      "sha256": "2145f824f06de276ff85ab20c0cb0ec53ae9718bb15ccf5805cb5da1f90dfc55"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GuardSchool/EBMGuardMoves.cpp",
+      "sha256": "1cf96a84de6815f702225b235f74147fe3d024ee827fabc280eccc2ea605cb37"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GuardSchool/EBMGuardMoves.h",
+      "sha256": "380f0946ceec0be089684fa9ee8deab6ed589f4d59d0dd58620e6a6b77470582"
+    },
+    {
+      "path": "Tools/GuardSchool/after_145.patch",
+      "sha256": "0b21bc4863080aff4356ee04e3082625cbc95e9825a0261acf3e0977a7a06668"
+    },
+    {
+      "path": "Tools/GuardSchool/special.patch",
+      "sha256": "7578f2d873eb0b45135558a9872f9b15575e2a323eb083d2ffd274610ce65f3a"
+    }
+  ]
+}

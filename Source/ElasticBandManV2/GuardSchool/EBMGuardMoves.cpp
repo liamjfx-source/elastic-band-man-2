@@ -88,8 +88,7 @@ double FMove::Flinch(double Now) const
 FVector FMove::Swing(const FVector& Spot,double Side,double Wind,bool Left) const
 {
     if(Narrow) return Spot+FVector(22.,Side*4.,-15.);
-    // Move the two mitts in the same direction across the short axis
-    // of the attacker's body. At contact the pads straddle the centre.
+    // Sweep both mitts sideways. At contact the pads straddle the centre.
     const double Arc=FMath::SmoothStep(.72,1.,Wind);
     const double Sweep=(Left?1.:-1.)*(1.-Arc);
     return Spot+FVector(-7.,Side*25.+Sweep*97.,-24.+14.*FMath::Abs(Sweep));
