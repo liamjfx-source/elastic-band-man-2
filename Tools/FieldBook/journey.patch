@@ -1,0 +1,65 @@
+--- a/Source/ElasticBandManV2/Journey/EBMJourney.h
++++ b/Source/ElasticBandManV2/Journey/EBMJourney.h
+@@ -2,6 +2,8 @@
+ #include "CoreMinimal.h"
+ #include "Subsystems/WorldSubsystem.h"
+ #include "EBMJourney.generated.h"
++
++#define EBM_JOURNEY_RECEIPTS_V1 1
+ 
+ class AEBMCharacter;
+ enum class EEBMSkill : uint8;
+@@ -62,6 +64,8 @@
+     bool (*Check)(const FEBMProgressPage&,const FInventory&)=nullptr;
+     const TCHAR* (*Describe)(const FString&)=nullptr;
+     void (*Listen)(FChange&,const FFact&)=nullptr;
++    // Reject an owned item whose required receipt page was left out.
++    bool (*NeedsPage)(const FInventory&)=nullptr;
+ };
+ 
+ class ELASTICBANDMANV2_API FRegistration
+@@ -113,6 +117,7 @@
+     bool Owns(const AEBMCharacter& Player,int32 Number,const FGuid& Id,int64 Sequence) const;
+     bool Writable() const {return bWritable && !bCommitting && Stamp.Session.IsValid();}
+     bool Dirty() const {return bDirty;}
++    void ProtectUntilReload(){bWritable=false;}
+     EBMJourney::FStamp Ticket() const {return Stamp;}
+     const FEBMProgressBook& Book() const {return Current;}
+     int64 Get(const FString& Domain,const FString& Name) const {return Current.Read(Domain,Name);}
+@@ -173,6 +178,7 @@
+     bool Pay(int32 Pounds);
+     bool Risk(int32 Pounds,int32 Bundles);
+     bool Secure();
++    bool Mend(int32 Bands);
+     bool Train(EEBMSkill Skill,int32 Amount);
+     bool Emit(const FString& Verb,const FString& Subject,int32 Count=1);
+     bool Commit();
+--- a/Source/ElasticBandManV2/Journey/EBMJourney.cpp
++++ b/Source/ElasticBandManV2/Journey/EBMJourney.cpp
+@@ -139,6 +139,9 @@
+             if(V.Value<=0 || !Internal::Identifier(V.Key)) return false;
+         if(!Policy->Check(P,Inventory)) return false;
+     }
++    for(const auto* D:Internal::Domains())
++        if(D && D->NeedsPage && D->NeedsPage(Inventory) &&
++           (!D->Key || Internal::Rule(D->Key)!=D || !Find(D->Key))) return false;
+     return true;
+ }
+ 
+@@ -336,6 +339,16 @@
+     After.Cash=R.Money;
+     if(R.Bundles) After.Inventory.Add(Bundle,R.Bundles);
+     After.LooseCash=After.LooseBundles=0;
++    return true;
++}
++
++bool FChange::Mend(int32 Amount)
++{
++    if(!Ready()) return false;
++    const auto* P=Bound.Get();
++    if(!P || Amount<=0 || After.Bands<=0 || Amount>P->MaxBands()-After.Bands)
++        return Reject(TEXT("No room for those bands."));
++    After.Bands+=Amount;
+     return true;
+ }
+ 
