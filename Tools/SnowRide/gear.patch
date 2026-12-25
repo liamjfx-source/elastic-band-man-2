@@ -1,0 +1,125 @@
+--- a/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
++++ b/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
+@@ -1,5 +1,8 @@
+ // Include once in EBMWorld.cpp. Presentation/locomotion only; trade and lift own their state.
+ #include "Animation/AnimSingleNodeInstance.h"
++#include "EBMCoilAnim.h"
++#include "EBMZermattPistes.h"
++#include "SnowRide/EBMSnowRide.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/SkeletalMeshComponent.h"
+ #include "Components/StaticMeshComponent.h"
+@@ -28,15 +31,19 @@
+     float MaxSpeed=420.f, Friction=8.f, BrakeDecel=2048.f, BrakeFactor=2.f;
+     bool bOrient=true,bMounted=false,bVisuals=false;
+     double Heading=0.,NextJump=0.;
++    float LipLoad=0.f;
+ };
+ TArray<FSkiState> States;
+ bool InAlpine(const AEBMCharacter& Hero)
+ {
+-    return Hero.GetWorld()&&Hero.GetWorld()->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTrade"));
++    auto* W=Hero.GetWorld();
++    return W && W->GetNetMode()==NM_Standalone &&
++        (W->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTrade")) ||
++         !EBMZermatt::PisteMap(W).IsEmpty());
+ }
+ bool HasGear(const AEBMCharacter& Hero)
+ {
+-    return Hero.Inventory.FindRef(TEXT("Rental ski kit"))>0||Hero.Inventory.FindRef(TEXT("Owned ski kit"))>0;
++    return EBMSnow::Kit(Hero).HasKit();
+ }
+ FSkiState* Find(AEBMCharacter& Hero,bool bCreate=false)
+ {
+@@ -83,6 +90,9 @@
+     {
+         if(!Lip.IsValid())continue;
+         const auto Direction=Lip->GetActorForwardVector().GetSafeNormal2D();
++        S.LipLoad=FMath::Max(S.LipLoad,CoilSki::LipPreparation(Where,
++            Hero.GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Move.Velocity,
++            Lip->GetActorLocation(),Direction,true));
+         const auto Delta=Where-Lip->GetActorLocation();
+         const double Along=FVector::DotProduct(Delta,Direction);
+         const FVector Side(-Direction.Y,Direction.X,0.);
+@@ -99,7 +109,8 @@
+ bool OpenSlope(AEBMCharacter& Hero)
+ {
+     const FVector P=Hero.GetActorLocation();
+-    if(!OnPiste(P)){
++    // Old High Ridge XYs alone cannot admit a retired slope in the connected world.
++    if(!OnPiste(P) || (!EBMZermatt::PisteMap(Hero.GetWorld()).IsEmpty() && !EBMHasSkiSnow(Hero))){
+         FHitResult Snow;
+         const FCollisionQueryParams FloorQuery(SCENE_QUERY_STAT(EBMLongPiste),true,&Hero);
+         if(!Hero.GetWorld()->LineTraceSingleByProfile(Snow,P,P-FVector(0,0,190),TEXT("Pawn"),FloorQuery)||
+@@ -114,6 +125,7 @@
+ }
+ void DestroyVisuals(FSkiState& S)
+ {
++    if(auto* Hero=S.Hero.Get()) if(auto* Anim=UEBMCoilAnim::Find(*Hero)) Anim->Snow.Release();
+     for(auto& Side:S.Bits)for(auto& Bit:Side){
+         if(auto* C=Bit.Get())C->DestroyComponent();
+         Bit.Reset();
+@@ -133,7 +145,9 @@
+     UMaterialInterface* Slate=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/WoodlandPlayable/Play_c6ea9c766b67e3a7b6ed_Materials/M_slate.M_slate"));
+     UMaterialInterface* Steel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_BoxPanel.MI_Supermarket_BoxPanel"));
+     for(int32 Side=0;Side<2;++Side)for(int32 I=0;I<PartsPerSide;++I){
+-        auto* C=NewObject<UStaticMeshComponent>(&Hero,NAME_None,RF_Transient);
++        UStaticMeshComponent* C=Side==0 && I==Ski
++            ? static_cast<UStaticMeshComponent*>(NewObject<UEBMSnowBoard>(&Hero,NAME_None,RF_Transient))
++            : NewObject<UStaticMeshComponent>(&Hero,NAME_None,RF_Transient);
+         if(!C){DestroyVisuals(S);return false;}
+         Hero.AddInstanceComponent(C);
+         C->ComponentTags.Add(TEXT("EBM_SKI_KIT_VISUAL"));
+@@ -145,6 +159,7 @@
+         C->SetStaticMesh(I==Ski?Board:I==Cuff||I==Pole?Cylinder:Cube);
+         UMaterialInterface* Material=(I==Ski||I==Buckle)?(Side?Red:Blue):(I==Pole||I==Binding)?Steel:Slate;
+         if(Material)C->SetMaterial(0,Material);
++        C->SetVisibility(false,false);
+         C->RegisterComponent();
+         S.Bits[Side][I]=C;
+     }
+@@ -246,7 +261,8 @@
+     if(auto* A=S->FrozenAnim.Get())A->SetPlayRate(S->PreviousRunRate);
+     S->FrozenAnim.Reset();
+     S->bMounted=false;
+-    if(S->bVisuals)UpdateVisuals(Hero,*S);
++    // The next actual observation reverses fitting, or stows on travel.
++    if(S->bVisuals && !HasGear(Hero)) EBMSnow::Hide(S->Bits);
+ }
+ bool Toggle(AEBMCharacter& Hero,AEBMController& PC)
+ {
+@@ -286,11 +302,22 @@
+     auto* S=Find(Hero,true);
+     if(!CreateVisuals(Hero,*S))return false;
+     auto* M=Hero.GetCharacterMovement();
+-    if(!S->bMounted){UpdateVisuals(Hero,*S);return false;}
+-    if(bExternalHold){UpdateVisuals(Hero,*S);return true;}
++    S->LipLoad=0.f;
++    const auto Show=[&]()
++    {
++        if(auto* Anim=UEBMCoilAnim::Find(Hero))
++            if(Anim->Snow.Follow(*Anim,Hero,S->Bits,S->bMounted,Forward,Right,bBrake,
++                                 bExternalHold,S->LipLoad,Dt)) return;
++        if(bExternalHold || Hero.GetAttachParentActor() || Hero.IsHidden() ||
++           !Hero.GetMesh() || !Hero.GetMesh()->IsVisible() || Hero.bGrappling || Hero.bCharging ||
++           Hero.RoofPhase!=AEBMCharacter::ERoofPhase::None) EBMSnow::Hide(S->Bits);
++        else UpdateVisuals(Hero,*S);
++    };
++    if(!S->bMounted){Show();return false;}
++    if(bExternalHold){Show();return true;}
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMLongPisteDescentSmoke")))EBMDriveLongPisteSmoke(Hero,Forward,Right,bBrake);
+     if(M->IsMovingOnGround()&&(Hero.bGrappling||Hero.RoofPhase!=AEBMCharacter::ERoofPhase::None)){
+-        Unmount(Hero);Hero.Notify(TEXT("Skis packed for climbing"));return false;
++        Unmount(Hero);Show();Hero.Notify(TEXT("Skis packed for climbing"));return false;
+     }
+     if(M->IsMovingOnGround()){
+         const double Step=FMath::Clamp(double(Dt),0.,.055);
+@@ -323,7 +350,7 @@
+         Hero.SetActorRotation(FRotator(0,FMath::RadiansToDegrees(S->Heading),0));
+         if(!bBrake)TryPisteJump(Hero,*S,*M);
+     }
+-    UpdateVisuals(Hero,*S);
++    Show();
+     return true;
+ }
+ }
