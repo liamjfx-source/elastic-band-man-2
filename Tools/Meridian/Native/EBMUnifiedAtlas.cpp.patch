@@ -1,0 +1,12 @@
+diff --git a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
+index 7fd653e..cd7bd7e 100644
+--- a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
+@@ -190,6 +190,7 @@ void AEBMHUD::DrawUnifiedAtlas(const AEBMCharacter& Hero)
+      Tile(X,Y,DX,DY,EBMZermattMap::Shade(H,Relief));
+    }
+  }
++ if(Base.bMeridian){const double Step=FMath::Clamp(7./V.Scale,500.,18000.);const double A=FMath::Max(X0,31628.),B=FMath::Min(X1,239584.),C=FMath::Max(Y0,-291792.),D=FMath::Min(Y1,-27800.);for(double Y=C;Y<D;Y+=Step)for(double X=A;X<B;X+=Step){const double DX=FMath::Min(Step,B-X),DY=FMath::Min(Step,D-Y);if(EBMMeridianMap::Inside(X+DX*.5,Y+DY*.5))Tile(X,Y,DX,DY,FLinearColor(.22,.32,.26));}}
+  auto Ribbon=[&](P A,P B,double Half,FLinearColor C){const P D=(B-A).GetSafeNormal(),S(-D.Y*Half,D.X*Half);Quad(V.Plot(A+S),V.Plot(B+S),V.Plot(B-S),V.Plot(A-S),C);};
+  Ribbon(P(7600,-6600),P(7600,6600),605.,Blue);
+  if(Base.bNorth)for(double Y=6600;Y<126600;Y+=500){
