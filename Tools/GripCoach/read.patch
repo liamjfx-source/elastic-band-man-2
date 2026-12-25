@@ -1,0 +1,35 @@
+--- a/Source/ElasticBandManV2/Swing/EBMSwing.h
++++ b/Source/ElasticBandManV2/Swing/EBMSwing.h
+@@ -2,6 +2,7 @@
+ #include "CoreMinimal.h"
+ 
+ class AEBMCharacter;
++namespace EBMGripCoach {struct FReading;}
+ class UPrimitiveComponent;
+ class UStaticMeshComponent;
+ 
+@@ -38,6 +39,7 @@
+     double Rest(int32 Hand) const;
+ public:
+     static bool Enabled();
++    bool ReadGrip(const AEBMCharacter& H,EBMGripCoach::FReading& Out) const;
+     bool Active() const {return Count!=0;}
+     double DrawFraction() const {return Count==2?FMath::Clamp(Seconds/.84,0.,1.):0.;}
+     bool Twin(FVector& Left) const
+--- a/Source/ElasticBandManV2/Swing/EBMSwing.cpp
++++ b/Source/ElasticBandManV2/Swing/EBMSwing.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMSwing.h"
++#include "../GripCoach/EBMGripCoach.h"
+ #include "../EBMWorld.h"
+ #if __has_include("../EBMElasticRules.h")
+ #include "../EBMElasticRules.h"
+@@ -223,6 +224,8 @@
+     return true;
+ }
+ 
++#include "../GripCoach/sample.inl"
++
+ double FWeb::Rest(int32 I) const
+ {
+     const double L=Pin[I].Length;
