@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "task": "V2-031A",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#129 39e849677954dbc024de6caf078d56ce0df22355 AccountCore service, migration 001 then 002",
+    "EBMProgression.h integer thresholds at 150930a3"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "No deployment, identity or actual game traffic. Runtime simulation, policy integration, review staffing and load limits remain operator gates."
+  ],
+  "files": [
+    {
+      "path": "Design/SafeCoop/DOT.md",
+      "sha256": "28c331eb201fcb82d2bc4e06a0561a8594941b4ca1a2ab0655dfa869f24a5bf4"
+    },
+    {
+      "path": "Server/SafeCoop/002_coop.sql",
+      "sha256": "61029d519ac7bcfe259bbca5c8391349f8f25307c1af8b17fcc5d45f4a623daf"
+    },
+    {
+      "path": "Server/SafeCoop/__init__.py",
+      "sha256": "3406e31fbd0da99192135246fc0bb1ef92bdeb711be69d975a087bd43dd99146"
+    },
+    {
+      "path": "Server/SafeCoop/access.py",
+      "sha256": "f0585ec9e2b19683bbd16ec8ee7cb11df9eb0ea7464155011674e8ccca77605e"
+    },
+    {
+      "path": "Server/SafeCoop/friends.py",
+      "sha256": "17a8fe189a517a8eebf197f3fdabde1dca404416ffe42cf40277fe877f1460dd"
+    },
+    {
+      "path": "Server/SafeCoop/rankings.py",
+      "sha256": "2e9b4aa7b029a255eae6758adbabeacea109e37dc57804e968ce11448b7ccfbb"
+    },
+    {
+      "path": "Server/SafeCoop/rooms.py",
+      "sha256": "814e810ebe8128778f8a9edec0da715412d9b4cac0dabbd9c481243459e83e82"
+    },
+    {
+      "path": "Tools/SafeCoop/access.sql",
+      "sha256": "d098322460a7538bca5d06ec02a0bbbf2f477d338201eca7442880e00df33859"
+    },
+    {
+      "path": "Tools/SafeCoop/retire.sql",
+      "sha256": "9a33049c1814fc903cac7a59e87f1c25afc25fbf95001a2693b492033e1a5e0a"
+    }
+  ]
+}
