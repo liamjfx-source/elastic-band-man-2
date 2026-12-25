@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "task": "V2-016C",
+  "version": 1,
+  "base": "4eab686dfe6c0051ff592fa7473aa848ee251b55",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#113 native approval on main 4eab686dfe6c0051ff592fa7473aa848ee251b55",
+    "Native freight and optional B1/Overseer adapter faf430d41a9d1222bc6cbefbf959d5f6b869dfa3",
+    "EBMWorld melee context #90 da977b8debe2331e1c04ea22229fd4a8b4dae52f"
+  ],
+  "privateProducts": [
+    "No imported meshes or new maps. Existing target shapes plus original runtime assemblies from engine primitives."
+  ],
+  "notes": [
+    "Opt-in -EBMCheckpointPatrol. Existing named placeholders only. Timing and artwork proposed, native visual review pending."
+  ],
+  "files": [
+    {
+      "path": "Design/Checkpoint/DOT.md",
+      "sha256": "c25b2b29a9c0df41eb767bf532faa79762faaee15d511b66c96ef1adc8096070"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Checkpoint/CheckpointBody.h",
+      "sha256": "e480f75053bdbc18d67426c3555f48a09ff936ec2e1f46a739292bfb991115de"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.cpp",
+      "sha256": "7671ebef99a18497de199b251f132431170beee33dc170f4228cb8d18119d9e4"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.h",
+      "sha256": "c028359b8eaba0d8d41d2d75fd350f99e3be9d63b8328c7518e490b8cb613454"
+    },
+    {
+      "path": "Tools/Checkpoint/contact.patch",
+      "sha256": "7f59251950efc43e4bcdeb8aa171bae3fd47d2b48e1b1866f9c68eef80fb21e0"
+    },
+    {
+      "path": "Tools/Checkpoint/freight.inl",
+      "sha256": "0ed6a2dc625ed7f6747a7e7ed534e2266c79bb38825341d6eafb58de4c1b588a"
+    }
+  ]
+}

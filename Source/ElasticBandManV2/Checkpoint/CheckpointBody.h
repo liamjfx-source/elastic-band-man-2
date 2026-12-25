@@ -37,7 +37,7 @@ inline void Design(TArray<FPiece>& Pieces,ERole Role)
     using C=EPaint;
     auto Add=[&](int32 J,EForm Form,C Colour,FVector At,FVector Size,FRotator Rot=FRotator::ZeroRotator)
     {
-        Pieces.Add({J,Form,Colour,FTransform(Rot,At,Size*.01)});
+        Pieces.Add(FPiece{J,Form,Colour,FTransform(Rot,At,Size*.01)});
     };
     auto Tube=[&](int32 J,C Colour,FVector At,double D,double H,FRotator Axis=FRotator::ZeroRotator)
     {

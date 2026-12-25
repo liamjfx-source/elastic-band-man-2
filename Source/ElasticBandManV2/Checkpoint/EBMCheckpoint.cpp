@@ -143,7 +143,7 @@ struct FDisplay
     bool Prime(AEBMCharacter& H,AEBMNode& N,double Now)
     {
         auto* Ring=Warning.Get();
-        if(!Ring) return false;
+        if(!Ring || !H.GetCapsuleComponent()) return false;
         FHitResult Floor;
         FCollisionQueryParams Check(SCENE_QUERY_STAT(EBMGuardMark),false,&N);
         Check.AddIgnoredActor(&H);
@@ -326,11 +326,18 @@ void UEBMCheckpoint::TickComponent(float Delta,ELevelTick Kind,FActorComponentTi
     Super::TickComponent(Delta,Kind,Tick);
     auto* N=Cast<AEBMNode>(GetOwner());
     if(!Art || !IsValid(N) || !GetWorld()) return;
+    if(!Art->Pivot.IsValid() || !Art->Warning.IsValid())
+    {
+        Art->Clear();
+        Art.Reset();
+        SetComponentTickEnabled(false);
+        return;
+    }
     auto* PC=GetWorld()->GetFirstPlayerController();
     auto* H=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
     const double Range=H?FVector::DistSquared(H->GetActorLocation(),N->GetActorLocation()):1.e12;
     const bool Far=Range>4600.*4600.;
-    const float Period=Far?.40f:Range>2000.*2000.?.083f:0.f;
+    const float Period=Far ? .40f : (Range>2000.*2000. ? .083f : 0.f);
     if(!FMath::IsNearlyEqual(Period,GetComponentTickInterval())) SetComponentTickInterval(Period);
     if(Far) {Art->Stop();return;}
     Art->Pose(*N,H,GetWorld()->GetTimeSeconds(),Delta);
@@ -340,7 +347,8 @@ void UEBMCheckpoint::EndPlay(const EEndPlayReason::Type Reason)
 {
     if(Art)
     {
-        if(Reason==EEndPlayReason::RemovedFromWorld && IsValid(GetOwner()) && !GetOwner()->IsActorBeingDestroyed())
+        if((Reason==EEndPlayReason::RemovedFromWorld || Reason==EEndPlayReason::Destroyed) &&
+           IsValid(GetOwner()) && !GetOwner()->IsActorBeingDestroyed())
             Art->Clear();
         Art.Reset();
     }
