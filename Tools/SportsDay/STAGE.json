@@ -12,7 +12,18 @@
     {
       "pr": 165,
       "file": "Source/ElasticBandManV2/InlineSkates/EBMInlineSkates.cpp",
-      "sha256": "a915cd097350246d54a9e38a573da013bf62c7649b240fdb2acc7e5ee65d07b1"
+      "sha256": "a915cd097350246d54a9e38a573da013bf62c7649b240fdb2acc7e5ee65d07b1",
+      "join": [
+        [
+          "#include \"EBMInlineSkates.h\"",
+          "#include \"EBMInlineSkates.h\"\n#include \"../SportsDay/EBMSportsDay.h\""
+        ],
+        [
+          "!FParse::Param(FCommandLine::Get(),TEXT(\"EBMInlineSkates\"))",
+          "(!EBMSportsDay::Enabled() && !FParse::Param(FCommandLine::Get(),TEXT(\"EBMInlineSkates\")))"
+        ]
+      ],
+      "joined_sha256": "d923b919ef0d008bc0b23a0790fe52b21e0ba216447eb5011e1da4ceeb71c7cb"
     },
     {
       "pr": 165,
@@ -22,7 +33,18 @@
     {
       "pr": 165,
       "file": "Source/ElasticBandManV2/InlineSkates/EBMSkateClub.cpp",
-      "sha256": "cc94e2de545030ef19133f69ca60723d0dd1d16f56c11d7624d7438c17eee653"
+      "sha256": "cc94e2de545030ef19133f69ca60723d0dd1d16f56c11d7624d7438c17eee653",
+      "join": [
+        [
+          "#include \"EBMSkateClub.h\"",
+          "#include \"EBMSkateClub.h\"\n#include \"../SportsDay/EBMSportsDay.h\""
+        ],
+        [
+          "        T.Claim(Club,TEXT(\"wear\"));",
+          "        if(!EBMSportsDay::MayEquip(H,Club))return TEXT(\"Finish your shot or pack your other kit first.\");\n        T.Claim(Club,TEXT(\"wear\"));"
+        ]
+      ],
+      "joined_sha256": "bccbad16d7c95180e35caf580ce68c9e6c043c03ee2c90ffdd0c3da9f6cb4346"
     },
     {
       "pr": 165,
@@ -32,7 +54,14 @@
     {
       "pr": 165,
       "file": "Source/ElasticBandManV2/InlineSkates/EBMSkateStep.h",
-      "sha256": "0868689b29028d24055b161fdfd6d9d7229d0fc3496fbb2d6b3928fc865ace13"
+      "sha256": "0868689b29028d24055b161fdfd6d9d7229d0fc3496fbb2d6b3928fc865ace13",
+      "join": [
+        [
+          "static bool Free(AEBMCharacter& H,UEBMJourney* Game)",
+          "static bool Free(AEBMCharacter& H,const UEBMJourney* Game)"
+        ]
+      ],
+      "joined_sha256": "7132c361fa9c19d03df5e65b66f8aa2eefdb2a7621c1bca92c3edbfcd3b5b898"
     },
     {
       "pr": 165,
@@ -77,7 +106,22 @@
     {
       "pr": 182,
       "file": "Source/ElasticBandManV2/HopStick/EBMHopStick.cpp",
-      "sha256": "6b4c3228da36823efeef59fed46e5c98f35fbca00b0dbecd39d0c349dfd645f5"
+      "sha256": "6b4c3228da36823efeef59fed46e5c98f35fbca00b0dbecd39d0c349dfd645f5",
+      "join": [
+        [
+          "#include \"EBMHopRide.h\"",
+          "#include \"EBMHopRide.h\"\n#include \"../SportsDay/EBMSportsDay.h\""
+        ],
+        [
+          "!FParse::Param(FCommandLine::Get(),TEXT(\"EBMHopStick\"))",
+          "(!EBMSportsDay::Enabled() && !FParse::Param(FCommandLine::Get(),TEXT(\"EBMHopStick\")))"
+        ],
+        [
+          "    if(bOn && (!Available(Hero) || !EBMHop::Owns(Hero,*Game) || Game->Get(TEXT(\"skateclub\"),TEXT(\"wear\"))))",
+          "    if(bOn && !EBMSportsDay::MayEquip(Hero,EBMHop::Page))return false;\n    if(bOn && (!Available(Hero) || !EBMHop::Owns(Hero,*Game) || Game->Get(TEXT(\"skateclub\"),TEXT(\"wear\"))))"
+        ]
+      ],
+      "joined_sha256": "c62e4bfe0529effc6ea455b3f1cc265cc9be99020d7afed54f3bbe176a29f54b"
     },
     {
       "pr": 182,
@@ -112,7 +156,22 @@
     {
       "pr": 184,
       "file": "Source/ElasticBandManV2/RideClub/EBMRideClub.cpp",
-      "sha256": "f106d60af4bacaf9ccff9d18cae641c86aedea45b73eb21bb56cb20b13e22547"
+      "sha256": "f106d60af4bacaf9ccff9d18cae641c86aedea45b73eb21bb56cb20b13e22547",
+      "join": [
+        [
+          "#include \"EBMStreetRide.h\"",
+          "#include \"EBMStreetRide.h\"\n#include \"../SportsDay/EBMSportsDay.h\""
+        ],
+        [
+          "!FParse::Param(FCommandLine::Get(),TEXT(\"EBMRideClub\"))",
+          "(!EBMSportsDay::Enabled() && !FParse::Param(FCommandLine::Get(),TEXT(\"EBMRideClub\")))"
+        ],
+        [
+          "    EBMStreetRide::FRider Next;",
+          "    if(Which!=INDEX_NONE && !EBMSportsDay::MayEquip(Hero,EBMStreetRide::Page))return false;\n    EBMStreetRide::FRider Next;"
+        ]
+      ],
+      "joined_sha256": "a98264932d869db48030baa663a7ad15e325c07d0afb916a03a11e0d379ca7c0"
     },
     {
       "pr": 184,
@@ -231,10 +290,10 @@
         ],
         [
           "    if(!Meet || Find(Hero)!=this || !Meet->Select(Hero))return false;",
-          "    if(!Meet || Find(Hero)!=this || EBMSportsDay::ShotUnderway(Hero) || !Meet->Select(Hero))return false;"
+          "    if(!Meet || Find(Hero)!=this || !EBMSportsDay::MayEquip(Hero,EBMCopper::Page) ||\n       !Meet->Select(Hero))return false;"
         ]
       ],
-      "joined_sha256": "1e593763c5eb1d6e81f18a8eed3cea63424225b68b795b6b60238a6cf5951541"
+      "joined_sha256": "02b3a7ec2e01cf80e1d597ab49a3cdb06e03b9355d0a580f688cc20744baf3c0"
     },
     {
       "pr": 188,
@@ -284,27 +343,27 @@
     {
       "pr": 0,
       "file": "Source/ElasticBandManV2/SportsDay/EBMSportsDay.cpp",
-      "sha256": "92f7f193972874dca28271c4bb29a663785829cfbef145b07cbeb7e97041338f"
+      "sha256": "48d91a9ddf4b12ca97cf258cfacde3752f7a6cfac0583ce7f9c614a814bcb8bb"
     },
     {
       "pr": 0,
       "file": "Source/ElasticBandManV2/SportsDay/EBMSportsDay.h",
-      "sha256": "e8c25ecefc3180a5d01d0f0932a232c43e98b3ad1eb69d3b48ed4b0c520f7815"
+      "sha256": "efedbb21fdd4e18e8d2e6c507cd12a81cbedafb66936d8d2ec605195f25bd1bd"
     },
     {
       "pr": 0,
       "file": "Tools/SportsDay/from_camp.patch",
-      "sha256": "99f973e86d9be2273171bd1822fc018f760f972039959f04796cfb3f322aef80"
+      "sha256": "531dc9ceab470693672914a7fdad5bddb3043391eff01b29ac483306955a4b9f"
     },
     {
       "pr": 0,
       "file": "Tools/SportsDay/from_skating.patch",
-      "sha256": "80305ddb5df628f81bc696cf960b9cd871cb84db4abdd716e9836b91e90a4c9d"
+      "sha256": "783cb0f21668b7fd1493022cb676d3c5e65786d939d5a2ba4a375c2c18712951"
     },
     {
       "pr": 0,
       "file": "Tools/SportsDay/JOINS.json",
-      "sha256": "92138e8cad7b96c26bf41e277918be3e8b7ef5f92335960d836b039f21ddc4b1"
+      "sha256": "ffed57a4cd65dfdf769e6da7960a95b95ee95933197e939c1a39cac2eaddc668"
     },
     {
       "pr": 0,
