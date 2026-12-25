@@ -5,7 +5,7 @@ V2-024B brings the futuristic city brief to the registered #104 layout. These ar
 ## What changes in the copy
 
 - Retain the original road network, survey transform, road approach, six landmark buildings, forecourts, lift and fleet ownership. Replace the visible sealed ordinary blocks on the child with 1,271 furnished street floors. Each keeps its own door, yaw, address, width, depth and original flight height limit. Higher floors are façades.
-- The agricultural and industrial edge has folded solar roofs. Deeper in the city, bowed glass, curved fins, luminous mullions, planted terraces and differently coloured districts lead to Clock Garden. The drawn signs read ミライ, ヒカリ, ソラ and ネオン. The garden ponds are shallow decorative features.
+- The agricultural and industrial edge has folded solar roofs. Deeper in the city, bowed glass, curved fins, luminous mullions, planted terraces and differently coloured districts lead to Clock Garden. Street markers and luminous frontages use Meridian's own 11 emblems and two-letter codes. Both faces of a street marker show the same ward. The colours are independent of the symbols. The garden ponds are shallow decorative features.
 - At Far Harbour, the design adds a 10 m two-way helix of 22 turns to a 225.5 m turnout. It has an uninterrupted deck, barriers and separate edge lights. The 421 m landmark has a double garden ring. Four small pads on the 381 m deck are the only new landable surfaces. The top of the climbing road and the sky garden are distinct. No automatic car steering or shortcut to the top.
 - The existing clock controls room and pavement light. The independent pool is capped at 12 movable, unshadowed direct lights in the normal preset and four in reduced mode. Android and iOS default to emission only. All output and geometry density remain tuning candidates. No exposure change. No new sun, vehicles, wallet or input owner in this PR. Passenger taxis are separate.
 
@@ -52,6 +52,26 @@ py -3.12 Tools/MeridianFuture/atlas.py $Pack child-atlas.json child-runtime.json
 ~~~
 
 Use final-atlas.json in a fresh private #104 Native/Atlas/emit_atlas_table.py work area as MeridianFit01/MeridianAtlasPreview.json. Reconcile the generated table with any newer atlas on this exact child. Keep MeridianIndex and ZermattIndex together. Never flatten 22 vertically separate laps into pathfinding. Only the entry and one plan-view turn are added. There is no new teleport destination. Preserve the provisional service fence. A separate native service clearance is still required before activating #101 or passenger service.
+
+## Wayfinding
+
+The owner's reference was about lighting. Keep the luminous streets, sky gardens and glass architecture. Use the native ward names and original signs. The new guide.json includes ward_signs keyed by the same ward as each address. A future map can reuse each code, emblem and sRGB value. The taxi emblem matches the rising wings of Zenith. Only an actual stand lettered TAXI indicates an air cab.
+
+| Ward | Sign | Emblem |
+| --- | --- | --- |
+| Mills | MI | Wheel |
+| Weavers | WE | Weave |
+| Kilns | KI | Spark |
+| Academy | AC | Book |
+| Water | WA | Waves |
+| Canopy | CA | Leaf |
+| Pearl | PE | Shell |
+| Port | PO | Anchor |
+| Orbit | OR | Ring |
+| Zenith | ZE | Rising wings |
+| Bay | BA | Sail |
+
+Build a fresh revision from the original sealed geometry if an earlier lettering pass was already generated privately. Never layer both streetscapes on one level.
 
 ## Native checks for Dot
 

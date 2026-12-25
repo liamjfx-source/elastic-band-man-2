@@ -2,6 +2,7 @@
 from math import cos, sin, pi, tau, sqrt
 from forms import PAINT, GLOW, ring, rounded, circle, add, mul, sub, cross, norm
 from plan import offset
+from wards import ART, sign
 
 # sRGB for direct and indirect light. Alpha encodes the lens response, never opacity.
 PALETTE = dict(PAINT, porcelain='e3eff4', enamel='f5f5ef', satin='93afbd',
@@ -85,28 +86,8 @@ def rail(m, outer, inner, base, top, paint):
         m.band(a, b, paint)
 
 
-# Drawn as original strokes in a 10 by 10 cell. Rendered in geometry so the
-# game never relies on a platform font's Japanese coverage. Screen right is
-# +Y when the viewer looks along the parcel's +X axis.
-KANA = {
-    'ミ': [((2,1),(8,2.6)), ((2,4),(7.5,5.6)), ((1.6,7.1),(8.4,9))],
-    'ラ': [((2,1.3),(8,1.3)), ((1,3.8),(8.7,3.8),(7.7,6.7),(5.9,8.2),(3.3,9.1))],
-    'イ': [((8.7,.9),(5.3,4),(1,6.1)), ((5.4,4),(5.4,9.4))],
-    'ヒ': [((2,.8),(2,7.6),(2.8,8.4),(8.6,8.4)), ((2,4.9),(5,4),(8.1,2.4))],
-    'カ': [((.9,3),(8.5,3),(8,7.3),(7.4,9),(5.9,8.5)),
-           ((4.4,.6),(4,4.6),(3,7),(1,9))],
-    'リ': [((2.6,.9),(2.6,5.4)), ((7.1,.7),(7,5.6),(6.1,7.5),(3.6,9.2))],
-    'ソ': [((1.2,1.5),(3,4.9)), ((8.7,1.3),(7.4,5.4),(5.6,7.6),(2.7,9))],
-    'フ': [((1.1,1.8),(8.6,1.8),(7.6,5),(5.5,7.6),(2.5,9.1))],
-    'ェ': [((2.4,4.3),(7.6,4.3)), ((5,4.3),(5,8.5)), ((1.3,8.5),(8.7,8.5))],
-    'ネ': [((4.2,.4),(6,1.4)), ((1.3,2.8),(8,2.8),(5,5.9),(.6,7.9)),
-           ((5,5.9),(5,9.7)), ((6.8,5.8),(9.4,7.6))],
-    'オ': [((1,3),(9,3)), ((6.8,.5),(6.8,9),(5.4,8.8)), ((6.4,3),(4.3,5.8),(1,7.9))],
-    'ン': [((1.2,1.5),(4.1,3.4)), ((1.5,8.8),(4.7,7.7),(7.1,5.6),(9,2.2))],
-}
-
-
-def lightbox(m, at, word, size, paint):
+def lightbox(m, at, ward, size, paint):
+    word = sign(ward)
     x, y, z = at
     high = (len(word)*1.17+.36)*size
     m.box((x,y,z), (.22, size*1.22, high), 'ink')
@@ -115,7 +96,7 @@ def lightbox(m, at, word, size, paint):
         m.box((x-.114, y, z+side*(high/2-.04)), (.045, 1.18*size, .066), 'satin')
     for i, glyph in enumerate(word):
         mid = z+((len(word)-1)*.5-i)*1.17*size
-        for stroke in KANA[glyph]:
+        for stroke in ART[glyph]:
             pts = [(x-.136, y+(u-5)*size*.1, mid+(5-v)*size*.1) for u,v in stroke]
             for a,b in zip(pts,pts[1:]):
                 # A single chamfered stroke, raised off its enamel backing.

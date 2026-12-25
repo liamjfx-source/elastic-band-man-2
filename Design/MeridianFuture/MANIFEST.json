@@ -14,12 +14,13 @@
     "/Game/Generated/MeridianFuture/<revision>"
   ],
   "notes": [
-    "Original procedural models and glyphs. No reference images, commercial assets, saves or compiled artifacts included."
+    "Original procedural models and glyphs. No reference images, commercial assets, saves or compiled artifacts included.",
+    "Liam clarified that the reference was about lighting. Use original ward emblems, transit identity and letters."
   ],
   "files": [
     {
       "path": "Design/MeridianFuture/DOT.md",
-      "sha256": "6db01d95f0ad4985baafb79a22a545fddd6970a9567a16462a3e4b2f147cba30"
+      "sha256": "6caa83def76f795b60c4a1d1b6b44b2bd19055389ed225f868b178479feb8c4c"
     },
     {
       "path": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp",
@@ -35,11 +36,11 @@
     },
     {
       "path": "Tools/MeridianFuture/avenues.py",
-      "sha256": "a114400ebe05ae25d1de08ca76c2e0534c3ee10bb30f54494e0ef9fe4ce36dd6"
+      "sha256": "61426a2d0adcb6dad689c4bd1f24c065188d5468d73dbfd09078548ce2caf22b"
     },
     {
       "path": "Tools/MeridianFuture/bake.py",
-      "sha256": "f8fbe6f78d4448cc4c61d444984d07555d1561f28c8ad44977ec1980ff450362"
+      "sha256": "31394472bbe9912316d3bb6a568c0fbbb2e61b2a2f83dc8630c292fb04095b8a"
     },
     {
       "path": "Tools/MeridianFuture/clock_garden.py",
@@ -47,7 +48,7 @@
     },
     {
       "path": "Tools/MeridianFuture/finish.py",
-      "sha256": "df9f410f045287b3f8b85ae387261c98d5b76d4bca986a7d92a555b4460e1e4d"
+      "sha256": "15c58d1116b6923fca5cb6c3fa98538a6e5a0a7a0ccd89f48dadd58315916a11"
     },
     {
       "path": "Tools/MeridianFuture/install_editor.py",
@@ -59,7 +60,11 @@
     },
     {
       "path": "Tools/MeridianFuture/skyline.py",
-      "sha256": "2c39b61bf82f3c441f7730c472b8d265efe3901f44e22bf16ecc894b0ed57a78"
+      "sha256": "906de7d836367f92b000c85f65e3c9fa5f00d0c30f82ac7fc882fd30b63b70b7"
+    },
+    {
+      "path": "Tools/MeridianFuture/wards.py",
+      "sha256": "272b715f28dbf0e1a1ec1563dc7b3ceb53f45241bbde6bf852b86ff3a27f04a8"
     }
   ]
 }

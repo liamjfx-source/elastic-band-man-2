@@ -87,7 +87,8 @@ def emit(dst,manifest,name,origin,parts):
 
 def bake(upstream,source,dst,revision,reduced):
     pin(upstream)
-    from finish import PALETTE,MASK,place
+    from finish import PALETTE,MASK,place,WARDS
+    from wards import legend
     from forms import Parts
     from skyline import building,hub_trim
     from clock_garden import generate,SKY_DISC,CENTRE,TAXI_CRUISE
@@ -148,6 +149,7 @@ def bake(upstream,source,dst,revision,reduced):
     atlas=dict(schema=1,units='local metres',base_manifest=M02,origin_cm=original['origin_cm'],
                yaw=original['yaw'],clock_tower=CENTRE,sky_disc=SKY_DISC,
                taxi_cruise_z=TAXI_CRUISE,helix_width=10.,helix=guide,
+               ward_signs=legend(PALETTE,WARDS),
                markets=[{'id':b['id'],'door':b['door'],'yaw':b['yaw'],'width':b['width'],
                          'depth':b['depth'],'ward':b['ward'],'variant':b['variant']} for b in data['buildings']])
     save(dst/'guide.json',atlas)

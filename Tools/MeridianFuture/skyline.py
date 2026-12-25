@@ -55,7 +55,7 @@ def street_floor(b, parts, lights, reduced):
     _,_,line,contrast,planting = WARDS[b['ward']]
     base = open_room(parts,2*d,2*w,b['style'],v,b['id'])
     detail = parts['Detail']
-    # Segmented shoji-style clerestories and porcelain portal. Keep a full
+    # Segmented glass clerestories and porcelain portal. Keep a full
     # 3.2 m central gap. A clear 3 m remains below the projecting light blade.
     for side in (-1,1):
         detail.box((-d-.078,side*1.74,1.55),(.17,.22,3.01),'titanium')
@@ -74,7 +74,7 @@ def street_floor(b, parts, lights, reduced):
     detail.box((-d-1.17,0,3.195),(.17,3.15,.042),'daylamp')
     if not reduced or v%2==0:
         lightbox(detail,(-d-.285,(1 if v%2 else -1)*(w-1.48),2.04),
-                 ('ヒカリ','ソラ','ミライ','ネオン')[v%4],.73,line)
+                 b['ward'],.73,line)
     local=step_frame(b['at'],b['yaw'])
     for side in (-1,1):
         for x in (-d*.52,d*.52):

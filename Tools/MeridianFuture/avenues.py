@@ -13,7 +13,7 @@ def cell_id(p, size=180):
     return (f'Walk_{i:02}_{j+8:02}',((i+.5)*size,(j+.5)*size,0))
 
 
-def furniture(style, colour, plant, kind, reduced):
+def furniture(style, colour, plant, kind, reduced, ward):
     kit=Parts()
     s,m=kit['Structure'],kit['Detail']
     # x increases away from the road. All feet and obstructions fit the
@@ -53,13 +53,16 @@ def furniture(style, colour, plant, kind, reduced):
         # A two-sided backlit district monolith, matching the tower accents.
         s.slab((0,0,.103),(.8,1.84,.206),.17,'satin',2)
         s.slab((0,0,1.572),(.36,1.35,2.78),.14,'ink',2)
-        lightbox(m,(-.192,-.254,1.628),('ソラ','ミライ','ヒカリ','ネオン')[kind%4],.575,colour)
+        lightbox(m,(-.192,-.254,1.628),ward,.575,colour)
         for i in range(7):
             m.box((-.202,.397,.728+.304*i),(.04,.32 if i%3 else .21,.067),
                   colour if i%3 else 'snow')
-        m.box((.19,0,1.47),(.037,.974,.04),colour)
-        for i in (-1,0,1):
-            m.tube((.192,i*.34,1.473),(.239,i*.34,1.473),.102,'snow',9)
+        reverse=Parts()['Detail']
+        lightbox(reverse,(-.192,-.254,1.628),ward,.575,colour)
+        m.paste(reverse,yaw=180)
+        for i in range(7):
+            m.box((.202,-.397,.728+.304*i),(.04,.32 if i%3 else .21,.067),
+                  colour if i%3 else 'snow')
     elif style==4:
         # Sheltered bench, cantilever projects over pedestrians only.
         s.box((0,0,.234),(.63,2.68,.468),'porcelain')
@@ -174,7 +177,7 @@ def dress(city, lights, protected, reduced):
                 colour,plant=WARDS[ward][2],WARDS[ward][4]
                 key=(style,ward,n%4)
                 if key not in art:
-                    art[key]=furniture(style,colour,plant,n,reduced)
+                    art[key]=furniture(style,colour,plant,n,reduced,ward)
                 place(bins[cell_id(at)],art[key],(*at,.085),a)
                 if style==4:
                     lights.add(step_frame(at,a)(-1.416,0,2.96),'door',f'shade{j}_{sign}_{n}',colour)
