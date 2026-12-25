@@ -1,0 +1,194 @@
+--- a/Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.h
++++ b/Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.h
+@@ -61,7 +61,12 @@
+     TArray<FSlot> Slots;
+     TArray<FLampChoice> Nearby;
+     double NextScan=0;
+     double NextClockSearch=0;
++
++    // Runtime-only. Serialized surveyed mounts stay exactly as installed.
++    bool bH01NightLink=false;
++    TMap<int32,FVector> NightRoadMounts;
++    TMap<int32,double> NextRoadProbe;
+ 
+     void Select(const FVector& Eye,double Hour);
+     void AttachBeam(int32 Index,int32 Source);
+--- a/Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp
++++ b/Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp
+@@ -1,3 +1,4 @@
+ #include "EBMMeridianLighting.h"
++#include "H01Road.h"
+ #include "../Environment/EBMDayNightCycle.h"
+ #include "Components/SceneComponent.h"
+@@ -49,6 +50,9 @@
+     if(!bEnableBeams || GetNetMode()==NM_DedicatedServer ||
+        !GetActorScale3D().Equals(FVector::OneVector,.0001) ||
+        MountsCm.IsEmpty() || MountsCm.Num()>30000 || MountsCm.Num()!=Channels.Num()) return;
++    bH01NightLink=MountsCm.Num()==8082 && ActorHasTag(TEXT("EBM_FUTURE_BEAMS")) &&
++        EBMH01Night::Enabled(GetWorld()) &&
++        GetActorTransform().Equals(FTransform(FRotator(0.,-90.,0.),FVector(135600.,-27800.,0.)),.05);
+ 
+     for(int32 I=0;I<MountsCm.Num();++I)
+     {
+@@ -94,6 +98,16 @@
+ void AEBMMeridianLighting::AttachBeam(int32 Index,int32 Source)
+ {
+     USpotLightComponent* Beam=Beams[Index].Get();
++    if(!Channels.IsValidIndex(Source))
++    {
++        if(const auto* Local=NightRoadMounts.Find(Source))
++        {
++            EBMH01Night::Aim(*Beam,*Local,Source-MountsCm.Num());
++            Slots[Index].Mount=Source;
++        }
++        return;
++    }
++    if(bH01NightLink) Beam->SetInnerConeAngle(28.f);
+     const FLinearColor Circuit=Channels[Source];
+     const bool bStreet=Circuit.A==0.f;
+     const bool bRoom=Circuit.A==2.f;
+@@ -105,5 +119,6 @@
+     Beam->SetRelativeLocation(MountsCm[Source]);
+     Beam->SetLightColor(FMath::Lerp(Base,Accent,bRoom?.06f:.23f),true);
+-    Beam->SetAttenuationRadius(bStreet?(MeridianOptics::Marquee(*this)?1550.f:1190.f):(bRoom?615.f:514.f));
++    const float StreetRadius=!bStreet?0.f:bH01NightLink?1820.f:(MeridianOptics::Marquee(*this)?1550.f:1190.f);
++    Beam->SetAttenuationRadius(bStreet?StreetRadius:(bRoom?615.f:514.f));
+     Beam->SetOuterConeAngle(bStreet?59.f:(bRoom?49.f:43.f));
+     Slots[Index].Mount=Source;
+@@ -113,5 +128,14 @@
+ {
+     const double Night=MeridianOptics::Dusk(Hour);
+     Nearby.Reset();
++    const double Lift=bH01NightLink?EBMH01Night::Blend(Hour):0.;
++    if(Lift>.001)
++    {
++        EBMH01Night::Offer(*GetWorld(),GetActorTransform(),Eye,MountsCm.Num(),Lift,
++            NightRoadMounts,NextRoadProbe,[this](int32 Key,double Rank,float Lumens)
++            {
++                Nearby.Add(FLampChoice{Key,Rank,Lumens});
++            });
++    }
+     const FIntVector Centre=MeridianOptics::Cell(Eye);
+     for(int32 X=-1;X<=1;++X)
+@@ -128,8 +152,9 @@
+             const double Distance=FVector::Dist(Eye,MountsCm[I]);
+             const double Range=bStreet?4780.:(bRoom?2190.:2970.);
+-            const double Level=bRoom?.65+.35*Night:(bStreet?Night:.15+.85*Night);
++            const double Level=bRoom?.65+.35*Night:(bStreet?FMath::Max(Night,Lift):.15+.85*Night);
+             const double Weight=EBMDayNight::DistanceWeight(Distance,Range)*Level;
+             if(Weight<=.001) continue;
+-            const double Lumens=bStreet?(MeridianOptics::Marquee(*this)?7800.:5200.):(bRoom?2380.:1520.);
++            const double StreetLumens=!bStreet?0.:bH01NightLink?11200.:(MeridianOptics::Marquee(*this)?7800.:5200.);
++            const double Lumens=bStreet?StreetLumens:(bRoom?2380.:1520.);
+             // Weight real doorways slightly ahead of a similarly close row of poles.
+             Nearby.Add(FLampChoice{I,Distance*(Kind==1.f?.82:1.)/FMath::Sqrt(Level),
+@@ -173,5 +198,6 @@
+             const FVector Eye=GetActorTransform().InverseTransformPosition(View);
+             if(!Clock.IsValid() && Now>=NextClockSearch &&
+-               Eye.X>=-6000 && Eye.X<=270000 && FMath::Abs(Eye.Y)<=111000)
++               ((Eye.X>=-6000 && Eye.X<=270000 && FMath::Abs(Eye.Y)<=111000) ||
++                (bH01NightLink && EBMH01Night::NearLink(View))))
+             {
+                 NextClockSearch=Now+3.;
+@@ -191,5 +217,6 @@
+         if(S.Mount==INDEX_NONE) continue;
+         USpotLightComponent* Beam=Beams[I].Get();
+-        S.Current=FMath::FInterpConstantTo(S.Current,S.Target,DeltaSeconds,15800.f);
++        const float Fade=S.Mount>=MountsCm.Num()?(S.Mount==MountsCm.Num()?150000.f:34000.f):15800.f;
++        S.Current=FMath::FInterpConstantTo(S.Current,S.Target,DeltaSeconds,Fade);
+         Beam->SetIntensity(S.Current);
+         Beam->SetVisibility(S.Current>0.f);
+@@ -204,5 +231,8 @@
+     Beams.Reset();
+     Cells.Reset();
++    NightRoadMounts.Reset();
++    NextRoadProbe.Reset();
++    bH01NightLink=false;
+     Clock.Reset();
+     Super::EndPlay(Reason);
+ }
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -2,5 +2,6 @@
+ #include "EBMZermattMapData.h"
+ #include "EBMMeridianMapData.h"
++#include "MeridianFuture/H01Camera.h"
+ #include "EBMZermattTrimMask.h"
+ #include "EBMWorld.h"
+ #include "Camera/CameraComponent.h"
+@@ -15,4 +16,15 @@
+ float Bias(UWorld* W,bool Inside,bool Meridian=false){const bool Marquee=Meridian&&!Inside&&W&&(W->GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1"))||W->GetPackage()->GetName()==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01"));return FMath::Clamp(-9.5f+FMath::Log2(BaseSun/Sun(W))+(Inside?2.2f:0.f),-11.f,Marquee?-5.8f:-3.5f);}
+ void Modify(FPostProcessSettings& P,float B){P.bOverride_AutoExposureMethod=true;P.AutoExposureMethod=AEM_Manual;P.bOverride_AutoExposureApplyPhysicalCameraExposure=true;P.AutoExposureApplyPhysicalCameraExposure=false;P.bOverride_AutoExposureBias=true;P.AutoExposureBias=B;}
+-void Restore(){if(Applied&&SavedCamera.IsValid()){SavedCamera->PostProcessSettings=SavedSettings;SavedCamera->PostProcessBlendWeight=SavedWeight;}Applied=false;SavedCamera.Reset();}
++bool bH01GradeApplied=false;
++void Restore()
++{
++    if(Applied && SavedCamera.IsValid())
++    {
++        SavedCamera->PostProcessSettings=SavedSettings;
++        SavedCamera->PostProcessBlendWeight=SavedWeight;
++    }
++    Applied=false;
++    bH01GradeApplied=false;
++    SavedCamera.Reset();
++}
+ }
+@@ -20,11 +32,55 @@
+  auto* W=PC.GetWorld();if(!Enabled(W)){Restore();return;}if(ActiveWorld.Get()!=W){Restore();ActiveWorld=W;BaseSun=Sun(W);Last=0.;}
+  auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());if(!Hero||!Hero->Camera){Restore();return;}
+- const FVector P=Hero->GetActorLocation();double Elev=0.;const bool Meridian=EBMMeridianMap::Active(W)&&EBMMeridianMap::Inside(P.X,P.Y);const bool Region=Meridian||((!EBMZermattTrimMask::Active(W)||EBMZermattTrimMask::Contains(P.X,P.Y))&&EBMZermattMap::Height(P.X,P.Y,Elev));if(!Region){Restore();return;}
++ const FVector P=Hero->GetActorLocation();
++ double Elev=0.;
++ const bool Meridian=EBMMeridianMap::Active(W)&&EBMMeridianMap::Inside(P.X,P.Y);
++ const bool Region=Meridian||((!EBMZermattTrimMask::Active(W)||EBMZermattTrimMask::Contains(P.X,P.Y))&&EBMZermattMap::Height(P.X,P.Y,Elev));
++ const float Link=(!Meridian && EBMH01Night::NearLink(P))?EBMH01Night::LinkWeight(P):0.f;
++ if(!Region && Link<=0.f){Restore();return;}
++ const double Night=(P.Z>=-220. && (Meridian || Link>0.f))?EBMH01Night::CameraNight(W):0.;
++ if(!Region && Night<=.001){Restore();return;}
+  auto* CC=Hero->Camera.Get();if(SavedCamera.Get()!=CC){Restore();SavedCamera=CC;SavedSettings=CC->PostProcessSettings;SavedWeight=CC->PostProcessBlendWeight;}
+  if(Applied&&W->GetTimeSeconds()-Last<.25)return;
+  FHitResult H;const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattLocalExposure),false,Hero);const bool Inside=W->LineTraceSingleByProfile(H,P+FVector(0,0,80.),P+FVector(0,0,450.),TEXT("Pawn"),Q)&&H.GetActor()&&(H.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_ART"))||(Meridian&&H.GetActor()->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"))));
+- Modify(CC->PostProcessSettings,Bias(W,Inside,Meridian));CC->PostProcessBlendWeight=1.f;if(!Applied)UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_LOCAL_EXPOSURE sun=%.2f bias=%.2f"),BaseSun,Bias(W,Inside));Applied=true;Last=W->GetTimeSeconds();
++ // Keep the existing indoor bias. P02 structures have their own tag.
++ const bool Covered=Inside || (H.bBlockingHit && H.GetActor() &&
++     (H.GetActor()->ActorHasTag(TEXT("EBM_FUTURE_STRUCTURE")) ||
++      H.GetActor()->ActorHasTag(TEXT("EBM_INTERIOR_MAKER")) ||
++      H.GetActor()->ActorHasTag(TEXT("EBM_INTERIOR_STREET"))));
++ const bool Exterior=Night>.001 && !Covered;
++ if(!Region && !Exterior){Restore();return;}
++ const float Approach=Meridian?0.f:EBMH01Night::ApproachMix(P);
++ const float Base=Bias(W,Inside,Meridian);
++ auto& Settings=CC->PostProcessSettings;
++ float Exposure=Base;
++ if(Exterior)
++ {
++     const float Target=EBMH01Night::Outdoor(Meridian?Base:Bias(W,false,true),Night,Approach);
++     const float Amount=Meridian?1.f:Link;
++     Exposure=Region?FMath::Lerp(Base,FMath::Max(Base,Target),Amount):Target;
++     EBMH01Night::Grade(Settings,Night*(Region?Amount:1.f),Approach);
++ }
++ else if(bH01GradeApplied)
++ {
++     EBMH01Night::ResetGrade(Settings,SavedSettings);
++ }
++ bH01GradeApplied=Exterior;
++ Modify(Settings,Exposure);
++ // A link outside the native exposure region also fades in and out in
++ // time, so the old world retains its native daytime camera at the turn.
++ CC->PostProcessBlendWeight=Region?1.f:Link*static_cast<float>(Night);
++ if(!Applied)UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_LOCAL_EXPOSURE sun=%.2f bias=%.2f link=%.2f night=%.2f"),BaseSun,Exposure,Link,Night);
++ Applied=true;
++ Last=W->GetTimeSeconds();
+ }
+ void ApplyRail(UWorld* W,FMinimalViewInfo& View,bool Inside){if(!Enabled(W))return;Modify(View.PostProcessSettings,Bias(W,Inside));View.PostProcessBlendWeight=1.f;}
+-void ApplyMeridianOutdoor(UWorld* W,FMinimalViewInfo& View){if(!Enabled(W))return;Modify(View.PostProcessSettings,Bias(W,false,true));View.PostProcessBlendWeight=1.f;}
++void ApplyMeridianOutdoor(UWorld* W,FMinimalViewInfo& View)
++{
++    if(!Enabled(W))return;
++    const double Night=EBMH01Night::CameraNight(W);
++    const float Base=Bias(W,false,true);
++    Modify(View.PostProcessSettings,Night>.001?EBMH01Night::Outdoor(Base,Night,0.f):Base);
++    if(Night>.001)EBMH01Night::Grade(View.PostProcessSettings,Night,0.f);
++    View.PostProcessBlendWeight=1.f;
++}
+ }

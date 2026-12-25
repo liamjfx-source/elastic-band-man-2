@@ -1,0 +1,36 @@
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -29,6 +29,7 @@
+     SavedCamera.Reset();
+ }
+ }
++bool OwnsH01NightCamera(const UCameraComponent* Camera){return Applied&&bH01GradeApplied&&Camera&&SavedCamera.Get()==Camera;}
+ void Tick(AEBMController& PC){
+  auto* W=PC.GetWorld();if(!Enabled(W)){Restore();return;}if(ActiveWorld.Get()!=W){Restore();ActiveWorld=W;BaseSun=Sun(W);Last=0.;}
+  auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());if(!Hero||!Hero->Camera){Restore();return;}
+--- a/Source/ElasticBandManV2/EBMZermattExposure.h
++++ b/Source/ElasticBandManV2/EBMZermattExposure.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ class AEBMController;
+ class UWorld;
++class UCameraComponent;
+ struct FMinimalViewInfo;
+-namespace EBMZermattExposure { void Tick(AEBMController& PC); void ApplyRail(UWorld* World,FMinimalViewInfo& View,bool Inside); void ApplyMeridianOutdoor(UWorld* World,FMinimalViewInfo& View); }
+\ No newline at end of file
++namespace EBMZermattExposure { bool OwnsH01NightCamera(const UCameraComponent* Camera); void Tick(AEBMController& PC); void ApplyRail(UWorld* World,FMinimalViewInfo& View,bool Inside); void ApplyMeridianOutdoor(UWorld* World,FMinimalViewInfo& View); }
+\ No newline at end of file
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -430,7 +430,10 @@
+         }
+         const float DesiredExposure=Underground?-5.25f:HostileInterior?-6.4f:Room?-7.75f:-9.f;
+         auto& Bias=Camera->PostProcessSettings.AutoExposureBias;
+-        Bias=FMath::FInterpTo(Bias,DesiredExposure,D,3.f);
++        // H01 exterior nighttime camera owns the bias while its local grade is active.
++        // Do not blend it back toward the generic old-town target every pawn tick.
++        if(!EBMZermattExposure::OwnsH01NightCamera(Camera.Get()))
++            Bias=FMath::FInterpTo(Bias,DesiredExposure,D,3.f);
+     }
+ 
+ if(auto* Coil=UEBMCoilAnim::Find(*this))Coil->Drive(*this,D,EBMAlpineSkiGear::Mounted(*this));

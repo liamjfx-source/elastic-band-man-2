@@ -1,0 +1,25 @@
+--- a/Source/ElasticBandManV2/MeridianFuture/H01Camera.h
++++ b/Source/ElasticBandManV2/MeridianFuture/H01Camera.h
+@@ -10,7 +10,7 @@
+     // Keep E1's tighter highlight protection close to the marquee district.
+     inline float Outdoor(float Original, double Night, float Approach)
+     {
+-        const float Floor = FMath::Lerp(-4.95f, -3.55f, Approach);
++        const float Floor = FMath::Lerp(-5.30f, -4.45f, Approach);
+         return FMath::Max(Original, FMath::Lerp(-9.5f, Floor, static_cast<float>(Night)));
+     }
+ 
+@@ -25,11 +25,11 @@
+         // Deep blue shadow detail and a low blue-black toe even when sky
+         // radiance reaches zero. Do not tint the whites of bright signage.
+         const float T = static_cast<float>(Night);
+-        const float Gamma = 1.f + FMath::Lerp(.16f, .28f, Approach) * T;
++        const float Gamma = 1.f + FMath::Lerp(.12f, .20f, Approach) * T;
+         Settings.bOverride_ColorGammaShadows = true;
+         Settings.ColorGammaShadows = FVector4(1., 1., 1., Gamma);
+         Settings.bOverride_ColorOffsetShadows = true;
+-        Settings.ColorOffsetShadows = FVector4(.00055 * T, .00145 * T, .0035 * T, 0.);
++        Settings.ColorOffsetShadows = FVector4(.00115 * T, .00130 * T, .00175 * T, 0.);
+     }
+ 
+     inline void ResetGrade(FPostProcessSettings& Settings, const FPostProcessSettings& Saved)

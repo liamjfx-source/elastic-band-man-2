@@ -1,0 +1,74 @@
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -8,6 +8,7 @@
+ #include "Camera/CameraTypes.h"
+ #include "Engine/DirectionalLight.h"
+ #include "Components/DirectionalLightComponent.h"
++#include "Components/PointLightComponent.h"
+ #include "EngineUtils.h"
+ namespace EBMZermattExposure {
+ namespace {
+@@ -17,6 +18,38 @@
+ float Bias(UWorld* W,bool Inside,bool Meridian=false){const bool Marquee=Meridian&&!Inside&&W&&(W->GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1"))||W->GetPackage()->GetName()==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01"));return FMath::Clamp(-9.5f+FMath::Log2(BaseSun/Sun(W))+(Inside?2.2f:0.f),-11.f,Marquee?-5.8f:-3.5f);}
+ void Modify(FPostProcessSettings& P,float B){P.bOverride_AutoExposureMethod=true;P.AutoExposureMethod=AEM_Manual;P.bOverride_AutoExposureApplyPhysicalCameraExposure=true;P.AutoExposureApplyPhysicalCameraExposure=false;P.bOverride_AutoExposureBias=true;P.AutoExposureBias=B;}
+ bool bH01GradeApplied=false;
++TWeakObjectPtr<UPointLightComponent> H01PlayerFill;
++void HideH01Fill()
++{
++    if(auto* Fill=H01PlayerFill.Get()){Fill->SetIntensity(0.f);Fill->SetVisibility(false);}
++}
++void SetH01Fill(AEBMCharacter& Hero,float Strength)
++{
++    if(Strength<=.001f){HideH01Fill();return;}
++    auto* Fill=H01PlayerFill.Get();
++    if(!Fill||Fill->GetOwner()!=&Hero)
++    {
++        if(Fill)Fill->DestroyComponent();
++        Fill=NewObject<UPointLightComponent>(&Hero,NAME_None,RF_Transient);
++        if(!Fill)return;
++        Fill->SetMobility(EComponentMobility::Movable);
++        Fill->SetCastShadows(false);
++        Fill->SetIntensityUnits(ELightUnits::Lumens);
++        Fill->SetAttenuationRadius(2400.f);
++        Fill->SetLightColor(FLinearColor(1.f,.92f,.79f),true);
++        Fill->SetupAttachment(Hero.GetRootComponent());
++        Fill->RegisterComponent();
++        H01PlayerFill=Fill;
++    }
++    // One modest gameplay fill, behind and above the player, so real cloth
++    // colours and nearby walkway remain readable between streetlight pools.
++    // Only the existing H01 exterior nighttime grade can activate it.
++    FVector Behind=Hero.Camera->GetComponentLocation()-Hero.GetActorLocation();
++    Behind.Z=0.;Behind=Behind.GetSafeNormal();
++    Fill->SetWorldLocation(Hero.GetActorLocation()+Behind*280.+FVector(0,0,310.));
++    Fill->SetIntensity(24000.f*Strength);
++    Fill->SetVisibility(true);
++}
+ void Restore()
+ {
+     if(Applied && SavedCamera.IsValid())
+@@ -24,6 +57,7 @@
+         SavedCamera->PostProcessSettings=SavedSettings;
+         SavedCamera->PostProcessBlendWeight=SavedWeight;
+     }
++    HideH01Fill();
+     Applied=false;
+     bH01GradeApplied=false;
+     SavedCamera.Reset();
+@@ -42,7 +76,7 @@
+  const double Night=(P.Z>=-220. && (Meridian || Link>0.f))?EBMH01Night::CameraNight(W):0.;
+  if(!Region && Night<=.001){Restore();return;}
+  auto* CC=Hero->Camera.Get();if(SavedCamera.Get()!=CC){Restore();SavedCamera=CC;SavedSettings=CC->PostProcessSettings;SavedWeight=CC->PostProcessBlendWeight;}
+- if(Applied&&W->GetTimeSeconds()-Last<.25)return;
++ if(Applied&&W->GetTimeSeconds()-Last<.25){if(bH01GradeApplied)SetH01Fill(*Hero,static_cast<float>(Night)*(Meridian?1.f:Link));return;}
+  FHitResult H;const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattLocalExposure),false,Hero);const bool Inside=W->LineTraceSingleByProfile(H,P+FVector(0,0,80.),P+FVector(0,0,450.),TEXT("Pawn"),Q)&&H.GetActor()&&(H.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_ART"))||(Meridian&&H.GetActor()->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"))));
+  // Keep the existing indoor bias. P02 structures have their own tag.
+  const bool Covered=Inside || (H.bBlockingHit && H.GetActor() &&
+@@ -67,6 +101,7 @@
+      EBMH01Night::ResetGrade(Settings,SavedSettings);
+  }
+  bH01GradeApplied=Exterior;
++ SetH01Fill(*Hero,Exterior?static_cast<float>(Night)*(Meridian?1.f:Link):0.f);
+  Modify(Settings,Exposure);
+  // A link outside the native exposure region also fades in and out in
+  // time, so the old world retains its native daytime camera at the turn.
