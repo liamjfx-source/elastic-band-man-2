@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "task": "V2-024O",
+  "version": 1,
+  "base": "730fdfb18af71fb9d8d47ab001521f7fbe91028a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 M02 native atlas and approach mesh, #108 MeridianFuture light owner, #199 E1 lighting and camera, #201 H01 exact map and exposure overlay.",
+    "Existing AEBMDayNightCycle, active EBMZermattExposurePreview and existing Windows H01 developer host after #203–206."
+  ],
+  "privateProducts": [
+    "Keep private H01 map SHA-256 8a0c892cd995538ff08535fb45c638d1a685e6e0b1aa1ee9ee47b4bafbf8aa50, existing materials and Unreal binaries outside the repository. No new assets required."
+  ],
+  "notes": [
+    "Copy four include files to Source/ElasticBandManV2/MeridianFuture and apply the H01Native.patch delta in the isolated host.",
+    "No atlas, collision, player, trade, vehicle service, save, clock or global lighting changes. Add -EBMH01LegacyNight to bypass."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianAfterglow/DOT.md",
+      "sha256": "22f4bba1f9d61a60c8b0558dbd9fd6d154986ec6af3d3b553c0fa4e3957ef1f9"
+    },
+    {
+      "path": "Tools/MeridianAfterglow/H01Camera.h",
+      "sha256": "b976f5a0a776058f5400839a65281cd121c5f1eaca246c202817816b3289fc62"
+    },
+    {
+      "path": "Tools/MeridianAfterglow/H01Native.patch",
+      "sha256": "43b2239d30a42fcd3ba0d24211e2ff17f0404fa38a9f81d48bdadf0607bce1b2"
+    },
+    {
+      "path": "Tools/MeridianAfterglow/H01Night.h",
+      "sha256": "05b4a9fb844f6b6e01da4da619395028638d3139c91042770c75463fe28732d9"
+    },
+    {
+      "path": "Tools/MeridianAfterglow/H01Road.h",
+      "sha256": "ee873e2b14f9a08bd646138e2d0dcd733210f901d60690c81ebb885997936fb9"
+    },
+    {
+      "path": "Tools/MeridianAfterglow/H01Spine.inl",
+      "sha256": "8ea2d0eb7df1c95ec91419ef431bb5ad9465bfefc6d59dae6d899c08e2dd1a99"
+    }
+  ]
+}
