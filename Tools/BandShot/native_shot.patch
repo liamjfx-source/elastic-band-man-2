@@ -1,0 +1,74 @@
+--- a/Source/ElasticBandManV2/EBMWorld.h
++++ b/Source/ElasticBandManV2/EBMWorld.h
+@@ -6,4 +6,5 @@
+ #include "GameFramework/PlayerController.h"
+ #include "GameFramework/HUD.h"
++#include "BandShot/EBMBandShot.h"
+ #include "EBMWorld.generated.h"
+ class UAnimSequence; class USpringArmComponent; class UCameraComponent; class UStaticMeshComponent;
+@@ -36,4 +37,5 @@
+ public:
+  AEBMCharacter();
++ EBMBandShot::FCue BandShot;
+  virtual void BeginPlay() override;
+  virtual void Tick(float DeltaSeconds) override;
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -207,4 +207,5 @@
+         FMath::RandRange(1, 100), FMath::RandRange(1, 100),
+         FMath::RandRange(1, EBMProgression::MaxHit(Elasticity)), bSpecial);
++    BandShot.Fire(Origin,Destination,Now,bSpecial);
+     DrawDebugLine(GetWorld(), Origin + FVector(0, 0, 30), Destination,
+         bSpecial ? FColor::Cyan : FColor::Yellow, false, .17f, 0, 3);
+@@ -245,4 +246,5 @@
+ {
+     if (!HasAuthority() || Bands > 0) return;
++    BandShot.Clear();
+     const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
+     Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -3,4 +3,5 @@
+ #pragma once
+ #include "CoilStretchPose.h"
++#include "../BandShot/EBMShotPose.h"
+ #include "../EBMWorld.h"
+ #include "../StretchTargeting/EBMPingMovement.h"
+@@ -56,4 +57,6 @@
+     FRig Rig;
+     FFrame Pose;
++    FFrame Firing;
++    bool bShotFree=false;
+     TWeakObjectPtr<USkeletalMesh> Bound;
+     TWeakObjectPtr<AEBMCharacter> Owner;
+@@ -226,4 +229,6 @@
+             if(bGround && Recovery>0.) Grounded(Dt);
+             else {Recovery=0.;EaseOut(Dt);}
++            bShotFree=bGround && !Pose.Active && !Hero->bCharging &&
++                PC->StretchOwner.Get()!=Hero && !Move->InPing();
+             return;
+         }
+@@ -362,10 +367,13 @@
+     {
+         if(!IsInGameThread()) return;
++        bShotFree=false;
+         Capture(Mesh,bOtherPose,Dt);
++        Firing=EBMBandShot::Sample(Mesh,bShotFree,&Control::LimitReach);
++        const bool bActive=Pose.Active || Firing.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+-        if(bWide!=Pose.Active && IsValid(Mesh))
+-        {
+-            bWide=Pose.Active;
++        if(bWide!=bActive && IsValid(Mesh))
++        {
++            bWide=bActive;
+             Mesh->SetBoundsScale(bWide?8.f:1.35f);
+         }
+@@ -374,5 +382,5 @@
+     void Apply(FCompactPose& Output) const
+     {
+-        EBMCoilReach::Evaluate(Rig,Pose,Output);
++        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Pose,Output);
+     }
+ };
