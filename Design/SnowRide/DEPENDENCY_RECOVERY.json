@@ -1,0 +1,120 @@
+{
+  "nativePreview": "#115 be5c6cf4",
+  "reason": "Original #92 branch is not mergeable; stage exact #96 code and #90 pure kit contract in a clean additive source PR. No existing main files changed. Native private donor hooks remain source patches with native receipts.",
+  "files": [
+    {
+      "path": "Design/Character/Ski/NATIVE.md",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "af8b683274fba7bd3b523b24b5ee085c657c3f1d",
+      "status": "added"
+    },
+    {
+      "path": "Design/Character/Ski/PLAYBACK.md",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "61735bf93f787797eb8a09a60a4a09c102e53f5e",
+      "status": "added"
+    },
+    {
+      "path": "Design/Character/Ski/README.md",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "8e2c20c481e7cb346870db9558e2d0f6ff6cad7b",
+      "status": "added"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkiMotion/CoilSkiDriver.h",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "ce4f782910c27b102f4446776008a52a6b696cc4",
+      "status": "added"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkiMotion/CoilSkiGear.h",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "cf2ae5d483592fa2ee4346d2957e161b297c3c3b",
+      "status": "added"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkiMotion/CoilSkiMotion.h",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "25ddbe80fd1c45bb9548cb2e7afa4701f70302d3",
+      "status": "added"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkiMotion/CoilSkiPose.h",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "8ccfcad0b140b54b03dc5671cd3606d5ba46286b",
+      "status": "added"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkiMotion/CoilSkiSignals.h",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "f36119ecb98201aabbefb23f95c6d1fe6ffbfc23",
+      "status": "added"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkiMotion/Fitting.inl",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "ec855d742e2220a68197fae1b57048164d67ee5a",
+      "status": "added"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkiMotion/SkiClips.inl",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "217a0e312952ad60280897cafd5afbcb312af44a",
+      "status": "added"
+    },
+    {
+      "path": "Tools/ClassicCoil/Ski/author_ski.py",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "96c3580a49cb50cf9adda9a22b82bb2d6e1f749a",
+      "status": "added"
+    },
+    {
+      "path": "Tools/ClassicCoil/Ski/ski_poses.py",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "4794e2bd0934942aace7d000febab6b2765f9095",
+      "status": "added"
+    },
+    {
+      "path": "Design/Character/Ski/DOT_NATIVE_IMPORT.md",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "ab26b449d9e452b934c1d57d0b23dc10b2d2c4ae",
+      "status": "added"
+    },
+    {
+      "path": "Tools/ClassicCoil/Ski/import_ski_native.py",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "f0e3ae30c70922cd42eb53487383059c1840384d",
+      "status": "added"
+    },
+    {
+      "path": "Tests/Character/test_ski_import_preflight.py",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "056d5431c5d278650fd7e2623f1f45d9716c9328",
+      "status": "added"
+    },
+    {
+      "path": "Tools/ClassicCoil/motion.py",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "a133dcf9b1bbda77e354a3e1038bd8714ab823a7",
+      "status": "identical"
+    },
+    {
+      "path": "Tools/ClassicCoil/skin.py",
+      "source": "a998afd52435e456f0024a023b337432002e536d",
+      "sha": "222a0d3e1aca53417944438e3e5013709592cae0",
+      "status": "identical"
+    },
+    {
+      "path": "Source/ElasticBandManV2/EBMSkiEquipment.h",
+      "source": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "sha": "3e560287cfba4ba71b2937ccdb6f0e734cfde093",
+      "status": "added"
+    },
+    {
+      "path": "Tests/FirstPlayable/test_ski_equipment.cpp",
+      "source": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "sha": "6c53b9c2578f0f31eb64a3e8ec7b3f4fd8329193",
+      "status": "added"
+    }
+  ]
+}
