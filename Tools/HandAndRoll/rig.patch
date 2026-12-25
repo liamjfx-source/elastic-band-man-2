@@ -1,0 +1,160 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -27,6 +27,7 @@
+     int32 LongAxis[JointCount]{};
+     double Span[JointCount]{};
+     FQuat HandBasis[2]{FQuat::Identity,FQuat::Identity};
++    FTransform CurlRest[JointCount];
+     bool Hands=false;
+     bool Valid=false;
+     bool Bind(USkeletalMesh* Asset)
+@@ -82,6 +83,7 @@
+             if(FVector::CrossProduct(X,Y).IsNearlyZero()) {Hands=false;break;}
+             HandBasis[S]=FRotationMatrix::MakeFromXY(X,Y).ToQuat();
+         }
++        for(int32 I=0;I<JointCount;++I) CurlRest[I]=Reference[I];
+         Valid=true;
+         return true;
+     }
+@@ -97,6 +99,7 @@
+     FVector Aim=FVector::ForwardVector;
+     FVector Wrist[2]{FVector::ZeroVector,FVector::ZeroVector};
+     double Grip[2]{};
++    int32 ReachHand=INDEX_NONE;
+     double Length=1.;
+     double Trail=0.;
+     double Stride=0.;
+@@ -106,6 +109,8 @@
+     bool Hanging=false;
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    FVector CurlCentre=FVector::ZeroVector;
++    double Curl=0.,CurlScale=1.,CurlAngle=0.;
+ };
+ 
+ namespace Detail
+@@ -116,11 +121,11 @@
+     return !X.ContainsNaN() && X.GetScale3D().GetMin()>1.e-7 && X.GetRotation().IsNormalized();
+ }
+ 
+-inline FVector Fibre(const FVector& Scale,int32 Axis,double Ratio)
++inline FVector Fibre(const FVector& Scale,int32 Axis,double Ratio,double Cap=3.65)
+ {
+     // Modest radial narrowing counteracts the axial pull. A fan of thin
+     // separated bands disappears under full inverse-volume compensation.
+-    Ratio=FMath::Clamp(Ratio,.72,3.65);
++    Ratio=FMath::Clamp(Ratio,.72,Cap);
+     const double Radial=FMath::Clamp(FMath::Pow(Ratio,-.28),.68,1.12);
+     FVector Shape(Radial);
+     Shape[Axis]=Ratio;
+@@ -205,10 +210,11 @@
+         const FVector Axis=Delta.GetSafeNormal();
+         // Leave a little bend even at maximum tension. Solve against the
+         // actual reference lengths, including the asymmetric Classic arms.
+-        const double Scale=FMath::Clamp(Delta.Size()/(.989*MaxReach),1.,Limit);
++        const bool Tether=Limit>4.;
++        const double Scale=FMath::Clamp(Delta.Size()/((Tether?.99997:.989)*MaxReach),1.,Limit);
+         const double L1=One*Scale,L2=Two*Scale;
+         const double D=FMath::Clamp(Delta.Size(),FMath::Abs(L1-L2)+.005*MaxReach,
+-                                    .992*(L1+L2));
++                                    (Tether?.99999:.992)*(L1+L2));
+         FVector Pole=FVector::VectorPlaneProject(Bend,Axis);
+         if(!Pole.Normalize())
+         {
+@@ -237,8 +243,8 @@
+         Lower.SetRotation((MixB*Lower.GetRotation()).GetNormalized());
+         End.SetRotation((MixB*End.GetRotation()).GetNormalized());
+         const double Ratio=FMath::Lerp(1.,Scale,Weight);
+-        Upper.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Ratio));
+-        Lower.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Ratio));
++        Upper.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Ratio,Tether?Limit:3.65));
++        Lower.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Ratio,Tether?Limit:3.65));
+         Lower.SetLocation(Base+SegmentA);
+         End.SetLocation(Base+SegmentA+SegmentB);
+         return Usable(Upper) && Usable(Lower) && Usable(End);
+@@ -280,9 +286,12 @@
+         return true;
+     }
+ 
++    #include "../CoilRoll/tuck.inl"
++
+     bool Shape()
+     {
+         if(In.Hanging) return Suspend();
++        if(In.Curl>0.) return Tuck();
+         Body();
+         for(int32 S=0;S<2;++S)
+         {
+@@ -290,7 +299,7 @@
+             const FVector Wing=In.Side*Sign;
+             const int32 A=S==0?ArmL:ArmR;
+             const FVector Outside=(Wing*.77-In.Up*.59-In.Ahead*.29).GetSafeNormal();
+-            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],3.6)) return false;
++            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],In.ReachHand==S?22.:3.6)) return false;
+             if(In.Trail<=.0001) continue;
+             const int32 L=S==0?LegL:LegR;
+             const double Span=Rig.Span[L]+Rig.Span[L+1];
+@@ -308,8 +317,8 @@
+         // If even one mapped joint is absent from this LOD or a transform is
+         // invalid, retain the entire input pose. No half-applied child scale.
+         FTransform Prepared[JointCount];
+-        const int32 First=In.Hanging?Hips:Low;
+-        const int32 Last=(In.Hanging || In.Trail>.0001)?JointCount:LegL;
++        const int32 First=(In.Hanging || In.Curl>0.)?Hips:Low;
++        const int32 Last=(In.Hanging || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
+         for(int32 I=First;I<Last;++I)
+         {
+             if(!Usable(Result[I])) return;
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -64,7 +64,7 @@
+     double LastPress=0.,LastFall=0.;
+     bool bHeading=false,bLaunched=false,bPostFlight=false;
+     FFrame FadeFrom;
+-    bool bWide=false;
++    bool bWide=false,bLongArm=false;
+     double HangSeconds=0.;
+ 
+     void Reset()
+@@ -198,6 +198,13 @@
+         if(!Rig.Valid) return;
+         const double Dt=FMath::Clamp(double(DeltaSeconds),0.,.12);
+         if(bHang) {Hang(*Hero,Mesh->GetComponentTransform(),Dt);return;}
++        if(Hero->CoilRoll.Sample(*Hero,*Mesh,Pose))
++        {
++            bLaunched=bPostFlight=bHeading=false;
++            Recovery=Wind=LastPress=Relax=TimeInAir=0.;
++            return;
++        }
++        if(Pose.Curl>0.) Reset();
+         const bool bGround=Move->IsMovingOnGround();
+         const bool bFlight=Move->InPing() && Move->Destination().Ready();
+         const bool bHook=!bFlight && Hero->bGrappling && !Hero->Anchor.ContainsNaN();
+@@ -232,6 +239,12 @@
+                     if(!Move->IsFalling() || TimeInAir>1.5) bPostFlight=false;
+                 }
+             }
++            if(bGround && Recovery<=0. && Hero->ReachHand.Sample(*Hero,*Mesh,Pose))
++            {
++                bHeading=false;
++                Relax=0.;
++                return;
++            }
+             if(bGround && Recovery>0.) Grounded(Dt);
+             else {Recovery=0.;EaseOut(Dt);}
+             bShotFree=bGround && !Pose.Active && !Hero->bCharging &&
+@@ -389,10 +402,12 @@
+         const bool bActive=Pose.Active || Firing.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+-        if(bWide!=bActive && IsValid(Mesh))
++        const bool bLong=Pose.Active && Pose.ReachHand!=INDEX_NONE && !Firing.Active;
++        if((bWide!=bActive || bLongArm!=bLong) && IsValid(Mesh))
+         {
+             bWide=bActive;
+-            Mesh->SetBoundsScale(bWide?8.f:1.35f);
++            bLongArm=bLong;
++            Mesh->SetBoundsScale(bLongArm?14.f:bWide?8.f:1.35f);
+         }
+     }
+ 
