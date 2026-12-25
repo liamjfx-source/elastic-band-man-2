@@ -1,0 +1,24 @@
+# Cycle posts and Officer Grace
+
+V2-026I is optional source for the named Adventure Book host in #145. It is a small public property, police notice and voluntary repair loop. It never issues a general speeding ticket, changes a building, chases a child, harms bystanders, restricts movement or deducts money automatically.
+
+## Private integration
+
+- Keep the separate joined #145 build at e73a3562116b29451de782217a69974252e81784 and both existing A/B saves untouched. Work in a duplicate with separate named profiles. Copy Source/ElasticBandManV2/GoodTurn beside the joined Journey, Storybook and Workshop sources. The subsystem needs no private host edit for Woodland. The code uses the existing paused book, on-foot readiness and fresh Journey transactions.
+- In that disposable editor project stage Tools/GoodTurn beside Tools/Meridian with #104's exact original forms.py and materials_editor.py (3843b8a736fe376f4d3a74446e413ceb8fd020ef). The generator checks their public Git blob identities. Use Python editor support, Geometry Script and Editor Scripting Utilities. Outside PIE execute Tools/GoodTurn/create_editor.py once in a fresh content root. It refuses to replace assets. Include /Game/Generated/GoodTurn/G01 in the private cook. Six original versions share one material. The cap, face, pump and dial are visual details. Grace speaks through the existing book.
+- Add -EBMGoodTurn alongside -EBMStartMenu -EBMJourneys in the standalone candidate. A missing G01 library leaves the feature closed. Retain the domain code even with the switch off for profiles that used it. To roll back use the paired previous executable and profiles. Never downgrade a newer profile or patch a live save.
+- **Optional city extension** requires the admitted #141 reference city and the same named adventure. Compare Tools/GoodTurn/after_141.patch against that reference, including its Tools/Meridian/Native car. Preserve Dot's existing #114, #135 and #141 edits. The two lifecycle calls read the host's six Sites and bSiteReleased. The one car call is inside the successful grounded branch of Step. Do not move it to Tick, move attempts, landing, the steering code, test teleports or an input event. Keep provisional M02 closed. No service flag or map change is supplied.
+
+## What changes
+
+Open Cycle posts / Officer Grace in the adventure book. A unique Woodland mill, shop and clinic each try a ring outside the neighbour and festival positions. City posts use the margins of the real forecourts, outside the parallel bays and towards the edges of each apron. All posts are transient non-blockers on supported walkable ground. None supply their own floor. Rejected or unloaded placements withhold interactions. Close the book and resume near a location to allow placement. Stop on foot with line of sight within 2.25 m to act.
+
+Each lamp can be started once. The third Woodland light earns £6 and the sixth Meridian light earns £12 once per named adventure. A repaired lamp retains its original stamp. Taking one public bell requires explicit confirmation, visibly removes it and opens a case. The bell stays in the case, has no resale value and can be returned at any post or the Woodland tent. One notice per cracked lamp and one per held bell determine the visible wanted level, capped at three.
+
+On the Swift or grounded Skylark only, accepted travel at or above 4.8 m/s can crack a light. The actual front or rear bumper must cross the centre of a currently visible upright, away from the outermost 8 cm of the bumper. The support, session, rider, city admission, hull dimensions, vertical separation and substep are checked. A driving notice can appear on the car display. There is no collision response or charge for a broken post. Static proximity, low speed, an input, tagged ambient traffic, air taxis, flight and turn-only overlap are insufficient. The private South Link pickup is unchanged because the published controller excerpt does not establish the full body geometry.
+
+Repair a lamp for free there or help the crew clear all damage at the tent for free. Alternatively confirm an in-game £3 per damaged lamp to pay the entire repair fine. Only damaged lamps are cleared by payment. A held bell still needs to be returned. Lamp states, bell custody and damage persist as a validated cyclepost page. Save normally. Prices, threshold and site margins are provisional.
+
+## Acceptance boundary
+
+Dot owns building, original mesh import, site clearance and ground fit, native visibility, controller access, checked real contacts in both directions, harmless misses and repeats, optional payment, no funds, repair, returning at camp with the city absent, cold reload and deployment. No tests, builds, asset creation in Unreal or live work were performed by Astra. Full police patrols, detention, broad object damage and residents as targets are outside this source.
