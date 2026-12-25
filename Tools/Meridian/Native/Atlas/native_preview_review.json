@@ -1,0 +1,14 @@
+{
+  "raw_geometry_sha256": "d94dbdd52b9d274b9a5c12b13c6b0ff35fc00ccd418d37b57fc881f746972cdc",
+  "survey_sha256": "823c0b4f9789a3b9050bb27e5843baea1a5759ab8a901bd74b6b9f4efe8973a7",
+  "runtime_zermatt_clear": true,
+  "new_map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02",
+  "scope": "Provisional static preview: all 107 actual floors, 105/106 swept segments, one 8.98cm old-road entry lip; actual character round trip passed new=223 old=28 same pawn. No production release or teleport",
+  "persistent_world_checked": true,
+  "services_verified": false,
+  "provisional_geometry_verified": true,
+  "geometry_verified": true,
+  "actual_seam_walk_pass": true,
+  "manifest_sha256": "9f264e0f8ea13e0ef8f98c82768b0a9e5a1bf2532d605835ece1d968e999f93b",
+  "new_map_sha256": "3356d55ead3f666fedbb51e9ed48206d3c673f15cfe2f581a8c168b193bf01af"
+}

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "task": "V2-024E",
+  "version": 1,
+  "base": "abcf0ffd353194d19a5dd02ffb82d18c2bd9744d",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef pinned Meridian sources and untouched private M02 geometry",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b bake, clock_garden, atlas and install_editor in a new source copy",
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c ArtSource is a matching optional staged base"
+  ],
+  "privateProducts": [
+    "CloudWalk_Structure",
+    "CloudWalk_Glass",
+    "CloudWalk_Detail",
+    "CloudWalk_Marking",
+    "ClockGarden with two matched openings",
+    "guide.json cloud_walk and optional surveyed atlas pin"
+  ],
+  "notes": [
+    "Local geometry in metres for a fresh private --cloud-walk child, no permission to activate any city service.",
+    "The installer, survey, real collision and game acceptance are Dot's work."
+  ],
+  "files": [
+    {
+      "path": "Design/CloudWalk/DOT.md",
+      "sha256": "f1fc9fc814a57d8ce296fdbde08f4646e9a40979d12f536f9feabc823af8a8c1"
+    },
+    {
+      "path": "Tools/CloudWalk/after_108.patch",
+      "sha256": "a09010a99669b42a2d3de52f205cf66976486f840832686afa14085a6ebe3f30"
+    },
+    {
+      "path": "Tools/CloudWalk/cloud_walk.py",
+      "sha256": "0a84527c678a1d9acf8b2b21563234e842a7a791198909cb0b0f61aaa7ecee27"
+    }
+  ]
+}

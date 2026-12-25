@@ -1,0 +1,120 @@
+--- a/Tools/Meridian/stage.py
++++ b/Tools/Meridian/stage.py
+@@ -37,14 +37,18 @@
+                    yaw=-90,outline=data['outline'],approach=approach_rows(data),
+                    note='Local X follows the road, local Y is right. Heights in local metres.'))
+ 
+-def aligned(data,work):
++def aligned(data,work,preview=False,compact=False):
+     proposal=read(work/'request.json')
+     survey=read(work/'survey.json')
+     site=read(work/'site.json')
+     if (survey['request_sha256']!=digest(work/'request.json') or
+         proposal['layout_sha256']!=digest(TARGET) or site['survey_sha256']!=digest(work/'survey.json')):
+         raise ValueError('Site receipt does not describe the current local plan')
+-    if (site.get('corridor_reviewed') is not True or site.get('resort_clear') is not True or
++    provisional=(preview and compact and site.get('provisional_geometry_only') is True
++        and survey.get('supplemental_native_collision_only') is True
++        and survey.get('visual_road_seam_verified') is False and site.get('visual_road_seam_verified') is False
++        and site.get('corridor_reviewed') is False)
++    if (not (site.get('corridor_reviewed') is True or provisional) or site.get('resort_clear') is not True or
+         site.get('footprint_clear') is not True or not site.get('reviewed_by')):
+         raise ValueError('Surveyed terrain and current-world clearance are outstanding')
+     if not re.fullmatch(r'[A-Za-z0-9_]{2,22}',site['revision']):
+@@ -60,19 +64,26 @@
+         if any(not isinstance(s[k],(float,int)) or not isfinite(s[k]) for k in ('road_z','left_z','right_z')):
+             raise ValueError('Fill measured road and verge Z values')
+     first=survey['samples'][0]['centre']
++    if provisional and survey.get('visual_road_sha256'):
++        if digest(work/'road_visual.json')!=survey['visual_road_sha256'] or site.get('visual_road_sha256')!=survey['visual_road_sha256']:
++            raise ValueError('Visual road evidence changed')
++        obs=survey['visual_road_observations'][0]
++        if obs['at']!=proposal['approach'][0]['at'] or obs['centre_z_m'] is None:
++            raise ValueError('Visual road sample differs from native request')
++        first={'z':obs['centre_z_m']}
+     if first is None or abs(first['z']-site['approach'][0]['road_z'])>.035:
+         raise ValueError('Unresolved native turn-in or road seam height')
+     return proposal,survey,site
+ 
+ def bake(data,work,compact,preview):
+-    proposal,survey,site=aligned(data,work)
++    proposal,survey,site=aligned(data,work,preview,compact)
+     dst=work/('pack_'+site['revision'])
+     dst.mkdir(exist_ok=False)
+     manifest=dict(schema=1,layout_sha256=digest(TARGET),survey_sha256=digest(work/'survey.json'),
+                   fit_sha256=digest(work/'site.json'),source=survey['source'],
+                   source_sha256=survey['source_sha256'],origin_cm=proposal['origin_cm'],
+                   yaw=proposal['yaw'],revision=site['revision'],compact=compact,preview=preview,
+-                  palette=PAINT,light=GLOW,meshes=[],service={k:data[k] for k in ('schema','hubs','air')},
++                  provisional_geometry_only=site.get('provisional_geometry_only',False),visual_road_seam_verified=site.get('visual_road_seam_verified',False),palette=PAINT,light=GLOW,meshes=[],service={k:data[k] for k in ('schema','hubs','air')},
+                   labels=[],lights=[],landmarks=[],roads=[],districts=[])
+     manifest['service']['navigation']=guidance(data)['nodes']
+     def emit(name,layer,centre,mesh):
+--- a/Tools/Meridian/civil.py
++++ b/Tools/Meridian/civil.py
+@@ -154,6 +154,14 @@
+ def city_cells(data,preview=False):
+     scale=480 if preview else CELL
+     land,areas,posts,gardens,street=rule_bank(data)
++    if preview:
++        shell=Parts()
++        edging(shell['Ground'],land,-2.,-.03,'peat')
++        bottom=Mesh()
++        floor_patch(bottom,land,-2.,'charbrick')
++        bottom.faces=[(a,c,b) for a,b,c in bottom.faces]
++        shell['Ground'].paste(bottom)
++        yield 'EngineeredPlatform', (1320,0,0), shell
+     # Split each road material spatially once. A cell boundary never creates
+     # an extra upstand across the carriageway.
+     banks=[]
+@@ -255,10 +263,29 @@
+         ds=[half,half+.55*taper,half+2.65*taper,half+5.85*taper,half+9.6*taper]
+         offsets=[-a for a in ds[::-1]]+ds
+         lifts=[row['left_z']-z,.06,.012,.012,0,0,.012,.012,.06,row['right_z']-z]
+-        if i==0:lifts=[0]*10
++        if i==0:
++            bank=float(row.get('turn_bank_per_m',0.))
++            lifts=[bank*v for v in offsets]
+         sections.append([(*offset(p,yaw,0,v),z+h) for v,h in zip(offsets,lifts)])
+         if 7<i<len(base)-6 and i%9==0:
+             stops.append((p,yaw,z,t,half))
++    if site.get('provisional_geometry_only'):
++        # Continuous collision-backed embankment shell. The existing top
++        # strips are the finished surface, side faces taper to actual toes.
++        # Beyond measured terrain the -2m bottom is engineered fill, not
++        # an inferred ground hit; keep this strictly geometry-only.
++        basez=float(site['support_base_m'])
++        support=layers['Ground']
++        def bottom(v):return (v[0],v[1],basez)
++        for a,b in zip(sections,sections[1:]):
++            support.face([a[0],bottom(a[0]),bottom(b[0]),b[0]],'peat')
++            support.face([a[-1],b[-1],bottom(b[-1]),bottom(a[-1])],'peat')
++            support.face([bottom(a[0]),bottom(a[-1]),bottom(b[-1]),bottom(b[0])],'charbrick')
++        a,b=sections[0],sections[-1]
++        for left,right in zip(a,a[1:]):
++            support.face([left,right,bottom(right),bottom(left)],'peat')
++        for left,right in zip(b,b[1:]):
++            support.face([right,left,bottom(left),bottom(right)],'peat')
+     for i,(a,b) in enumerate(zip(sections,sections[1:])):
+         for j,(key,col) in enumerate([('Ground','peat'),('Paving','stone'),('Cycle','cycle'),
+             ('Paving','kerb'),('Road','asphalt'),('Paving','kerb'),('Cycle','cycle'),
+--- a/Tools/Meridian/install_editor.py
++++ b/Tools/Meridian/install_editor.py
+@@ -46,6 +46,7 @@
+ if not hasattr(u,'GeometryScriptSimpleMeshBuffers') or not hasattr(u,'GeometryScript_NewAssetUtils'):
+     fail('requires the Geometry Script editor plugin')
+ geometry_only=os.environ.get('EBM_MERIDIAN_STATIC')=='1'
++if manifest.get('provisional_geometry_only') and not geometry_only:fail('provisional turn seam: geometry-only preview required; no services allowed')
+ actor_class=None if geometry_only else native_class()
+ for model in manifest['meshes']:
+     tag=model['name']
+--- a/Tools/Meridian/services_editor.py
++++ b/Tools/Meridian/services_editor.py
+@@ -30,6 +30,7 @@
+             for block in iter(lambda:f.read(1048576),b''):h.update(block)
+         return h.hexdigest()
+     manifest=read(pack/'manifest.json')
++    if manifest.get('provisional_geometry_only'):raise RuntimeError('Provisional native turn seam: do not bind or release services')
+     rev=manifest['revision']
+     if not re.fullmatch('[A-Za-z0-9_]{2,22}',rev):raise ValueError('Invalid revision')
+     record=read(pack.parent/('import_'+rev+'.json'))
