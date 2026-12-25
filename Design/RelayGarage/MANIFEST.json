@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "task": "V2-022B",
+  "version": 1,
+  "base": "8cb36e53dbed4f54972ab1bc01e689e6e5a63b02",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562 and #155 abcf0ffd VillageJoin",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c",
+    "Optional city #147 df1d91e5cc4877cbc0735ee39ec50024b4b6a126",
+    "#170 cockpit recipe and optional visible pilot c47a1499bb81c2be4322b257b0705de97ea0f287"
+  ],
+  "privateProducts": [
+    "/Game/Generated/RelayGarage/R01 paired original vehicle body finishes"
+  ],
+  "notes": [
+    "Retain the existing service and approach hold. Requires named adventure and admitted service.",
+    "Use shelf.patch and ONE matching car variant. -EBMRelayGarage"
+  ],
+  "files": [
+    {
+      "path": "Design/RelayGarage/DOT.md",
+      "sha256": "4a62589f18d8935b19f09dc611ecfc91da7db43993b06c16b20a586d298b3af2"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RelayGarage/EBMRelayBook.cpp",
+      "sha256": "222b5f87b2c639f996c9d9beb49b6308daa1179044292919533c30557b597be9"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RelayGarage/EBMRelayBook.h",
+      "sha256": "1ac02ad2a90c6ed14f7b4473d8d3f98ae01498e654b1806c71323d7890606608"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RelayGarage/EBMRelayGarage.cpp",
+      "sha256": "1404d11d155b5d5728727878efe064af7f2f69117db880495597f0c04d1df299"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RelayGarage/EBMRelayGarage.h",
+      "sha256": "ddef9d3aee4c79a7bfe7ccacec8807ff2c3b7b41b5b7c0d2f80c84f2188bbc7b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RelayGarage/EBMRelayRun.h",
+      "sha256": "f5b76b6bf5528dc3c2e0e4e5a8dab0fa1c6d16957ac1116a26f3e85b9d82f64a"
+    },
+    {
+      "path": "Tools/RelayGarage/HOST.json",
+      "sha256": "21c619f727b2efd7ae917cc2dc00849e99ec4a1885dcc12086330d0772a2dfc5"
+    },
+    {
+      "path": "Tools/RelayGarage/after_141.patch",
+      "sha256": "ba790c2a87aa4270cda15f3b3366661974f420da6bbba26140de7b43854b9aa1"
+    },
+    {
+      "path": "Tools/RelayGarage/after_141_pilot.patch",
+      "sha256": "fd4b22a729902345585cbcd63a30a11a48708796f620e8956d05e48771dd9ba8"
+    },
+    {
+      "path": "Tools/RelayGarage/after_147.patch",
+      "sha256": "0b598c290ded9c4374bea09dc63815bb0e3a229e23148f8090196a3dbda7a7da"
+    },
+    {
+      "path": "Tools/RelayGarage/after_147_pilot.patch",
+      "sha256": "1f0b0b469f3d14d55b851a461e054d75ea0bf90f9926eb00cf50fa489fa96da6"
+    },
+    {
+      "path": "Tools/RelayGarage/import_editor.py",
+      "sha256": "5b8d2a6bc2c52fc59f8172310335338c355c098e6b064a6f0bf820e555e72321"
+    },
+    {
+      "path": "Tools/RelayGarage/paint.py",
+      "sha256": "412cd95704f43370737ef7bc9c09569a05e143badb31bf5cf94730de810c9c57"
+    },
+    {
+      "path": "Tools/RelayGarage/shelf.patch",
+      "sha256": "6c2454f10557509e24ef093a2319b9be3597e79929feebb3c884a03c81864c80"
+    }
+  ]
+}
