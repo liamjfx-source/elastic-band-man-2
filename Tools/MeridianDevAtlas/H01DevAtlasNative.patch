@@ -1,0 +1,205 @@
+--- a/Source/ElasticBandManV2/EBMDevAtlas.h
++++ b/Source/ElasticBandManV2/EBMDevAtlas.h
+@@ -57,7 +57,28 @@
+     bool ExtraTown(const FVector2D& P)const{
+         return bSouth&&P.X>=23000.&&P.X<=75000.&&P.Y>=-12900.&&P.Y<=6650.;
+     }
++    bool MeridianPoint(const FVector2D& P)const{
++        return bMeridian&&World&&EBMMeridianMap::Inside(P.X,P.Y);
++    }
++    static bool MeridianGroundActor(const AActor* A){
++        return A&&A->ActorHasTag(TEXT("EBM_MERIDIAN_2526"))&&
++            (A->ActorHasTag(TEXT("EBM_MERIDIAN_GROUND"))||
++             A->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD"))||
++             A->ActorHasTag(TEXT("EBM_MERIDIAN_PAVING"))||
++             A->ActorHasTag(TEXT("EBM_MERIDIAN_CYCLE")));
++    }
+     bool Land(const FVector2D& P,double& Z)const{
++        // The new city is a separate authored ground/road mesh, not an old height-grid tile.
++        // Only collision-backed civil surfaces qualify; roofs, skyrail and props do not.
++        if(MeridianPoint(P)){
++            FHitResult Hit;FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMMeridianDevGround),false);
++            for(TActorIterator<AActor> It(World);It;++It)if(!MeridianGroundActor(*It))Q.AddIgnoredActor(*It);
++            if(World->LineTraceSingleByProfile(Hit,FVector(P,2400.),FVector(P,-2400.),TEXT("Pawn"),Q)&&
++               MeridianGroundActor(Hit.GetActor())&&!Hit.bStartPenetrating&&Hit.ImpactNormal.Z>=.78){
++                Z=Hit.ImpactPoint.Z;return true;
++            }
++            return false;
++        }
+         if(const auto* G=Grid(P)){Z=G->Height(P.X,P.Y);return true;}
+         if(ExtraTown(P)){Z=0.;return true;}
+         if(bZermatt&&World&&(!bZermattTrim||EBMZermattTrimMask::Contains(P.X,P.Y))&&EBMZermattMap::Height(P.X,P.Y,Z)){
+--- a/Source/ElasticBandManV2/EBMDevAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMDevAtlas.cpp
+@@ -29,6 +29,7 @@
+     // For ordinary geometry require a close match, rather than picking roofs.
+     const bool bTerrain=Hit->ActorHasTag(TEXT("EBM_TERRAIN_TILE"))||
+         Hit->ActorHasTag(TEXT("EBM_EAST_Terrain"))||Hit->ActorHasTag(TEXT("EBM_SOUTHLINK_VERGE"))||Hit->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"));
++    if(Sheet.MeridianPoint(P)&&!FEBMDevAtlas::MeridianGroundActor(Hit))return false;
+     if(!bTerrain&&FMath::Abs(Floor.ImpactPoint.Z-Expected)>95.)return false;
+     const double H=Cap->GetScaledCapsuleHalfHeight(), R=Cap->GetScaledCapsuleRadius();
+     Destination=Floor.ImpactPoint+FVector(0,0,H+6.);
+--- a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
+@@ -2,6 +2,10 @@
+ #include "EBMZermattMapData.h"
+ #include "EBMMiniMapTravel.h"
+ #include "EBMWorld.h"
++#include "Environment/EBMDayNightCycle.h"
++#include "MeridianFuture/EBMMeridianLighting.h"
++#include "Components/SpotLightComponent.h"
++#include "Camera/CameraComponent.h"
+ #include "EBMCityCartography.h"
+ #include "Engine/Canvas.h"
+ #include "Engine/Engine.h"
+@@ -104,8 +108,10 @@
+    const double D=P::DistSquared(Click,V.Plot(XY(F.Center)));
+    if(D<Best){Best=D;Chosen=&F;}
+  }
+- if(Chosen)WorldAt=XY(Chosen->Center);
+  const FEBMDevAtlas D(O,GetWorld());double Elev;
++ const bool bDev=FEBMDevAtlas::Enabled(GetWorld());
++ const bool bMeridianDev=bDev&&(D.MeridianPoint(WorldAt)||(Chosen&&D.MeridianPoint(XY(Chosen->Center))));
++ if(Chosen&&!bMeridianDev)WorldAt=XY(Chosen->Center);
+  if(!D.Land(WorldAt,Elev)||D.Water(WorldAt)){DevAtlasTarget.Reset();DevAtlasNotice=TEXT("Choose dry ground.");return;}
+  AtlasPin=WorldAt;AtlasPinLabel=Chosen?Chosen->Label:FString(TEXT("Map pin"));
+  if(FEBMDevAtlas::Enabled(GetWorld()))DevAtlasTarget=WorldAt;
+@@ -314,6 +320,77 @@
+  const double Now=GetWorld()->GetTimeSeconds();
+  int32 W=0,H=0;GetViewportSize(W,H);const FEBMMiniMapOverview O(W,H);
+  auto Fail=[&](const TCHAR* Why){MiniMapTestPhase=3;UE_LOG(LogTemp,Error,TEXT("EBM_UNIFIED_ATLAS_FAIL %s"),Why);FPlatformMisc::RequestExitWithStatus(false,44);};
++#include "AfterglowNativeQA.inl"
++ if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianDevAtlasSmoke"))){
++    // Native H01 smoke: use real minimap clicks and the real DEV TELEPORT confirmation.
++    const FEBMDevAtlas D(O,GetWorld());
++    const P Relay(133695.143,-51338.503), Market(181638.378,-97634.645);
++    auto OpenAt=[&](P Point){
++      const FEBMMiniMapView Local(W,H,GetControlRotation().Yaw,false);
++      if(!bMiniMapExpanded)ClickAt(Local.Centre.X,Local.Centre.Y);
++      AtlasCenter=Point;AtlasZoom=45.;AtlasPin.Reset();DevAtlasTarget.Reset();
++      const EBMAtlas::FView View(O,GetWorld(),AtlasCenter,AtlasZoom);
++      const P Screen=View.Plot(Point);ClickAt(Screen.X,Screen.Y);
++    };
++    auto Confirm=[&](){const P B=FEBMDevAtlas::Button(O);ClickAt(B.X,B.Y);};
++    if(MiniMapTestPhase==0){
++      if(!D.bMeridian){Fail(TEXT("H01 map gate"));return;}
++      MiniMapTestStart=Hero.GetActorLocation();
++      if(!FEBMDevAtlas::Enabled(GetWorld())){
++         OpenAt(Relay);Confirm();
++         if(DevAtlasTarget.IsSet()||FVector::Dist2D(Hero.GetActorLocation(),MiniMapTestStart)>20.||!AtlasPin.IsSet()){Fail(TEXT("normal mode teleport gate"));return;}
++         UE_LOG(LogTemp,Display,TEXT("H01 DEV ATLAS PASS normal pin only; no teleport"));
++         MiniMapTestPhase=3;FPlatformMisc::RequestExitWithStatus(false,0);return;
++      }
++      for(const P Blocked:{P(7600.,3200.),P(239000.,-290000.)}){
++         OpenAt(Blocked);Confirm();
++         if(DevAtlasTarget.IsSet()||!bMiniMapExpanded||FVector::Dist2D(Hero.GetActorLocation(),MiniMapTestStart)>20.){Fail(TEXT("wet or void selection moved player"));return;}
++      }
++      UE_LOG(LogTemp,Display,TEXT("H01 DEV ATLAS water and void rejected"));
++      OpenAt(Relay);
++      if(!DevAtlasTarget.IsSet()||FVector::Dist2D(Hero.GetActorLocation(),MiniMapTestStart)>20.){Fail(TEXT("Relay selection"));return;}
++      UE_LOG(LogTemp,Display,TEXT("H01 DEV ATLAS select %s"),*DevAtlasTarget.GetValue().ToString());
++      Confirm();
++      if(bMiniMapExpanded||P::DistSquared(XY(Hero.GetActorLocation()),Relay)>FMath::Square(350.)){Fail(TEXT("Relay arrival"));return;}
++      MiniMapTestPhase=1;MiniMapTestEnd=Now+1.2;return;
++    }
++    if(MiniMapTestPhase==1&&Now>=MiniMapTestEnd){
++      if(!Hero.GetCharacterMovement()->IsMovingOnGround()){Fail(TEXT("Relay settlement"));return;}
++      OpenAt(Market);
++      if(!DevAtlasTarget.IsSet()){Fail(TEXT("Market selection"));return;}
++      Confirm();
++      if(bMiniMapExpanded||P::DistSquared(XY(Hero.GetActorLocation()),Market)>FMath::Square(350.)){Fail(TEXT("Market arrival"));return;}
++      MiniMapTestPhase=2;MiniMapTestEnd=Now+1.2;return;
++    }
++    if(MiniMapTestPhase==2&&Now>=MiniMapTestEnd){
++      if(!Hero.GetCharacterMovement()->IsMovingOnGround()){Fail(TEXT("Market settlement"));return;}
++      const FVector Before=Hero.GetActorLocation();
++      // Locate a broad actual roof by probing mapped buildings. Refuse the real
++      // point and the resolver's 3 m retry ring, rather than relying on a guessed roof.
++      bool bRoofChecked=false;
++      FCollisionQueryParams Query(SCENE_QUERY_STAT(H01RoofWitness),false,&Hero);
++      for(const auto& F:EBMCityCartography::Get(GetWorld())){
++        if(F.Kind!=Kind::Building||!D.MeridianPoint(XY(F.Center)))continue;
++        const P At=XY(F.Center);
++        bool Broad=true;
++        for(const P Delta:{P(0,0),P(500,0),P(-500,0),P(0,500),P(0,-500)}){
++           FHitResult Hit;
++           if(!GetWorld()->LineTraceSingleByProfile(Hit,FVector(At+Delta,2400),FVector(At+Delta,-2400),TEXT("Pawn"),Query)||FEBMDevAtlas::MeridianGroundActor(Hit.GetActor())||Hit.ImpactPoint.Z<100.){Broad=false;break;}
++        }
++        if(!Broad)continue;
++        OpenAt(At);Confirm();
++        if(!bMiniMapExpanded||FVector::Dist2D(Hero.GetActorLocation(),Before)>20.){Fail(TEXT("roof selection moved player"));return;}
++        UE_LOG(LogTemp,Display,TEXT("H01 DEV ATLAS roof rejected at %s"),*At.ToString());bRoofChecked=true;break;
++      }
++      if(!bRoofChecked){Fail(TEXT("no broad roof witness"));return;}
++      OpenAt(P(133343.614,19623.739));Confirm();
++      if(bMiniMapExpanded||P::DistSquared(XY(Hero.GetActorLocation()),P(133343.614,19623.739))>FMath::Square(350.)){Fail(TEXT("old approach regression"));return;}
++      MiniMapTestPhase=3;
++      UE_LOG(LogTemp,Display,TEXT("H01 DEV ATLAS PASS Relay and Market click-confirm grounded; water void roof and old approach"));
++      FPlatformMisc::RequestExitWithStatus(false,0);return;
++    }
++    return;
++ }
+  if(MiniMapTestPhase==0){
+     MiniMapTestStart=Hero.GetActorLocation();
+     const FEBMMiniMapView Local(W,H,GetControlRotation().Yaw,false);
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -206,7 +206,7 @@
+ #include "MeridianPassage/H01PassengerNativeQA.inl"
+ #include "MeridianRoadPassage/H01BusNativeQA.inl"
+ #include "MeridianRoadPassage/H01RoadNativeQA.inl"
+-        if((QAnew||QAreload) && Phase==1 && Real>=When)
++        if((QAnew||QAreload) && Phase==1 && Real>=When && !FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianDevAtlasSmoke")) && !FParse::Param(FCommandLine::Get(),TEXT("EBMH01AfterglowSmoke")))
+         {
+             auto* Run=UEBMJourney::Find(*Hero);
+             bool OK=Page==EPage::Playing && Active.Readable() && Active.DisplayName==TEXT("Native QA Coil") &&
+--- /dev/null
++++ b/Source/ElasticBandManV2/AfterglowNativeQA.inl
+@@ -0,0 +1,47 @@
++// Test-only runtime witness; opt-in in a separate native development project.
++if(FParse::Param(FCommandLine::Get(),TEXT("EBMH01AfterglowSmoke"))){
++    const FEBMDevAtlas D(O,GetWorld());
++    if(!D.bMeridian||!FEBMDevAtlas::Enabled(GetWorld())){Fail(TEXT("afterglow dev gate"));return;}
++    auto* Clock=static_cast<AEBMDayNightCycle*>(nullptr);
++    AEBMMeridianLighting* Lighting=nullptr;
++    for(TActorIterator<AEBMDayNightCycle> It(GetWorld());It;++It)if(It->IsActorTickEnabled()){Clock=*It;break;}
++    for(TActorIterator<AEBMMeridianLighting> It(GetWorld());It;++It)if(It->MountsCm.Num()==8082){Lighting=*It;break;}
++    if(!Clock||!Lighting||!Hero.Camera){Fail(TEXT("afterglow world owners"));return;}
++    struct FShot{const TCHAR* Name;P Point;double Hour;float Yaw;};
++    const FShot Shots[]={
++      {TEXT("ApproachNight"),P(133343.614,19623.739),23.,-90.f},
++      {TEXT("MeridianNight"),P(133695.143,-51338.503),23.,-90.f},
++      {TEXT("MeridianDay"),P(133695.143,-51338.503),12.,-90.f},
++      {TEXT("ApproachDay"),P(133343.614,19623.739),12.,-90.f}};
++    static int32 Shot=0;static bool Positioned=false;static double Due=0.;
++    const bool Legacy=FParse::Param(FCommandLine::Get(),TEXT("EBMH01LegacyNight"));
++    if(Now<MiniMapTestEnd)return;
++    if(Shot>=UE_ARRAY_COUNT(Shots)){MiniMapTestPhase=3;UE_LOG(LogTemp,Display,TEXT("H01 AFTERGLOW PASS series=%d legacy=%d"),Shot,Legacy);FPlatformMisc::RequestExitWithStatus(false,0);return;}
++    const FShot& S=Shots[Shot];
++    if(!Positioned){
++      if(Now<MiniMapTestEnd)return;
++      if(!bMiniMapExpanded){const FEBMMiniMapView View(W,H,GetControlRotation().Yaw,false);ClickAt(View.Centre.X,View.Centre.Y);}
++      AtlasCenter=S.Point;AtlasZoom=45.;AtlasPin.Reset();DevAtlasTarget.Reset();
++      const EBMAtlas::FView View(O,GetWorld(),AtlasCenter,AtlasZoom);
++      const P Screen=View.Plot(S.Point);ClickAt(Screen.X,Screen.Y);
++      if(!DevAtlasTarget.IsSet()){Fail(TEXT("afterglow location select"));return;}
++      const P B=FEBMDevAtlas::Button(O);ClickAt(B.X,B.Y);
++      if(bMiniMapExpanded||P::DistSquared(XY(Hero.GetActorLocation()),S.Point)>FMath::Square(350.)){Fail(TEXT("afterglow grounded arrival"));return;}
++      Clock->FreezeClock(true);Clock->SetHour(S.Hour);
++      Hero.SetActorRotation(FRotator(0,S.Yaw,0));SetControlRotation(FRotator(-10.,S.Yaw,0.));
++      Positioned=true;Due=Now+5.;return;
++    }
++    if(Now<Due)return;
++    const auto& Settings=Hero.Camera->PostProcessSettings;
++    TArray<USpotLightComponent*> Beams;Lighting->GetComponents<USpotLightComponent>(Beams);
++    int32 Live=0;double Lumens=0.;
++    for(const auto* Beam:Beams)if(Beam&&Beam->IsVisible()&&Beam->Intensity>0.f){++Live;Lumens+=Beam->Intensity;}
++    UE_LOG(LogTemp,Display,TEXT("H01 AFTERGLOW SHOT %s legacy=%d at=%s hour=%.2f bias=%.2f weight=%.2f beams=%d lumens=%.1f grounded=%d"),
++        S.Name,Legacy,*Hero.GetActorLocation().ToString(),Clock->GetHour(),Settings.AutoExposureBias,Hero.Camera->PostProcessBlendWeight,Live,Lumens,Hero.GetCharacterMovement()->IsMovingOnGround());
++    if(!Legacy&&S.Hour==23.&&(Live==0||Hero.Camera->PostProcessBlendWeight<=.01f)){Fail(TEXT("active night visibility missing"));return;}
++    FString Filename=FString::Printf(TEXT("Afterglow_%s_%s.png"),Legacy?TEXT("Legacy"):TEXT("New"),S.Name);
++    FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),Filename),true,false);
++    ++Shot;Positioned=false;Due=Now+1.;
++    // Give the requested screenshot time to be rendered before relocating.
++    MiniMapTestEnd=Now+.6;return;
++}
