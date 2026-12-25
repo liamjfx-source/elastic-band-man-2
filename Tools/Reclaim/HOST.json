@@ -1,0 +1,39 @@
+{
+  "normalization": "UTF-8 LF without BOM",
+  "pins": {
+    "145": "e73a3562116b29451de782217a69974252e81784",
+    "124": "2ffe237815d8235e72e1a46e42f9646dac7781d8",
+    "148": "742c1e2884ebab307dbea6aa3d5d31beda456726",
+    "151": "306508aca7584ffae7e618287d9d4af96911a715"
+  },
+  "files": {
+    "Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp": {
+      "before": "7e57876a69b67228041f41f32d1a55af9c865750342bd310be1aecc8417fb8a1",
+      "after": "683bec95b4a58e5ae190dff78a3ec1716c5e5106fa1e5bc78c074799340cd82a"
+    },
+    "Source/ElasticBandManV2/Workshop/EBMWorkshopStock.cpp": {
+      "before": "0945c7f1d7881b9816c4cc46cfd58b990f19c7bf249e5a4073e678ae9200d3f1",
+      "after": "a41ad010936c5bad1b32b61f179782a28fb563d74287fdb3eeee838d4d466f9d"
+    },
+    "Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h": {
+      "before": "3e858a930d301dea4fb626799609cef8a1afc3e7d4e8c6c42a39b3aa3011fc9f",
+      "after": "c7d2ed472ecd32ea80c6539d6f1be0820aed8d914f05f7df93b941541aa47816"
+    },
+    "Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp": {
+      "before": "5baeb1b9cf81b655c1e302664520247acca52c830606ee517cdaf198aadfb199",
+      "after": "06116a8b821156b5cb4f7cc87b30eb84e1dd66c701274cae08c88f1b920dc84e"
+    },
+    "Source/ElasticBandManV2/VillageJoin/EBMShelves.h": {
+      "before": "e48169cd0475e982ab459cd0ce38cf60b2a7419f055120274727c9486b59dd10",
+      "after": "cfe10bcf9e1d971b03225be2403ce1e60bf65cb9c42cc3eec2cace744bbe8549"
+    },
+    "Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.h": {
+      "before": "69a131295870b479eff498ec440a1eb7781a97dcbecacad1b73117a179aa73ff",
+      "after": "e2f16326d2d20c8874ed687c651138fd6afba06355dd45d6cbd94686616b8a63"
+    },
+    "Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.cpp": {
+      "before": "e9e7ff6fdc653005cb20b033ae124a210b3d76fe9ba11c936fe82a92045d0a14",
+      "after": "9470f72b680c45a9b6fa7731effb7113ab2b4a315c0186916d30c2ef8261a734"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+--- a/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h
+@@ -3,6 +3,8 @@
+ #include "GameFramework/Actor.h"
+ #include "Components/ActorComponent.h"
+ #include "EBMHomeKeys.generated.h"
++
++#define EBM_MACHINE_FRAME_V1 1
+ 
+ class AEBMCharacter;
+ class UBoxComponent;
+@@ -34,6 +36,7 @@
+     static void RegisterEntrance(AActor& Door);
+     static bool CanOpen(AEBMCharacter& H,AActor& Door);
+     static bool AtBench(AEBMCharacter& H);
++    static AActor* MachineFrame(AEBMCharacter& H,FTransform& Frame);
+     static bool NearCampTable(AEBMCharacter& H,const FVector& Feet);
+     FString Here() const;
+     void TickComponent(float Dt,ELevelTick Mode,FActorComponentTickFunction* Function) override;
+--- a/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
+@@ -165,6 +165,24 @@
+     return false;
+ #endif
+ }
++AActor* UEBMHomeKeys::MachineFrame(AEBMCharacter& H,FTransform& Frame)
++{
++#if defined(EBM_HAVE_HOMES)
++    auto* Component=H.FindComponentByClass<UEBMHomeKeys>();
++    if(!Component || !Component->State || !AtBench(H)) return nullptr;
++    const auto& Room=Component->State->Room;
++    auto* Table=Room.Display.Get();
++    if(!IsValid(Table) || Table->IsHidden() || !(Room.Signature&2) ||
++       !Table->GetActorLocation().Equals(Room.Feet,1.) ||
++       !Table->GetActorQuat().Equals(Room.Yaw.Quaternion(),.001)) return nullptr;
++    // Blanking plate on the middle of the 81 cm high bench. Keep the
++    // trophy, clock, lamp and back rail outside its 38 x 48 cm footprint.
++    Frame=FTransform(Table->GetActorQuat(),Table->GetActorTransform().TransformPosition(FVector(6,-29,81.25)));
++    return Table;
++#else
++    return nullptr;
++#endif
++}
+ FString UEBMHomeKeys::Here() const
+ {
+ #if defined(EBM_HAVE_HOMES)
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
+@@ -27,7 +27,7 @@
+ {
+     if(Id==TEXT("letter") || Id==TEXT("press") || Id==TEXT("friends") ||
+        Id==TEXT("companions") || Id==TEXT("festival")) return Shelves[0];
+-    if(Id==TEXT("bench") || Id==TEXT("counter") || Id==TEXT("orders") || Id==TEXT("work")) return Shelves[1];
++    if(Id==TEXT("bench") || Id==TEXT("counter") || Id==TEXT("orders") || Id==TEXT("work") || Id==TEXT("reclaim")) return Shelves[1];
+     if(Id==TEXT("kit") || Id==TEXT("finds")) return Shelves[2];
+     if(Id==TEXT("homes") || Id==TEXT("furniture")) return Shelves[3];
+     // Later registered activities remain reachable without editing the menu.

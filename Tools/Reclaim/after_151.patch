@@ -1,0 +1,59 @@
+--- a/Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.h
++++ b/Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.h
+@@ -12,7 +12,7 @@
+ namespace EBMSkillTrail
+ {
+ constexpr int32 First=1000;
+-enum class EPage : uint8 { Plan, Counter, Order };
++enum class EPage : uint8 { Plan, Counter, Order, Machine };
+ 
+ struct FJump
+ {
+--- a/Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.cpp
++++ b/Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.cpp
+@@ -2,6 +2,7 @@
+ #if __has_include("../Workshop/EBMWorkshop.h") && __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h") && __has_include("../EBMBackpack.h") && __has_include("../CombatKit/EBMCombatKit.h")
+ #include "../EBMBackpack.h"
+ #include "../Workshop/EBMWorkshop.h"
++#include "../Reclaim/EBMReclaim.h"
+ #include "../CombatKit/EBMCombatKit.h"
+ #include "../EBMAdventureRules.h"
+ #include "../EBMProgression.h"
+@@ -111,7 +112,7 @@
+     using namespace Paths;
+     Chapter.Reset();
+     Topic.Reset();
+-    if(Value<First || Value>=First+3*PerChapter) return false;
++    if(Value<First || Value>=First+4*PerChapter) return false;
+     const int32 I=(Value-First)%PerChapter;
+     switch(EPage((Value-First)/PerChapter))
+     {
+@@ -134,6 +135,13 @@
+         const auto Items=EBMWorkshop::Orders();
+         if(I>=Items.Num() || EBMWorkshop::Order(Items[I].Id)!=&Items[I]) return false;
+         Chapter=TEXT("orders"); Topic=Items[I].Id;
++        break;
++    }
++    case EPage::Machine:
++    {
++        if(!EBMReclaim::Enabled() || I>1) return false;
++        Chapter=EBMReclaim::Page;
++        Topic=I?TEXT("press"):TEXT("melt");
+         break;
+     }
+     default:return false;
+@@ -166,6 +174,14 @@
+         if(Name!=Item.Name || Item.Sell<=0) continue;
+         G.Secondary={Paths::Token(EPage::Counter,I),FString::Printf(TEXT("Sell price   /   \u00a3%d each"),Item.Sell)};
+         break;
++    }
++    if(EBMReclaim::Enabled() && (Name==EBMReclaim::Ore || Name==EBMReclaim::Case))
++    {
++        const bool Iron=Name==EBMReclaim::Ore;
++        G.Primary={Paths::Token(EPage::Machine,Iron?0:1),Iron?TEXT("Closed furnace"):TEXT("Plastic recycler")};
++        G.Effect=H.Inventory.FindRef(Name)>=2?
++            FString::Printf(TEXT("Enough for %d batches."),H.Inventory.FindRef(Name)/2):
++            FString(TEXT("Find one more for your first batch."));
+     }
+     if(!G.Primary.Valid()) G.Primary=Paths::Suggest(H,Name,INDEX_NONE,G.Effect);
+     return G;
