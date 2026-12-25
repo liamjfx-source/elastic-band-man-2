@@ -1,0 +1,67 @@
+--- a/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
++++ b/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
+@@ -3,6 +3,7 @@
+ #include "EBMCoilAnim.h"
+ #include "EBMZermattPistes.h"
+ #include "SnowRide/EBMSnowRide.h"
++#include "Snowline/EBMSnowline.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/SkeletalMeshComponent.h"
+ #include "Components/StaticMeshComponent.h"
+@@ -135,15 +136,18 @@
+ bool CreateVisuals(AEBMCharacter& Hero,FSkiState& S)
+ {
+     if(S.bVisuals)return true;
++    static_assert(PartsPerSide==6 && Ski==0 && Binding==1 && Shell==2 && Cuff==3 && Buckle==4 && Pole==5);
++    EBMSnowline::FSet Snowline;
++    const bool bSnowline=Snowline.Load();
+     static const TCHAR* SkiAsset=TEXT("/Game/Generated/BlackwaterSports/SkiHire/SM_CamberedRentalSki.SM_CamberedRentalSki");
+-    UStaticMesh* Board=LoadObject<UStaticMesh>(nullptr,SkiAsset);
+-    UStaticMesh* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+-    UStaticMesh* Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+-    if(!Board||!Cube||!Cylinder)return false;
+-    UMaterialInterface* Blue=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_NeonBlue.MI_Supermarket_NeonBlue"));
+-    UMaterialInterface* Red=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/WoodlandPlayable/Play_c6ea9c766b67e3a7b6ed_Materials/M_red.M_red"));
+-    UMaterialInterface* Slate=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/WoodlandPlayable/Play_c6ea9c766b67e3a7b6ed_Materials/M_slate.M_slate"));
+-    UMaterialInterface* Steel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_BoxPanel.MI_Supermarket_BoxPanel"));
++    UStaticMesh* Board=bSnowline?nullptr:LoadObject<UStaticMesh>(nullptr,SkiAsset);
++    UStaticMesh* Cube=bSnowline?nullptr:LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
++    UStaticMesh* Cylinder=bSnowline?nullptr:LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
++    if(!bSnowline && (!Board||!Cube||!Cylinder))return false;
++    UMaterialInterface* Blue=bSnowline?nullptr:LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_NeonBlue.MI_Supermarket_NeonBlue"));
++    UMaterialInterface* Red=bSnowline?nullptr:LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/WoodlandPlayable/Play_c6ea9c766b67e3a7b6ed_Materials/M_red.M_red"));
++    UMaterialInterface* Slate=bSnowline?nullptr:LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/WoodlandPlayable/Play_c6ea9c766b67e3a7b6ed_Materials/M_slate.M_slate"));
++    UMaterialInterface* Steel=bSnowline?nullptr:LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_BoxPanel.MI_Supermarket_BoxPanel"));
+     for(int32 Side=0;Side<2;++Side)for(int32 I=0;I<PartsPerSide;++I){
+         UStaticMeshComponent* C=Side==0 && I==Ski
+             ? static_cast<UStaticMeshComponent*>(NewObject<UEBMSnowBoard>(&Hero,NAME_None,RF_Transient))
+@@ -156,13 +160,26 @@
+         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+         C->SetGenerateOverlapEvents(false);
+         C->SetCanEverAffectNavigation(false);
+-        C->SetStaticMesh(I==Ski?Board:I==Cuff||I==Pole?Cylinder:Cube);
+-        UMaterialInterface* Material=(I==Ski||I==Buckle)?(Side?Red:Blue):(I==Pole||I==Binding)?Steel:Slate;
+-        if(Material)C->SetMaterial(0,Material);
++        if(bSnowline)
++        {
++            if(!C->SetStaticMesh(Snowline.Pieces[Side][I].Get()))
++            {
++                C->DestroyComponent();
++                DestroyVisuals(S);
++                return false;
++            }
++        }
++        else
++        {
++            C->SetStaticMesh(I==Ski?Board:I==Cuff||I==Pole?Cylinder:Cube);
++            UMaterialInterface* Material=(I==Ski||I==Buckle)?(Side?Red:Blue):(I==Pole||I==Binding)?Steel:Slate;
++            if(Material)C->SetMaterial(0,Material);
++        }
+         C->SetVisibility(false,false);
+         C->RegisterComponent();
+         S.Bits[Side][I]=C;
+     }
++    if(bSnowline) UE_LOG(LogTemp,Display,TEXT("EBM_SNOWLINE S01 mounted on 12 original components"));
+     S.bVisuals=true;
+     return true;
+ }
