@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "task": "V2-022C",
+  "version": 1,
+  "base": "8cb36e53dbed4f54972ab1bc01e689e6e5a63b02",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "Tools/HeroFour/hero.py and Tools/ClassicCoil/skin.py, weave.py on 8cb36e53dbed4f54972ab1bc01e689e6e5a63b02",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef helpers",
+    "#110 105204899f64773958305c7383e1b4b44a4ab2df native Classic Coil pose",
+    "#145 e73a3562 and #155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d"
+  ],
+  "privateProducts": [
+    "/Game/Generated/ThreadShop/W01 six garments, enamel tag and vertex material",
+    "Separate named slots, native fit and cook"
+  ],
+  "notes": [
+    "-EBMThreadShop requires the active #145 plus #155 book and approved local body.",
+    "Keep wardrobe v1 validator for saves containing clothes. No asset or body edit."
+  ],
+  "files": [
+    {
+      "path": "Design/ThreadShop/DOT.md",
+      "sha256": "d151e0129cec7d18b2e5a18011049887e303f8ce1725448a3242819fca229013"
+    },
+    {
+      "path": "Source/ElasticBandManV2/ThreadShop/EBMThreadBook.cpp",
+      "sha256": "c334351960d58e72334753b269b8344e128b2e35a07489f9f61a0474954060ef"
+    },
+    {
+      "path": "Source/ElasticBandManV2/ThreadShop/EBMThreadShop.cpp",
+      "sha256": "f256571e427993ff23ddfafa733cbb09483bf8f933d3c45d97b3cddd84baf219"
+    },
+    {
+      "path": "Source/ElasticBandManV2/ThreadShop/EBMThreadShop.h",
+      "sha256": "1fbd860901abe526df685594e448faa00803537ac7bb92cf18dc287a2eb16a49"
+    },
+    {
+      "path": "Source/ElasticBandManV2/ThreadShop/EBMThreadStock.h",
+      "sha256": "5b446920d2d6161a1c878f71811b5bc789b966cded8d91d7f69d0dd57f2d4a30"
+    },
+    {
+      "path": "Tools/ThreadShop/import_editor.py",
+      "sha256": "9d233093569c4115bf72880b09eebbf40eadde45448db5462bc50a8d6a1605c4"
+    },
+    {
+      "path": "Tools/ThreadShop/patterns.py",
+      "sha256": "3d57cd44d6b2b51900f33acd8f1a5950e9833d0ee3e0a231d1352e1226f557b0"
+    },
+    {
+      "path": "Tools/ThreadShop/village.patch",
+      "sha256": "bab9460a7e1bce78a4ce11595394e2e180c0264582ca33a6f0394092e5f6fdcc"
+    }
+  ]
+}
