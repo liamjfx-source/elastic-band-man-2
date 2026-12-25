@@ -8,7 +8,7 @@
  #include "Camera/CameraComponent.h"
  #include "Components/BoxComponent.h"
  #include "Components/CapsuleComponent.h"
-@@ -110,6 +112,10 @@
+@@ -110,6 +112,13 @@
  
  bool AEBMMeridianCar::Board(AEBMCharacter& Player,APlayerController& PC)
  {
@@ -16,10 +16,13 @@
 +    if(!IsValid(Site) || !Site->bSiteReleased || !Site->IsActorTickEnabled() ||
 +       UEBMSkyTaxiService::Busy(PC) || Player.Swing.Active() ||
 +       !AEBMController::CanFreeSwing(Player)) return false;
++    // A PostPhysics exit may precede this frame's controller tick. Do
++    // not interpret the F or Y exit edge as a fresh request to board.
++    if(GetWorld()->GetTimeSeconds()<BoardAfter) return false;
      if(!Available()||!HasAuthority()||!PC.IsLocalController()||PC.GetPawn()!=&Player||
         Player.GetAttachParentActor()||Player.Bands<=0||!Player.Aggro.IsEmpty()||
         Player.bCharging||Player.bGrappling||!Player.GetCharacterMovement()->IsMovingOnGround()||
-@@ -122,6 +128,8 @@
+@@ -122,6 +131,8 @@
      FHitResult Wall;
      if(GetWorld()->LineTraceSingleByChannel(Wall,Player.GetActorLocation(),GetActorLocation(),
                                              ECC_Pawn,Q)) return false;
@@ -28,7 +31,7 @@
      EntryTransform=Player.GetActorTransform();
      bCharacterTick=Player.IsActorTickEnabled();
      Player.GetCharacterMovement()->StopMovementImmediately();
-@@ -146,7 +154,9 @@
+@@ -146,12 +157,15 @@
      Instruments->SetVisibility(true);
      bFreshKeys=false;
      SetActorTickEnabled(true);
@@ -39,7 +42,13 @@
      return true;
  }
  
-@@ -296,7 +306,7 @@
+ void AEBMMeridianCar::Restore(const FTransform& Transform,APlayerController* PC)
+ {
++    BoardAfter=GetWorld()->GetTimeSeconds()+.25;
+     AEBMCharacter* Rider=Driver;
+     Driver=nullptr;
+     Pilot.Reset();
+@@ -296,7 +310,7 @@
                      bFlying=false;
                      Speed=Climb=0;
                      LiftGlow->SetVisibility(false);
@@ -48,7 +57,7 @@
                  }
                  return;
              }
-@@ -504,9 +514,11 @@
+@@ -504,9 +518,11 @@
      const bool bActive=Route.IsValidIndex(Destination);
      if(GetWorld()->GetTimeSeconds()<MessageUntil) Prompt=Message;
      else if(Delta.Size2D()<MeridianDrive::ServiceRadius&&FMath::Abs(Delta.Z)<75&&!bFlying)
@@ -62,7 +71,7 @@
      else
      {
          const auto& Stop=Stops[Route[Destination]];
-@@ -533,14 +545,17 @@
+@@ -533,14 +549,17 @@
          Restore(EntryTransform,PC);
          return;
      }
@@ -83,6 +92,16 @@
      const double Steer=MeridianDrive::Axis(*PC,EKeys::D,EKeys::A,EKeys::Gamepad_LeftX);
      const double Lift=double(PC->IsInputKeyDown(EKeys::SpaceBar)||PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder))-
                        double(PC->IsInputKeyDown(EKeys::LeftControl)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder));
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCar.h
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCar.h
+@@ -47,6 +47,7 @@
+     bool CanFly() const { return bFlightKit; }
+ 
+ private:
++    double BoardAfter=-1.;
+     UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Hull;
+     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
+     UPROPERTY(VisibleAnywhere) TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
 --- a/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
 +++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
 @@ -1,5 +1,6 @@
