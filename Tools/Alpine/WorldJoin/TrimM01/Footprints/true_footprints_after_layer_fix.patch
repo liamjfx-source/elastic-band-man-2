@@ -1,0 +1,77 @@
+--- a/Source/ElasticBandManV2/EBMMapHUD.cpp
++++ b/Source/ElasticBandManV2/EBMMapHUD.cpp
+@@ -309,7 +309,15 @@
+         const P Middle=(A+B+C+D)*.25;
+         const double MinEdge=FMath::Min(P::Distance(A,B),P::Distance(B,C));
+         auto Out=[&](const P& V){return V+(V-Middle).GetSafeNormal()*.55;};
+-        if(bBuilding){if(MinEdge>=4.)Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.105,.125,.11));Quad(A,B,C,D,Tint);}
++        if(bBuilding){
++            if(F.FootprintTriangles.Num()>0){
++                for(int32 I=0;I+2<F.FootprintTriangles.Num();I+=3){
++                    const auto& U=F.FootprintTriangles[I];const auto& V=F.FootprintTriangles[I+1];const auto& W=F.FootprintTriangles[I+2];
++                    const P T0=Plot(U.X,U.Y),T1=Plot(V.X,V.Y),T2=Plot(W.X,W.Y);
++                    Quad(T0,T1,T2,T2,Tint); // Existing circular crop; no per-triangle outline.
++                }
++            }else{if(MinEdge>=4.)Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.105,.125,.11));Quad(A,B,C,D,Tint);}
++        }
+         else {const P Axis=((B+C)-(A+D)).GetSafeNormal();Quad(A-Axis*.75,B+Axis*.75,C+Axis*.75,D-Axis*.75,Tint);}
+         if(Shapes.Num()>Before)++DrawnByKind[int32(F.Kind)];
+     }
+--- a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
+@@ -218,8 +218,16 @@
+    const double MinEdge=FMath::Min(P::Distance(A,B),P::Distance(B,C));
+    auto Out=[&](P Q){return Q+(Q-Mid).GetSafeNormal()*.55;};
+    if(F.Kind==Kind::Building){
+-     if(MinEdge>=4.)Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.08f,.11f,.09f));
+-     Quad(A,B,C,D,ActualFeatureColor(F));
++     if(F.FootprintTriangles.Num()>0){
++       const FLinearColor Tint=ActualFeatureColor(F);
++       for(int32 I=0;I+2<F.FootprintTriangles.Num();I+=3){
++         const P T0=V.Plot(F.FootprintTriangles[I]),T1=V.Plot(F.FootprintTriangles[I+1]),T2=V.Plot(F.FootprintTriangles[I+2]);
++         Quad(T0,T1,T2,T2,Tint); // Existing map clipping, no per-triangle outline.
++       }
++     }else{
++       if(MinEdge>=4.)Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.08f,.11f,.09f));
++       Quad(A,B,C,D,ActualFeatureColor(F));
++     }
+    }else{
+      // No dark outline per segment. Slight overlap keeps the stitched network continuous.
+      const P Axis=((B+C)-(A+D)).GetSafeNormal();
+--- a/Source/ElasticBandManV2/EBMCityCartography.cpp
++++ b/Source/ElasticBandManV2/EBMCityCartography.cpp
+@@ -59,6 +59,7 @@
+ }
+ 
+ #include "EBMZermattMapBuildings.inl"
++#include "EBMZermattMapFootprints.inl"
+ #include "EBMZermattWalkRoutes.inl"
+ #include "EBMZermattValleyMapLines.inl"
+ void ZermattIndex(UWorld& World)
+@@ -74,7 +75,14 @@
+         if(It->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_MAP")))Pin(TEXT("Zermatt ski hire"),TEXT("Shop"),It->GetActorLocation());
+         if(It->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_FLOOR")))if(const auto* M=It->FindComponentByClass<UStaticMeshComponent>())Outline(*M,Kind::Building,TEXT("Zermatt ski hire"),TEXT("ZermattHire"));
+     }
+-    if(Town)for(const auto& Row:ZermattMapBuildings){auto& E=Entries.AddDefaulted_GetRef();E.Kind=Kind::Building;E.Category=TEXT("ZermattSurvey");E.Label=TEXT("Zermatt building");E.Center=FVector::ZeroVector;for(int I=0;I<4;++I){E.Corners[I]=FVector(Row.Corners[I],Row.Z);E.Center+=E.Corners[I]*.25;}}
++    if(Town)for(const auto& Row:ZermattMapBuildings){auto& E=Entries.AddDefaulted_GetRef();E.Kind=Kind::Building;E.Category=TEXT("ZermattSurvey");E.Label=TEXT("Zermatt building");E.Center=FVector::ZeroVector;for(int I=0;I<4;++I){E.Corners[I]=FVector(Row.Corners[I],Row.Z);E.Center+=E.Corners[I]*.25;}
++        // Find the exact surveyed building ID; no invented positions.
++        const FZermattFootprintRange* Range=nullptr;
++        for(const auto& Candidate:ZermattFootprintRanges)if(Candidate.Id==Row.Id){Range=&Candidate;break;}
++        if(Range&&Range->Count>0&&Range->First>=0&&Range->First+Range->Count<=UE_ARRAY_COUNT(ZermattFootprintVertices)){
++            E.FootprintTriangles.Append(ZermattFootprintVertices+Range->First,Range->Count);
++        }
++    }
+     if(Valley)for(const auto& L:ZValleyMapLines)Ribbon(FVector(L.A,0),FVector(L.B,0),L.Half,L.Type==0?Kind::Road:Kind::Footpath,L.Type==2?TEXT("Zermatt water"):L.Type==0?TEXT("Zermatt road"):TEXT("Zermatt footpath"),L.Type==2?TEXT("WaterChannel"):L.Type==0?TEXT("ZermattValleyRoad"):TEXT("ZermattWalk"));
+     if(ME1){const FVector Stops[]={{-109941.38,200323.17,0.}, {-113545.36,202058.50,0.}, {-116978.56,203711.60,0.}, {-118951.81,204660.48,0.}, {-122555.87,206395.63,0.}, {-126159.93,208130.78,0.}, {-129763.99,209865.93,0.}, {-133368.05,211601.08,0.}, {-136071.20,212902.22,0.}, {-139675.43,214637.02,0.}, {-143279.66,216371.81,0.}, {-146883.90,218106.60,0.}, {-150488.13,219841.40,0.}, {-153191.28,221142.54,0.}, {-156795.48,222877.40,0.}, {-160399.68,224612.26,0.}, {-164003.88,226347.11,0.}, {-167608.09,228081.97,0.}, {-170311.22,229383.15,0.}, {-173915.39,231118.08,0.}, {-177519.55,232853.01,0.}, {-181123.72,234587.94,0.}, {-184727.89,236322.87,0.}, {-187431.05,237624.00,0.}, {-191035.38,239358.59,0.}, {-194639.71,241093.17,0.}, {-198244.04,242827.76,0.}, {-200947.28,244128.72,0.}, {-204551.55,245863.43,0.}, {-208155.83,247598.14,0.}, {-211760.10,249332.84,0.}, {-215364.38,251067.55,0.}, {-218968.65,252802.26,0.}, {-222572.93,254536.96,0.}, {-225276.16,255837.93,0.}, {-228880.58,257572.33,0.}, {-232485.00,259306.74,0.}, {-236089.42,261041.14,0.}, {-238792.69,262342.03,0.}, {-242396.95,264076.77,0.}, {-246001.21,265811.51,0.}, {-249605.47,267546.26,0.}, {-253209.72,269281.00,0.}, {-255913.04,270581.79,0.}, {-259276.15,272200.05,0.}};for(int I=1;I<UE_ARRAY_COUNT(Stops);++I)Ribbon(Stops[I-1],Stops[I],80.,Kind::Rail,TEXT("Matterhorn Express"),TEXT("SkiLift"));}
+     if(Q){const FVector Stops[]={{-260221.49,275931.68,0.}, {-258374.80,279479.88,0.}, {-256528.11,283028.08,0.}, {-254681.41,286576.28,0.}, {-252834.72,290124.48,0.}, {-250988.02,293672.68,0.}, {-249141.33,297220.88,0.}, {-247770.41,299889.27,0.}, {-245964.09,303458.19,0.}, {-244609.21,306134.81,0.}, {-242802.61,309703.59,0.}, {-240996.01,313272.37,0.}, {-239189.40,316841.15,0.}, {-237429.43,320317.81,0.}, {-236027.67,323086.43,0.}, {-234220.83,326655.09,0.}, {-232413.99,330223.75,0.}, {-230607.16,333792.41,0.}, {-229252.85,336469.32,0.}, {-227897.82,339145.86,0.}, {-226090.96,342714.51,0.}, {-224284.09,346283.16,0.}, {-222477.23,349851.81,0.}, {-220670.37,353420.46,0.}, {-218863.51,356989.10,0.}, {-217056.65,360557.75,0.}, {-215701.45,363234.21,0.}, {-213894.44,366802.79,0.}, {-212087.43,370371.36,0.}, {-210280.42,373939.93,0.}, {-208473.41,377508.51,0.}, {-206846.58,380721.26,0.}, {-205311.22,383753.55,0.}, {-203504.29,387322.16,0.}, {-201697.37,390890.78,0.}, {-200347.52,393569.94,0.}, {-198550.09,397143.35,0.}, {-196752.66,400716.76,0.}, {-194955.23,404290.17,0.}, {-193607.07,406970.17,0.}, {-191809.38,410543.45,0.}, {-190011.69,414116.73,0.}, {-188214.00,417690.01,0.}, {-186416.32,421263.29,0.}, {-184618.63,424836.57,0.}, {-183271.69,427517.19,0.}, {-181503.35,431105.08,0.}, {-179735.00,434692.97,0.}, {-178366.51,437469.57,0.}, {-176538.62,440919.75,0.}, {-175024.92,443776.89,0.}, {-173753.85,446234.27,0.}, {-172541.93,448578.43,0.}};for(int I=1;I<UE_ARRAY_COUNT(Stops);++I)Ribbon(Stops[I-1],Stops[I],80.,Kind::Rail,TEXT("Riffelberg Express"),TEXT("SkiLift"));}
+--- a/Source/ElasticBandManV2/EBMCityCartography.h
++++ b/Source/ElasticBandManV2/EBMCityCartography.h
+@@ -10,6 +10,8 @@
+     FVector Center=FVector::ZeroVector;
+     FVector Corners[4]={FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector};
+     FName Category;
++    // Optional true projected shell triangles; one feature per surveyed building.
++    TArray<FVector2D> FootprintTriangles;
+ };
+ 
+ namespace EBMCityCartography
