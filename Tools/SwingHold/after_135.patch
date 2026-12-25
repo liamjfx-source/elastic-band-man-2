@@ -1,0 +1,276 @@
+--- a/Source/ElasticBandManV2/Swing/EBMSwing.h
++++ b/Source/ElasticBandManV2/Swing/EBMSwing.h
+@@ -14,7 +14,8 @@
+     FVector Local=FVector::ZeroVector;
+     double Length=0.;
+     bool Set(const AEBMCharacter& Hero,const FHitResult& Contact);
+-    bool Check(const AEBMCharacter& Hero,double Slack=1.) const;
++    const TCHAR* Failure(const AEBMCharacter& Hero,double Slack) const;
++    bool Check(const AEBMCharacter& Hero,double Slack=1.) const {return !Failure(Hero,Slack);}
+ };
+ 
+ // One value member of the actual hero. Never a second movement component.
+@@ -27,7 +28,11 @@
+     double Seconds=0.,NextAward=0.;
+     int32 Count=0;
+     bool Gap(AEBMCharacter& Hero,const FVector& Ray);
+-    bool Live(const AEBMCharacter& Hero,bool Allowed) const;
++    const TCHAR* Failure(const AEBMCharacter& Hero,bool Allowed,int32& Hand) const;
++    void Record(const AEBMCharacter& Hero,const TCHAR* Stage,const TCHAR* Reason,
++                int32 Hand=INDEX_NONE,float Delta=0.f) const;
++    void ClearGrip(AEBMCharacter& Hero);
++    bool bSkippedFrame=false;
+     bool Bind(AEBMCharacter& Hero,int32 Hand);
+     void Draw(AEBMCharacter& Hero,int32 Hand);
+     double Rest(int32 Hand) const;
+--- a/Source/ElasticBandManV2/Swing/EBMSwing.cpp
++++ b/Source/ElasticBandManV2/Swing/EBMSwing.cpp
+@@ -24,17 +24,29 @@
+ int32 Level(const AEBMCharacter& H) {return EBMProgression::ClampLevel(H.Level(EEBMSkill::Elasticity));}
+ double Range(const AEBMCharacter& H) {return EBMProgression::GrappleRangeCm(Level(H));}
+ FVector Chest(const AEBMCharacter& H) {return H.GetActorLocation()+FVector(0,0,32);}
+-bool Free(const AEBMCharacter& H)
++bool TraceGrip()
++{
++    static const bool Enabled=FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")) ||
++                              FParse::Param(FCommandLine::Get(),TEXT("EBMSwingTrace"));
++    return Enabled;
++}
++
++const TCHAR* Blocker(const AEBMCharacter& H)
+ {
+     auto* W=H.GetWorld();
+     auto* M=H.GetCharacterMovement();
+     auto* C=Cast<APlayerController>(H.GetController());
+-    return W && W->GetNetMode()==NM_Standalone && !W->IsPaused() && H.HasAuthority() &&
+-        C && C->IsLocalController() && C->GetPawn()==&H && !C->IsMoveInputIgnored() &&
+-        !C->IsLookInputIgnored() && !H.IsHidden() && H.Bands>0 && !H.bCharging &&
+-        !H.GetAttachParentActor() && H.GetActorEnableCollision() && H.GetCapsuleComponent() &&
+-        M && (M->IsFalling() || M->IsMovingOnGround()) &&
+-        !H.GetActorLocation().ContainsNaN() && !H.GetVelocity().ContainsNaN();
++    if(!W || W->GetNetMode()!=NM_Standalone || !H.HasAuthority()) return TEXT("world");
++    if(W->IsPaused()) return TEXT("paused");
++    if(!C || !C->IsLocalController() || C->GetPawn()!=&H) return TEXT("controller");
++    if(C->IsMoveInputIgnored() || C->IsLookInputIgnored()) return TEXT("ignore-input");
++    if(H.IsHidden() || !(H.Bands>0)) return TEXT("hero");
++    if(H.bCharging) return TEXT("charging");
++    if(H.GetAttachParentActor()) return TEXT("mounted");
++    if(!H.GetActorEnableCollision() || !H.GetCapsuleComponent()) return TEXT("collision");
++    if(!M || !(M->IsFalling() || M->IsMovingOnGround())) return TEXT("movement-mode");
++    if(H.GetActorLocation().ContainsNaN() || H.GetVelocity().ContainsNaN()) return TEXT("motion");
++    return nullptr;
+ }
+ 
+ bool Passage(const AEBMCharacter& H,const FVector& A,const FVector& B)
+@@ -61,17 +73,24 @@
+ }
+ }
+ 
+-bool FPin::Check(const AEBMCharacter& H,double Slack) const
++const TCHAR* FPin::Failure(const AEBMCharacter& H,double Slack) const
+ {
+     auto* S=Support.Get();
+-    if(!Detail::Fixed(S) || S->GetWorld()!=H.GetWorld() || World.ContainsNaN() || Local.ContainsNaN() ||
+-       !S->GetComponentTransform().TransformPosition(Local).Equals(World,1.)) return false;
++    if(!S) return TEXT("lost-pin");
++    if(!Detail::Fixed(S) || S->GetWorld()!=H.GetWorld()) return TEXT("support");
++    if(World.ContainsNaN() || Local.ContainsNaN() ||
++       !S->GetComponentTransform().TransformPosition(Local).Equals(World,1.)) return TEXT("moved");
+     const FVector O=Detail::Chest(H),D=World-O;
+-    if(D.Size()<52. || D.Size()>Detail::Range(H)*Slack) return false;
++    if(D.Size()<52.) return TEXT("too-close");
++    if(D.Size()>Detail::Range(H)*Slack) return TEXT("range");
+     FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMSwingLine),false,&H);
+     FHitResult First;
+-    return H.GetWorld()->LineTraceSingleByChannel(First,O,World+D.GetSafeNormal()*7.,ECC_Visibility,Q) &&
+-           First.GetComponent()==S && !First.bStartPenetrating && First.ImpactPoint.Equals(World,7.);
++    if(!H.GetWorld()->LineTraceSingleByChannel(First,O,World+D.GetSafeNormal()*7.,ECC_Visibility,Q))
++        return TEXT("ray-miss");
++    if(First.bStartPenetrating) return TEXT("start-overlap");
++    if(First.GetComponent()!=S) return TEXT("occluded");
++    if(!First.ImpactPoint.Equals(World,7.)) return TEXT("face-changed");
++    return nullptr;
+ }
+ 
+ bool FPin::Set(const AEBMCharacter& H,const FHitResult& Hit)
+@@ -170,7 +189,7 @@
+ bool FWeb::Press(AEBMCharacter& H,const FHitResult* Pick,const FVector& Ray,bool Allowed)
+ {
+     if(!Enabled()) return false;
+-    if(!Allowed || Active() || H.bGrappling || !Detail::Free(H)) return true;
++    if(!Allowed || Active() || H.bGrappling || Detail::Blocker(H)) return true;
+     const bool Reachable=Pick && Pick->IsValidBlockingHit() &&
+         (Pick->ImpactPoint-Detail::Chest(H)).Size()<=Detail::Range(H);
+     if(Reachable)
+@@ -185,7 +204,8 @@
+     }
+     for(int32 I=0;I<Count;++I) if(!Bind(H,I))
+     {
+-        Cancel(H);
++        Record(H,TEXT("press"),TEXT("bind"),I);
++        ClearGrip(H);
+         H.Notify(TEXT("The grip could not form."));
+         return true;
+     }
+@@ -195,6 +215,8 @@
+     H.PendingSpecial.Reset();
+     H.Anchor=Pin[0].World;
+     H.bGrappling=true;
++    bSkippedFrame=false;
++    Record(H,TEXT("press"),TEXT("attached"));
+     for(int32 I=0;I<Count;++I) Draw(H,I);
+     H.Notify(Count==2?TEXT("Two grips! Hold to stretch. Release to fly."):
+                        TEXT("Swing with movement. Release to spring away."));
+@@ -210,21 +232,65 @@
+     return FMath::Lerp(L,Bottom,Drawn*Drawn*(3.-2.*Drawn));
+ }
+ 
+-bool FWeb::Live(const AEBMCharacter& H,bool Allowed) const
+-{
+-    if(!Allowed || !Detail::Free(H) || !H.bGrappling || !H.Anchor.Equals(Pin[0].World,1.) ||
+-       (H.GetActorLocation()-Last).Size()>800.) return false;
++void FWeb::Record(const AEBMCharacter& H,const TCHAR* Stage,const TCHAR* Reason,
++                  int32 Hand,float Delta) const
++{
++    if(!Detail::TraceGrip()) return;
++    const auto* M=H.GetCharacterMovement();
++    const int32 Mode=M?int32(M->MovementMode):INDEX_NONE;
++    const FVector O=Detail::Chest(H);
++    const double Span=FVector::Dist(O,Pin[Hand==1?1:0].World);
++    UE_LOG(LogTemp,Display,TEXT("EBM_SWING_HOLD stage=%s reason=%s hands=%d hand=%d held=%.3f dt=%.4f mode=%d grapple=%d step_cm=%.1f span_cm=%.1f speed=%.1f"),
++        Stage,Reason,Count,Hand,Seconds,Delta,Mode,H.bGrappling?1:0,
++        FVector::Dist(H.GetActorLocation(),Last),Span,H.GetVelocity().Size());
++}
++
++// A null reason means all gates passed in this single sample. Never trace
++// again to explain a rejection and risk reporting a different obstruction.
++const TCHAR* FWeb::Failure(const AEBMCharacter& H,bool Allowed,int32& Hand) const
++{
++    Hand=INDEX_NONE;
++    if(!Allowed) return TEXT("host-gate");
++    if(const TCHAR* Block=Detail::Blocker(H)) return Block;
++    if(!H.bGrappling) return TEXT("flag-cleared");
++    if(!H.Anchor.Equals(Pin[0].World,1.)) return TEXT("owner-changed");
++    if((H.GetActorLocation()-Last).Size()>800.) return TEXT("displacement");
+     for(int32 I=0;I<Count;++I)
+-        if(!Cord[I].IsValid() || !Pin[I].Check(H,1.15)) return false;
++    {
++        Hand=I;
++        auto* Part=Cord[I].Get();
++        if(!Part || !Part->IsRegistered() || Part->GetOwner()!=&H) return TEXT("cord");
++        if(const TCHAR* Why=Pin[I].Failure(H,1.15)) return Why;
++    }
++    Hand=INDEX_NONE;
+     if(Count==2 && FVector::DotProduct((Pin[0].World+Pin[1].World)*.5-Detail::Chest(H),Forward)<90.)
+-        return false;
+-    return true;
++        return TEXT("past-gap");
++    return nullptr;
+ }
+ 
+ bool FWeb::Update(AEBMCharacter& H,float Dt,bool Allowed)
+ {
+     if(!Active()) return false;
+-    if(!Live(H,Allowed) || !FMath::IsFinite(Dt) || Dt<0.f || Dt>.25f){Cancel(H);return true;}
++    int32 Hand=INDEX_NONE;
++    const TCHAR* Why=(!FMath::IsFinite(Dt) || Dt<0.f)?TEXT("invalid-delta"):Failure(H,Allowed,Hand);
++    if(Why)
++    {
++        Record(H,TEXT("drop"),Why,Hand,Dt);
++        ClearGrip(H);
++        return true;
++    }
++    // A long frame is not a detach command. The grip still has to pass
++    // every live gate, including displacement, support and unobscured line.
++    // Do not accumulate force, brace time or catch-up work during a hitch.
++    if(Dt>.25f)
++    {
++        if(!bSkippedFrame) Record(H,TEXT("hold"),TEXT("long-frame"),INDEX_NONE,Dt);
++        bSkippedFrame=true;
++        Last=H.GetActorLocation();
++        for(int32 I=0;I<Count;++I) Draw(H,I);
++        return true;
++    }
++    bSkippedFrame=false;
+     Last=H.GetActorLocation();
+     Seconds=FMath::Min(60.,Seconds+double(Dt));
+     auto* Move=H.GetCharacterMovement();
+@@ -268,7 +334,15 @@
+ bool FWeb::Release(AEBMCharacter& H,bool Allowed)
+ {
+     if(!Active()) return false;
+-    if(!Live(H,Allowed)){if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_RELEASE rejected live=%d allowed=%d"),Live(H,Allowed)?1:0,Allowed?1:0);Cancel(H);return true;}
++    int32 Hand=INDEX_NONE;
++    if(const TCHAR* Why=Failure(H,Allowed,Hand))
++    {
++        Record(H,TEXT("release-rejected"),Why,Hand);
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))
++            UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_RELEASE rejected live=0 allowed=%d"),Allowed?1:0);
++        ClearGrip(H);
++        return true;
++    }
+     const bool Pair=Count==2;
+     FVector Boost=FVector::ZeroVector;
+     for(int32 I=0;I<Count;++I)
+@@ -279,7 +353,12 @@
+     }
+     if(Pair)
+     {
+-        if(Seconds<.14 || Boost.Size()<45.){Cancel(H);return true;}
++        if(Seconds<.14 || Boost.Size()<45.)
++        {
++            Record(H,TEXT("release-rejected"),TEXT("draw"));
++            ClearGrip(H);
++            return true;
++        }
+         const double Speed=FMath::Min(2360.,Boost.Size()*4.05);
+         Boost=(Boost.GetSafeNormal()+FVector(0,0,.16)).GetSafeNormal()*Speed;
+     }
+@@ -289,7 +368,9 @@
+     const FVector Origin=H.GetActorLocation();
+     const FVector Centre=Pair?(Pin[0].World+Pin[1].World)*.5:Origin;
+     const FVector Through=Forward;
+-    Cancel(H);
++    Record(H,TEXT("release"),Velocity.ContainsNaN()?TEXT("motion"):
++        (Boost.IsNearlyZero()?TEXT("slack"):TEXT("checking-corridor")));
++    ClearGrip(H);
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_RELEASE speed=%.1f boost=%.1f origin=%s"),Velocity.Size(),Boost.Size(),*Origin.ToString());
+     if(Boost.IsNearlyZero() || Velocity.ContainsNaN()) return true;
+     // Check the launch corridor again with the actual capsule and gravity.
+@@ -298,6 +379,7 @@
+     const double Exit=FVector::DotProduct(Centre-Origin,Through)+80.;
+     if(Pair && (VThrough<100. || VThrough*1.45<Exit))
+     {
++        if(Detail::TraceGrip()) UE_LOG(LogTemp,Display,TEXT("EBM_SWING_HOLD stage=release-rejected reason=gap-speed"));
+         H.Notify(TEXT("Hold a little longer to reach the gap."));
+         return true;
+     }
+@@ -312,6 +394,7 @@
+         if(!Detail::Passage(H,A,B))
+         {
+             if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_RELEASE corridor blocked"));
++            if(Detail::TraceGrip()) UE_LOG(LogTemp,Display,TEXT("EBM_SWING_HOLD stage=release-rejected reason=corridor step=%d"),I);
+             H.Notify(TEXT("Something is in the way. Try another angle."));
+             return true;
+         }
+@@ -319,6 +402,7 @@
+     }
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_LAUNCH speed=%.1f boost=%.1f"),Velocity.Size(),Boost.Size());
+     H.LaunchCharacter(Velocity,true,true);
++    if(Detail::TraceGrip()) UE_LOG(LogTemp,Display,TEXT("EBM_SWING_HOLD stage=launch reason=dispatched speed=%.1f boost=%.1f"),Velocity.Size(),Boost.Size());
+     if(Train)
+     {
+         H.Award(EEBMSkill::Elasticity,5);
+@@ -330,6 +414,12 @@
+ void FWeb::Cancel(AEBMCharacter& H)
+ {
+     if(!Active()) return;
++    Record(H,TEXT("cancel"),TEXT("external"));
++    ClearGrip(H);
++}
++
++void FWeb::ClearGrip(AEBMCharacter& H)
++{
+     for(auto& Part:Cord) if(auto* C=Part.Get()) C->SetVisibility(false);
+     if(H.bGrappling && H.Anchor.Equals(Pin[0].World,1.))
+     {
