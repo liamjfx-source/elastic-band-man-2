@@ -1,0 +1,20 @@
+--- a/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
+@@ -5,2 +5,3 @@
+ #include "../TrailFriends/EBMTrailFriends.h"
++#include "../HopStick/EBMHopStick.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
+@@ -21,2 +22,3 @@
+     UEBMFestivalBox::Install(H);
++    UEBMHopStick::Install(H);
+ }
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -7,2 +7,3 @@
+ #include "../TrailFriends/EBMTrailFriends.h"
++#include "../HopStick/EBMHopStick.h"
+ #include "../Environment/EBMDayNightCycle.h"
+@@ -60,2 +61,3 @@
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
++    if(Id==TEXT("hopper")) return UEBMHopStick::Available(C.Hero);
+     if(Id==TEXT("festival")) return C.Hero.FindComponentByClass<UEBMFestivalBox>()!=nullptr;

@@ -1,0 +1,36 @@
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
+@@ -19,4 +19,5 @@
+ 
+ protected:
++    void PhysWalking(float DeltaTime,int32 Iterations) override;
+     virtual void PhysFalling(float DeltaSeconds,int32 Iterations) override;
+     virtual void OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode) override;
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
+@@ -1,3 +1,25 @@
+ #include "EBMPingMovement.h"
++#include "../HopStick/EBMHopStick.h"
++
++void UEBMPingMovement::PhysWalking(float DeltaTime,int32 Iterations)
++{
++    double Up=0.;
++    if(Iterations==0 && HasValidData() && MovementMode==MOVE_Walking &&
++       !bJustTeleported && !HasAnimRootMotion() && !CurrentRootMotion.HasOverrideVelocity() &&
++       UEBMHopStick::Spring(CharacterOwner,Acceleration,DeltaTime,Up))
++    {
++        // The original walking owner admits this edge only. No pending
++        // launch remains to supersede a new stretch on the next frame.
++        SetMovementMode(MOVE_Falling);
++        if(HasValidData() && MovementMode==MOVE_Falling && !InPing())
++        {
++            Velocity.Z=Up;
++            StartNewPhysics(DeltaTime,Iterations);
++            return;
++        }
++        if(!HasValidData() || MovementMode!=MOVE_Walking) return;
++    }
++    Super::PhysWalking(DeltaTime,Iterations);
++}
+ 
+ bool UEBMPingMovement::InPing() const

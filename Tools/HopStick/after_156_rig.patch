@@ -1,0 +1,62 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -110,4 +110,8 @@
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    bool HopMode=false;
++    double HopFold=0.;
++    FVector HopFoot[2]{FVector::ZeroVector,FVector::ZeroVector};
++    FQuat HopSole[2]{FQuat::Identity,FQuat::Identity};
+     bool WorkHands=false;
+     FQuat WorkPalm[2]{FQuat::Identity,FQuat::Identity};
+@@ -291,7 +295,9 @@
+     #include "../CoilRoll/tuck.inl"
+ 
++    #include "../HopStick/stance.inl"
+     bool Shape()
+     {
+         if(In.Hanging) return Suspend();
++        if(In.HopMode) return Pogo();
+         if(In.Curl>0.) return Tuck();
+         Body();
+@@ -328,6 +334,6 @@
+         // invalid, retain the entire input pose. No half-applied child scale.
+         FTransform Prepared[JointCount];
+-        const int32 First=(In.Hanging || In.Curl>0.)?Hips:Low;
+-        const int32 Last=(In.Hanging || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
++        const int32 First=(In.Hanging || In.HopMode || In.Curl>0.)?Hips:Low;
++        const int32 Last=(In.Hanging || In.HopMode || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
+         for(int32 I=First;I<Last;++I)
+         {
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -3,4 +3,5 @@
+ #pragma once
+ #include "CoilStretchPose.h"
++#include "../HopStick/EBMHopStick.h"
+ #include "../BandShot/EBMShotPose.h"
+ #include "../FieldHands/EBMFieldHands.h"
+@@ -59,5 +60,5 @@
+     FRig Rig;
+     FFrame Pose;
+-    FFrame Firing,Working;
++    FFrame Firing,Working,Hopping;
+     bool bShotFree=false;
+     TWeakObjectPtr<USkeletalMesh> Bound;
+@@ -422,5 +423,8 @@
+         Working=FFrame{};
+         UEBMFieldHands::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands && !Firing.Active,Working);
+-        const bool bActive=Pose.Active || Firing.Active || Working.Active;
++        Hopping=FFrame{};
++        UEBMHopStick::Capture(Mesh,!bOtherPose && Rig.Valid && Rig.Hands && !Pose.Active &&
++            !Firing.Active && !Working.Active,bShotFree,Hopping);
++        const bool bActive=Pose.Active || Firing.Active || Working.Active || Hopping.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+@@ -438,5 +442,5 @@
+     void Apply(FCompactPose& Output) const
+     {
+-        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Pose,Output);
++        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Hopping.Active?Hopping:Pose,Output);
+     }
+ };
