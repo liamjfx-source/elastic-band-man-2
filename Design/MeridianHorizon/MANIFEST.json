@@ -42,7 +42,7 @@
     },
     {
       "path": "Tools/MeridianHorizon/horizon.py",
-      "sha256": "6d822ddd7423ba3dcee106eb8522257c3c70b804716cb40cd9bb0018bfaa96ea"
+      "sha256": "de7995411cc404a01f2979a17d2caaacee9902fab9fdb34995eb5dac8face35a"
     },
     {
       "path": "Tools/MeridianHorizon/install_editor.py",
