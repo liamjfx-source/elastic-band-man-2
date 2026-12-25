@@ -1,0 +1,42 @@
+--- a/Source/ElasticBandManV2/BandShot/EBMShotPose.h
++++ b/Source/ElasticBandManV2/BandShot/EBMShotPose.h
+@@ -2,6 +2,7 @@
+ // captured FFrame on its worker, using the same rig, bounds and arm solve.
+ #pragma once
+ #include "EBMBandShot.h"
++#include "../CombatKit/EBMCombatKit.h"
+ #include "../EBMWorld.h"
+ #include "../CoilStretch/CoilStretchPose.h"
+ #include "Components/CapsuleComponent.h"
+@@ -20,7 +21,11 @@
+     UWorld* World=Hero->GetWorld();
+     const double Age=World?World->GetTimeSeconds()-Cue.At:-1.;
+     const bool Heavy=Cue.Special;
+-    const double Duration=Heavy?.53:.44;
++    const auto Loop=Heavy?EBMKit::Worn(*Hero).Launcher:EBMKit::ELauncher::Standard;
++    const bool Quick=Loop==EBMKit::ELauncher::Shuttle;
++    const bool Sight=Loop==EBMKit::ELauncher::Kite;
++    const bool Strong=Loop==EBMKit::ELauncher::Hammer;
++    const double Duration=!Heavy?.44:Quick?.29:Strong?.60:.53;
+     const FVector Origin=Hero->GetActorLocation(),Up=FVector::UpVector;
+     const FTransform Basis=Mesh->GetComponentTransform();
+     // bFree comes only from the existing grounded, idle traversal branch.
+@@ -64,14 +69,15 @@
+     for(int32 I=0;I<2;++I)
+     {
+         const FVector Wing=Side*(I?1.:-1.);
+-        const bool Draw=Heavy || I==1;
++        const bool Draw=(Heavy && !Sight) || I==1;
+         const double Span=FMath::Min(Ray.Size(),Draw?(Heavy?205.:165.):106.);
+         const FVector Back=Draw
+-            ? Chest+Wing*(Heavy?86.:68.)-Ahead*(Heavy?101.:77.)-Up*19.
++            ? Chest+Wing*(Strong?104.:Heavy?86.:68.)-Ahead*(Strong?124.:Heavy?101.:77.)-Up*(Strong?39.:19.)
+             : Chest+Wing*31.+Aim*(Span*.81);
+         // Both hands curl outside the face. The left sights a normal shot,
+         // the right whips past it. Special throws two long parallel arms.
+-        const FVector Front=Chest+Wing*(Heavy?23.:(I?17.:28.))+
++        const FVector Front=Chest+Wing*(Sight?14.:Heavy?23.:(I?17.:28.))+
++            Up*(Quick?(I?23.:-23.)*Snap:0.)+
+             Aim*(Span*(1.-.58*Kick+.19*Return));
+         const FVector Loop=Draw?(Wing*55.+Up*(Heavy?66.:38.))*(4.*Snap*Wind):FVector::ZeroVector;
+         const FVector Base=Chest+Wing*16.;
