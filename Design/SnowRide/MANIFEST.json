@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "task": "V2-010E",
+  "version": 1,
+  "base": "45eca20dfeb2ea4ff4a6d362a1696f0cfa12a02f",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f exact ski keys, trade prices and validation",
+    "#96 a998afd52435e456f0024a023b337432002e536d complete SkiMotion including #94 fix",
+    "#103 a11f4d6a5f9c0482c7ef705c3f155723a48514c0 WorldJoin controls, snow, Classic Coil, station hire, chair and gondolas",
+    "#44 a4e01795248303a942369d6e4e3620b5f3dc9097 integrated transformed rail, accepted passenger assignment only",
+    "main 45eca20dfeb2ea4ff4a6d362a1696f0cfa12a02f accepted #110 binding and Dot Hero.Anchor",
+    "Optional #113 1232c8a83d1d8582a587123c306c123cdd0b33e7, #111 da456a885a5d928a168ef0cce2845fdf1773dbbe"
+  ],
+  "privateProducts": [
+    "26 private animations on Classic Coil per #96 manifest, existing original kit meshes and seat hosts"
+  ],
+  "notes": [
+    "No second character, motion owner, controller, trade entry or route enabled. Counter selection helper private. Integrate in its commit site."
+  ],
+  "files": [
+    {
+      "path": "Design/SnowRide/DOT.md",
+      "sha256": "ea9c1dc1140a042b4d930dafa0c4c5310b3eab2ac2f14e389d4c233e9e129778"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SnowRide/EBMSnowBoard.cpp",
+      "sha256": "ff477ef72645aa70719a698268e3ff60384e805993ffa70d109d1fb396dc5951"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SnowRide/EBMSnowBoard.h",
+      "sha256": "d7cf1a928c1d6356f9e2c8fd6f5609488b09774649f01e4f9a370eacc2c9282e"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SnowRide/EBMSnowCounter.h",
+      "sha256": "c57fb6b07f9d2d740c10c6c7e7c6b8d0e5694ae0949ec9f983300e830f54dd3f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SnowRide/EBMSnowRide.cpp",
+      "sha256": "061728bd7da78ccc54e1adfbd7911097956112f2bff7b79ecefd13c78b9883c2"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SnowRide/EBMSnowRide.h",
+      "sha256": "2b70a26c67907c4be821edb3bd4b8b1d58316235f969d2f1e53d842dd03c5eae"
+    },
+    {
+      "path": "Tools/SnowRide/coil.patch",
+      "sha256": "2bb0f9425e9f0d5c9aa7190039141219ed7dcee9460ad62f37d6105c77e7e6d5"
+    },
+    {
+      "path": "Tools/SnowRide/counter.inl",
+      "sha256": "d1b82ad60f60b7f7b04f5f48e92b7798341c7eb95ff0188a22d2d98ac96951cd"
+    },
+    {
+      "path": "Tools/SnowRide/gear.patch",
+      "sha256": "2c965dbfbe74ca5c6e823806ccfa63b2a5c3cce5404c6e275bcd2838026f456d"
+    },
+    {
+      "path": "Tools/SnowRide/passengers.patch",
+      "sha256": "05b3a206a9cbf9bffea783068cc7035bc4b5b7b3bf21e04c636ef3159f3eb25b"
+    }
+  ]
+}

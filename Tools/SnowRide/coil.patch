@@ -1,0 +1,82 @@
+--- a/Source/ElasticBandManV2/EBMCoilAnim.h
++++ b/Source/ElasticBandManV2/EBMCoilAnim.h
+@@ -2,4 +2,5 @@
+ #include "CoreMinimal.h"
+ #include "Animation/AnimInstance.h"
++#include "SnowRide/EBMSnowRide.h"
+ #include "EBMCoilAnim.generated.h"
+ 
+@@ -14,4 +15,5 @@
+     GENERATED_BODY()
+ public:
++    EBMSnow::FHost Snow;
+     static bool Install(AEBMCharacter& Hero);
+     static UEBMCoilAnim* Find(AEBMCharacter& Hero);
+--- a/Source/ElasticBandManV2/EBMCoilAnim.cpp
++++ b/Source/ElasticBandManV2/EBMCoilAnim.cpp
+@@ -36,4 +36,5 @@
+     explicit FCoilProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
+     EBMCoilReach::FPlayer Reach;
++    CoilSki::FOverlay Winter;
+     UAnimSequence* NowClip=nullptr;
+     UAnimSequence* LastClip=nullptr;
+@@ -42,5 +43,5 @@
+     {
+         FAnimInstanceProxy::PreUpdate(Instance,Dt);
+-        const auto* Anim=CastChecked<UEBMCoilAnim>(Instance);
++        auto* Anim=CastChecked<UEBMCoilAnim>(Instance);
+         NowClip=Anim->Clips.FindRef(Anim->Current).Get();
+         LastClip=Anim->Clips.FindRef(Anim->Previous).Get();
+@@ -49,5 +50,6 @@
+         Alpha=Anim->Blend;
+         Reach.PreUpdate(Instance->GetSkelMeshComponent(),
+-                        !NowClip || Anim->Rider.IsValid() || Anim->Current==TEXT("Ski"),Dt);
++                        !NowClip || Anim->Rider.IsValid() || Anim->Snow.Passenger() || Anim->Current==TEXT("Ski"),Dt);
++        Anim->Snow.Capture(Winter,Reach.OwnsBody() || !NowClip);
+     }
+     virtual bool Evaluate(FPoseContext& Output) override
+@@ -65,4 +67,5 @@
+             FAnimationRuntime::BlendTwoPosesTogetherInPlace(Target,From,Alpha*Alpha*(3.f-2.f*Alpha));
+         }
++        Winter.Apply(Output);
+         Reach.Apply(Output.Pose);
+         return true;
+@@ -137,4 +140,5 @@
+     Hero.Proxy->SetVisibility(false);
+     Hero.InitializeHeroPalette();
++    Anim->Snow.Start(Mesh);
+     UE_LOG(LogTemp,Display,TEXT("COIL active bones=%d clips=%d height=%.2f scale=%.4f"),
+            Mesh->GetNumBones(),Anim->Clips.Num(),Height,Scale);
+@@ -166,7 +170,21 @@
+     Local.AddToTranslation(FVector(-8.,0,HipHeight)-Local.TransformPosition(HipInMesh));
+     SeatMesh->SetRelativeTransform(Local);
+-    SeatMesh->SetMaterial(0,Mesh->GetMaterial(0));
++    for(int32 I=0;I<Mesh->GetNumMaterials();++I) SeatMesh->SetMaterial(I,Mesh->GetMaterial(I));
+     SeatMesh->RegisterComponent();
+-    SeatMesh->PlayAnimation(Clips.FindChecked(bCoaster?FName(TEXT("Coaster")):FName(TEXT("Lift"))).Get(),true);
++    bool bOverlay=false;
++    if(!bCoaster && Snow.Active())
++    {
++        SeatMesh->SetAnimInstanceClass(StaticClass());
++        if(auto* Passenger=Cast<UEBMCoilAnim>(SeatMesh->GetAnimInstance()))
++        {
++            Passenger->Clips=Clips;
++            Passenger->Current=TEXT("Lift");
++            Passenger->Blend=1.f;
++            bOverlay=Passenger->Snow.Start(SeatMesh,true);
++        }
++    }
++    if(!bOverlay)
++        SeatMesh->PlayAnimation(Clips.FindChecked(bCoaster?FName(TEXT("Coaster")):FName(TEXT("Lift"))).Get(),true);
++    EBMSnow::Stow(Hero);
+     bWasVisible=Mesh->IsVisible();
+     OutSeat=SeatMesh;
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -372,4 +372,6 @@
+     }
+ 
++    bool OwnsBody() const {return bWide;}
++
+     void Apply(FCompactPose& Output) const
+     {

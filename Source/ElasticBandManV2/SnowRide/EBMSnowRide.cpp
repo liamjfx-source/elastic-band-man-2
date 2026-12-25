@@ -27,6 +27,9 @@ void Hide(const FParts& Bits)
 
 void Stow(AEBMCharacter& Hero)
 {
+#if __has_include("../BandShot/EBMBandShot.h")
+    Hero.BandShot.Clear();
+#endif
     if(auto* Anim=UEBMCoilAnim::Find(Hero)) Anim->Snow.Stow();
     // Also hide the old placement fallback when a ride skips controller Tick.
     TInlineComponentArray<UStaticMeshComponent*> Parts(&Hero);
@@ -111,6 +114,9 @@ bool FHost::Follow(UAnimInstance& Owner,AEBMCharacter& Hero,const FParts& Parts,
 {
     if(!IsInGameThread() || bRider) return false;
     auto* Body=Hero.GetMesh();
+#if __has_include("../BandShot/EBMBandShot.h")
+    if(Mounted) Hero.BandShot.Clear();
+#endif
     auto* PC=Cast<AEBMController>(Hero.GetController());
     const auto* Move=Hero.GetCharacterMovement();
     if(!IsValid(Body) || !Move || !PC || !PC->IsLocalController() || PC->GetPawn()!=&Hero ||
