@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "task": "V2-012K",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#103 a11f4d6a5f9c0482c7ef705c3f155723a48514c0 single character movement",
+    "#110 and #113 on 150930a3, native Anchor adaptation preserved",
+    "#114 60bfd4b9222574c4fde83a1bf20267780e156b08 existing keys",
+    "Optional #120 ca3065b51021fc68e21dde246a8c49c63f053553"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "Native caller, pose and clearance review with Dot. No data migration."
+  ],
+  "files": [
+    {
+      "path": "Design/WallSpring/DOT.md",
+      "sha256": "5fdb3585b28c44669d343693ac96e568a88178095dda57d447d56ce39bb01f4e"
+    },
+    {
+      "path": "Source/ElasticBandManV2/WallSpring/EBMWallSpring.cpp",
+      "sha256": "347322e51de8d9895836db14423d19a5d11f71ed5dcebff6a426709f159e9b87"
+    },
+    {
+      "path": "Source/ElasticBandManV2/WallSpring/EBMWallSpring.h",
+      "sha256": "28704ac1b4994ddb19cca94673583119d2fb51971661893f0ae5369b6adc158d"
+    },
+    {
+      "path": "Tools/WallSpring/brace.patch",
+      "sha256": "11b7ac5474ca244a40cc11a47be4f66e3739c8c80aa094fa8622a1bb0d6c6fa7"
+    },
+    {
+      "path": "Tools/WallSpring/space_edge.inl",
+      "sha256": "517a121412643190ea8634b4678538b404654a3f8ee92784dcd4f4bd815eed36"
+    }
+  ]
+}
