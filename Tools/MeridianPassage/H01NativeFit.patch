@@ -1,0 +1,344 @@
+--- a/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
++++ b/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
+@@ -1,3 +1,4 @@
++#include "MeridianPassage/H01Passage.h"
+ #include "EBMWorld.h"
+ #include "EBMZermattGondolas.h"
+ #include "AlpineRail/EBMGornergratRail.h"
+@@ -342,6 +343,7 @@
+ 
+ void AEBMController::BuildingInteractPressed()
+ {
++    if(EBMPassage::Captured(*this)) return;
+     if(auto* Body=Cast<AEBMCharacter>(GetPawn()); Body && !StandForAction(*Body)) return;
+ 
+     if(const auto* P=Cast<AEBMCharacter>(GetPawn());P&&P->bHeroPalettePicker)return;
+--- a/Source/ElasticBandManV2/EBMStartMenuBridge.inl
++++ b/Source/ElasticBandManV2/EBMStartMenuBridge.inl
+@@ -10,10 +10,12 @@
+         FEBMMenuHooks Hooks;
+         Hooks.OtherUI = [](AEBMController& PC, AEBMCharacter&)
+         {
++            if(EBMPassage::Captured(PC)) return true;
+             return PC.bMiniMapExpanded || PC.bKeyMarkerSettingsOpen || EBMArcade::Active(PC) || (AEBMGornergratRail::IntegratedRail(PC.GetWorld()) && AEBMGornergratRail::IntegratedRail(PC.GetWorld())->HasRider());
+         };
+         Hooks.Busy = [](AEBMController& PC, AEBMCharacter& MenuPlayer)
+         {
++            if(EBMPassage::Captured(PC)) return true;
+             return MenuPlayer.bWaitingAfterWorldFall || EBMAlpineSkiGear::Mounted(MenuPlayer) ||
+                 MenuPlayer.RoofPhase != AEBMCharacter::ERoofPhase::None ||
+                 PC.StretchFlightOwner.IsValid() || PC.StretchOwner.IsValid() ||
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -8,6 +8,9 @@
+ #include "StretchTargeting/EBMPingMovement.h"
+ #include "Meridian/EBMMeridianCar.h"
+ #include "EBMStartMenu.h"
++#include "MeridianPassage/H01Passage.h"
++#include "Engine/GameViewportClient.h"
++#include "UnrealClient.h"
+ #include "EBMCoilAnim.h"
+ #include "EBMAssetShowroom.h"
+ #include "EBMUnifiedAtlas.h"
+@@ -870,6 +873,7 @@
+             return;
+         }
+     }
++    if(!bLeftHeld && !bZermattRailPanelHeld && EBMPassage::Use(*this,Hero)) return;
+     BuildingInteractPressed();
+ }
+ 
+@@ -973,6 +977,28 @@
+ }
+ if(EBMZermatt::TickGondola(*this,Dt)){if(UnifiedStretchEnabled())CancelLocationPing();float MX=0,MY=0;if(IsInputKeyDown(EKeys::LeftMouseButton)||IsInputKeyDown(EKeys::RightMouseButton))GetInputMouseDelta(MX,MY);const FVector2D Stick=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);ApplyLook(MX+Stick.X*Dt*120.f,MY+Stick.Y*Dt*120.f);return;}
+ if(EBMArcade::Tick(*this)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
++{
++    auto* PassageClient=GetWorld()->GetGameViewport();
++    const bool FocusedOnGame=PassageClient && PassageClient->Viewport &&
++        PassageClient->Viewport->HasFocus();
++    const bool MayOffer=FocusedOnGame && !bLeftHeld && !bZermattRailPanelHeld &&
++        !IsMoveInputIgnored() && !IsLookInputIgnored() && !GetWorld()->IsPaused() &&
++        !bMiniMapExpanded && !bKeyMarkerSettingsOpen && !bPlayerInventoryOpen && !bPlayerSkillsOpen;
++    if(EBMPassage::Route(*this,MayOffer,Dt))
++    {
++        if(UnifiedStretchEnabled()) CancelLocationPing();
++        CancelMiniMapTravel();
++        bShowStretchMarker=false;
++        bRoofHintReachable=false;
++        bStreetInteractQueued=false;
++        WasMouse=IsInputKeyDown(EKeys::LeftMouseButton);
++        WasRight=IsInputKeyDown(EKeys::RightMouseButton);
++        WasSpace=IsInputKeyDown(EKeys::SpaceBar);
++        return;
++    }
++}
++
++
+ TickGamepadSmoke(*this,Dt);
+ const bool bGTA=GTALayoutEnabled();
+ const bool PadBack=bGTA&&WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
+@@ -1117,6 +1143,17 @@
+ }
+ if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&StandForAction(*P)){
+     if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Use);else GamepadInteract(*P,W*.5f,H*.5f);
++
++if(EBMPassage::Captured(*this))
++{
++    if(UnifiedStretchEnabled()) CancelLocationPing();
++    CancelMiniMapTravel();
++    bShowStretchMarker=false;
++    bRoofHintReachable=false;
++    bStreetInteractQueued=false;
++    return;
++}
++
+     if(EBMIsRidgePassenger(*P)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
+ }
+ const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()||UnifiedStretchEnabled()){if((FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))||FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
+@@ -1196,6 +1233,13 @@
+ void AEBMHUD::DrawHUD(){Super::DrawHUD();auto* P=Cast<AEBMCharacter>(GetOwningPawn());if(!P||!Canvas)return;float W=Canvas->ClipX,H=Canvas->ClipY;auto* Font=GEngine->GetSmallFont();
+ if(P->bHeroPalettePicker){DrawHeroPalette(*P);return;}
+ if(EBMArcade::Draw(*this,W,H,Font))return;
++if(auto* PassagePC=GetOwningPlayerController())
++{
++    UEBMSkyTaxiService::Paint(*this,*PassagePC);
++    if(UEBMSkyTaxiService::Busy(*PassagePC)) return;
++}
++
++
+ if(FEBMDevAtlas::Enabled(GetWorld())){
+     const FString Pace=FString::Printf(TEXT("DEV TRAVEL %dx  [F10]"),FEBMDevTravelPace::Rate(GetWorld()));
+     float SX=0,SY=0;GetTextSize(Pace,SX,SY,Font,1.f);
+--- a/Source/ElasticBandManV2/GoodTurn/EBMCivicScene.cpp
++++ b/Source/ElasticBandManV2/GoodTurn/EBMCivicScene.cpp
+@@ -49,8 +49,11 @@
+         // The #104 centre is 46 m inwards from its road. Stay on the
+         // forecourt margins outside both garage bays and crossing strips.
+         const double Side=(K%2?1.:-1.)*(1910.+170.*((K/2)%2));
++        // Preserve both candidate passenger bays and the taxi signs.
++        // Keep the entry clear even when a sign has no collision proxy.
++        const double PostX=K<4?-3370.:(K<8?-3490.:-1940.);
+         const FVector Point=City?
+-            Frame.TransformPosition(FVector(-3140.+K/4*300.,Side,0.)):
++            Frame.TransformPosition(FVector(PostX,Side,0.)):
+             Origin+FRotator(0,Frame.Rotator().Yaw+(15.*K),0).Vector()*773.;
+         FHitResult Floor;
+         if(!W->LineTraceSingleByChannel(Floor,Point+FVector(0,0,169),Point-FVector(0,0,191),
+--- a/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
+@@ -79,15 +79,22 @@
+         {
+             const auto& B=Work[I];
+             if(!Run.Get(Page,Key(B.Id,TEXT("owner")))){Time[I]=0.;continue;}
+-            if(!Clock.Open(B.Start,B.End)) continue;
+-            // Only accumulated game time in this session. Never infer
+-            // profits from a wall clock, save timestamp or a date change.
+-            Time[I]=FMath::Min(61.,Time[I]+FMath::Min(1.,double(Dt)));
+-            if(Time[I]<60.) continue;
+             const FString Due=Key(B.Id,TEXT("due"));
+-            if(Run.Get(Page,Due)>MAX_int32-B.Rate) continue;
++            const int64 Owed=Run.Get(Page,Due);
++            if(Owed<0 || Owed>MAX_int32 || B.Rate<=0) continue;
++            const int32 RoomLeft=int32((MAX_int32-Owed)/B.Rate);
++            // Accumulate only open gameplay seconds in this session. A paid
++            // ride holds a Journey revision. Keep the clock ticking but defer
++            // the mutation until the existing passenger owner has released.
++            if(Clock.Open(B.Start,B.End))
++                Time[I]=FMath::Min(60.*RoomLeft+59.999,Time[I]+FMath::Min(1.,double(Dt)));
++            if(Time[I]<60. || H.GetAttachParentActor() || H.IsHidden() ||
++               !H.IsActorTickEnabled() || !H.GetActorEnableCollision()) continue;
++            const int32 Minutes=FMath::Min(RoomLeft,FMath::FloorToInt(Time[I]/60.));
++            if(Minutes<=0) continue;
+             FChange T(H);
+-            if(T.Increase(Page,Due,B.Rate) && T.Commit()) Time[I]-=60.;
++            if(T.Increase(Page,Due,int64(Minutes)*B.Rate) && T.Commit())
++                Time[I]-=60.*Minutes;
+         }
+     }
+ 
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMStartMenu.h"
++#include "MeridianPassage/H01Passage.h"
+ #include "TugGate/EBMTugCourse.h"
+ #include "Checkpoint/EBMCheckpoint.h"
+ #include "Workshop/EBMWorkshop.h"
+@@ -171,6 +172,7 @@
+ #include "HandAndRoll/ReachRollNativeQA.inl"
+ #include "FieldHands/NativeFieldFlightQA.inl"
+ #include "TugGate/NativeTugBobbinQA.inl"
++#include "MeridianPassage/H01PassengerNativeQA.inl"
+         if((QAnew||QAreload) && Phase==1 && Real>=When)
+         {
+             auto* Run=UEBMJourney::Find(*Hero);
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
+@@ -78,6 +78,7 @@
+ public:
+     AEBMSkyTaxi();
+     virtual void Tick(float Dt) override;
++    virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) override;
+     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+ 
+ private:
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
+@@ -1,3 +1,4 @@
++#include "../EBMZermattExposure.h"
+ #include "EBMSkyTaxi.h"
+ #include "../SkyWays/EBMSkyWays.h"
+ #include "../CityBus/EBMCityBus.h"
+@@ -366,3 +367,9 @@
+     Super::EndPlay(Why);
+ }
+ 
++
++void AEBMSkyTaxi::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
++{
++    Super::CalcCamera(DeltaTime,OutResult);
++    EBMZermattExposure::ApplyMeridianOutdoor(GetWorld(),OutResult);
++}
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
+@@ -26,7 +26,7 @@
+             int32 W=0,H=0;
+             PC.GetViewportSize(W,H);
+             if(W<100 || H<140) return;
+-            S=FMath::Min(1.5f,FMath::Min((W-16.f)/396.f,(H-20.f)/201.f));
++            S=FMath::Min(1.05f,FMath::Min((W-16.f)/396.f,(H-20.f)/201.f));
+             L=(W-396.f*S)*.5f;
+             T=FMath::Max(8.f,H-217.f*S);
+         }
+@@ -43,7 +43,7 @@
+     static bool Press(APlayerController& PC,float& X,float& Y)
+     {
+         bool Down=false;
+-        if(PC.WasInputKeyJustPressed(EKeys::Touch1))
++        if(PC.WasInputKeyJustPressed(EKeys::TouchKeys[ETouchIndex::Touch1]))
+         {
+             PC.GetInputTouchState(ETouchIndex::Touch1,X,Y,Down);
+             return Down;
+@@ -54,7 +54,7 @@
+     static bool Released(APlayerController& PC)
+     {
+         for(const FKey& K:{EKeys::F,EKeys::Gamepad_FaceButton_Top,EKeys::Enter,EKeys::BackSpace,EKeys::SpaceBar,
+-                           EKeys::LeftMouseButton,EKeys::Touch1,EKeys::Gamepad_FaceButton_Bottom,
++                           EKeys::LeftMouseButton,EKeys::TouchKeys[ETouchIndex::Touch1],EKeys::Gamepad_FaceButton_Bottom,
+                            EKeys::Gamepad_FaceButton_Right,EKeys::Gamepad_FaceButton_Left,
+                            EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Right,
+                            EKeys::Gamepad_LeftShoulder,EKeys::Gamepad_RightShoulder,
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
+@@ -231,7 +231,7 @@
+     UE_LOG(LogTemp,Display,TEXT("H01 PASSAGE board %s -> %s fare=%d samePawn=%d attached=%d seatedSet=%d"),
+         *Stops[At].Key.ToString(),*Stops[Goal].Key.ToString(),Price(),PC.GetPawn()==&Hero,Hero.GetAttachParentActor()==this,bCabinSet);
+     Boom->SetRelativeRotation(FRotator(-14,110,0));
+-    Boom->TargetArmLength=685.f;
++    Boom->TargetArmLength=1050.f;
+     SetStage(ETrip::Boarding);
+     return true;
+ }
+@@ -292,7 +292,7 @@
+         RestoreRider(true);
+         return;
+     }
+-    if(!bReturn && !Quote.Current(*Hero,Price())){Abort();return;}
++    if(!bReturn && !Quote.Current(*Hero,Price())){UE_LOG(LogTemp,Warning,TEXT("H01 taxi quote changed balance=%d"),Hero->Money);Abort();return;}
+     if(Trip==ETrip::Hold)
+     {
+         if(GetWorld()->GetTimeSeconds()>=NextAttempt)
+@@ -492,7 +492,10 @@
+         Hero->Notify(TEXT("Back at the stand. No fare charged."));
+         return;
+     }
+-    if(!Hero->GetActorLocation().Equals(Exit,1.) || Near(*Hero)!=Port ||
++    UE_LOG(LogTemp,Display,TEXT("H01 taxi after restore at=%s target=%s near=%d goal=%d quote=%d tick=%d hidden=%d attached=%d"),*Hero->GetActorLocation().ToString(),*Exit.ToString(),Near(*Hero),Port,Receipt.Current(*Hero,Fare),Hero->IsActorTickEnabled(),Hero->IsHidden(),Hero->GetAttachParentActor()!=nullptr);
++    // A grounded CharacterMovement capsule settles from the verified +4 cm clearance to its normal ~2.15 cm floor gap. Permit only that bounded vertical settle; never widen the horizontal landing tolerance.
++    const FVector Landed=Hero->GetActorLocation();
++    if(FVector::Dist2D(Landed,Exit)>1. || FMath::Abs(Landed.Z-Exit.Z)>4. || !Hero->GetCharacterMovement()->IsMovingOnGround() || Near(*Hero)!=Port ||
+        !Receipt.Settle(*Hero,Fare))
+     {
+         Hero->Notify(TEXT("The stop changed. No fare charged."));
+--- /dev/null
++++ b/Source/ElasticBandManV2/MeridianPassage/H01PassengerNativeQA.inl
+@@ -0,0 +1,79 @@
++    if((QAnew||QAreload) && Phase==1 && FParse::Param(FCommandLine::Get(),TEXT("EBMH01PassengerNative")))
++    {
++        static int32 Test=0,InitialCash=0,Presses=0;
++        static double Next=0.,Started=Real;
++        static FVector InitialFoot;
++        static const FName Stops[]={TEXT("works"),TEXT("market"),TEXT("clinic"),TEXT("exchange"),TEXT("harbour"),TEXT("crown")};
++        auto* H=Hero.Get(); auto* W=GetWorld(); auto* PC=Local.Get();
++        auto* Run=H?UEBMJourney::Find(*H):nullptr;
++        auto Finish=[&](bool Good,const TCHAR* Why)
++        {
++            UE_LOG(LogTemp,Display,TEXT("H01 PASSENGER NATIVE success=%d step=%d why=%s balance=%d presses=%d"),Good,Test,Why,H?H->Money:-1,Presses);
++            Phase=Good?2:3;
++            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Good](float){FPlatformMisc::RequestExitWithStatus(false,Good?0:171);return false;}),1.6f);
++        };
++        if(!H||!W||!PC||!Run||!Run->Writable()||!Active.Readable()){Finish(false,TEXT("named adventure unavailable"));return true;}
++        if(Real-Started>200.){Finish(false,TEXT("native witness timeout"));return true;}
++        if(Real<When||Real<Next)return false;
++        auto Key=[&](const FKey& K,bool Down){PC->InputKey(FInputKeyParams(K,Down?IE_Pressed:IE_Released,Down?1.:0.,false));};
++        auto Beside=[&](int I,FTransform& Stand){FString Name;bool Close=false;return UEBMSkyTaxiService::Signal(*H,Stops[I],Stand,Name,Close)&&Close;};
++        auto Setup=[&](int I)
++        {
++            FTransform Stand; FString Label;bool Close=false;
++            if(!UEBMSkyTaxiService::Signal(*H,Stops[I],Stand,Label,Close))return false;
++            auto* Move=H->GetCharacterMovement();auto* Cap=H->GetCapsuleComponent();
++            FVector P=Stand.TransformPosition(FVector(0,383,-151));
++            FCollisionQueryParams Q(SCENE_QUERY_STAT(H01PassengerNative),false,H);
++            FHitResult Floor;
++            if(!W->LineTraceSingleByChannel(Floor,P+FVector(0,0,150),P-FVector(0,0,150),ECC_Pawn,Q)||!Move->IsWalkable(Floor))return false;
++            FVector Centre=Floor.ImpactPoint+FVector(0,0,Cap->GetScaledCapsuleHalfHeight()+3.);
++            if(W->OverlapBlockingTestByChannel(Centre,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius(),Cap->GetScaledCapsuleHalfHeight()),Q))return false;
++            H->SetActorLocation(Centre,false,nullptr,ETeleportType::TeleportPhysics);
++            Move->StopMovementImmediately();Move->SetMovementMode(MOVE_Walking);
++            PC->SetControlRotation(FRotator(-18.,(Stand.GetLocation()-Centre).Rotation().Yaw,0.));
++            return true;
++        };
++        auto Restored=[&](int I,int Cash)
++        {
++            FTransform Stand;return Beside(I,Stand)&&H->Money==Cash&&PC->GetPawn()==H&&PC->GetViewTarget()==H&&
++                !H->IsHidden()&&!H->GetAttachParentActor()&&H->GetActorEnableCollision()&&H->IsActorTickEnabled()&&
++                !PC->IsMoveInputIgnored()&&!PC->IsLookInputIgnored();
++        };
++        auto Shot=[&](const TCHAR* Name){FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),Name),true,false);};
++        if(!UEBMSkyTaxiService::Running(*PC))
++        {
++            if(Real-Started>15.){Finish(false,TEXT("H01 admission did not open"));return true;}
++            return false;
++        }
++        if(QAreload)
++        {
++            FString Why; const bool Good=H->Money==16 && EBMProfiles::AtRest(*H,true,Why) && PC->GetPawn()==H && PC->GetViewTarget()==H && !H->IsHidden() && !H->GetAttachParentActor() && H->GetActorEnableCollision() && H->IsActorTickEnabled() && !PC->IsMoveInputIgnored() && !PC->IsLookInputIgnored(); UE_LOG(LogTemp,Display,TEXT("H01 cold reload balance=%d camp=%d reason=%s"),H->Money,Good,*Why); Finish(Good,TEXT("cold reload at intended camp with retained wallet"));return true;
++        }
++        if(Test==0)
++        {
++            EBMJourney::FChange Cash(*H);const int32 Need=20-H->Money;
++            if((Need>0&&!Cash.Pay(Need))||(Need<0&&!Cash.Spend(-Need))||!Cash.Commit()||H->Money!=20||!Setup(0)){Finish(false,TEXT("QA wallet or grounding setup"));return true;}
++            InitialCash=20; InitialFoot=H->GetActorLocation(); Test=1;Next=Real+.7;return false;
++        }
++        if(Test==1){Key(EKeys::F,true);Presses++;Test=2;Next=Real+.15;return false;}
++        if(Test==2){Key(EKeys::F,false);if(!UEBMSkyTaxiService::Busy(*PC)){Finish(false,TEXT("real F failed to open chooser"));return true;}Shot(TEXT("H01TaxiChooser.png"));Test=3;Next=Real+.55;return false;}
++        if(Test==3){Key(EKeys::Enter,true);Presses++;Test=4;Next=Real+.2;return false;}
++        if(Test==4){Key(EKeys::Enter,false);if(!H->GetAttachParentActor()||!H->IsHidden()||H->GetActorEnableCollision()||H->Money!=InitialCash){Finish(false,TEXT("real Enter did not board unchanged fare"));return true;}Test=5;Next=Real+4.0;return false;}
++        if(Test==5){if(!H->GetAttachParentActor()){Finish(false,TEXT("rider not retained in ascent"));return true;}Shot(TEXT("H01TaxiFlying.png"));Key(EKeys::SpaceBar,true);Presses++;Test=6;Next=Real+.2;return false;}
++        if(Test==6){Key(EKeys::SpaceBar,false);Test=7;Next=Real+2.1;return false;}
++        if(Test==7){if(UEBMSkyTaxiService::Busy(*PC)){Next=Real+.2;return false;}if(!Restored(1,18)){Finish(false,TEXT("first skip did not restore safe ground and exact fare"));return true;}Shot(TEXT("H01TaxiArrival.png"));Test=8;Next=Real+.55;return false;}
++        if(Test==8){Key(EKeys::F,true);Presses++;Test=9;Next=Real+.15;return false;}
++        if(Test==9){Key(EKeys::F,false);if(!UEBMSkyTaxiService::Busy(*PC)){Finish(false,TEXT("second chooser unavailable"));return true;}Test=10;Next=Real+.35;return false;}
++        if(Test==10){Key(EKeys::Enter,true);Presses++;Test=11;Next=Real+.2;return false;}
++        if(Test==11){Key(EKeys::Enter,false);if(!H->GetAttachParentActor()){Finish(false,TEXT("second board failed"));return true;}Test=12;Next=Real+2.5;return false;}
++        if(Test==12){Key(EKeys::BackSpace,true);Presses++;Test=13;Next=Real+.15;return false;}
++        if(Test==13){Key(EKeys::BackSpace,false);Test=14;Next=Real+2.2;return false;}
++        if(Test==14){if(UEBMSkyTaxiService::Busy(*PC)){Next=Real+.2;return false;}if(!Restored(1,18)){Finish(false,TEXT("cancel did not restore origin free"));return true;}Test=15;Next=Real+.7;return false;}
++        if(Test==15){Key(EKeys::F,true);Presses++;Test=16;Next=Real+.15;return false;}
++        if(Test==16){Key(EKeys::F,false);if(!UEBMSkyTaxiService::Busy(*PC)){Finish(false,TEXT("third chooser unavailable"));return true;}Test=17;Next=Real+.35;return false;}
++        if(Test==17){Key(EKeys::Enter,true);Presses++;Test=18;Next=Real+.2;return false;}
++        if(Test==18){Key(EKeys::Enter,false);if(!H->GetAttachParentActor()){Finish(false,TEXT("third board failed"));return true;}Test=19;Next=Real+1.8;return false;}
++        if(Test==19){if(UEBMSkyTaxiService::Busy(*PC)){Next=Real+.75;return false;}if(!Restored(2,16)){Finish(false,TEXT("normal flight did not restore destination wallet"));return true;}Test=20;Next=Real+.75;return false;}
++        if(Test==20){Handle(EAction::Pause);FString Why;const bool Good=Page==EPage::Pause&&SaveActive(Why);UE_LOG(LogTemp,Display,TEXT("H01 PASSENGER NATIVE save=%d reason=%s"),Good,*Why);Finish(Good,TEXT("normal and skipped flights, free return and native save"));return true;}
++        return false;
++    }

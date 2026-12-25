@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "task": "V2-024M",
+  "version": 1,
+  "base": "88e0ed60ba863838ff4a3c159b6343bc530ef5c6",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#109 6e2c477a152d8bce89bbf6c30072635d423118d1",
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c",
+    "#150 2bb24e85f4316765373ffd533224f7689410ad32",
+    "#181 19129bb89e313556ddf61e5806ea93193f8d4b1d",
+    "#201 private H01 donor with 47-bone #115 and current #145/#155",
+    "#202 56082056c834a9ff7dc1e0c3ca9fe8603876c62a"
+  ],
+  "privateProducts": [
+    "H01Plan.inl, receipt.json, original M02 manifest, H01 map, original T01 and optional A01 content"
+  ],
+  "notes": [
+    "Six surveyed primary air routes endpoints, 30 directed flights. Road service closed.",
+    "Source review only. Native commissioning and acceptance reserved for Dot."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianPassage/DOT.md",
+      "sha256": "58d8a4ad7c513e07a948c1b1c9aba6f311c511e7374e65b2a2d15bf978310252"
+    },
+    {
+      "path": "Tools/MeridianPassage/H01.inc",
+      "sha256": "4deaa4db90259578a971bcd76771e7df9b07903746c2fff6487de81c4b5843a8"
+    },
+    {
+      "path": "Tools/MeridianPassage/H01.patch",
+      "sha256": "44daf204d6501ce3d67146676f51780d16f95b5de666d60c6eea413b9aa72e74"
+    },
+    {
+      "path": "Tools/MeridianPassage/H01Passage.cpp",
+      "sha256": "b1c62bff03745a833f86e4a955a018e47bf2ac96256dd23acec20cb4b9462a30"
+    },
+    {
+      "path": "Tools/MeridianPassage/H01Passage.h",
+      "sha256": "4e0550f032316513d44528e9757117d276f1df41d3d38acacf727832e670585b"
+    },
+    {
+      "path": "Tools/MeridianPassage/H01RoadNode.h",
+      "sha256": "d87e9c383e3f46d813cf22b9805dd673c0da9b70b06b3ba6f11e2ac4f80123b4"
+    },
+    {
+      "path": "Tools/MeridianPassage/STAGE.json",
+      "sha256": "56500edc80092ad1f03e4109d7c95b1dd01fe38fd6ceb4da60e6809f7abd0e2f"
+    },
+    {
+      "path": "Tools/MeridianPassage/prepare.py",
+      "sha256": "87399dd2b506fe91e5456e042ac9e30a10506f5483bc752af3baec18856a18a4"
+    }
+  ]
+}
