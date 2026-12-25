@@ -1,0 +1,49 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -4,4 +4,5 @@
+ #include "CoilStretchPose.h"
+ #include "../RideClub/EBMRideClub.h"
++#include "../CopperMX/EBMCopperMX.h"
+ #include "../HopStick/EBMHopStick.h"
+ #include "../InlineSkates/EBMInlineSkates.h"
+@@ -433,4 +434,6 @@
+         UEBMRideClub::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands &&
+             !(Pose.Active || Firing.Active || Working.Active || Skating.Active || Hopping.Active),Riding);
++        AEBMCopperMX::Capture(Mesh,!bOtherPose && Rig.Valid && Rig.Hands &&
++            !(Pose.Active || Firing.Active || Working.Active || Skating.Active || Hopping.Active || Riding.Active),Riding);
+         const bool bActive=Pose.Active || Firing.Active || Working.Active || Skating.Active || Hopping.Active || Riding.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMPingMovement.h"
+ #include "../RideClub/EBMRideClub.h"
++#include "../CopperMX/EBMCopperMX.h"
+ #include "../HopStick/EBMHopStick.h"
+ #include "../InlineSkates/EBMInlineSkates.h"
+@@ -10,5 +11,6 @@
+     if(!bFluid && MovementMode==MOVE_Walking && DeltaTime>0.f && DeltaTime<=.14f &&
+        (UEBMInlineSkates::Glide(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration) ||
+-        UEBMRideClub::Coast(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration)))
++        (AEBMCopperMX::Drive(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration) ||
++         UEBMRideClub::Coast(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration))))
+     {
+         // Affect the existing walking call only. Do not write a new
+@@ -27,5 +29,6 @@
+     if(Iterations==0 && HasValidData() && MovementMode==MOVE_Walking &&
+        !bJustTeleported && !HasAnimRootMotion() && !CurrentRootMotion.HasOverrideVelocity() &&
+-       UEBMHopStick::Spring(CharacterOwner,Acceleration,DeltaTime,Up))
++       (UEBMHopStick::Spring(CharacterOwner,Acceleration,DeltaTime,Up) ||
++        AEBMCopperMX::Ramp(CharacterOwner,Acceleration,DeltaTime,Up)))
+     {
+         // The original walking owner admits this edge only. No pending
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -7,2 +7,3 @@
+ #include "../RideClub/EBMRideClub.h"
++#include "../CopperMX/EBMCopperMX.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+@@ -58,2 +59,3 @@
+ #endif
++    if(Id==TEXT("coppermx")) return AEBMCopperMX::Find(C.Hero)!=nullptr;
+     if(Id==TEXT("rideclub")) return UEBMRideClub::Available(C.Hero);
