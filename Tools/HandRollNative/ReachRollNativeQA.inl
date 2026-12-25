@@ -11,7 +11,7 @@
             Phase=Good?2:3;FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Good](float){FPlatformMisc::RequestExitWithStatus(false,Good?0:149);return false;}),1.2f);
         };
         if(!H||!Run||!Run->Writable()||!W){Finish(false,TEXT("named run unavailable"));return true;}
-        if(Real<When||Real<Next)return false;
+        const double Clock=W->GetTimeSeconds(); if(Real<When||Clock<Next)return false;
         auto* M=H->GetCharacterMovement();auto* Cap=H->GetCapsuleComponent();
         auto Key=[&](const FKey& K,bool Down){Local->InputKey(FInputKeyParams(K,Down?IE_Pressed:IE_Released,Down?1.:0.,false));};
         auto GroundSetup=[&](const FVector& P,const FVector& Face)->bool{
@@ -59,7 +59,7 @@
                 }
             }
             if(!Band.IsValid()){Finish(false,TEXT("no clear pickup fixture on actual ground"));return true;}
-            Test=1;Next=Real+.65;return false;
+            Test=1;Next=Clock+.65;return false;
         }
         if(Test==1){
             FVector2D Screen;const bool P=Local->ProjectWorldLocationToScreen(At,Screen);
@@ -67,34 +67,34 @@
             if(!P){Finish(false,TEXT("band projection failed"));return true;}
             Local->ClickAt(Screen.X,Screen.Y);
             if(!H->ReachHand.Active()){Finish(false,TEXT("actual click did not reach band"));return true;}
-            Test=2;Next=Real+.24;return false;
+            Test=2;Next=Clock+.24;return false;
         }
         if(Test==2){
             const FVector A=H->GetMesh()->GetSocketLocation(TEXT("hand_l")),B=H->GetMesh()->GetSocketLocation(TEXT("hand_r"));
             Longest=FMath::Max(FVector::Dist(A,H->GetActorLocation()),FVector::Dist(B,H->GetActorLocation()));
             Reached=H->ReachHand.Active()&&Longest>180.;
-            FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeReachHand.png")),true,false);
+            // No screenshot during the short reach; the first capture caused a 0.88 s renderer stall.
             UE_LOG(LogTemp,Display,TEXT("EBM_REACHROLL_REACH active=%d span=%.1f"),H->ReachHand.Active(),Longest);
-            Test=3;Next=Real+.85;return false;
+            Test=3;Next=Clock+.85;return false;
         }
         if(Test==3){
-            if(!Reached||H->Bands!=Before+8||H->ReachHand.Active()||Band.IsValid()){Finish(false,TEXT("reach return/absorption failed"));return true;}
+            UE_LOG(LogTemp,Display,TEXT("EBM_REACHROLL_RETURN active=%d band=%d health=%d old=%d at=%s"),H->ReachHand.Active(),Band.IsValid(),H->Bands,Before,Band.IsValid()?*Band->GetActorLocation().ToString():TEXT("absorbed")); if(!Reached||H->Bands!=Before+8||H->ReachHand.Active()||Band.IsValid()){Finish(false,TEXT("reach return/absorption failed"));return true;}
             H->Select(nullptr); Half=Cap->GetScaledCapsuleHalfHeight();Radius=Cap->GetScaledCapsuleRadius();
             Start=H->GetActorLocation();
             // Choose an unobstructed direction for actual keyboard input.
             FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMRollNative),false,H);bool Clear=false;
             for(int I=0;I<16;++I){const FRotator D(0,I*22.5,0);if(!W->SweepTestByChannel(Start,Start+D.Vector()*450.,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Radius,Half),Q)){Local->SetControlRotation(FRotator(-15.,D.Yaw,0));Clear=true;break;}}
             if(!Clear){Finish(false,TEXT("no clear roll test direction"));return true;}
-            Key(EKeys::W,true);Key(EKeys::LeftShift,true);Test=4;Next=Real+.09;return false;
+            Key(EKeys::W,true);Key(EKeys::LeftShift,true);Test=4;Next=Clock+.09;return false;
         }
-        if(Test==4){Key(EKeys::LeftShift,false);Test=5;Next=Real+.07;return false;}
-        if(Test==5){Key(EKeys::LeftShift,true);Test=6;Next=Real+.11;return false;}
+        if(Test==4){Key(EKeys::LeftShift,false);Test=5;Next=Clock+.07;return false;}
+        if(Test==5){Key(EKeys::LeftShift,true);Test=6;Next=Clock+.11;return false;}
         if(Test==6){
             Rolled=H->CoilRoll.Busy()&&H->bIsCrouched&&Cap->GetScaledCapsuleHalfHeight()<Half-10.&&FMath::IsNearlyEqual(Cap->GetScaledCapsuleRadius(),Radius);
             UE_LOG(LogTemp,Display,TEXT("EBM_REACHROLL_ROLL busy=%d crouched=%d half=%.1f radius=%.1f moved=%.1f"),H->CoilRoll.Busy(),H->bIsCrouched,Cap->GetScaledCapsuleHalfHeight(),Cap->GetScaledCapsuleRadius(),FVector::Dist2D(Start,H->GetActorLocation()));
-            FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeCoilRoll.png")),true,false);Test=7;Next=Real+.28;return false;
+            FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeCoilRoll.png")),true,false);Test=7;Next=Clock+.28;return false;
         }
-        if(Test==7){Key(EKeys::W,false);Key(EKeys::LeftShift,false);Test=8;Next=Real+.7;return false;}
+        if(Test==7){Key(EKeys::W,false);Key(EKeys::LeftShift,false);Test=8;Next=Clock+.7;return false;}
         if(Test==8){
             if(!Rolled||H->CoilRoll.Busy()||H->bIsCrouched||!FMath::IsNearlyEqual(Cap->GetScaledCapsuleHalfHeight(),Half)){Finish(false,TEXT("standing collision not restored"));return true;}
             OpenBackpack(int32(EBMBackpack::ETab::Skills));
