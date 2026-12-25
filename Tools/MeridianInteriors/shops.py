@@ -7,7 +7,8 @@ All dimensions are metres. +X is into the building, +Y right facing inward.
 from math import cos, sin, pi, tau, ceil
 from forms import Mesh, rounded, ring
 from lamp_street import ink
-from starling import MAKERS, model, pose, plaque, foliage, silk
+from finish import ribbon
+from starling import MAKERS, model, pose, plaque, foliage, silk, crystal
 from exhibits import frieze, canopy
 
 TOP=1.0855
@@ -98,7 +99,7 @@ def ribbon_shelf(m,y,z,width,p):
 
 
 def collection(m,p,y,width,seed):
-    # A repeating cast upright holds two continuous ranks of original
+    # A repeating cast upright holds three continuous ranks of original
     # product. The relaxed pitch and three merchandise scales vary by bay.
     for j,z in enumerate((.884,1.613,2.373)):
         ribbon_shelf(m,y,z,width-.14,p)
@@ -141,6 +142,77 @@ def sample_panel(m,p,y,width,i):
         for j in range(3):
             u=y+width*.217*(j-1)
             plaque(m,-.097,u,.722,.149,.051,.029,.017,p.second)
+    elif p.number==1:
+        # Strung colour library. Each strand winds around a different
+        # take-up peg, with the pin heads left proud of the yarn.
+        for j in range(6):
+            v=y+width*((j-2.5)*.132)
+            h=1.12+.132*(1+sin(i+j*1.47))
+            for z in (h,2.608):
+                m.tube((-.076,v,z),(-.205,v,z),.063,'brassShade',8)
+                m.tube((-.206,v,z),(-.23,v,z),.085,'brass',9,.067)
+            col=p.stock[(j+i)%6]
+            for s in (-1,1):
+                cord=[(-.161,v+s*.067,h),(-.167,v-s*.074,2.608)]
+                m.tube(*cord,.018,col,6)
+            plaque(m,-.14,v,1.86,.169,.248,.042,.022,col)
+    elif p.number==2:
+        # Folded diamond kites, one sewn spine and three little tail bows.
+        for j in range(3):
+            u=y+(j-1)*width*.264
+            z=2.214-.188*abs(j-1)
+            left=(-.141,u-.104*width,z)
+            right=(-.141,u+.104*width,z)
+            top=(-.139,u,z+.429)
+            root=(-.116,u,z-.586)
+            centre=(-.279,u,z-.093)
+            corners=[top,right,root,left,top]
+            for k in range(4):
+                m.face([centre,corners[k],corners[k+1]],p.stock[(i+j+k)%6])
+            m.tube(root,top,.013,'brass',5)
+            a=root
+            for k in range(3):
+                b=(-.155,u+.064*sin(k*.91+j),z-.714-.119*k)
+                m.tube(a,b,.009,'bone',4)
+                dx=.072
+                for s in (-1,1):
+                    triangle=[b,(-.168,b[1]+s*dx,b[2]+.034),(-.163,b[1]+s*dx,b[2]-.04)]
+                    m.face(triangle if s>0 else triangle[::-1],p.second)
+                a=b
+    elif p.number==3:
+        for j in range(4):
+            for k in range(3):
+                u=y+(j-1.5)*width*.208
+                z=1.223+.556*k
+                glyph='ABCDEFGHIJKLMNOPQRSTUVWXYZ'[(i*7+j+4*k)%26]
+                plaque(m,-.123,u,z,min(.711,width*.186),.468,.068,.048,p.stock[(j+k)%4])
+                plaque(m,-.166,u,z,min(.647,width*.162),.419,.031,.037,'press')
+                ink(m,-.194,u,z,glyph,.322,.284,'halo')
+    elif p.number==4:
+        # A fan of seven graduated brass pipes. Split ends and the
+        # horizontal suspension cord distinguish them from wall cladding.
+        m.tube((-.102,y-width*.417,2.68),(-.102,y+width*.417,2.68),.026,p.rim,6)
+        for j in range(7):
+            v=y+(j-3)*width*.119
+            z=1.061+.143*((j+i)%7)
+            m.tube((-.112,v,2.674),(-.183,v,2.461),.014,'bone',4)
+            m.tube((-.184,v,z),(-.184,v,2.466),.076,p.stock[j%6],9)
+            for dz in (.019,.088):
+                m.hoop((-.184,v,z+dz),.084,.069,.02,'bone',10)
+            m.tube((-.185,v,z-.004),(-.185,v,z-.011),.058,'cove',8)
+    elif p.number==6:
+        # A star chart, with faceted colour swatches at the joins.
+        pts=[]
+        for j in range(7):
+            v=y+(j-3)*width*.121
+            z=1.94+.577*sin(i+j*1.822)
+            pts.append((-.18,v,z))
+            crystal(m,pts[-1],.089+.027*(j%2),p.stock[j%6],8)
+        ribbon(m,pts,.009,p.rim,4)
+        for k in range(13):
+            v=y+width*.409*sin(i+2.36*k)
+            z=1.937+.746*cos(k*2.511)
+            m.tube((-.091,v,z),(-.1,v,z),.021,'halo',5)
     else:
         # Braided colour samples, hanging on individual hidden top hooks.
         m.tube((-.125,y-width*.406,2.682),(-.125,y+width*.406,2.682),.029,p.rim,7)
