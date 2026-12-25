@@ -1,0 +1,96 @@
+diff --git a/Source/ElasticBandManV2/EBMZermattRegion.cpp b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+index a98c6df..bd38f8c 100644
+--- a/Source/ElasticBandManV2/EBMZermattRegion.cpp
++++ b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+@@ -4,6 +4,7 @@
+ #include "EBMZermattGondolaSurvey.h"
+ #include "EBMZermattGondolas.h"
+ #include "EBMZermattPistes.h"
++#include "EBMMeridianRuntimeSurvey.h"
+ #include "AlpineRail/R48SurfaceFormat.h"
+ #include "AlpineRail/R48Scree.h"
+ #include "AlpineRail/R48Forest.h"
+@@ -608,6 +609,72 @@ static void PreviewPhoto(UWorld& World)
+         FTimerHandle Follow;World.GetTimerManager().SetTimer(Follow,FTimerDelegate::CreateLambda([&World,PC,Camera](){Camera->GetCameraComponent()->PostProcessSettings.AutoExposureBias=-10.f;const FVector Far(37500.,129000.,32000.),Look(-85000.,230000.,12000.);Camera->SetActorLocationAndRotation(Far,(Look-Far).Rotation());PC->SetViewTarget(Camera); FTimerHandle Next;World.GetTimerManager().SetTimer(Next,FTimerDelegate::CreateLambda([&World](){FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattNativeTownPreviewValley.png")),false,false);FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExit(false);}),3.f,false);}),3.f,false);}),3.f,false);
+     }),12.f,false);
+ }
++static void PreviewMeridianPhotos(UWorld& World)
++{
++    if(!World.GetPackage()->GetName().Contains(TEXT("_Meridian_")))return;
++    int32 Count=0;for(TActorIterator<AActor> It(&World);It;++It)if(It->ActorHasTag(TEXT("EBM_MERIDIAN_2526")))++Count;
++    if(Count==0){UE_LOG(LogTemp,Error,TEXT("EBM_MERIDIAN_PHOTO no native city actors"));return;}
++    auto* PC=World.GetFirstPlayerController();if(!PC)return;
++    const auto Point=[](double X,double Y,double Z){return FVector(135600.+Y*100.,-27800.-X*100.,Z*100.);};
++    const FVector At=Point(1840.,-600.,255.),Look=Point(1870.,240.,25.);
++    auto* Cam=World.SpawnActor<ACameraActor>(At,(Look-At).Rotation());if(!Cam)return;
++    auto* CC=Cam->GetCameraComponent(); CC->SetFieldOfView(76.f); CC->PostProcessBlendWeight=1.f; auto& PP=CC->PostProcessSettings; PP.bOverride_AutoExposureMethod=true;PP.AutoExposureMethod=AEM_Manual;PP.bOverride_AutoExposureApplyPhysicalCameraExposure=true;PP.AutoExposureApplyPhysicalCameraExposure=false;PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=-9.5f;
++    PC->SetViewTarget(Cam);PC->bShowMouseCursor=false;
++    if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;
++    UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_PHOTO actual city actors=%d"),Count);
++    FTimerHandle First;World.GetTimerManager().SetTimer(First,FTimerDelegate::CreateLambda([&World,PC,Cam,Point]()
++    {
++        if(!IsValid(PC)||!IsValid(Cam))return;
++        FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("MeridianNativeSkyline.png")),false,false);
++        FTimerHandle Move;World.GetTimerManager().SetTimer(Move,FTimerDelegate::CreateLambda([&World,PC,Cam,Point]()
++        {
++            const FVector A=Point(1504.,6.,3.2),B=Point(1580.,-8.,11.);
++            Cam->SetActorLocationAndRotation(A,(B-A).Rotation());PC->SetViewTarget(Cam);
++            FTimerHandle Second;World.GetTimerManager().SetTimer(Second,FTimerDelegate::CreateLambda([&World]()
++            {
++                FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("MeridianNativeStreet.png")),false,false);
++                FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExitWithStatus(false,0);}),3.f,false);
++            }),4.f,false);
++        }),3.f,false);
++    }),12.f,false);
++}
++static bool MeridianPawnAt(UWorld& World,const FVector& At)
++{
++    auto* PC=World.GetFirstPlayerController();auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
++    if(!Hero||!Hero->GetCharacterMovement()||!Hero->GetCapsuleComponent())return false;
++    const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMMeridianPawn),true,Hero);FHitResult Ground;
++    if(!World.LineTraceSingleByProfile(Ground,At+FVector(0,0,1500),At-FVector(0,0,1500),TEXT("Pawn"),Q)||Ground.bStartPenetrating||Ground.ImpactNormal.Z<.78)return false;
++    const double Half=Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),R=Hero->GetCapsuleComponent()->GetScaledCapsuleRadius();const FVector Start=Ground.ImpactPoint+FVector(0,0,Half+5.);
++    if(World.OverlapBlockingTestByProfile(Start,FQuat::Identity,TEXT("Pawn"),FCollisionShape::MakeCapsule(R,Half),Q)||!Hero->SetActorLocation(Start,false,nullptr,ETeleportType::TeleportPhysics))return false;
++    auto* M=Hero->GetCharacterMovement();M->StopMovementImmediately();M->SetMovementMode(MOVE_Walking);return true;
++}
++static void BeginMeridianSeamSmoke(UWorld& World)
++{
++    auto* PC=World.GetFirstPlayerController();auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
++    const FVector A(135454.868,19864.456,891.908),B(135514.,19501.,870.);
++    const FVector Dir=(B-A).GetSafeNormal2D(),Old=A-Dir*125.,New=A+Dir*850.;
++    if(!Hero||!MeridianPawnAt(World,Old)){UE_LOG(LogTemp,Error,TEXT("EBM_MERIDIAN_WALK start failed"));PreviewMeridianPhotos(World);return;}
++    struct FWalk{FTimerHandle T;double Begin=0.;int32 Stage=0,Native=0,Old=0;int32 Cash=0;TMap<FString,int32> Bag;};
++    auto Data=MakeShared<FWalk>();Data->Begin=World.GetTimeSeconds();Data->Cash=Hero->Money;Data->Bag=Hero->Inventory;
++    World.GetTimerManager().SetTimer(Data->T,FTimerDelegate::CreateLambda([&World,Data,Hero,PC,Old,New,Dir]()
++    {
++        const bool Same=IsValid(Hero)&&IsValid(PC)&&PC->GetPawn()==Hero;
++        bool Fail=!Same||World.GetTimeSeconds()-Data->Begin>20.;
++        if(Same)
++        {
++            auto* Move=Hero->GetCharacterMovement();AActor* Floor=Move->CurrentFloor.HitResult.GetActor();if(Move->IsMovingOnGround()&&Floor){if(Floor->ActorHasTag(TEXT("EBM_MERIDIAN_2526")))++Data->Native;else ++Data->Old;}
++            const FVector Pos=Hero->GetActorLocation();const double Along=FVector::DotProduct(Pos-Old,Dir),Distance=FVector::DotProduct(New-Old,Dir);
++            if(Data->Stage==0&&Along>=Distance-40.&&Data->Native>0){Data->Stage=1;UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_WALK_OUTBOUND %s"),*Pos.ToString());}
++            if(Data->Stage==1&&Along<45.&&Data->Old>0)
++            {
++                const bool Good=Data->Native>0&&Data->Old>0&&Hero->Money==Data->Cash&&Hero->Inventory.OrderIndependentCompareEqual(Data->Bag);
++                Move->StopMovementImmediately();World.GetTimerManager().ClearTimer(Data->T);UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_WALK_ROUNDTRIP pass=%d new=%d old=%d same_pawn=1"),Good?1:0,Data->Native,Data->Old);PreviewMeridianPhotos(World);return;
++            }
++            Hero->AddMovementInput(Data->Stage==0?Dir:-Dir,1.f,true);Fail|=Hero->bWaitingAfterWorldFall||FVector::Dist2D(Pos,Old)>2500.;
++        }
++        if(Fail){World.GetTimerManager().ClearTimer(Data->T);UE_LOG(LogTemp,Error,TEXT("EBM_MERIDIAN_WALK_FAIL stage=%d new=%d old=%d location=%s"),Data->Stage,Data->Native,Data->Old,Same?*Hero->GetActorLocation().ToString():TEXT("no pawn"));PreviewMeridianPhotos(World);}
++    }),.02f,true);
++}
+ void VerifyStaticPreview(UWorld& World)
+ {
+     if(World.GetNetMode()!=NM_Standalone||!World.GetPackage()->GetName().Contains(TEXT("/WoodlandScenery/")))return;
+@@ -663,6 +730,10 @@ void VerifyStaticPreview(UWorld& World)
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaPhoto")))PreviewGondolaPhotos(World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPistePreview")))InstallPistes(World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPisteSmoke")))BeginPisteSmoke(World);
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianGeometryQA"))){const bool Good=EBMMeridianQA::VerifyGeometry(World);FPlatformMisc::RequestExitWithStatus(false,Good?0:115);return;}
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPhoto"))){EBMMeridianQA::VerifyGeometry(World);BeginMeridianSeamSmoke(World);}
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPreviewSpawn"))&&World.GetPackage()->GetName().EndsWith(TEXT("_Meridian_EastReachesM02"))){const bool Spawned=MeridianPawnAt(World,FVector(135600.,-37800.,0.));UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_PREVIEW_SPAWN pass=%d"),Spawned?1:0);}
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianRuntimeSurvey"))){const bool Good=EBMMeridianQA::Survey(World);FPlatformMisc::RequestExitWithStatus(false,Good?0:114);return;}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPhoto")))PreviewPhoto(World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattWalkSmoke")))BeginSeamWalkSmoke(World);
+         else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRailJourneySmoke")))BeginRailJourneySmoke(World);

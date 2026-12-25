@@ -1,0 +1,38 @@
+diff --git a/Source/ElasticBandManV2/EBMDevAtlas.h b/Source/ElasticBandManV2/EBMDevAtlas.h
+index 62d8c43..6b73131 100644
+--- a/Source/ElasticBandManV2/EBMDevAtlas.h
++++ b/Source/ElasticBandManV2/EBMDevAtlas.h
+@@ -3,6 +3,7 @@
+ #include "EBMMiniMapOverview.h"
+ #include "EBMMiniMapHeightGrid.h"
+ #include "EBMZermattMapData.h"
++#include "EBMMeridianMapData.h"
+ #include "EBMCityCartography.h"
+ #include "GameFramework/Actor.h"
+ #include "Engine/World.h"
+@@ -15,7 +16,7 @@ struct FEBMDevAtlas
+     static constexpr int32 Tab=3;
+     FVector2D Lo,Hi,Origin,Extent;
+     double Scale;
+-    bool bNorth,bEast,bSouth,bSports,bZermatt; const UWorld* World=nullptr;
++    bool bNorth,bEast,bSouth,bSports,bZermatt,bMeridian; const UWorld* World=nullptr;
+     static bool Enabled(const UWorld* W)
+     {
+         static const bool Flag=FParse::Param(FCommandLine::Get(),TEXT("EBMDevTravel"));
+@@ -23,7 +24,7 @@ struct FEBMDevAtlas
+     }
+     explicit FEBMDevAtlas(const FEBMMiniMapOverview& O,const UWorld* W)
+     {
+-        World=W;bZermatt=EBMZermattMap::Active(W);
++        World=W;bZermatt=EBMZermattMap::Active(W);bMeridian=EBMMeridianMap::Active(W);
+         const FString N=W?W->GetOutermost()->GetName():FString();
+         bEast=N.Contains(TEXT("EastReaches"));
+         bNorth=bEast||N.Contains(TEXT("NorthernReach"));
+@@ -32,6 +33,7 @@ struct FEBMDevAtlas
+         Lo=bNorth?FVector2D(-120000.,-25800.):FVector2D(-6800.,-25800.);
+         Hi=bNorth?FVector2D(bEast?240000.:120000.,126600.):FVector2D(23500.,6600.);
+         if(bZermatt){Lo=FVector2D(-1168957.,-25800.);Hi=FVector2D(597416.,1434427.);}
++        if(bMeridian){Lo.X=FMath::Min(Lo.X,31628.);Lo.Y=FMath::Min(Lo.Y,-291792.);Hi.X=FMath::Max(Hi.X,239584.);}
+         Scale=FMath::Min(FMath::Max(1.,O.Width-48.)/(Hi.X-Lo.X),FMath::Max(1.,O.Height-182.)/(Hi.Y-Lo.Y));
+         Extent=(Hi-Lo)*Scale;
+         Origin=FVector2D(O.Left+(O.Width-Extent.X)*.5,O.Top+110.+(O.Height-176.-Extent.Y)*.5);
