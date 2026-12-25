@@ -1,0 +1,28 @@
+# The Moonbus in a joined Meridian
+
+V2-023F adds a road option to the actual six-stop #141 service. Work only in a separate candidate. **Provisional M02 remains closed.** The bus cannot grant release, commission a road or repair a missing approach. Continue using the accepted build until the separate site, route, assets and gameplay are accepted. All prices are provisional.
+
+## Source order
+
+1. Start from #141 at 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c. Retain its combined #104 city reference, #109 cab, #114 input, #115 seated clips, #135 native changes, #137 traffic, #141 fare helper and controller sites. Keep the actual #145 book adaptations, newer #138 Snowline and #142 held diagnostics in their existing owners. No second cab, possession, wallet, camera, input action binding or save hook. The joined source needs the actual Meridian city files as well as the modules.
+2. Add Source/ElasticBandManV2/CityBus. Use **exactly one** of these patch alternatives on a disposable source tree at the normal Source/ElasticBandManV2 layout. Both change five joined files. Compare moved functions if the native host has evolved. Keep all later work. HOST.json lists both sides as SHA-256 of UTF-8 LF.
+   - Use Tools/CityBus/after_141.patch without the optional #147 city hooks.
+   - If GoodTurn's optional after_141.patch was already applied, use Tools/CityBus/after_141_and_147.patch instead. The extra Road call sits between flow and footfall. Preserve GoodTurn below footfall and its independent driver hook.
+3. With #148 at 742c1e2884ebab307dbea6aa3d5d31beda456726 also carry Tools/CityBus/with_148.patch over its joined HomeKeys and GoodTurn files. Use the joined HomeKeys after #148 modules.patch. This keeps posts clear of signs and exits. During an attached or hidden trip a business can accrue open seconds on its live component clock without committing a new Journey revision. Whole minutes settle at the established rate on a later eligible tick, even after closing time. Session, ownership, clock, limit and pause checks remain. No offline profit or new persistent field. A real unrelated balance or revision change still invalidates a ride.
+4. Place both Tools/CityBus Python sources beside the pinned Tools/Meridian from #141 or #148 ArtSource. In Dot's separate UE editor copy, outside PIE, execute import_editor.py once into a **new** /Game/Generated/CityBus/B01. It reads only the two pinned helper sources and the original moonbus.py here. It refuses an existing library. It creates SM_Moonbus, SM_Glass, SM_Gate, SM_Wheel, SM_Waymark and the two Meridian materials. Keep these private products in the candidate's cook list alongside T01 and the approved character set. No level, lighting or package is opened for replacement.
+5. In an independently admitted, collision-complete standalone site add -EBMMeridianBus to #141's existing -EBMMeridianTaxis and named-game options. Keep -EBMMeridianFlow for passing Swifts. Other optional services retain their own switches. Missing prerequisites leave the existing air option as it was. The bus requires the complete matching 47-bone CabinBoard / CabinRide / CabinExit set and never substitutes a lift loop.
+
+## A child's trip
+
+Walk to the sign with the glowing bus plate. F, Use, Y or the existing touch button opens the picker. Tab, LB or the switch strip toggles the £1 Moonbus and £2 air taxi. Left or right changes stop. Enter or A rides, Space or X skips for the same fare, B or Escape cancels or requests a free return. The pointer controls use the same actions. The right stick or right mouse drag orbits the camera. Reserve the modal keys until release, including Tab. Keep the #141 menu, map and travel vetoes. The original optional air-stamp listener receives only paid flights.
+
+The bus is summoned at the bay. It follows the host's actual downhill road table with left-running lane offsets, turns into the appropriate side of each forecourt, steers front and rear wheels and brakes for corners. The street display reports distance left. Ordinary travel checks the ground at the centre and all wheel positions, the swept body on both vehicle and pawn channels, and visible traffic instances. A vehicle-only query box lets #137 respond. It never blocks the hero or becomes a grapple target.
+
+Skip keeps the passenger at the last safe pose while bounded pieces of the remaining static road are checked. It omits time in traffic and rechecks the actual destination bay and passenger space. A missing road can still stop it. Return is a free rescue to a newly checked origin, with a separately cleared foot exit if only the vehicle no longer fits. A blocked foot exit waits. No fare at boarding, on return, on a stale quote or on a failed settlement.
+
+## What still belongs to Dot
+
+Check the visible bus and air door swaps, stop signs, seated fit, wheel contact, crossings, charger and parked-car clearance, mesh import, controller consumption, view recovery, both directions of each route and low-end travel/skip cost in the actual world. A rotated or moved site, disconnected graph, missing ground, surprising obstacle or unresolved crossing must stay closed. An active ride lasting over a business minute should retain the quote, preserve earned time and settle exactly once on exit. A bus trip must leave the optional air objective alone. Native gameplay, import, performance, screenshots and deployment remain unverified here.
+
+To disable this option omit -EBMMeridianBus. For a full rollback omit the additions and both selected patches from the separate candidate and return to the preserved build and its matching profiles. No older save or map should be edited.
+

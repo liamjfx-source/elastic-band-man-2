@@ -22,9 +22,9 @@ TSharedPtr<FLine> FLine::Bind(AActor& Carrier,UStaticMeshComponent& Hull,UStatic
        !FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianBus"))) return {};
     TSharedPtr<FLine> Bus=MakeShared<FLine>();
     if(!Bus->Route.Read(Host->GetActorTransform(),Courts,MoveTemp(Graph),Stops)) return {};
-    const TCHAR* Names[]={TEXT("Moonbus"),TEXT("Glass"),TEXT("Gate"),TEXT("Wheel")};
-    UStaticMesh* Shapes[4]{};
-    for(int32 I=0;I<4;++I)
+    const TCHAR* Names[]={TEXT("Moonbus"),TEXT("Glass"),TEXT("Gate"),TEXT("Wheel"),TEXT("Waymark")};
+    UStaticMesh* Shapes[5]{};
+    for(int32 I=0;I<5;++I)
     {
         const auto Path=FString::Printf(TEXT("/Game/Generated/CityBus/B01/SM_%s.SM_%s"),Names[I],Names[I]);
         Shapes[I]=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
@@ -39,8 +39,22 @@ TSharedPtr<FLine> FLine::Bind(AActor& Carrier,UStaticMeshComponent& Hull,UStatic
     TArray<UInstancedStaticMeshComponent*> Layers;
     Host->GetComponents<UInstancedStaticMeshComponent>(Layers);
     for(auto* Layer:Layers) if(Layer && Layer->GetStaticMesh()==SwiftMesh) Bus->Flow.Add(Layer);
+    auto* Signs=NewObject<UInstancedStaticMeshComponent>(&Carrier,NAME_None,RF_Transient);
+    Carrier.AddInstanceComponent(Signs);
+    Signs->SetupAttachment(Carrier.GetRootComponent());
+    Signs->SetMobility(EComponentMobility::Movable);
+    Signs->SetStaticMesh(Shapes[4]);
+    Signs->SetCanEverAffectNavigation(false);
+    Signs->SetGenerateOverlapEvents(false);
+    Signs->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Signs->SetCastShadow(false);
+    Signs->RegisterComponent();
+    if(!Signs->IsRegistered()){Signs->DestroyComponent();return {};}
+    for(const auto& Port:Stops)
+        if(Signs->AddInstance(Port.Stand,true)==INDEX_NONE){Signs->DestroyComponent();return {};}
     auto Discard=[&]()
     {
+        Signs->DestroyComponent();
         for(const auto& C:Bus->Trim) if(C.IsValid()) C->DestroyComponent();
         if(Bus->Cell.IsValid()) Bus->Cell->DestroyComponent();
     };
@@ -55,6 +69,7 @@ TSharedPtr<FLine> FLine::Bind(AActor& Carrier,UStaticMeshComponent& Hull,UStatic
         P->SetCanEverAffectNavigation(false);
         P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         P->SetVisibility(false);
+        if(I==1) P->SetCastShadow(false);
         P->SetStaticMesh(Shapes[FMath::Min(I,3)]);
         if(I>=3)
         {
@@ -71,7 +86,7 @@ TSharedPtr<FLine> FLine::Bind(AActor& Carrier,UStaticMeshComponent& Hull,UStatic
     Bus->Cell=Box;
     Box->SetupAttachment(&Hull);
     Box->SetMobility(EComponentMobility::Movable);
-    Box->InitBoxExtent(FVector(270,117,125));
+    Box->InitBoxExtent(FVector(270,138,131));
     Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Box->SetCollisionObjectType(ECC_Vehicle);
     Box->SetCollisionResponseToAllChannels(ECR_Ignore);
@@ -121,7 +136,7 @@ bool FLine::Gap(const FTransform& Pose) const
             for(const FVector& Axis:{A,B,X,Y})
             {
                 const double Reach=FMath::Abs(FVector::DotProduct(A,Axis))*291.+
-                    FMath::Abs(FVector::DotProduct(B,Axis))*125.+
+                    FMath::Abs(FVector::DotProduct(B,Axis))*143.+
                     FMath::Abs(FVector::DotProduct(X,Axis))*241.+
                     FMath::Abs(FVector::DotProduct(Y,Axis))*112.;
                 if(FMath::Abs(FVector::DotProduct(D,Axis))>Reach){Apart=true;break;}
@@ -173,10 +188,10 @@ bool FLine::Clear(AEBMCharacter& Hero,const FTransform& A,const FTransform& B,bo
        Hero.GetWorld()!=Vehicle->GetWorld() || !Surface(Hero,B) || (!OnlyStatic && !Gap(B))) return false;
     const FQuat Half=FQuat::Slerp(A.GetRotation(),B.GetRotation(),.5);
     const double Angle=A.GetRotation().AngularDistance(B.GetRotation());
-    const double Margin=2.+608.*FMath::Sin(Angle*.25);
+    const double Margin=2.+614.*FMath::Sin(Angle*.25);
     // An expanded mid-angle box encloses the rotation as well as the
     // translation. Verify both channels even when the bus is motionless.
-    const auto Shape=FCollisionShape::MakeBox(FVector(273.+Margin,118.+Margin,132.));
+    const auto Shape=FCollisionShape::MakeBox(FVector(273.+Margin,138.+Margin,132.));
     FCollisionQueryParams Query(SCENE_QUERY_STAT(EBMBusSweep),false,Vehicle.Get());
     Query.AddIgnoredActor(&Hero);
     if(OnlyStatic) Query.MobilityType=EQueryMobilityType::Static;
@@ -204,6 +219,7 @@ bool FLine::Plan(AEBMCharacter& Hero,int32 From,int32 To)
 
 EStep FLine::Drive(AEBMCharacter& Hero,double Dt,bool Skip)
 {
+    for(const auto& C:Trim) if(!C.IsValid() || !C->IsRegistered()) return EStep::Waiting;
     const double End=Route.Length();
     if(!Root.IsValid() || !Vehicle.IsValid() || !Cell.IsValid() ||
        Hero.GetAttachParentActor()!=Vehicle.Get() || !FMath::IsFinite(Dt) ||
