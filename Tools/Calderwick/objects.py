@@ -39,4 +39,7 @@ def obj(name,parts):
     print(target.name,len(parts),'components,',count,'triangles')
 
 if __name__=='__main__':
+    from dungeons import chamber
     obj('Watch',kit())
+    obj('CoreLaboratory',chamber(dict(role='archive',size=20,
+        open=[[0,1],[0,-1],[-1,0]]),'lava','caldera2')[0])
