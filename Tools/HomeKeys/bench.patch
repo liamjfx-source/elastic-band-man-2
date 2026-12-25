@@ -1,0 +1,49 @@
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMWorkshop.h"
++#include "../HomeKeys/EBMHomeKeys.h"
+ #include "EBMOpeningHours.h"
+ #include "../EBMProgression.h"
+ #include "Components/PointLightComponent.h"
+@@ -57,7 +58,8 @@
+ 
+ FString Make(AEBMCharacter& H,const FRecipe& Plan,int32 Batches)
+ {
+-    if(Recipe(Plan.Id)!=&Plan || (Batches!=1 && Batches!=5) || !Detail::At(H,EStation::Bench))
++    if(Recipe(Plan.Id)!=&Plan || (Batches!=1 && Batches!=5) ||
++       (!Detail::At(H,EStation::Bench) && !UEBMHomeKeys::AtBench(H)))
+         return TEXT("Use this recipe at the workbench.");
+     FChange Tx(H);
+     for(const auto& Material:Plan.Inputs)
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMWorkshop.h"
++#include "../HomeKeys/EBMHomeKeys.h"
+ #include "EBMOpeningHours.h"
+ 
+ namespace EBMWorkshop::Pages
+@@ -21,7 +22,7 @@
+     {
+         V.Heading=TEXT("What would you like to make?");
+         V.Text=TEXT("Use the sawmill for timber. Choose a recipe here and take the parts to the workbench.");
+-        V.Hint=C.Route(EStation::Bench);
++        V.Hint=UEBMHomeKeys::AtBench(C.Hero)?FString(TEXT("Using your own bench.")):C.Route(EStation::Bench);
+         V.Detail=TEXT("To make your first axe, use the workbench as usual with 2 timber and 3 scrap metal.");
+         if(C.Hero.Inventory.FindRef(Lamp)>0)
+             V.Offer(TEXT("light"),C.Session.Get(Page,TEXT("light"))?TEXT("Turn lantern off"):TEXT("Turn lantern on"));
+@@ -43,9 +44,9 @@
+     if(!Plan || !G){V.Heading=TEXT("Choose a recipe");return;}
+     V.Heading=FString::Printf(TEXT("%s     x%d"),Plan->Output,Plan->Amount);
+     V.Text=G->Help?G->Help:TEXT("Use a healing bundle from your backpack when you lose bands.");
+-    V.Hint=C.Route(EStation::Bench);
++    V.Hint=UEBMHomeKeys::AtBench(C.Hero)?FString(TEXT("Using your own bench.")):C.Route(EStation::Bench);
+     V.Detail=FString::Printf(TEXT("%s\nIn your bag / needed for one batch\n%s"),*NameOf(Plan->Skill),*Cost(*Plan,C.Hero));
+-    if(C.At(EStation::Bench))
++    if(C.At(EStation::Bench) || UEBMHomeKeys::AtBench(C.Hero))
+     {
+         V.Offer(TEXT("make"),FString::Printf(TEXT("Make %d %s"),Plan->Amount,Plan->Output),true);
+         bool HasFive=true;
