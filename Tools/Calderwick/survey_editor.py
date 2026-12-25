@@ -9,6 +9,9 @@ import math
 import os
 from pathlib import Path
 import unreal as u
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from calder_files import package_sha
 
 work=Path(os.environ['EBM_CALDERWICK_WORK']).resolve()
 request=work/'request.json'
@@ -26,11 +29,7 @@ src=world.get_path_name().split('.')[0]
 if not src.startswith('/Game/'):raise RuntimeError('Open the current content map before surveying')
 root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))
 package=root/(src[6:]+'.umap')
-def digest(path):
-    h=hashlib.sha256()
-    with path.open('rb') as f:
-        for block in iter(lambda:f.read(1048576),b''):h.update(block)
-    return h.hexdigest()
+def digest(path):return package_sha(path)
 angle=math.radians(req['yaw'])
 c,s=math.cos(angle),math.sin(angle)
 ox,oy,oz=req['origin_cm']

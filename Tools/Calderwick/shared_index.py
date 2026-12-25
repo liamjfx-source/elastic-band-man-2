@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import re
+from calder_files import package_sha
 
 ROOT=Path(__file__).resolve().parents[2]
 ART=ROOT/'Art'/'Calderwick'
@@ -17,11 +18,7 @@ PREFIX='/Game/Maps/WoodlandScenery/Calderwick/AssetShowroomHostileCity_Calderwic
 
 def read(path):return json.loads(path.read_text(encoding='utf-8-sig'))
 
-def sha(path):
-    h=hashlib.sha256()
-    with path.open('rb') as stream:
-        for block in iter(lambda:stream.read(1048576),b''):h.update(block)
-    return h.hexdigest()
+def sha(path):return package_sha(path)
 
 def require(condition,why):
     if not condition:raise ValueError(why)

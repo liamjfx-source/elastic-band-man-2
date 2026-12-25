@@ -12,15 +12,14 @@ import os
 import re
 
 import unreal as u
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from calder_files import package_sha
 
 def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
-def digest(path):
-    h=hashlib.sha256()
-    with path.open('rb') as f:
-        for block in iter(lambda:f.read(1048576),b''):h.update(block)
-    return h.hexdigest()
+def digest(path):return package_sha(path)
 
 def write(path,obj):
     with path.open('x',encoding='utf8') as f:

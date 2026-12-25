@@ -162,6 +162,23 @@ def landscape(m,x,y,size,j):
                 ring(outline,top*.87,u,v,.85),ring(outline,top,u,v,.19)],
                ('cedar','fern','sage','orchard')[(i+j)%4])
 
+def platform(data,base):
+    # A structural underside stays above every underground chamber. The
+    # service lifts are short verified transfers, never free-fall shafts.
+    land=Polygon(data['outline'])
+    shell=Parts()
+    bottom=Mesh()
+    floor_patch(bottom,land,base,'ashlar')
+    bottom.faces=[(a,c,b) for a,b,c in bottom.faces]
+    shell['Ground'].paste(bottom)
+    # The actual cliff is supplied by perimeter.edge. This skirt joins
+    # street level to the bearing slab, with an opening to the new road.
+    for line in get_parts(orient_polygons(land).exterior.difference(box(-.02,-13.30,.02,13.30))):
+        if line.geom_type not in ('LineString','LinearRing'):continue
+        pts=list(line.coords)
+        shell['Ground'].band(ring(pts,base),ring(pts,-.03),'ashlar',False)
+    yield 'CalderwickBase',(1320.,0.,base),shell
+
 def city_cells(data,preview,lights,stops):
     scale=480 if preview else CELL
     land,areas,posts,gardens,street=rule_bank(data)
@@ -275,7 +292,15 @@ def approach(data,site,lights):
         sections.append([(*offset(p,yaw,0,v),z+h) for v,h in zip(offsets,lifts)])
         if 7<i<len(base)-6 and i%11==0:
             stops.append((p,yaw,z,t,half))
+    # Use one surveyed or explicitly engineered bearing level along the
+    # entire run. Close the underside and starting face. At the other end
+    # it meets the underside of the district and leaves no cross-wall.
+    base_z=site['support_base_m']
+    low=lambda pt:(pt[0],pt[1],base_z)
+    for a,b in zip(sections[0],sections[0][1:]):
+        layers['Ground'].face([a,b,low(b),low(a)],'ashlar')
     for i,(a,b) in enumerate(zip(sections,sections[1:])):
+        layers['Ground'].face([low(a[0]),low(a[-1]),low(b[-1]),low(b[0])],'ashlar')
         for j,(key,col) in enumerate([('Ground','peat'),('Paving','stone'),('Cycle','cycle'),
             ('Paving','kerb'),('Road','asphalt'),('Paving','kerb'),('Cycle','cycle'),
             ('Paving','stone'),('Ground','peat')]):
@@ -289,20 +314,20 @@ def approach(data,site,lights):
         # where the surveyed approach leaves the old landscape completely.
         for j in (0,9):
             p,q=a[j],b[j]
-            lo=min(p[2],q[2],0)-32.
-            panel=[p,q,(*q[:2],lo),(*p[:2],lo)]
-            layers['Ground'].face(panel[::-1] if not j else panel,'ashlar')
+            panel=[p,q,low(q),low(p)]
+            layers['Ground'].face(panel if j else panel[::-1],'ashlar')
             inner=1 if j==0 else 8
             l,r=a[inner],b[inner]
             if i>1:
                 layers['Structure'].tube(l,(*l[:2],l[2]+1.12),.068,'joint',6)
                 layers['Structure'].tube((*l[:2],l[2]+1.12),(*r[:2],r[2]+1.12),.082,'steel',6)
         # World-conforming interrupted white line.
-        def point(row,f):
-            return tuple(v*(1-f)+w*f for v,w in zip(row[4],row[5]))
+        def point(row,index,edge):
+            centre=(*base[index]['at'],profile[index]['road_z'])
+            return tuple(v*.98+w*.02 for v,w in zip(centre,row[edge]))
         if i>0:
-            l,r=point(a,.49),point(a,.51)
-            t,u=point(b,.49),point(b,.51)
+            l,r=point(a,i,4),point(a,i,5)
+            t,u=point(b,i+1,4),point(b,i+1,5)
             halfway=lambda m,n:tuple((v+w)/2 for v,w in zip(m,n))
             layers['Lines'].face([(x,y,z+.022) for x,y,z in (l,halfway(l,t),halfway(r,u),r)],'paint')
 

@@ -100,6 +100,7 @@ def draft(work):
     site=read(work/'site_editor.json')
     if site['survey_sha256']!=live['editor_sha256']:raise ValueError('Draft belongs to another map')
     site.update(approach=live['approach'],reviewed_by='',verified_surface='',runtime_reviewed=False,
+                support_base_m=None,support_reviewed=False,
                 probe_sha256=live['probe_sha256'],runtime_sha256=live['runtime_sha256'],
                 live_profile_sha256=digest(report))
     for field in ('meridian_clear','underground_clear','airspace_clear','freight_retained',

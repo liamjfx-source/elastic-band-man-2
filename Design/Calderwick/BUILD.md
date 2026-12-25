@@ -8,6 +8,8 @@ The package is a candidate. No compile, playtest or local level edit has been pe
 
 The [site brief](FIT.md) and [street plan](../../Art/Calderwick/Calderwick.png) use the existing hostile freight entrance and the 220.2 m boulevard in #37. Keep the eight surface blocks and the B1 lift, original spawns and Overseer. No need to recreate those levels. Reconcile the current combined world with #99, #100 and #101 before adding the next district. Confirm the active game’s real controls, level name and terrain bounds.
 
+Use a short path for the isolated project and work folders on Windows. The package reader understands drive-letter and UNC long paths. Unreal's own package creation can have tighter limits.
+
 The existing project must have Geometry Script, Python and Editor Scripting Utilities enabled. Use Python 3.12 with Shapely 2.2.0 **outside** Unreal. Use the editor's own Python inside. No UE binaries, external textures, additional paid assets or external network dependency are required by the new forms.
 
 In PowerShell, start at the PR root. Replace both example paths. Keep the work folder outside the PR and donor.
@@ -61,6 +63,10 @@ py -3.12 Tools/Calderwick/runtime_fit.py $Work
 ```
 
 Review `live_profile.json`, the actor bounds in both captures and all differences. Its surface heights are relative to the requested datum. The first row is 5 cm behind the old triangle edge. The outside shoulder probes sit 5 mm inboard. A missed first seam, wrong pavement tags, missing B1 console, stale package or changed probe will block the fit. Ground traces alone cannot clear underground rooms or aerial approaches. Confirm loaded road widths and actual material surfaces, rail and utility crossings, slope changes, the city footprint and runtime mountain limits before setting `runtime_reviewed`.
+
+For a proposed design profile run `py -3.12 Tools/Calderwick/road_design.py $Work` after the paired capture. Read `engineering.json`. It identifies every observed actor and missing sample, marks proposed fill, and fits a smooth raised profile above the measurements when the two endpoints allow it. High hits can be structures. Review both the rendered edge and the Pawn collision at the join as Dot did on Meridian M02. If either is obstructed, reroute. The tagged road and both original shoulders must really be present. The tool never marks a station surveyed in the absence of a hit.
+
+Adopt or revise the proposed `approach` and `support_base_m` in `site.json`. Confirm support and set `support_reviewed` only after checking the underside against existing terrain, the entrance and the 16 lower floors. A common base 1.5–23.5 m below the city datum must leave 60 cm of material below the lowest verge. Final verge toes are −0.03 m. Endpoints are fixed. Use the original site draft and keep the engineering worksheet for traceability.
 
 In `site.json` enter the reviewed surveyor, exact verified old road label, clearance decisions and an unused revision such as C01. Fit the road and both verge heights in **local metres**. The first row carries the 11 measured elevations across original asphalt and shoulders. The final row is level, at road Z zero. Use a maximum 6.5% centreline grade. Resolve all missing levels with measured or explicitly engineered support. If the alignment or map changes, repeat the survey in a fresh directory.
 

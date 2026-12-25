@@ -10,6 +10,7 @@ import unreal as u
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from calder_materials import make_material
 from calder_services import bind,native_class
+from calder_files import package_sha
 
 pack=Path(os.environ['EBM_CALDERWICK_PACK']).resolve()
 work=pack.parent
@@ -23,11 +24,7 @@ if not re.fullmatch('/Game/[A-Za-z0-9_/]+',src):raise ValueError('Unexpected sou
 root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))
 project=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
 if (project/'Content').resolve()!=root.resolve():raise ValueError('Project must own its Content folder')
-def digest(path):
-    h=hashlib.sha256()
-    with path.open('rb') as f:
-        for block in iter(lambda:f.read(1048576),b''):h.update(block)
-    return h.hexdigest()
+def digest(path):return package_sha(path)
 source_file=root/(src[6:]+'.umap')
 V=u.Vector
 E=u.get_editor_subsystem(u.EditorAssetSubsystem)

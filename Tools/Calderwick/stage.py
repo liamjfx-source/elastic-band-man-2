@@ -8,7 +8,7 @@ from math import cos, sin, radians, isfinite, hypot
 import argparse, gzip, hashlib, json, re
 from plan import TARGET, ROOT, offset, rect
 from wards import ORIGIN
-from civil import approach_rows, approach, city_cells, entrance, squares
+from civil import approach_rows, approach, city_cells, entrance, squares, platform
 from frontages import blocks,fascia,ground_open
 from landmarks import public_rooms,hall_width
 from dungeons import underground
@@ -95,6 +95,13 @@ def aligned(data,work):
         raise ValueError('Unresolved native turn-in or road seam height')
     if first['normal']<.84 or first['label']!=site.get('verified_surface'):
         raise ValueError('Record the matched Hostile Boulevard actor label from the installed map')
+    base=site.get('support_base_m')
+    if (not isinstance(base,(float,int)) or not isfinite(base) or not -23.5<=base<=-1.5 or
+        min(min(r[k] for k in ('road_z','left_z','right_z')) for r in site['approach'])-base<.6 or
+        min(seam)-base<.6 or site.get('support_reviewed') is not True):
+        raise ValueError('Review a continuous engineered base with room above the vaults and below the road')
+    if any(abs(site['approach'][-1][k]+.03)>.005 for k in ('left_z','right_z')):
+        raise ValueError('Final verge must match the ground surrounding the new avenue')
     return proposal,survey,site
 
 def bake(data,work,compact,preview):
@@ -112,6 +119,7 @@ def bake(data,work,compact,preview):
                   labels=[],lights=[],landmarks=[],transport=[],roads=[],districts=[])
     clock=next(h for h in data['hubs'] if h['id']=='clock')
     manifest['route_sha256']=digest(SOURCE)
+    manifest['support_base_m']=site['support_base_m']
     service=manifest['service']
     service['boards']=[]
     service['files']={hall['id']:hall['name'] for hall in book['levels']}
@@ -150,7 +158,8 @@ def bake(data,work,compact,preview):
     for name,m in {**models(),**life.models()}.items():emit(name,'Part',(0,0,0),m)
     labels=manifest['labels'];lights=manifest['lights']
     group('Approach',(-240,0,0),approach(data,site,lights))
-    for chunks in (city_cells(data,preview,lights,movement['stops']),entrance(data),squares(data,manifest),edge(data),life.street_props(data,movement),
+    for chunks in (platform(data,site['support_base_m']),city_cells(data,preview,lights,movement['stops']),
+                   entrance(data),squares(data,manifest),edge(data),life.street_props(data,movement),
                    blocks(data,preview,labels,lights),public_rooms(data,lights,labels),
                    underground(book,lights,labels),geometry()):
         for name,centre,parts in chunks:group(name,centre,parts)

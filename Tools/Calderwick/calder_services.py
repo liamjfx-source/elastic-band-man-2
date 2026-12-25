@@ -6,6 +6,9 @@ the earlier geometry pass deliberately skipped C++ while the build was busy.
 from pathlib import Path
 import hashlib,json,os,re
 import unreal as u
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from calder_files import package_sha
 
 def native_class():
     cls=u.load_class(None,'/Script/ElasticBandManV2.EBMCalderwick')
@@ -25,11 +28,7 @@ def bind(actor,models,manifest):
 def resume():
     pack=Path(os.environ['EBM_CALDERWICK_PACK']).resolve()
     def read(path):return json.loads(path.read_text(encoding='utf-8-sig'))
-    def sha(path):
-        h=hashlib.sha256()
-        with path.open('rb') as f:
-            for block in iter(lambda:f.read(1048576),b''):h.update(block)
-        return h.hexdigest()
+    def sha(path):return package_sha(path)
     manifest=read(pack/'manifest.json')
     rev=manifest['revision']
     if not re.fullmatch('[A-Za-z0-9_]{2,22}',rev):raise ValueError('Invalid revision')
