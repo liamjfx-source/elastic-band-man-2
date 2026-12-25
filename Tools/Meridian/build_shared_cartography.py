@@ -24,8 +24,13 @@ def require(ok, label):
 def generate(city, guide, manifest, receipt, *, active_map, manifest_sha, active_sha, site, site_sha, runtime):
     # A draft/baked layout alone cannot register a region on either map.
     require(manifest['layout_sha256'] == LAYOUT_SHA, 'Unpinned layout')
+    provisional=(manifest.get('provisional_geometry_only') is True and manifest.get('preview') is True
+                 and site.get('provisional_geometry_only') is True and site.get('corridor_reviewed') is False
+                 and runtime.get('provisional_geometry_verified') is True)
     require(manifest['fit_sha256'] == site_sha and all(site.get(k) is True for k in
-                ('corridor_reviewed','resort_clear','footprint_clear')), 'Unreviewed site fit')
+                ('resort_clear','footprint_clear')) and (site.get('corridor_reviewed') is True or provisional), 'Unreviewed site fit')
+    require(not manifest.get('provisional_geometry_only') or provisional, 'Provisional geometry must be explicitly verified')
+    services_active=not provisional and runtime.get('services_verified') is True
     require('/WoodlandScenery/' in active_map, 'Combined map would disable existing Zermatt runtime')
     require(receipt['manifest_sha256']==manifest_sha and receipt['new_map']==active_map
             and receipt['new_map_sha256']==active_sha, 'Wrong or changed placed world')
@@ -83,16 +88,16 @@ def generate(city, guide, manifest, receipt, *, active_map, manifest_sha, active
             pin('transport','berth.'+h['id'],h['name']+' roof berth',h['berth']+[h['roof']],teleport=False)
     for i,a in enumerate(city['air']):
         poly('air_route',f'air.{i}',a['name'],[p+[a['height']] for p in a['path']],
-             service_active=runtime.get('services_verified') is True,teleport=False)
+             service_active=services_active,teleport=False)
     poly('boundary','terrain.extent','Meridian',city['outline'],closed=True)
     require(len({f['id'] for f in out})==len(out), 'Duplicate feature ID')
     # The shared renderer projects both maps from these same world-XY features;
     # do not treat sealed buildings or roof stops as valid teleport destinations.
     return dict(schema=1,region='Meridian',new_map=active_map,new_map_sha256=active_sha,
                 manifest_sha256=manifest_sha,layout_sha256=LAYOUT_SHA,street_guide_sha256=GUIDE_SHA,
-                features=out,street_guide=dict(order=guide['order'],legs=guide['legs'],
+                provisional_geometry_only=provisional,features=out,street_guide=dict(order=guide['order'],legs=guide['legs'],
                 nodes=[world(n[:2])[:2]+n[2:] for n in guide['nodes']]),
-                service_active=runtime.get('services_verified') is True)
+                service_active=services_active)
 
 def emit_native_index(data):
     """Emit a C++ include beside EBMCityCartography.cpp (not an auto-patch).
@@ -133,7 +138,7 @@ def emit_native_index(data):
         # do not duplicate them. Park polygons retained in JSON for ground tile
         # shading. Air-route pins do not imply a developer teleport surface.
     out.append('}')
-    return '\\n'.join(out)+'\\n'
+    return '\n'.join(out)+'\n'
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
