@@ -7,7 +7,15 @@
  
  #include "Components/DirectionalLightComponent.h"
  #include "Components/ExponentialHeightFogComponent.h"
-@@ -82,24 +83,41 @@
+@@ -8,6 +9,7 @@
+ #include "Components/SkyLightComponent.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Engine/World.h"
++#include "Engine/Level.h"
+ #include "EngineUtils.h"
+ #include "GameFramework/PlayerController.h"
+ #include "Materials/MaterialInstanceDynamic.h"
+@@ -82,24 +84,41 @@
      Sun.Reset();
      SkyFill.Reset();
      Fog.Reset();
@@ -56,7 +64,7 @@
  
      NoonSun = Sun->GetLightColor();
      NoonSky = SkyFill->GetLightColor();
-@@ -107,7 +125,8 @@
+@@ -107,7 +126,8 @@
      {
          FogDensity = Fog->FogDensity;
          NoonFog = Fog->FogInscatteringLuminance;
@@ -66,7 +74,7 @@
      }
      return true;
  }
-@@ -117,8 +136,21 @@
+@@ -117,8 +137,21 @@
      if (bActive) return true;
      UWorld* World = GetWorld();
      if (!World || !World->IsGameWorld() || World->GetNetMode() != NM_Standalone) return false;
@@ -88,7 +96,7 @@
          UE_LOG(LogEBMDayNight, Warning,
              TEXT("Cycle inactive. Check controller count, unique movable Sun/SkyFill tags, noon pitch, lux, and optional movable Fog."));
          return false;
-@@ -128,19 +160,24 @@
+@@ -128,19 +161,24 @@
  #if PLATFORM_ANDROID || PLATFORM_IOS
      bEconomy = true;
  #endif
@@ -116,7 +124,7 @@
      if (bFrozen) return AnchorHour;
      return EBMDayNight::Clock(AnchorHour, GetWorld()->GetRealTimeSeconds() - AnchorSeconds);
  }
-@@ -148,20 +185,20 @@
+@@ -148,20 +186,20 @@
  void AEBMDayNightCycle::SetHour(double Hours)
  {
      if (!EBMDayNight::Finite(Hours)) return;
@@ -140,10 +148,55 @@
      {
          AnchorHour = GetHour();
          AnchorSeconds = GetWorld()->GetRealTimeSeconds();
-@@ -236,7 +273,21 @@
+@@ -195,12 +233,13 @@
+ void AEBMDayNightCycle::RefreshRooms()
  {
-     if (!Sun.IsValid() || !SkyFill.IsValid())
-     {
+     if (!bActive) return;
+-    ReleaseRooms();
+-    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+-    {
+-        if (It->ActorHasTag(EBMManualTag)) continue;
++    const auto* Batch = EBMOneDay::Changes(DayLink);
++    ReleaseRooms(Batch);
++    const auto Visit = [this](AActor* Host)
++    {
++        if (!IsValid(Host) || Host->IsActorBeingDestroyed() || Host->ActorHasTag(EBMManualTag)) return;
+         TInlineComponentArray<USceneComponent*> Components;
+-        It->GetComponents(Components);
++        Host->GetComponents(Components);
+         for (USceneComponent* Component : Components)
+         {
+             EBMDayNight::Room Schedule;
+@@ -218,6 +257,20 @@
+                 Fixture.NightIntensity = Fixture.Applied = Light->Intensity;
+             }
+         }
++    };
++    if (Batch)
++    {
++        for (const auto& Change : Batch->Levels)
++        {
++            ULevel* Part = Change.Key.Get();
++            if (!Change.Value || !Part || Part->GetWorld() != GetWorld() || !Part->bIsVisible) continue;
++            for (AActor* Host : Part->Actors)
++                if (IsValid(Host) && Host->GetLevel() == Part) Visit(Host);
++        }
++    }
++    else
++    {
++        for (TActorIterator<AActor> It(GetWorld()); It; ++It) Visit(*It);
+     }
+     UE_LOG(LogEBMDayNight, Display,
+         TEXT("Cycle bound. Windows %d, fixtures %d, local light budget %d, height fog %d"),
+@@ -234,9 +287,24 @@
+ 
+ void AEBMDayNightCycle::UpdateLighting()
+ {
+-    if (!Sun.IsValid() || !SkyFill.IsValid())
+-    {
++    if (!Sun.IsValid() || !SkyFill.IsValid() ||
++        (DayLink && (!Sun->IsRegistered() || !SkyFill->IsRegistered())))
++    {
 +        // A streamed-out global light is different from an explicit Stop.
 +        const bool Resume = DayLink.IsValid();
 +        const double LastHour = GetHour();
@@ -162,7 +215,51 @@
          return;
      }
      const double Hours = GetHour();
-@@ -339,6 +390,8 @@
+@@ -316,29 +384,41 @@
+     }
+ }
+ 
+-void AEBMDayNightCycle::ReleaseRooms()
+-{
+-    for (FWindow& Window : Windows)
+-    {
++void AEBMDayNightCycle::ReleaseRooms(const EBMOneDay::FUpdates* Batch)
++{
++    const auto Affected = [Batch](const USceneComponent* Item)
++    {
++        if (!Batch || !IsValid(Item)) return true;
++        const AActor* Host = Item->GetOwner();
++        return !IsValid(Host) || Batch->Levels.Contains(TWeakObjectPtr<ULevel>(Host->GetLevel()));
++    };
++    Windows.RemoveAll([&](const FWindow& Window)
++    {
++        if (!Affected(Window.Mesh.Get())) return false;
+         if (Window.Mesh.IsValid() && Window.Instance.IsValid() &&
+             Window.Mesh->GetMaterial(Window.Slot) == Window.Instance.Get())
+             Window.Mesh->SetMaterial(Window.Slot, Window.OriginalOverride.Get());
+-    }
+-    Windows.Reset();
+-    for (FFixture& Fixture : Fixtures)
+-    {
+-        if (!Fixture.Component.IsValid()) continue;
++        return true;
++    });
++    Fixtures.RemoveAll([&](const FFixture& Fixture)
++    {
++        if (!Affected(Fixture.Component.Get())) return false;
++        if (!Fixture.Component.IsValid()) return true;
+         if (Fixture.Component->Intensity == Fixture.Applied)
+             Fixture.Component->SetIntensity(Fixture.NightIntensity);
+         else
+             ReleasedLights.Add(Fixture.Component);
+-    }
+-    Fixtures.Reset();
++        return true;
++    });
++    for (auto It = ReleasedLights.CreateIterator(); It; ++It)
++        if (!It->IsValid()) It.RemoveCurrent();
+     Nearby.Reset();
+ }
  
  void AEBMDayNightCycle::StopCycle()
  {
@@ -177,7 +274,7 @@
  #include "EBMDayNightRules.h"
  #include "EBMDayNightCycle.generated.h"
  
-+namespace EBMOneDay { struct FLink; }
++namespace EBMOneDay { struct FLink; struct FUpdates; }
  class UDirectionalLightComponent;
  class UExponentialHeightFogComponent;
  class ULocalLightComponent;
@@ -190,6 +287,13 @@
      bool bActive = false;
      bool bFrozen = false;
      bool bEconomy = false;
+@@ -115,5 +118,5 @@
+     void BindWindow(UStaticMeshComponent* Mesh, const EBMDayNight::Room& Schedule);
+     void UpdateLighting();
+     void UpdateFixtures(double Hours);
+-    void ReleaseRooms();
++    void ReleaseRooms(const EBMOneDay::FUpdates* Batch = nullptr);
+ };
 --- a/Source/ElasticBandManV2/Workshop/EBMOpeningHours.h
 +++ b/Source/ElasticBandManV2/Workshop/EBMOpeningHours.h
 @@ -35,7 +35,7 @@

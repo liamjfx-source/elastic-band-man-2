@@ -31,7 +31,7 @@ struct FLink : TSharedFromThis<FLink>
     FDelegateHandle Added,Removed;
     FTimerHandle Queue;
     bool bWaiting=false;
-    bool bDirty=false;
+    FUpdates Pending,Visiting;
     bool bCheckField=false;
     bool bInitialRetry=true;
     bool bClosed=false;
@@ -39,8 +39,8 @@ struct FLink : TSharedFromThis<FLink>
     void Listen(AEBMDayNightCycle& Cycle)
     {
         Owner=&Cycle;
-        Added=FWorldDelegates::LevelAddedToWorld.AddSP(AsShared(),&FLink::Changed);
-        Removed=FWorldDelegates::LevelRemovedFromWorld.AddSP(AsShared(),&FLink::Changed);
+        Added=FWorldDelegates::LevelAddedToWorld.AddSP(AsShared(),&FLink::Changed,true);
+        Removed=FWorldDelegates::LevelRemovedFromWorld.AddSP(AsShared(),&FLink::Changed,false);
     }
 
     void Close()
@@ -65,11 +65,13 @@ struct FLink : TSharedFromThis<FLink>
         Timers.SetTimer(Queue,FTimerDelegate::CreateSP(AsShared(),&FLink::Flush),.65f,false);
     }
 
-    void Changed(ULevel* Level,UWorld* W)
+    void Changed(ULevel* Level,UWorld* W,bool Loaded)
     {
         auto* C=Owner.Get();
         if(!C || !W || C->GetWorld()!=W || !Level || W->bIsTearingDown || bClosed) return;
-        bDirty=true;
+        // The final notification wins for a room loaded and unloaded
+        // in the same burst. Do not hold an unloaded level in memory.
+        Pending.Levels.Add(TWeakObjectPtr<ULevel>(Level),Loaded);
         Later();
     }
 
@@ -81,15 +83,19 @@ struct FLink : TSharedFromThis<FLink>
         auto* W=C?C->GetWorld():nullptr;
         if(bClosed || !W || W->bIsTearingDown || C->IsActorBeingDestroyed() ||
            !C->HasActorBegunPlay() || !Unique(*C)) return;
-        const bool Dirty=bDirty;
-        bDirty=false;
         if(bWaiting)
         {
+            Pending.Levels.Reset(); // A successful first bind scans all loaded rooms.
             if(!C->IsActorTickEnabled()) C->StartCycle();
             return;
         }
         if(!C->IsActorTickEnabled()) return;
-        if(Dirty) C->RefreshRooms();
+        if(!Pending.Levels.IsEmpty())
+        {
+            Visiting.Levels=MoveTemp(Pending.Levels);
+            C->RefreshRooms();
+            Visiting.Levels.Reset();
+        }
         if(bClosed || !Owner.IsValid() || !C->IsActorTickEnabled() || !bCheckField) return;
         bCheckField=false;
 #if __has_include("../Seasons/EBMSeasonWeather.h")
@@ -108,6 +114,12 @@ struct FLink : TSharedFromThis<FLink>
 #endif
     }
 };
+
+const FUpdates* Changes(const TSharedPtr<FLink>& Observer)
+{
+    if(!Observer || Observer->bClosed || Observer->Visiting.Levels.IsEmpty()) return nullptr;
+    return &Observer->Visiting;
+}
 
 void Attach(AEBMDayNightCycle& Cycle,TSharedPtr<FLink>& Observer)
 {
