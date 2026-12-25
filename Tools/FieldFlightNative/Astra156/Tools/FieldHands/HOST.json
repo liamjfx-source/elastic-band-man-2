@@ -1,0 +1,33 @@
+{
+  "main": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
+  "hand": "fc9b57b03ccdb8ca15c8da191179cdf7de587629",
+  "scope": "normalized UTF-8 LF, reference sources before later local changes",
+  "reference": {
+    "after_135": {
+      "Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h": {
+        "before": "53d09cb8dfb554194a69f74c9aaed446159cac4ab239d40476ba8c50e6d75fb0",
+        "after": "538ab2c6b4207ab923ff109eec79a0e765812f2b44a565c992c4433bf759fcdc"
+      },
+      "Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h": {
+        "before": "199bb533264ebdc09badfb482bf33857281a6b28620db4c7ee6b241f5e463508",
+        "after": "8503212b5aaf0d4cc35872c58661cae0fe6f53d19e1614d04d96e3818b19ff60"
+      }
+    },
+    "after_153": {
+      "Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h": {
+        "before": "383d421aff20a8d3cda02593f38512892f63ad06eef7a5dae302e3f58a33c97d",
+        "after": "5074cd4836d068ccba01fdb3722fead34d3263100dee2c845369f0650d20b2d2"
+      },
+      "Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h": {
+        "before": "e523819019e862497c2e604a7c650d98150e5b7341c27abd723f2917a912b44b",
+        "after": "22c8345ccc4caebbc17e6ae980c161d7fd67484b50c434761243402ad0732ab0"
+      }
+    },
+    "bench": {
+      "Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp": {
+        "before": "7e57876a69b67228041f41f32d1a55af9c865750342bd310be1aecc8417fb8a1",
+        "after": "a9f8a7dc70947cf356164a8d1e52b6508add893a36dfc948772a7298da7bbb1d"
+      }
+    }
+  }
+}

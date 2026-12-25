@@ -1,0 +1,10 @@
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
+@@ -6,2 +6,3 @@
+ #include "GameFramework/CharacterMovementComponent.h"
++#include "../FieldHands/EBMFieldHands.h"
+ 
+@@ -72,2 +73,3 @@
+     if(!Tx.Commit()) return Tx.Reason();
++    UEBMFieldHands::Crafted(H);
+     return FString::Printf(TEXT("Made %d %s.%s You practised %s."),Units,Plan.Output,
