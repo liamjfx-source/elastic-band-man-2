@@ -90,6 +90,32 @@ bool AEBMCalderwick::TryCityUse(APlayerController* Controller)
     return false;
 }
 
+float AEBMCalderwick::InteriorExposure(AActor* Observer,float Existing)
+{
+    if(!IsValid(Observer)||!Observer->GetWorld())return Existing;
+    for(TActorIterator<AEBMCalderwick> It(Observer->GetWorld());It;++It)
+        if(It->Visit)return It->Visit->Exposure(Observer->GetActorLocation(),Existing);
+    return Existing;
+}
+
+float FCalderwickVisit::Exposure(FVector Position,float Existing) const
+{
+    const FVector P=Local(Position);
+    const FIntPoint Cell(FMath::FloorToInt(P.X/64.),FMath::FloorToInt(P.Y/64.));
+    if(const auto* Nearby=Rooms.Find(Cell))
+    {
+        for(const auto& Room:*Nearby)
+        {
+            const FVector D=P-Room.At;
+            if(D.Z<-.08||D.Z>2.*Room.Half.Z)continue;
+            const FVector V=D.RotateAngleAxis(-Room.Yaw,FVector::UpVector);
+            if(FMath::Abs(V.X)<=Room.Half.X&&FMath::Abs(V.Y)<=Room.Half.Y)
+                return Room.bDeep ? -5.25f : -6.4f;
+        }
+    }
+    return Existing;
+}
+
 bool FCalderwickVisit::Begin()
 {
     using namespace Calderwick;
@@ -195,6 +221,22 @@ bool FCalderwickVisit::Read(const Calderwick::FRow& Root)
                 if(!Place(Unit,R))return false;
             }
         }
+    }
+    const TArray<TSharedPtr<FJsonValue>>* Interior=nullptr;
+    if(!Root->TryGetArrayField(TEXT("rooms"),Interior)||Interior->Num()>1800)return false;
+    for(const auto& V:*Interior)
+    {
+        const auto& Room=V->AsObject();
+        FInterior Box;
+        FVector Size;
+        if(!Point(Room,TEXT("at"),Box.At)||!Point(Room,TEXT("size"),Size)||Size.GetMin()<=0.||
+           Size.GetMax()>100.||!Room->TryGetNumberField(TEXT("yaw"),Box.Yaw)||
+           !Room->TryGetBoolField(TEXT("deep"),Box.bDeep))return false;
+        Box.Half=Size*.5;
+        const double R=Box.Half.Size2D();
+        for(int32 X=FMath::FloorToInt((Box.At.X-R)/64.);X<=FMath::FloorToInt((Box.At.X+R)/64.);++X)
+            for(int32 Y=FMath::FloorToInt((Box.At.Y-R)/64.);Y<=FMath::FloorToInt((Box.At.Y+R)/64.);++Y)
+                Rooms.FindOrAdd(FIntPoint(X,Y)).Add(Box);
     }
     const TSharedPtr<FJsonObject>* FileNames=nullptr;
     const TArray<TSharedPtr<FJsonValue>>* Displays=nullptr;

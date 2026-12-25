@@ -28,6 +28,8 @@ The public files already include the local plan. To re-author after altering lay
 
 Review `Overlay/controller.diff`. The existing Use handler retains priority for modal screens, other transport, active rides and the original B1 lift. The isolated overlay adds the class include and `AEBMCalderwick::TryCityUse(this)` at that dispatch. Copy the new Calderwick folder and reconcile only the two hook additions on the private integration branch. If the #37 anchor has changed, apply the same local call in the current equivalent handler. Keep all newer camera, menu, stretch, travel and save code. Cold-build the existing **ElasticBandManV2Editor / Win64 / Development** with the isolated editor closed.
 
+An optional `Overlay/exposure.diff` is generated only on the exact earlier #37 exposure expression. It passes the ordinary camera target through `AEBMCalderwick::InteriorExposure(this, existing)`. Review this in the existing camera owner's update on Dot's copy. In newer camera code, call that function in the equivalent on-foot branch only. It uses occupied halls, open ground floors, passages and bridge limits to select the same two interior levels as #37. A missing host or outdoor location returns the earlier value. Retain the original easing, controls and all specialist camera modes. If the active build has a replacement exposure system, integrate its room volumes through that owner.
+
 The standalone capture needs the new survey subsystem on this private copy. The existing project already depends on the Unreal JSON module. Keep all other startup settings, map arguments and runtime terrain flags from Dot’s connected build. Do not use the live launcher or a real save profile.
 
 Review the proposed placement in `request.json`. The origin is an adjustable local platform datum in centimetres. Yaw rotates the new district about it. The first cross-section must meet the real boulevard heading and asphalt exactly. Reroute via `wards.py` if needed. The last cross-section meets the new level platform. Preserve paths to the existing freight quarter. Review existing terrain and introduce fill at the perimeter where required.
@@ -93,7 +95,7 @@ The result is `/Game/Maps/WoodlandScenery/Calderwick/AssetShowroomHostileCity_Ca
 
 If a static duplicate was created first, load that unchanged saved level after the build, set the pack folder again, clear the static flag and execute `calder_services.py`. It binds gameplay on a second `_Services` duplicate without a second geometry import. The regular import already places an inactive host. Keep **one** host. Review the fitted level, set **District Enabled** on the new host in this copy only, save the duplicate and use the existing game mode and hero. Consume `atlas_cm.json` in the private atlas for final road display. Preserve all import receipts privately.
 
-Rollback keeps the old launcher, donor, profile and source. Omit the Calderwick folder and its two dispatch edits together. A failed import gets a fresh revision. Do not reuse partly generated packages or publish private dependencies.
+Rollback keeps the old launcher, donor, profile and source. Omit the Calderwick folder, its two dispatch edits and any optional exposure call together. A failed import gets a fresh revision. Do not reuse partly generated packages or publish private dependencies.
 
 ## 5. Join the existing minimap and expanded map
 

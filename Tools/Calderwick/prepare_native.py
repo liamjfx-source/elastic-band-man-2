@@ -20,6 +20,28 @@ GUARD='AEBMCalderwick::TryCityUse(this)'
 
 def sha(data):return hashlib.sha256(data).hexdigest()
 
+def exposure_patch(donor,dest,files):
+    # This optional patch only wraps the exposure target from #37. Leave
+    # camera ownership, its smoothing and all newer private logic untouched.
+    name=MODULE/'EBMWorld.cpp'
+    current=(donor/name).read_bytes()
+    codec='utf-8-sig' if current.startswith(b'\xef\xbb\xbf') else 'utf8'
+    nl='\r\n' if b'\r\n' in current else '\n'
+    text=current.decode(codec)
+    include=re.compile(r'^#include\s+"EBMWorld\.h"(?=\r?\n)',re.M)
+    anchor='const float DesiredExposure=Underground?-5.25f:HostileInterior?-6.4f:Room?-7.75f:-9.f;'
+    if (len(include.findall(text))!=1 or text.count(anchor)!=1 or
+        'AEBMCalderwick::InteriorExposure(' in text):
+        print('Exposure owner has changed. Use the current camera owner as described in BUILD.md.')
+        return
+    after=include.sub(lambda m:m[0]+nl+HOOK,text) if HOOK not in text else text
+    after=after.replace(anchor,'const float DesiredExposure=AEBMCalderwick::InteriorExposure(this,'+
+                       anchor.split('=',1)[1][:-1]+');')
+    files[name.as_posix()]=dict(before=sha(current),after=sha(after.encode(codec)),optional=True)
+    diff=difflib.unified_diff(text.splitlines(True),after.splitlines(True),fromfile='a/'+name.as_posix(),
+                               tofile='b/'+name.as_posix(),n=3)
+    (dest/'exposure.diff').write_bytes(''.join(diff).encode('utf8'))
+
 def overlay(donor,dest):
     if not (donor/'ElasticBandManV2.uproject').is_file():raise FileNotFoundError('Expected UE project')
     if dest.exists() or dest.is_relative_to(donor) or dest.is_relative_to(REPO):
@@ -54,6 +76,7 @@ def overlay(donor,dest):
     patch=difflib.unified_diff(text.splitlines(True),staged.splitlines(True),fromfile='a/'+world.as_posix(),
                                tofile='b/'+world.as_posix(),n=3)
     (dest/'controller.diff').write_bytes(''.join(patch).encode('utf8'))
+    exposure_patch(donor,dest,files)
     (dest/'receipt.json').write_text(json.dumps(files,indent=2),encoding='utf8')
 
 if __name__=='__main__':

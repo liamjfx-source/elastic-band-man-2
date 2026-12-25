@@ -122,7 +122,18 @@ def bake(data,work,compact,preview):
     manifest['support_base_m']=site['support_base_m']
     service=manifest['service']
     service['boards']=[]
-    service['files']={hall['id']:hall['name'] for hall in book['levels']}
+    civic_names={h['id']:h['name'] for h in data['hubs']}
+    service['files']={hall['id']:civic_names[hall['id'][:-1]]+' / '+hall['name'] for hall in book['levels']}
+    interior=service['rooms']=[]
+    for h in data['hubs']:
+        interior.append(dict(at=at(h,0,0,.12),yaw=h['yaw'],size=[38.,hall_width(h),7.1],deep=False))
+        if h['id']=='tower':
+            for y in (-23.,23.):
+                interior.append(dict(at=at(h,0,y,158.),yaw=h['yaw'],size=[34.,34.,6.26],deep=False))
+            interior.append(dict(at=at(h,0,0,158.),yaw=h['yaw'],size=[10.,12.,6.26],deep=False))
+    for b in data['buildings']:
+        if ground_open(b,preview):
+            interior.append(dict(at=[*b['at'],.056],yaw=b['yaw'],size=[b['depth'],b['width'],3.96],deep=False))
     service['files']['bridge']='Directorate skybridge'
     for unit in service['units']:
         unit['street']=unit['name'].endswith(' patrol')
@@ -161,7 +172,7 @@ def bake(data,work,compact,preview):
     for chunks in (platform(data,site['support_base_m']),city_cells(data,preview,lights,movement['stops']),
                    entrance(data),squares(data,manifest),edge(data),life.street_props(data,movement),
                    blocks(data,preview,labels,lights),public_rooms(data,lights,labels),
-                   underground(book,lights,labels),geometry()):
+                   underground(book,lights,labels,interior),geometry()):
         for name,centre,parts in chunks:group(name,centre,parts)
     for h in data['hubs']:
         manifest['landmarks'].append([h['name'],at(h,-20,0,1.2),'City'])

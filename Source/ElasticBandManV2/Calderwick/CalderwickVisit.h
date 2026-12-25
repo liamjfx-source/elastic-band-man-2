@@ -18,6 +18,12 @@ namespace Calderwick
         FString Kind, Key, Caption, Detail;
         double Reach = 2.35;
     };
+    struct FInterior
+    {
+        FVector At, Half;
+        double Yaw=0.;
+        bool bDeep=false;
+    };
     struct FBoard
     {
         FVector At;
@@ -97,6 +103,7 @@ public:
     void Close();
     void Step(double Now);
     bool Use(APlayerController* Controller);
+    float Exposure(FVector Position,float Existing) const;
 private:
     AEBMCalderwick& Host;
     TMap<FString,UStaticMesh*> Models;
@@ -116,6 +123,7 @@ private:
     TArray<double> LavaRadii;
     TSet<FString> Isolated, Evidence;
     TArray<Calderwick::FBoard> Boards;
+    TMap<FIntPoint,TArray<Calderwick::FInterior>> Rooms;
     TMap<FString,FString> Files;
     bool bReleased=false;
     TWeakObjectPtr<AEBMCharacter> Current;

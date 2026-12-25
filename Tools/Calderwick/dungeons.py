@@ -4,6 +4,7 @@ Each chamber is built in its own frame. The floor, fitting, prompt and combat
 coordinates share one origin. Each hall has at least one free 5 m through way.
 """
 from math import atan2,degrees,hypot,cos,sin,tau,pi
+from collections import deque
 from forms import Mesh,Parts,ring,circle,crest,debris
 from fixtures import place,fixture,pod,terminal,bench,valve,shelf,travel
 from depths import at
@@ -37,7 +38,7 @@ def wall(parts,r,ceiling,style,open_door,heading):
     if open_door:
         wall.box((r-.157,0,(ceiling+4.68)/2),(.314,5.2,ceiling-4.68),face)
         d.box((r-.4,0,4.41),(.36,5.53,.521),'iron')
-        d.box((r-.609,0,4.406),(.076,2.11,.135),'exit')
+        d.box((r-.609,0,4.601),(.076,4.56,.052),'exit')
         for j in (-1,1):
             d.box((r-.383,2.54*j,2.24),(.395,.265,4.48),'steel')
             d.box((r-.607,2.54*j,1.622),(.069,.18,1.4),'amber')
@@ -205,14 +206,58 @@ def chamber(room,style,key):
             else:flavour(parts,style,x,y,j)
     return parts,z,temp
 
-def underground(book,lights,labels):
+# The outward way is determined by the authored open passages. A player
+# following a green arrow always moves one room closer to the lift.
+def way_back(hall):
+    adjacent={room['id']:[] for room in hall['rooms']}
+    for link in hall['links']:
+        i,j=link['src'],link['dst']
+        adjacent[i].append(j)
+        adjacent[j].append(i)
+    access=next(r['id'] for r in hall['rooms'] if r['role']=='access')
+    distance={access:0}
+    queue=deque([access])
+    while queue:
+        i=queue.popleft()
+        for j in adjacent[i]:
+            if j in distance:continue
+            distance[j]=distance[i]+1
+            queue.append(j)
+    if len(distance)!=len(adjacent):raise ValueError('Unreachable lift in '+hall['name'])
+    return distance
+
+def door_labels(hall,a,b,dist,labels):
+    dx,dy=(v-u for u,v in zip(a['xy'],b['xy']))
+    n=hypot(dx,dy)
+    x,y=a['xy']
+    advance=a['size']/2-.67
+    upper=hall['id'].endswith('1')
+    messages={'access':'STREET LIFT' if upper else 'UP LIFT','valve':'SHUTOFF','gallery':'HAZARD',
+              'vault':'LOWER HATCH' if upper else 'BACK EXIT','archive':'RECORDS','custodian':'RESTRICTED'}
+    route=dist[b['id']]<dist[a['id']]
+    text=('UP  /  ' if route and b['role']!='access' else '')+messages[b['role']]
+    labels.append([text,at(hall,x+advance*dx/n,y+advance*dy/n,hall['z']+4.364),
+                   hall['yaw']+degrees(atan2(dy,dx))+180,.232])
+
+def arrows(parts,length,sign):
+    # Twin green chevrons avoid the need to distinguish a route by colour.
+    for distance in (-length*.28,0.,length*.28):
+        for j in (-1,1):
+            a=distance+sign*j*.29
+            for side in (-1,1):
+                parts['Detail'].box((a,side*.237,.023),(.705,.142,.029),'exit',-sign*side*42.)
+
+def underground(book,lights,labels,rooms):
     for hall in book['levels']:
         kit=Parts()
         cells={r['id']:r for r in hall['rooms']}
+        dist=way_back(hall)
         for room in hall['rooms']:
             raw,ceiling,temp=chamber(room,hall['style'],hall['id'])
             x,y=room['xy']
             place(kit,raw,(x,y,0))
+            rooms.append(dict(at=at(hall,x,y,hall['z']),yaw=hall['yaw'],
+                               size=[room['size'],room['size'],ceiling],deep=True))
             key=hall['id']+'_'+room['role']
             lights.append([key,at(hall,x,y,hall['z']+ceiling-.35),temp,4900,1550])
             if hall['id']=='caldera2' and room['role']=='archive':
@@ -223,7 +268,14 @@ def underground(book,lights,labels):
         for j,link in enumerate(hall['links']):
             a,b=cells[link['src']],cells[link['dst']]
             seg,(x,y),angle=corridor(a,b,link,hall['style'])
+            door_labels(hall,a,b,dist,labels)
+            door_labels(hall,b,a,dist,labels)
+            length=hypot(*(v-u for u,v in zip(a['xy'],b['xy'])))-(a['size']+b['size'])/2
+            if dist[a['id']]!=dist[b['id']]:
+                arrows(seg,length,1 if dist[b['id']]<dist[a['id']] else -1)
             place(kit,seg,(x,y,0),angle)
+            rooms.append(dict(at=at(hall,x,y,hall['z']),yaw=hall['yaw']+angle,
+                              size=[length,5.2,4.68],deep=True))
             lights.append([hall['id']+'_link_'+str(j),at(hall,x,y,hall['z']+4.08),3550,1460,970])
         origin=(*hall['centre'],hall['z'])
         dst=Parts()

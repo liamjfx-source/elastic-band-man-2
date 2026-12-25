@@ -25,6 +25,10 @@ public:
     UFUNCTION(BlueprintCallable, Category="Calderwick")
     static bool TryCityUse(APlayerController* Controller);
 
+    // Optional input to the existing #37 camera interpolation. This does
+    // not own a post-process volume, a light source or the existing camera.
+    static float InteriorExposure(AActor* Observer,float Existing);
+
     UPROPERTY(EditInstanceOnly, Category="Calderwick")
     bool bDistrictEnabled = false;
     UPROPERTY(EditInstanceOnly, Category="Calderwick")
