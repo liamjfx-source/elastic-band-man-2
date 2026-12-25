@@ -1,0 +1,142 @@
+--- a/Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.cpp
++++ b/Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMCheckpoint.h"
+ #include "CheckpointBody.h"
++#include "../SpoolBuddy/EBMSpoolBuddy.h"
+ #include "../GuardSchool/EBMGuardMoves.h"
+ #include "../EBMWorld.h"
+ #include "Components/CapsuleComponent.h"
+@@ -25,6 +26,7 @@
+ struct FDisplay
+ {
+     ERole Role=ERole::Patrol;
++    TSharedPtr<EBMBobbin::FRobot> Bobbin;
+     TWeakObjectPtr<USceneComponent> Pivot;
+     TWeakObjectPtr<FBatchMesh> Warning;
+     TArray<TWeakObjectPtr<UStaticMeshComponent>> Original;
+@@ -50,6 +52,7 @@
+     {
+         for(auto& B:Batches) if(auto* Mesh=B.Mesh.Get()) Mesh->DestroyComponent();
+         Batches.Reset();
++        if(Bobbin) Bobbin->Clear();
+         if(auto* Ring=Warning.Get()) Ring->DestroyComponent();
+         if(auto* Body=Pivot.Get()) Body->DestroyComponent();
+         for(auto& Old:Original) if(auto* Mesh=Old.Get()) Mesh->SetVisibility(true,false);
+@@ -75,6 +78,7 @@
+         Body->RegisterComponent();
+         if(!Body->IsRegistered()) return false;
+         Size=FMath::Clamp(N.Shape->Bounds.BoxExtent.Z/88.,.55,1.25);
++        if(Bobbin) Size=1.;
+         Facing=N.GetActorRotation().Yaw;
+         Previous=N.HP;
+         Body->SetWorldScale3D(FVector(Size));
+@@ -107,7 +111,11 @@
+             return M;
+         };
+         TArray<FPiece> Layout;
+-        Design(Layout,Role);
++        if(Bobbin)
++        {
++            if(!Bobbin->Fit(N,*Body)) return false;
++        }
++        else Design(Layout,Role);
+         for(int32 F=0;F<Forms;++F) for(int32 P=0;P<Paints;++P)
+         {
+             FBatch B;
+@@ -207,7 +215,13 @@
+ {
+     auto* Body=Pivot.Get();
+     if(!Body) return;
+-    if(N.bDepleted || N.HP<=0 || N.IsHidden()) {Stop();Previous=N.HP;return;}
++    if(N.bDepleted || N.HP<=0 || N.IsHidden())
++    {
++        if(Bobbin) Bobbin->Rest();
++        Stop();
++        Previous=N.HP;
++        return;
++    }
+     if(N.HP>Previous && Move.Running) {Stop();Move={};}
+     if(N.HP<Previous) Wound=Now;
+     Previous=N.HP;
+@@ -229,6 +243,14 @@
+     const double Hit=Start>=0.?Ease((Wind-.74)/.26):1.-Ease((Age-.045)/.22);
+     const double Recoil=FMath::Sin(UE_DOUBLE_PI*FMath::Clamp((Age-.09)/.33,0.,1.));
+     const double Flinch=FMath::Sin(UE_DOUBLE_PI*FMath::Clamp((Now-Wound)/.24,0.,1.));
++    if(Bobbin)
++    {
++        Bobbin->Perform(N,H,Body->GetComponentTransform(),Aim,Alert,bLeft,Now,
++                        Pull,Hit,Recoil,FMath::Clamp(Flinch+Move.Flinch(Now),-1.,1.),Wind);
++        if(auto* Cue=Warning.Get();Cue && Start>=0.)
++            Cue->SetWorldScale3D(FVector(1.,1.,1.+3.*Ease(Wind)));
++        return;
++    }
+     const double Stall=Move.Flinch(Now);
+     const double Dash=Move.Narrow?(Hit-.6*Pull):0.;
+     const double Rise=3.4*FMath::Sin(T*3.4)+3.*Hit-6.*Pull-5.*Flinch-14.*Stall-10.*Dash;
+@@ -296,12 +318,14 @@
+ bool UEBMCheckpoint::Install(AEBMNode& Node,const FString& Name)
+ {
+     using namespace EBMGate;
+-    if(!FParse::Param(FCommandLine::Get(),TEXT("EBMCheckpointPatrol")) ||
++    const bool Woodland=EBMBobbin::Admitted(Node);
++    if((!Woodland && !FParse::Param(FCommandLine::Get(),TEXT("EBMCheckpointPatrol"))) ||
+        !Node.GetWorld() || Node.GetNetMode()!=NM_Standalone || !Node.HasAuthority() ||
+        Node.Kind!=EEBMKind::Enemy || Node.ActorHasTag(TEXT("EBM_CALDERWICK_COMBAT")) ||
+        Node.FindComponentByClass<UEBMCheckpoint>()) return false;
+     ERole Role;
+-    if(Name==TEXT("Checkpoint Guard") || Name.EndsWith(TEXT(" Sentinel"))) Role=ERole::Patrol;
++    if(Woodland) Role=ERole::Patrol;
++    else if(Name==TEXT("Checkpoint Guard") || Name.EndsWith(TEXT(" Sentinel"))) Role=ERole::Patrol;
+     else if(Name.EndsWith(TEXT(" Pursuer")) || Name==TEXT("Containment Runner")) Role=ERole::Runner;
+     else if(Name==TEXT("Research Warden") || Name==TEXT("Containment Overseer")) Role=ERole::Warden;
+     else return false;
+@@ -310,6 +334,7 @@
+     Node.AddInstanceComponent(Owner);
+     Owner->Art=MakeShared<FDisplay>();
+     Owner->Art->Role=Role;
++    if(Woodland) Owner->Art->Bobbin=MakeShared<EBMBobbin::FRobot>();
+     if(!Owner->Art->Create(Node))
+     {
+         Owner->Art->Clear();
+@@ -363,7 +388,7 @@
+     Super::TickComponent(Delta,Kind,Tick);
+     auto* N=Cast<AEBMNode>(GetOwner());
+     if(!Art || !IsValid(N) || !GetWorld()) return;
+-    if(!Art->Pivot.IsValid() || !Art->Warning.IsValid())
++    if(!Art->Pivot.IsValid() || !Art->Warning.IsValid() || (Art->Bobbin && !Art->Bobbin->Ready()))
+     {
+         Art->Clear();
+         Art.Reset();
+@@ -376,7 +401,14 @@
+     const bool Far=Range>4600.*4600.;
+     const float Period=Far ? .40f : (Range>2000.*2000. ? .083f : 0.f);
+     if(!FMath::IsNearlyEqual(Period,GetComponentTickInterval())) SetComponentTickInterval(Period);
+-    if(Far) {Art->Stop();return;}
++    if(Far)
++    {
++        Art->Stop();
++        // Don't leave a set of absolute planted feet at the encounter's
++        // previous position when ReturnHome teleports the node out of range.
++        if(Art->Bobbin) Art->Pose(*N,H,GetWorld()->GetTimeSeconds(),Delta);
++        return;
++    }
+     Art->Pose(*N,H,GetWorld()->GetTimeSeconds(),Delta);
+ }
+ 
+--- a/Source/ElasticBandManV2/EBMWoodlandGameMode.cpp
++++ b/Source/ElasticBandManV2/EBMWoodlandGameMode.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWoodlandGameMode.h"
++#include "Checkpoint/EBMCheckpoint.h"
+ #include "EBMWoodlandRules.h"
+ #include "EBMWorld.h"
+ #include "Engine/TargetPoint.h"
+@@ -118,6 +119,7 @@
+         if (Spec.Quantity>0) N->MaxHP=N->HP=Spec.Quantity;
+         if (Visual.Kind==EEBMKind::Enemy) {
+             N->SetHome(Pos,EBMWoodland::LeashCm);
++            UEBMCheckpoint::Install(*N,N->Label);
+         } else {
+             // Click/tap hit-testable, never an additional physical wall in a safe approach.
+             N->Shape->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
