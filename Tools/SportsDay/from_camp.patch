@@ -1,0 +1,285 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -110,4 +110,18 @@
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    bool SkateMode=false;
++    double SkateSpeed=0.;
++    FVector SkatePivot=FVector::ZeroVector;
++    FVector SkateFoot[2]{FVector::ZeroVector,FVector::ZeroVector};
++    FQuat SkateSole[2]{FQuat::Identity,FQuat::Identity};
++    bool HopMode=false;
++    double HopFold=0.;
++    FVector HopFoot[2]{FVector::ZeroVector,FVector::ZeroVector};
++    FQuat HopSole[2]{FQuat::Identity,FQuat::Identity};
++    bool ClubRide=false,ClubDeck=false,ClubBike=false;
++    double ClubLean=0.,ClubStroke=0.;
++    FVector ClubFoot[2]{FVector::ZeroVector,FVector::ZeroVector};
++    FQuat ClubSole[2]{FQuat::Identity,FQuat::Identity};
++    FVector ClubSeat=FVector::ZeroVector;
+     bool WorkHands=false;
+     FQuat WorkPalm[2]{FQuat::Identity,FQuat::Identity};
+@@ -290,9 +304,15 @@
+ 
+     #include "../CoilRoll/tuck.inl"
+-
++    #include "../InlineSkates/stance.inl"
++
++    #include "../HopStick/stance.inl"
++    #include "../RideClub/balance.inl"
+     bool Shape()
+     {
+         if(In.Hanging) return Suspend();
++        if(In.HopMode) return Pogo();
+         if(In.Curl>0.) return Tuck();
++        if(In.ClubRide) return BalanceRide();
++        if(In.SkateMode) return Skate();
+         Body();
+         for(int32 S=0;S<2;++S)
+@@ -328,6 +348,6 @@
+         // invalid, retain the entire input pose. No half-applied child scale.
+         FTransform Prepared[JointCount];
+-        const int32 First=(In.Hanging || In.Curl>0.)?Hips:Low;
+-        const int32 Last=(In.Hanging || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
++        const int32 First=(In.ClubRide || In.Hanging || In.HopMode || In.Curl>0. || In.SkateMode)?Hips:Low;
++        const int32 Last=(In.ClubRide || In.Hanging || In.HopMode || In.Curl>0. || In.SkateMode || In.Trail>.0001)?JointCount:LegL;
+         for(int32 I=First;I<Last;++I)
+         {
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -3,6 +3,11 @@
+ #pragma once
+ #include "CoilStretchPose.h"
++#include "../RideClub/EBMRideClub.h"
++#include "../CopperMX/EBMCopperMX.h"
++#include "../HopStick/EBMHopStick.h"
++#include "../InlineSkates/EBMInlineSkates.h"
+ #include "../BandShot/EBMShotPose.h"
+ #include "../FieldHands/EBMFieldHands.h"
++#include "../MeadowGolf/EBMMeadowGolf.h"
+ #include "../EBMWorld.h"
+ #include "../StretchTargeting/EBMPingMovement.h"
+@@ -59,5 +64,5 @@
+     FRig Rig;
+     FFrame Pose;
+-    FFrame Firing,Working;
++    FFrame Firing,Working,Skating,Hopping,Riding;
+     bool bShotFree=false;
+     TWeakObjectPtr<USkeletalMesh> Bound;
+@@ -422,5 +427,17 @@
+         Working=FFrame{};
+         UEBMFieldHands::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands && !Firing.Active,Working);
+-        const bool bActive=Pose.Active || Firing.Active || Working.Active;
++        if(!Working.Active && !Pose.Active)
++            AEBMMeadowGolf::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands && !Firing.Active,Working);
++        Skating=FFrame{};
++        UEBMInlineSkates::Capture(Mesh,bShotFree && Rig.Valid && !Pose.Active && !Firing.Active && !Working.Active,Skating);
++        Hopping=FFrame{};
++        UEBMHopStick::Capture(Mesh,!bOtherPose && Rig.Valid && Rig.Hands && !Pose.Active &&
++            !Firing.Active && !Working.Active && !Skating.Active,bShotFree,Hopping);
++        Riding=FFrame{};
++        UEBMRideClub::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands &&
++            !(Pose.Active || Firing.Active || Working.Active || Skating.Active || Hopping.Active),Riding);
++        AEBMCopperMX::Capture(Mesh,!bOtherPose && Rig.Valid && Rig.Hands &&
++            !(Pose.Active || Firing.Active || Working.Active || Skating.Active || Hopping.Active || Riding.Active),Riding);
++        const bool bActive=Pose.Active || Firing.Active || Working.Active || Skating.Active || Hopping.Active || Riding.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+@@ -438,5 +455,5 @@
+     void Apply(FCompactPose& Output) const
+     {
+-        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Pose,Output);
++        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Riding.Active?Riding:Hopping.Active?Hopping:Skating.Active?Skating:Pose,Output);
+     }
+ };
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
+@@ -16,7 +16,9 @@
+     void InterruptPing();
+     bool InPing() const;
++    void CalcVelocity(float DeltaTime,float Friction,bool bFluid,float BrakingDeceleration) override;
+     const EBMStretchNative::FPreview& Destination() const { return Flight; }
+ 
+ protected:
++    void PhysWalking(float DeltaTime,int32 Iterations) override;
+     virtual void PhysFalling(float DeltaSeconds,int32 Iterations) override;
+     virtual void OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode) override;
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
+@@ -1,3 +1,48 @@
+ #include "EBMPingMovement.h"
++#include "../RideClub/EBMRideClub.h"
++#include "../CopperMX/EBMCopperMX.h"
++#include "../HopStick/EBMHopStick.h"
++#include "../InlineSkates/EBMInlineSkates.h"
++#include "GameFramework/Character.h"
++
++void UEBMPingMovement::CalcVelocity(float DeltaTime,float Friction,bool bFluid,float BrakingDeceleration)
++{
++    float Cap=MaxWalkSpeed;
++    if(!bFluid && MovementMode==MOVE_Walking && DeltaTime>0.f && DeltaTime<=.14f &&
++       (UEBMInlineSkates::Glide(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration) ||
++        (AEBMCopperMX::Drive(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration) ||
++         UEBMRideClub::Coast(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration))))
++    {
++        // Affect the existing walking call only. Do not write a new
++        // velocity, movement mode, floor, path, input or launch.
++        TGuardValue<float> GlideCap(MaxWalkSpeed,Cap);
++        TGuardValue<float> Slowdown(BrakingFriction,Friction);
++        Super::CalcVelocity(DeltaTime,Friction,bFluid,BrakingDeceleration);
++        return;
++    }
++    Super::CalcVelocity(DeltaTime,Friction,bFluid,BrakingDeceleration);
++}
++
++void UEBMPingMovement::PhysWalking(float DeltaTime,int32 Iterations)
++{
++    double Up=0.;
++    if(Iterations==0 && HasValidData() && MovementMode==MOVE_Walking &&
++       !bJustTeleported && !HasAnimRootMotion() && !CurrentRootMotion.HasOverrideVelocity() &&
++       (UEBMHopStick::Spring(CharacterOwner,Acceleration,DeltaTime,Up) ||
++        AEBMCopperMX::Ramp(CharacterOwner,Acceleration,DeltaTime,Up)))
++    {
++        // The original walking owner admits this edge only. No pending
++        // launch remains to supersede a new stretch on the next frame.
++        SetMovementMode(MOVE_Falling);
++        if(HasValidData() && MovementMode==MOVE_Falling && !InPing())
++        {
++            Velocity.Z=Up;
++            StartNewPhysics(DeltaTime,Iterations);
++            return;
++        }
++        if(!HasValidData() || MovementMode!=MOVE_Walking) return;
++    }
++    Super::PhysWalking(DeltaTime,Iterations);
++}
+ 
+ bool UEBMPingMovement::InPing() const
+--- a/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
+@@ -2,5 +2,8 @@
+ #include "../EBMWorld.h"
+ #include "../HomeKeys/EBMHomeKeys.h"
++#include "../InlineSkates/EBMInlineSkates.h"
++#include "../RideClub/EBMRideClub.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
++#include "../HopStick/EBMHopStick.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
+ 
+@@ -12,5 +15,7 @@
+ {
+     if(!H.HasAuthority() || H.GetNetMode()!=NM_Standalone) return;
++    UEBMInlineSkates::Install(H);
+     UEBMHomeKeys::Install(H);
++    UEBMRideClub::Install(H);
+     UEBMTrailFriends::Install(H,[](AEBMCharacter& Rider)
+     {
+@@ -18,4 +23,5 @@
+     });
+     UEBMFestivalBox::Install(H);
++    UEBMHopStick::Install(H);
+ }
+ }
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -3,7 +3,13 @@
+ #include "../TugGate/EBMTugGate.h"
+ #include "../EBMWorld.h"
++#include "../MeadowGolf/EBMMeadowGolf.h"
++#include "../SportsDay/EBMSportsDay.h"
+ #include "../Neighbours/EBMNeighbours.h"
++#include "../InlineSkates/EBMInlineSkates.h"
+ #include "../HomeKeys/EBMListings.h"
++#include "../RideClub/EBMRideClub.h"
++#include "../CopperMX/EBMCopperMX.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
++#include "../HopStick/EBMHopStick.h"
+ #include "../Environment/EBMDayNightCycle.h"
+ #include "../Seasons/EBMSeasonWeather.h"
+@@ -48,4 +54,11 @@
+ bool Available(const EBMBook::FContext& C,const FString& Id)
+ {
++    if(Id==EBMSportsDay::Desk)return EBMSportsDay::Open(C);
++    if(Id==TEXT("meadow"))
++    {
++        const auto* Course=AEBMMeadowGolf::Find(C.Hero);
++        return Course && Course->Card(C.Hero);
++    }
++    if(Id==TEXT("skateclub")) return UEBMInlineSkates::Available(C.Hero);
+     if(Id==TEXT("tuggate")) return UEBMTugGate::Find(C.Hero)!=nullptr;
+ #if __has_include("../MeridianNight/EBMNightRoute.h")
+@@ -55,8 +68,11 @@
+     if(Id==TEXT("kitepost")) return C.Hero.FindComponentByClass<UEBMKitePost>()!=nullptr;
+ #endif
++    if(Id==TEXT("coppermx")) return AEBMCopperMX::Find(C.Hero)!=nullptr;
++    if(Id==TEXT("rideclub")) return UEBMRideClub::Available(C.Hero);
+     if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
++    if(Id==TEXT("hopper")) return UEBMHopStick::Available(C.Hero);
+     if(Id==TEXT("festival")) return C.Hero.FindComponentByClass<UEBMFestivalBox>()!=nullptr;
+     if(Id==TEXT("companions"))
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
+@@ -3,4 +3,5 @@
+ #include "../EBMWorld.h"
+ #include "../VillageJoin/EBMShelves.h"
++#include "../SportsDay/EBMSportsDay.h"
+ #include "Engine/World.h"
+ #include "EngineUtils.h"
+@@ -131,4 +132,12 @@
+     if(!Question.Id.IsEmpty()){Question={};return true;}
+     if(!Topic.IsEmpty()){Topic.Reset();Offset=ChapterOffset;return true;}
++    if(bFromSports)
++    {
++        Category=EBMSportsDay::Desk;
++        bFromSports=false;
++        Offset=ClubOffset;
++        ChapterOffset=0;
++        return true;
++    }
+     if(!Category.IsEmpty())
+     {
+@@ -146,5 +155,6 @@
+     {
+         const auto* P=Detail::Provider(Category);
+-        if(P && EBMVillage::Available(C,Category)) P->Show(C,Topic,Out);
++        if(P && EBMVillage::Available(C,Category) && EBMSportsDay::Admit(C,Category))
++            P->Show(C,Topic,Out);
+         else Out.Heading=TEXT("This activity is unavailable");
+         return;
+@@ -160,5 +170,6 @@
+     List.RemoveAll([&](const FSection* P)
+     {
+-        return !P || !P->Id || Detail::Provider(P->Id)!=P || !EBMVillage::Available(C,P->Id);
++        return !P || !P->Id || Detail::Provider(P->Id)!=P || !EBMVillage::Available(C,P->Id) ||
++               (EBMSportsDay::Enabled() && EBMSportsDay::Member(P->Id));
+     });
+     if(!Row)
+@@ -234,5 +245,15 @@
+     if(Pick.bLink)
+     {
+-        if(Category.IsEmpty() && Shelf.IsEmpty())
++        if(Category==EBMSportsDay::Desk && EBMSportsDay::Member(Pick.Id))
++        {
++            if(!EBMSportsDay::Enabled() || !Topic.IsEmpty() || !Detail::Provider(Pick.Id) ||
++               !EBMVillage::Available(C,Pick.Id) || !EBMSportsDay::Admit(C,Pick.Id))
++                return TEXT("Return to Sports Day and choose a club again.");
++            bFromSports=true;
++            ClubOffset=Offset;
++            ChapterOffset=0;
++            Category=Pick.Id;
++        }
++        else if(Category.IsEmpty() && Shelf.IsEmpty())
+         {
+             if(!EBMVillage::FindShelf(Pick.Id)) return TEXT("Choose a section again.");
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.h
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.h
+@@ -74,4 +74,6 @@
+     FString Shelf,Category,Topic;
+     int32 ShelfOffset=0,ChapterOffset=0;
++    int32 ClubOffset=0;
++    bool bFromSports=false;
+     FChoice Question;
+     EBMJourney::FStamp Stamp;
