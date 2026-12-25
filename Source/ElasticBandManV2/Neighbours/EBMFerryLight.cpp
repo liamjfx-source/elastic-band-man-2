@@ -89,8 +89,23 @@ FString Where(const FContext& C,int32 I,const EBMLocalTime::FReading& Time)
 
 void Show(const FContext& C,const FString& Topic,FView& V)
 {
+    if(!C.Hero.FindComponentByClass<UEBMNeighbours>())
+    {
+        V.Heading=TEXT("Woodland neighbours");
+        V.Text=TEXT("These rounds are unavailable here. Any saved help stays in your book.");
+        return;
+    }
     const auto& Run=C.Session;
     const auto Time=EBMLocalTime::Read(C.Hero.GetWorld());
+    if(Topic==TEXT("hours"))
+    {
+        V.Tag=TEXT("WOODLAND   /   ")+Time.Face();
+        V.Heading=TEXT("Today's rounds");
+        V.Text=TEXT("Nell    06-12 bench, 12-18 shop, 18-23 tent.\nTom    07-12 mill, 12-17 bench, 17-21 mill.");
+        V.Hint=TEXT("Rui    18-07 clinic, 07-11 tent.");
+        V.Detail=TEXT("The rounds repeat every day. Come back any time.");
+        return;
+    }
     const int32 I=Index(Topic);
     const int32 Glow=int32(Run.Get(Page,TEXT("lantern")));
     V.Tag=TEXT("WOODLAND   /   ")+Time.Face();
@@ -120,6 +135,7 @@ void Show(const FContext& C,const FString& Topic,FView& V)
         else if(Glow) V.Detail=Run.Get(TEXT("letter"),TEXT("end"))?
             TEXT("Someone has tucked a folded paper bird beside the lamp."):TEXT("Look under your pillow for a letter.");
         else V.Detail=TEXT("Choose a name for directions. Talk to them when you are nearby.");
+        V.Link(TEXT("hours"),TEXT("View all shifts"));
         return;
     }
     const auto& R=People[I];
@@ -163,7 +179,7 @@ void Show(const FContext& C,const FString& Topic,FView& V)
 }
 FString Use(const FContext& C,const FString& Topic,const FString& Action)
 {
-    if(!Ready(C.Hero)) return TEXT("Stand still to talk.");
+    if(!Ready(C.Hero) || !C.Hero.FindComponentByClass<UEBMNeighbours>()) return TEXT("Stand still to talk.");
     FChange T(C.Hero);
     const int32 I=Index(Topic);
     if(I<0)

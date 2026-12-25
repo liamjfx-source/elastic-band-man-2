@@ -71,7 +71,7 @@ struct FStreet
             const FVector Seed=P+FRotator(0,Yaw,0).Vector()*(170.+(I/8)*60.);
             FHitResult Hit;
             if(!W->LineTraceSingleByChannel(Hit,Seed+FVector(0,0,140),Seed-FVector(0,0,225),ECC_WorldStatic,Floor) ||
-               Hit.bStartPenetrating || !Hit.GetComponent() || Hit.GetComponent()->Mobility==EComponentMobility::Movable ||
+               Hit.bStartPenetrating || !Hit.GetComponent() || Hit.GetComponent()->GetMobility()==EComponentMobility::Movable ||
                !M->IsWalkable(Hit) || Hit.ImpactNormal.Z<.94 || FMath::Abs(Hit.ImpactPoint.Z-P.Z)>150.) continue;
             const FVector Feet=Hit.ImpactPoint+FVector(0,0,2);
             const FVector Mid=Feet+FVector(0,0,98);
@@ -129,6 +129,37 @@ struct FStreet
         Mesh->PlayAnimation(Idle,true);
         Mesh->SetPlayRate(.91f+.08f*I);
         A->SetActorScale3D(FVector(.95+.04*I));
+        // A shoulder bag, tool case or first-aid pouch identifies each
+        // role even when the name label is behind the camera.
+        auto* Block=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+        auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        const FName Spine(TEXT("spine_02"));
+        if(Block && Base && Mesh->GetBoneIndex(Spine)!=INDEX_NONE)
+        {
+            const double Side=I==1?-1.:1.;
+            const FLinearColor Cloth=FLinearColor::FromSRGBColor(People[I].Colour);
+            auto Piece=[&](FVector Centre,FVector Cm,FLinearColor Dye,double Slant=0.)
+            {
+                auto* Part=NewObject<UStaticMeshComponent>(A,NAME_None,RF_Transient);
+                A->AddInstanceComponent(Part);
+                Part->SetStaticMesh(Block);
+                Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Part->SetCanEverAffectNavigation(false);
+                Part->SetCastShadow(false);
+                Part->SetupAttachment(Mesh,Spine);
+                const FTransform Model(FRotator(Slant,0,0),Centre,Cm*.01);
+                const auto Bone=Mesh->GetSocketTransform(Spine,RTS_Component);
+                Part->SetRelativeTransform(Model.GetRelativeTransform(Bone));
+                if(auto* Mat=Part->CreateDynamicMaterialInstance(0,Base)) Mat->SetVectorParameterValue(TEXT("Color"),Dye);
+                Part->RegisterComponent();
+            };
+            const FLinearColor Trim(.035f,.059f,.082f);
+            // Mannequin model space faces +Y, feet at Z=0.
+            Piece({0,15,128},{4,2,62},Trim,Side*28.);
+            Piece({Side*14,14,100},{I==1?30.:23.,11,I==0?26.:17.},Cloth);
+            Piece({Side*14,20,104},{22,2,4},Trim);
+            if(I==2) Piece({Side*14,20,102},{4,2,12},Trim);
+        }
         auto* Name=NewObject<UTextRenderComponent>(A,NAME_None,RF_Transient);
         A->AddInstanceComponent(Name);
         Name->SetupAttachment(A->GetRootComponent());
