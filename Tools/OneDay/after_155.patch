@@ -1,0 +1,203 @@
+--- a/Source/ElasticBandManV2/Environment/EBMDayNightCycle.cpp
++++ b/Source/ElasticBandManV2/Environment/EBMDayNightCycle.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMDayNightCycle.h"
+ #include "../Seasons/EBMSeasonWeather.h"
++#include "../OneDay/EBMDayLink.h"
+ 
+ #include "Components/DirectionalLightComponent.h"
+ #include "Components/ExponentialHeightFogComponent.h"
+@@ -82,24 +83,41 @@
+     Sun.Reset();
+     SkyFill.Reset();
+     Fog.Reset();
++    const auto Held = [this](const TCHAR* Reason)
++    {
++        if (DayLink)
++            UE_LOG(LogEBMDayNight, Warning, TEXT("EBM_DAY_LINK sky=0 reason=%s"), Reason);
++        return false;
++    };
+     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+     {
+         AActor* Item = *It;
+         const auto* Other = Cast<AEBMDayNightCycle>(Item);
+-        if (Other && Other != this && Other->bActive) return false;
+-        if (Item->ActorHasTag(EBMSunTag) && !EBMBindUnique(Item, Sun)) return false;
+-        if (Item->ActorHasTag(EBMSkyTag) && !EBMBindUnique(Item, SkyFill)) return false;
+-        if (Item->ActorHasTag(EBMFogTag) && !EBMBindUnique(Item, Fog)) return false;
+-    }
+-
+-    if (!Sun.IsValid() || !SkyFill.IsValid() || !Sun->bAtmosphereSunLight) return false;
++        if (Other && Other != this && Other->bActive)
++            return Held(TEXT("another active clock"));
++        if (Item->ActorHasTag(EBMSunTag) && !EBMBindUnique(Item, Sun))
++            return Held(TEXT("Sun duplicate, manual, wrong type, unregistered or not movable"));
++        if (Item->ActorHasTag(EBMSkyTag) && !EBMBindUnique(Item, SkyFill))
++            return Held(TEXT("SkyFill duplicate, manual, wrong type, unregistered or not movable"));
++        if (Item->ActorHasTag(EBMFogTag) && !EBMBindUnique(Item, Fog))
++            return Held(TEXT("Fog duplicate, manual, wrong type, unregistered or not movable"));
++    }
++
++    if (!Sun.IsValid()) return Held(TEXT("missing EBM_VISUAL=light.Sun"));
++    if (!SkyFill.IsValid()) return Held(TEXT("missing EBM_VISUAL=light.SkyFill"));
++    if (!Sun->bAtmosphereSunLight) return Held(TEXT("Sun requires Atmosphere Sun Light"));
+     NoonRotation = Sun->GetComponentRotation();
+     SunLux = Sun->Intensity;
+     SkyIntensity = SkyFill->Intensity;
+     if (!EBMDayNight::Finite(NoonRotation.Pitch) || !EBMDayNight::Finite(NoonRotation.Yaw) ||
+         !EBMDayNight::Finite(NoonRotation.Roll) || NoonRotation.Pitch > -18.0 || NoonRotation.Pitch < -85.0 ||
+         !EBMDayNight::Finite(SunLux) || SunLux <= 0 || !EBMDayNight::Finite(SkyIntensity) || SkyIntensity <= 0)
++    {
++        if (DayLink)
++            UE_LOG(LogEBMDayNight, Warning, TEXT("EBM_DAY_LINK sky=0 invalid noon pitch=%g sun=%g fill=%g"),
++                double(NoonRotation.Pitch), double(SunLux), double(SkyIntensity));
+         return false;
++    }
+ 
+     NoonSun = Sun->GetLightColor();
+     NoonSky = SkyFill->GetLightColor();
+@@ -107,7 +125,8 @@
+     {
+         FogDensity = Fog->FogDensity;
+         NoonFog = Fog->FogInscatteringLuminance;
+-        if (!EBMDayNight::Finite(FogDensity) || FogDensity < 0.0f) return false;
++        if (!EBMDayNight::Finite(FogDensity) || FogDensity < 0.0f)
++            return Held(TEXT("invalid Fog density"));
+     }
+     return true;
+ }
+@@ -117,8 +136,21 @@
+     if (bActive) return true;
+     UWorld* World = GetWorld();
+     if (!World || !World->IsGameWorld() || World->GetNetMode() != NM_Standalone) return false;
++    EBMOneDay::Attach(*this, DayLink);
++    if (DayLink && !EBMOneDay::Unique(*this)) return false;
+     if (!BindDaylight())
+     {
++        if (DayLink)
++        {
++            // Keep the original epoch through retries. No fake sky tick.
++            if (!bSchedulesOnly)
++            {
++                AnchorHour = EBMDayNight::Wrap(StartHour);
++                AnchorSeconds = World->GetRealTimeSeconds();
++                bSchedulesOnly = true;
++            }
++            EBMOneDay::Waiting(DayLink);
++        }
+         UE_LOG(LogEBMDayNight, Warning,
+             TEXT("Cycle inactive. Check controller count, unique movable Sun/SkyFill tags, noon pitch, lux, and optional movable Fog."));
+         return false;
+@@ -128,19 +160,24 @@
+ #if PLATFORM_ANDROID || PLATFORM_IOS
+     bEconomy = true;
+ #endif
+-    AnchorHour = EBMDayNight::Wrap(StartHour);
++    AnchorHour = bSchedulesOnly ? GetHour() : EBMDayNight::Wrap(StartHour);
+     AnchorSeconds = World->GetRealTimeSeconds();
++    bSchedulesOnly = false;
+     bActive = true;
+     SetActorTickInterval(bEconomy ? 1.0f : 0.25f);
+     SetActorTickEnabled(true);
+     RefreshRooms();
+-    UEBMSeasonWeather::Begin(*this);
++    if (bActive)
++    {
++        UEBMSeasonWeather::Begin(*this);
++        EBMOneDay::Ready(DayLink);
++    }
+     return bActive;
+ }
+ 
+ double AEBMDayNightCycle::GetHour() const
+ {
+-    if (!bActive) return EBMDayNight::Wrap(StartHour);
++    if (!bActive && !bSchedulesOnly) return EBMDayNight::Wrap(StartHour);
+     if (bFrozen) return AnchorHour;
+     return EBMDayNight::Clock(AnchorHour, GetWorld()->GetRealTimeSeconds() - AnchorSeconds);
+ }
+@@ -148,20 +185,20 @@
+ void AEBMDayNightCycle::SetHour(double Hours)
+ {
+     if (!EBMDayNight::Finite(Hours)) return;
+-    if (!bActive)
++    if (!bActive && !bSchedulesOnly)
+     {
+         StartHour = EBMDayNight::Wrap(Hours);
+         return;
+     }
+     AnchorHour = EBMDayNight::Wrap(Hours);
+     AnchorSeconds = GetWorld()->GetRealTimeSeconds();
+-    UpdateLighting();
++    if (bActive) UpdateLighting();
+ }
+ 
+ void AEBMDayNightCycle::FreezeClock(bool bFreeze)
+ {
+     if (bFrozen == bFreeze) return;
+-    if (bActive)
++    if (bActive || bSchedulesOnly)
+     {
+         AnchorHour = GetHour();
+         AnchorSeconds = GetWorld()->GetRealTimeSeconds();
+@@ -236,7 +273,21 @@
+ {
+     if (!Sun.IsValid() || !SkyFill.IsValid())
+     {
++        // A streamed-out global light is different from an explicit Stop.
++        const bool Resume = DayLink.IsValid();
++        const double LastHour = GetHour();
+         StopCycle();
++        if (Resume)
++        {
++            EBMOneDay::Attach(*this, DayLink);
++            if (DayLink)
++            {
++                AnchorHour = LastHour;
++                AnchorSeconds = GetWorld()->GetRealTimeSeconds();
++                bSchedulesOnly = true;
++                EBMOneDay::Waiting(DayLink);
++            }
++        }
+         return;
+     }
+     const double Hours = GetHour();
+@@ -339,6 +390,8 @@
+ 
+ void AEBMDayNightCycle::StopCycle()
+ {
++    EBMOneDay::Remove(DayLink);
++    bSchedulesOnly = false;
+     if (!bActive) return;
+     bActive = false;
+     UEBMSeasonWeather::Stop(*this);
+--- a/Source/ElasticBandManV2/Environment/EBMDayNightCycle.h
++++ b/Source/ElasticBandManV2/Environment/EBMDayNightCycle.h
+@@ -5,6 +5,7 @@
+ #include "EBMDayNightRules.h"
+ #include "EBMDayNightCycle.generated.h"
+ 
++namespace EBMOneDay { struct FLink; }
+ class UDirectionalLightComponent;
+ class UExponentialHeightFogComponent;
+ class ULocalLightComponent;
+@@ -101,6 +102,8 @@
+     float SkyIntensity = 0.0f;
+     float FogDensity = 0.0f;
+ 
++    TSharedPtr<EBMOneDay::FLink> DayLink;
++    bool bSchedulesOnly = false;
+     bool bActive = false;
+     bool bFrozen = false;
+     bool bEconomy = false;
+--- a/Source/ElasticBandManV2/Workshop/EBMOpeningHours.h
++++ b/Source/ElasticBandManV2/Workshop/EBMOpeningHours.h
+@@ -35,7 +35,7 @@
+     }
+     const double H=Found?Found->GetHour():EBMDayNight::Clock(12.,W->GetRealTimeSeconds());
+     if(!FMath::IsFinite(H)) return {};
+-    return {FMath::Clamp(int32(EBMDayNight::Wrap(H)*60.),0,1439),true,Found!=nullptr};
++    return {FMath::Clamp(int32(EBMDayNight::Wrap(H)*60.),0,1439),true,Found && Found->IsActorTickEnabled()};
+ }
+ }
+ 

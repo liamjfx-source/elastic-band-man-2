@@ -1,0 +1,19 @@
+{
+  "main": "abcf0ffd353194d19a5dd02ffb82d18c2bd9744d",
+  "native": "#21 plus #155 environment_01 and #145 Workshop",
+  "format": "SHA-256 UTF-8 LF before additional local edits",
+  "files": {
+    "Source/ElasticBandManV2/Environment/EBMDayNightCycle.cpp": {
+      "before": "9c060b95f8448ef6be185d380d98082d292600a98ef88088f741152e37cf78df",
+      "after": "a654a708ec889ba0088e6e88167ebfa01442009dc95eef507323d675a81339c6"
+    },
+    "Source/ElasticBandManV2/Environment/EBMDayNightCycle.h": {
+      "before": "dcd4b16128854570623707ed93e02ca8a944a43abd52c57ee3d7b38e68b501a7",
+      "after": "d7ec5e9b5b151f33db2025d2c4e0eb077d26d77067b39d48542f630db9e0c25b"
+    },
+    "Source/ElasticBandManV2/Workshop/EBMOpeningHours.h": {
+      "before": "b31ba42c0c4a04c9989e4660837fba3788a5c03277d272651cb620c563856f7f",
+      "after": "1ecf54ab479b9ef2650a11df67dfee288f4170b8b300412ebab6d42cedacf176"
+    }
+  }
+}
