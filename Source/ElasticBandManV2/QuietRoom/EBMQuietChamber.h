@@ -34,7 +34,8 @@ struct FRoom
     int32 Count[3]={1,1,1};
     int32 Tries=0;
     double Lift=0.,Retry=0.,Prompt=0.;
-    bool bMissing=false;
+    bool bMissing=false,bCarried=false;
+    double Flight=-10.;
     bool Build(AEBMCharacter& H,bool bOpened);
     void Paint(double Now,bool bTaken);
     void Clear();

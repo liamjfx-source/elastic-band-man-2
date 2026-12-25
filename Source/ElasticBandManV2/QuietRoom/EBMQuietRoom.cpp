@@ -103,6 +103,8 @@ bool FRoom::Build(AEBMCharacter& H,bool bOpened)
     Light->SetAttenuationRadius(225.f);
     Light->SetCastShadows(false);
     Light->RegisterComponent();
+    UE_LOG(LogTemp,Display,TEXT("EBM_Q01 fitted a room at local offset %s, shutter open %d"),
+        *Site.Mark.InverseTransformPosition(Site.Frame.GetLocation()).ToCompactString(),bOpened?1:0);
     return true;
 }
 
@@ -114,7 +116,22 @@ void FRoom::Paint(double Now,bool bTaken)
     for(int32 I=0;I<3;++I)
         Dials[I]->SetRelativeLocationAndRotation(FVector(-4.,(I-1.)*49.,119.+Height),
             FRotator(0.,0.,120.*(Count[I]-1)));
-    if(Bird->IsVisible()==bTaken) Bird->SetVisibility(!bTaken);
+    if(bTaken && !bCarried) Flight=Now;
+    bCarried=bTaken;
+    const double T=FMath::Clamp((Now-Flight)/1.9,0.,1.);
+    const bool Show=!bTaken || T<1.;
+    if(Bird->IsVisible()!=Show) Bird->SetVisibility(Show);
+    if(bTaken && Show)
+    {
+        // A little paper glider lifts over the player's head, banks through
+        // the opening under its lintel, then folds down to a point.
+        const double A=T*T*(3.-2.*T);
+        const double Size=FMath::Clamp((1.-T)*5.,.01,1.);
+        const FVector At(353.-467.*A,34.*FMath::Sin(UE_DOUBLE_PI*A),
+                         174.+22.*FMath::Min(1.,5.*T)+2.*FMath::Sin(UE_DOUBLE_PI*3.*T));
+        Bird->SetRelativeTransform(FTransform(FRotator(-8.*(1.-A),-10.*FMath::Cos(UE_DOUBLE_PI*A),
+            12.*FMath::Sin(UE_DOUBLE_PI*2.*A)),At,FVector(Size)));
+    }
     for(int32 I=0;I<2;++I)
         Reels[I]->SetRelativeRotation(FRotator(0.,0.,(bTaken?0.:FMath::Fmod(Now*(I?145.:113.),360.))));
     if(!bTaken)
@@ -162,6 +179,7 @@ void FRoom::Step(AEBMCharacter& H,UEBMJourney& Run,double Now,double Dt)
         if(bMissing || Now<Retry) return;
         Retry=Now+8.;
         if(!Site.Search(H) || !Build(H,Open)) return;
+        bCarried=Taken;
         Paint(Now,Taken);
     }
     // This shutter can only rise. No timer or failed action can close it

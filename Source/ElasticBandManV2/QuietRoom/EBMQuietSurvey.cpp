@@ -39,7 +39,7 @@ static bool Fits(AEBMCharacter& H,const FTransform& Pose,UPrimitiveComponent* Sl
     // The body plus a margin must be empty of both solid and visible lab
     // props. Include the actual player in this test before adding any walls.
     const FVector Mid=Pose.TransformPosition(FVector(211.,0.,233.));
-    const FVector Half(229.,119.,230.);
+    const FVector Half(235.,119.,230.);
     const FCollisionShape Shape=FCollisionShape::MakeBox(Half);
     FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMRecordNiche),false);
     if(W->OverlapBlockingTestByChannel(Mid,Pose.GetRotation(),ECC_Pawn,Shape,Q) ||
