@@ -120,7 +120,7 @@ def build(b,row,targets,hubs,wards):
         # Forked wishbones terminate on the outer face of the solid 22 cm
         # transom or a non-planted upper fascia. No bracket crosses a window.
         modern=roof and b['style'] not in ('gable','sawtooth')
-        z0=h-.292 if modern else 4.105
+        z0=h-.292 if modern else 4.115
         x0=(-d+.5)*(.917+.76/(2*d)) if modern else face-.14
         fork=face-.548
         if modern:
@@ -165,7 +165,7 @@ def build(b,row,targets,hubs,wards):
     if row.get('blade'):
         y=-wing*(w-.89)
         rise=min(3.26,high-4.34)
-        m.box((face-.493,y,4.105),(.706,.239,.082),'foil')
+        m.box((face-.493,y,4.115),(.706,.239,.082),'foil')
         m.box((x,y,4.235),(.524,.11,.28),'case')
         fit(blade(brand,rise),'blade',y,4.34+rise*.5,90)
     # These bounds apply to the mounting hardware too, including return
@@ -173,5 +173,57 @@ def build(b,row,targets,hubs,wards):
     if any(px<face-1.415 or abs(py)<2.412 or abs(py)>w-.35 or pz<4.02
            for px,py,pz in m.points):
         raise ValueError('Review frontage envelope '+b['id'])
+    result['cornice_z']=cornices(m,b,line,row.get('mount')=='roof')
     return m,result
+
+def cornices(m,b,accent,roof_mount):
+    """Trace only the solid upper lip of the actual P02 balcony profiles.
+
+    Short daylight porcelain dividers separate the two feeds. The small
+    running reflection is below the walkable top and above the old lens.
+    """
+    if b['style'] in ('sawtooth','gable') or b['height']<22:return []
+    from math import pi
+    from forms import rounded
+    d,w,h=b['depth'],b['width'],b['height']
+    kind,v=b['style'],b['variant']
+    planted=kind in ('terrace','conservatory') or b['ward'] in ('water','canopy','bay')
+    smooth=kind in ('lantern','spire','sail') or planted
+    profile=rounded(d-1.,w-1.,min(d,w)*(.4 if smooth else .16),2)
+    shoulder=h-(min(15.,h*.119) if kind=='spire' else 0.)
+    tiers=max(1,min(7,ceil((shoulder-4.18)/(12 if planted else 21))))
+    traces=[]
+    for i in sorted({0,tiers//2,tiers-1}):
+        if roof_mount and i==tiers-1:continue
+        t=(i+1)/tiers
+        z=4.18+(shoulder-4.18)*t
+        lean=.58*sin(t*pi*1.78+v) if kind=='sail' else 0.
+        a=1.-t*(.38 if kind=='spire' else .185 if kind=='sail' else .083)
+        if planted:a-=.088 if i%2 else .01
+        if kind=='lantern':a-=.062*(1.-cos(3*pi*t))
+        edge=.77 if planted else .38
+        lip=[(x*(a+2*edge/d)+lean,y*(a+2*edge/w)) for x,y in profile]
+        # The front runs around both shoulders of the twelve-point outline.
+        # Clear the vertical fins at chord ends. No underside or roof quads.
+        traces.append(round(z,4))
+        for k in range(3,8):
+            x,y=lip[k]
+            dx,dy=lip[k+1][0]-x,lip[k+1][1]-y
+            length=hypot(dx,dy)
+            if length<1.13:continue
+            dx/=length
+            dy/=length
+            def point(s,u):
+                return (x+dx*s+dy*.026,y+dy*s-dx*.026,z+u)
+            margin=.22
+            def panel(lo,hi,pigment,shift):
+                points=[point(lo,-.121),point(hi,-.121),point(hi,-.039),point(lo,-.039)]
+                uv=[(.01,6.01),(.99,6.01),(.99,6.99),(.01,6.99)] if shift else None
+                m.face(points,pigment,uv)
+            end=length-margin
+            split=margin+(end-margin)*(.66 if (v+i+k)%2 else .34)
+            panel(margin,split-.059,accent,True)
+            panel(split-.038,split+.038,'pearl',False)
+            panel(split+.059,end,'cool' if k%2 else 'warm',False)
+    return traces
 
