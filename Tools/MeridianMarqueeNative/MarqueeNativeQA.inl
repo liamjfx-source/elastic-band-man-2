@@ -68,7 +68,7 @@ static void MeridianMarqueePhotos(UWorld& World,APlayerController* PC)
         const int32 I=State->Phase/2;
         const bool Night=(State->Phase%2)==1;
         // Apply precisely the existing outdoor camera exposure used by the live world.
-        FMinimalViewInfo Outdoor; EBMZermattExposure::ApplyRail(&World,Outdoor,false);
+        FMinimalViewInfo Outdoor; EBMZermattExposure::ApplyMeridianOutdoor(&World,Outdoor);
         Cam->GetCameraComponent()->PostProcessSettings=Outdoor.PostProcessSettings;
         Cam->GetCameraComponent()->PostProcessBlendWeight=Outdoor.PostProcessBlendWeight;
         UE_LOG(LogTemp,Display,TEXT("EBM_MARQUEE_OUTDOOR_EXPOSURE %.2f weight=%.2f"),Outdoor.PostProcessSettings.AutoExposureBias,Outdoor.PostProcessBlendWeight);
