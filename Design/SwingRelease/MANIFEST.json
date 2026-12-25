@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "task": "V2-012O",
+  "version": 1,
+  "base": "d792d8a4077c6c75d2f3f7dd46a9f617faa1a6ab",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#135 b412ca4e11339e691195ebefce434a4baf7159ec",
+    "Actual #136 merge d792d8a4077c6c75d2f3f7dd46a9f617faa1a6ab"
+  ],
+  "privateProducts": [
+    "Optional trace additions in Swing/EBMSwing.cpp only"
+  ],
+  "notes": [
+    "Unmodified contact, force, passage, charge and slack decisions",
+    "Dot's original 617.1 cm grip is slack at 387.5 cm. Do not loosen the gate.",
+    "Keep free swing off until real attached launch and twin passage are both witnessed."
+  ],
+  "files": [
+    {
+      "path": "Design/SwingRelease/DOT.md",
+      "sha256": "ed3a9002fbad110f92c270cb39be642f9a76f49ef246617585b0b219dbe30805"
+    },
+    {
+      "path": "Tools/SwingRelease/after_136.patch",
+      "sha256": "1ca4e5fd7ed29bddf7928be33403aad41c9e0f81280edd3efec37f6b62b835eb"
+    }
+  ]
+}
