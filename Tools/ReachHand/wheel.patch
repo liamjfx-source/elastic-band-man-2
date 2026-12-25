@@ -1,0 +1,83 @@
+--- a/Source/ElasticBandManV2/Calderwick/EBMCalderwick.h
++++ b/Source/ElasticBandManV2/Calderwick/EBMCalderwick.h
+@@ -2,7 +2,10 @@
+ 
+ #include "CoreMinimal.h"
+ #include "GameFramework/Actor.h"
++#include "../ReachHand/EBMReachHand.h"
+ #include "EBMCalderwick.generated.h"
++
++#define EBM_WHEEL_REACH_V1 1
+ 
+ class UStaticMesh;
+ class APlayerController;
+@@ -44,5 +47,8 @@
+     UPROPERTY(EditInstanceOnly, Category="Calderwick")
+     TArray<TObjectPtr<UStaticMesh>> Parts;
+ private:
++    friend class EBMReach::FHand;
++    void ReachableWheels(AEBMCharacter& H,TArray<EBMReach::FWheel>& Wheels);
++    bool TurnRemoteWheel(AEBMCharacter& H,int32 Index,const FVector& Hub);
+     TSharedPtr<FCalderwickVisit> Visit;
+ };
+--- a/Source/ElasticBandManV2/Calderwick/CalderwickVisit.h
++++ b/Source/ElasticBandManV2/Calderwick/CalderwickVisit.h
+@@ -112,6 +112,7 @@
+     bool Use(APlayerController* Controller);
+     const Calderwick::FInterior* RoomAt(FVector Position) const;
+ private:
++    friend class AEBMCalderwick;
+     AEBMCalderwick& Host;
+     TMap<FString,UStaticMesh*> Models;
+     TMap<FString,Calderwick::FBatch> Batches;
+--- a/Source/ElasticBandManV2/Calderwick/EBMCalderwick.cpp
++++ b/Source/ElasticBandManV2/Calderwick/EBMCalderwick.cpp
+@@ -80,6 +80,48 @@
+ {
+     Super::Tick(DeltaSeconds);
+     if(Visit)Visit->Step(GetWorld()->GetTimeSeconds());
++}
++
++void AEBMCalderwick::ReachableWheels(AEBMCharacter& H,TArray<EBMReach::FWheel>& Wheels)
++{
++    if(!Visit || !bDistrictEnabled || !H.HasAuthority() || H.GetWorld()!=GetWorld() ||
++       GetNetMode()!=NM_Standalone || H.Bands<=0) return;
++    auto& V=*Visit;
++    V.SyncStory(&H);
++    if(!V.StorySession.IsValid()) return;
++    const FVector Feet=V.Feet(H);
++    for(int32 I=0;I<V.Actions.Num();++I)
++    {
++        const auto& Action=V.Actions[I];
++        if(Action.Kind!=TEXT("isolate") || V.Isolated.Contains(Action.Key) ||
++           FMath::Abs(Feet.Z-Action.At.Z)>.68 || FVector::DistSquared(Feet,Action.At)>121.) continue;
++        const auto* Pool=V.Pools.FindByPredicate([&](const Calderwick::FPool& P){return P.Key==Action.Key;});
++        if(!Pool) continue;
++        // fixtures.py places the outer nose at x+.66 m, z+.85 m. The
++        // palm centre stands 12 cm in front to leave room for fingers.
++        const FRotator Yaw(0.,Pool->Yaw,0.);
++        const FVector Face=Yaw.Vector();
++        const FVector Hub=V.World(Action.At+Face*.54+FVector(0,0,.85));
++        const FVector Front=GetActorTransform().TransformVectorNoScale(-Face);
++        if(FVector::DotProduct(H.GetActorLocation()-Hub,Front)>35.)
++            Wheels.Add(EBMReach::FWheel{I,Hub,Front});
++    }
++}
++
++bool AEBMCalderwick::TurnRemoteWheel(AEBMCharacter& H,int32 Index,const FVector& Hub)
++{
++    TArray<EBMReach::FWheel> Visible;
++    ReachableWheels(H,Visible);
++    if(!Visit || !Visible.ContainsByPredicate([&](const EBMReach::FWheel& W)
++        {return W.Index==Index && W.Hub.Equals(Hub,.25);})) return false;
++    auto& V=*Visit;
++    const auto& A=V.Actions[Index];
++    const double Now=GetWorld()->GetTimeSeconds();
++    if(Now-V.LastUse<.55 || !EBMBook::Case::Accept(H,EBMBook::Case::EEvent::Valve,A.Key)) return false;
++    V.LastUse=Now;
++    V.Isolated.Add(A.Key);
++    H.Notify(A.Detail);
++    return true;
+ }
+ 
+ bool AEBMCalderwick::TryCityUse(APlayerController* Controller)
