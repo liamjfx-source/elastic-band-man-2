@@ -1,0 +1,20 @@
+--- a/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
+@@ -3,2 +3,3 @@
+ #include "../HomeKeys/EBMHomeKeys.h"
++#include "../InlineSkates/EBMInlineSkates.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+@@ -13,2 +14,3 @@
+     if(!H.HasAuthority() || H.GetNetMode()!=NM_Standalone) return;
++    UEBMInlineSkates::Install(H);
+     UEBMHomeKeys::Install(H);
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -4,2 +4,3 @@
+ #include "../Neighbours/EBMNeighbours.h"
++#include "../InlineSkates/EBMInlineSkates.h"
+ #include "../HomeKeys/EBMListings.h"
+@@ -48,2 +49,3 @@
+ {
++    if(Id==TEXT("skateclub")) return UEBMInlineSkates::Available(C.Hero);
+ #if __has_include("../MeridianNight/EBMNightRoute.h")

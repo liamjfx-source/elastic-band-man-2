@@ -1,0 +1,35 @@
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
+@@ -15,6 +15,7 @@
+     bool BeginPing(const EBMStretchNative::FPreview& CheckedPlan);
+     void InterruptPing();
+     bool InPing() const;
++    void CalcVelocity(float DeltaTime,float Friction,bool bFluid,float BrakingDeceleration) override;
+     const EBMStretchNative::FPreview& Destination() const { return Flight; }
+ 
+ protected:
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
+@@ -1,4 +1,22 @@
+ #include "EBMPingMovement.h"
++#include "../InlineSkates/EBMInlineSkates.h"
++#include "GameFramework/Character.h"
++
++void UEBMPingMovement::CalcVelocity(float DeltaTime,float Friction,bool bFluid,float BrakingDeceleration)
++{
++    float Cap=MaxWalkSpeed;
++    if(!bFluid && MovementMode==MOVE_Walking && DeltaTime>0.f && DeltaTime<=.14f &&
++       UEBMInlineSkates::Glide(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration))
++    {
++        // Affect the existing walking call only. Do not write a new
++        // velocity, movement mode, floor, path, input or launch.
++        TGuardValue<float> GlideCap(MaxWalkSpeed,Cap);
++        TGuardValue<float> Slowdown(BrakingFriction,Friction);
++        Super::CalcVelocity(DeltaTime,Friction,bFluid,BrakingDeceleration);
++        return;
++    }
++    Super::CalcVelocity(DeltaTime,Friction,bFluid,BrakingDeceleration);
++}
+ 
+ bool UEBMPingMovement::InPing() const
+ {

@@ -1,0 +1,78 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -109,6 +109,11 @@
+     bool Hanging=false;
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    bool SkateMode=false;
++    double SkateSpeed=0.;
++    FVector SkatePivot=FVector::ZeroVector;
++    FVector SkateFoot[2]{FVector::ZeroVector,FVector::ZeroVector};
++    FQuat SkateSole[2]{FQuat::Identity,FQuat::Identity};
+     FVector CurlCentre=FVector::ZeroVector;
+     double Curl=0.,CurlScale=1.,CurlAngle=0.;
+ };
+@@ -287,11 +292,13 @@
+     }
+ 
+     #include "../CoilRoll/tuck.inl"
++    #include "../InlineSkates/stance.inl"
+ 
+     bool Shape()
+     {
+         if(In.Hanging) return Suspend();
+         if(In.Curl>0.) return Tuck();
++        if(In.SkateMode) return Skate();
+         Body();
+         for(int32 S=0;S<2;++S)
+         {
+@@ -317,8 +324,8 @@
+         // If even one mapped joint is absent from this LOD or a transform is
+         // invalid, retain the entire input pose. No half-applied child scale.
+         FTransform Prepared[JointCount];
+-        const int32 First=(In.Hanging || In.Curl>0.)?Hips:Low;
+-        const int32 Last=(In.Hanging || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
++        const int32 First=(In.Hanging || In.Curl>0. || In.SkateMode)?Hips:Low;
++        const int32 Last=(In.Hanging || In.Curl>0. || In.SkateMode || In.Trail>.0001)?JointCount:LegL;
+         for(int32 I=First;I<Last;++I)
+         {
+             if(!Usable(Result[I])) return;
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -2,6 +2,7 @@
+ // PreUpdate runs on the game thread, Evaluate uses only the captured pose.
+ #pragma once
+ #include "CoilStretchPose.h"
++#include "../InlineSkates/EBMInlineSkates.h"
+ #include "../BandShot/EBMShotPose.h"
+ #include "../EBMWorld.h"
+ #include "../StretchTargeting/EBMPingMovement.h"
+@@ -57,7 +58,7 @@
+ {
+     FRig Rig;
+     FFrame Pose;
+-    FFrame Firing;
++    FFrame Firing,Skating;
+     bool bShotFree=false;
+     TWeakObjectPtr<USkeletalMesh> Bound;
+     TWeakObjectPtr<AEBMCharacter> Owner;
+@@ -418,7 +419,9 @@
+         bShotFree=false;
+         Capture(Mesh,bOtherPose,Dt);
+         Firing=EBMBandShot::Sample(Mesh,bShotFree,&Control::LimitReach);
+-        const bool bActive=Pose.Active || Firing.Active;
++        Skating=FFrame{};
++        UEBMInlineSkates::Capture(Mesh,bShotFree && Rig.Valid && !Pose.Active && !Firing.Active,Skating);
++        const bool bActive=Pose.Active || Firing.Active || Skating.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+         const bool bLong=Pose.Active && Pose.ReachHand!=INDEX_NONE && !Firing.Active;
+@@ -434,7 +437,7 @@
+ 
+     void Apply(FCompactPose& Output) const
+     {
+-        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Pose,Output);
++        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Skating.Active?Skating:Pose,Output);
+     }
+ };
+ }
