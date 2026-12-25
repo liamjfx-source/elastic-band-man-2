@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "task": "V2-026J",
+  "version": 1,
+  "base": "abcf0ffd353194d19a5dd02ffb82d18c2bd9744d",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "Native #155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d with #21 clock and #145 opening hours",
+    "Existing Woodland -EBMDynamicDayNight hook or the existing single persistent clock",
+    "#155 S01 weather library and -EBMSeasons only when the real weather field is wanted"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "Source only. No actor placement, clock replacement, map, light, asset or exposure edit.",
+    "The private candidate opts into recovery with -EBMDynamicDayNight and -EBMDayLink."
+  ],
+  "files": [
+    {
+      "path": "Design/OneDay/DOT.md",
+      "sha256": "7bb8a1cd2179255ef622012b8fe5e7c60a0f8ab03b86e9c237177292a452a5e0"
+    },
+    {
+      "path": "Source/ElasticBandManV2/OneDay/EBMDayLink.cpp",
+      "sha256": "229f1dfcbf1e47e4a13475ced8be2dc858c87d79febaefc4333237ad078726ca"
+    },
+    {
+      "path": "Source/ElasticBandManV2/OneDay/EBMDayLink.h",
+      "sha256": "85d58419bb955cf7abc0b02bacc3e29e325e03d352543d46ce00325d775603c0"
+    },
+    {
+      "path": "Tools/OneDay/REFERENCES.json",
+      "sha256": "5760f7108283fbaf4b8b4d0fbf9ea457629f8d557c254aa84e2d3ca13047601c"
+    },
+    {
+      "path": "Tools/OneDay/after_155.patch",
+      "sha256": "09080c9cfc7a15b500c6a2d85097f71f335fcf37884e8903836a8cddaf2679b1"
+    }
+  ]
+}
