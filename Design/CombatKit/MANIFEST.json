@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "task": "V2-016E",
+  "version": 1,
+  "base": "be5c6cf41c3c65c2d10aefed43d48e0ebf390403",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+    "#111 da456a885a5d928a168ef0cce2845fdf1773dbbe",
+    "#112 c23b8a163f34a1e6f8333456d05ea5fedf117317",
+    "#116 bf864775faa8c4c1ad2ef39ee4caa752633493e7",
+    "#118 25794c7fc518a80b44b361475d805366ea6504ed stricter receipts",
+    "#117 887be88d9eeab3589ace8f14f97cbeb5160f20b5 optional",
+    "#102 916e4c1115219b8494a95d89da43a303cddfdf8d optional",
+    "#113 1232c8a83d1d8582a587123c306c123cdd0b33e7 optional pose"
+  ],
+  "privateProducts": [
+    "No new assets. Uses current rig through #113 game-thread pose capture."
+  ],
+  "notes": [
+    "Coil Marshal electrical is provisional. Cold supplied for tagged sources only."
+  ],
+  "files": [
+    {
+      "path": "Design/CombatKit/DOT.md",
+      "sha256": "526dfe54c3aa0e0e8493e8d936d4dd73c95c2aaa271051a822f93a896aa3a733"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CombatKit/EBMCombatKit.cpp",
+      "sha256": "83ce006620bf269b8eb1e1138211e4121d90db827ea7bec105bd14ba9b0e3eac"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CombatKit/EBMCombatKit.h",
+      "sha256": "106dad79f7b2b920132eee94c167b99969f9dd57657b7ab99a6bf31259e2d6db"
+    },
+    {
+      "path": "Tools/CombatKit/exposure.patch",
+      "sha256": "ff32dc2e0a21ac197611fca5063c91024b45d839fb02132e8cd44fbe17b9b096"
+    },
+    {
+      "path": "Tools/CombatKit/native.patch",
+      "sha256": "6cd91e111e2eec3a4064907915ad2664b10f84967460d37ab28c93d913468fff"
+    },
+    {
+      "path": "Tools/CombatKit/special_pose.patch",
+      "sha256": "a51ad0345f16e8e67752598290cf57e77e6d501a9683667daa4ea5f3dddc1783"
+    },
+    {
+      "path": "Tools/CombatKit/with_checkpoint.inc",
+      "sha256": "ac174c37b0b38ec00752df6d6a88505e4d1662e9b18343b63c43ef898ddbdded"
+    }
+  ]
+}
