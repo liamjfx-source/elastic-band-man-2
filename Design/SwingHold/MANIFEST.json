@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "task": "V2-012N",
+  "version": 1,
+  "base": "b412ca4e11339e691195ebefce434a4baf7159ec",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#135 b412ca4e11339e691195ebefce434a4baf7159ec Tools/TraversalNative/native_powers_overlay.patch",
+    "#120 ca3065b51021fc68e21dde246a8c49c63f053553 already embedded with native adaptations in #135"
+  ],
+  "privateProducts": [
+    "Private #135 Source/ElasticBandManV2/Swing/EBMSwing.cpp and .h only"
+  ],
+  "notes": [
+    "No native test by Astra. Keep free swing off in the playable shortcut until Dot accepts both modes."
+  ],
+  "files": [
+    {
+      "path": "Design/SwingHold/DOT.md",
+      "sha256": "7acdf3f85815300b1aea30c95dfc40b6a7d7ddc14a24f41e9bab81ad3d85fbcb"
+    },
+    {
+      "path": "Tools/SwingHold/after_135.patch",
+      "sha256": "6fd4591946fdf56ef4ed785e606ee80ca49b6e1355d45fadcc6c11c09ecbff2b"
+    }
+  ]
+}
