@@ -33,7 +33,8 @@ namespace EBMH01Night
     // native cycle without deriving a second time of day from the sun.
     inline double CameraNight(UWorld* World)
     {
-        if (!Enabled(World)) return 0.;
+        if (!World) return 0.;
+        static bool Supported = false;
         static TWeakObjectPtr<AEBMDayNightCycle> LocalCycle;
         static TWeakObjectPtr<UWorld> LastWorld;
         static double NextSearch = 0.;
@@ -42,8 +43,10 @@ namespace EBMH01Night
         {
             LocalCycle.Reset();
             LastWorld = World;
+            Supported = Enabled(World);
             NextSearch = 0.;
         }
+        if (!Supported) return 0.;
         if (LocalCycle.IsValid() && !LocalCycle->IsActorTickEnabled()) LocalCycle.Reset();
         if (!LocalCycle.IsValid() && Now >= NextSearch)
         {
@@ -82,7 +85,7 @@ namespace EBMH01Night
         {
             const FVector2D A = Line[I - 1], D = Line[I] - A;
             const double T = FMath::Clamp(FVector2D::DotProduct(XY - A, D) / D.SizeSquared(), 0., 1.);
-            BestSq = FMath::Min(BestSq, (XY - A - T * D).SizeSquared());
+            BestSq = FMath::Min(BestSq, (XY - A - D * T).SizeSquared());
         }
         return static_cast<float>(1. - EBMDayNight::Smooth(2900., 5800., FMath::Sqrt(BestSq)));
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "H01Night.h"
+#include "CollisionQueryParams.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -32,8 +33,8 @@ namespace EBMH01Night
                     // Stagger the light over opposite lanes. Keep the first
                     // broad light on the centre of the turn into Meridian.
                     const double Side = Result.IsEmpty() ? 0. : ((Result.Num() & 1) ? 150. : -150.);
-                    Result.Add(FStation{ Line[I - 1] + Next * Tangent,
-                                         Side * FVector2D(-Tangent.Y, Tangent.X) });
+                    Result.Add(FStation{ Line[I - 1] + Tangent * Next,
+                                         FVector2D(-Tangent.Y, Tangent.X) * Side });
                 }
                 Next -= Length;
             }
@@ -114,5 +115,6 @@ namespace EBMH01Night
                                                FLinearColor(.61f, .88f, 1.f), true);
         Beam.SetAttenuationRadius(Station == 0 ? 3850.f : 2100.f);
         Beam.SetOuterConeAngle(Station == 0 ? 70.f : 64.f);
+        Beam.SetInnerConeAngle(Station == 0 ? 55.f : 32.f);
     }
 }
