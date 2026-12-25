@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "V2-016B",
+  "version": 1,
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#110 105204899f64773958305c7383e1b4b44a4ab2df plus approved native Hero.Anchor hang",
+    "#103 unified movement and Classic Coil",
+    "Expanded private EBMWorld with the existing Ping entry point"
+  ],
+  "privateProducts": [
+    "None. No clip imports."
+  ],
+  "notes": [
+    "World references taken from main. Integrate only the small hunks on the private copy."
+  ],
+  "files": [
+    {
+      "path": "Design/BandShot/DOT.md",
+      "sha256": "48e138541e35c3c7095baf56ebed9720b68ce2d8bf46c7cc12cb3881c996e42c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/BandShot/EBMBandShot.h",
+      "sha256": "0cf7d4a4b123076919856949d1aafdfbb00d54294769f3024b96ee9b6bc36e66"
+    },
+    {
+      "path": "Source/ElasticBandManV2/BandShot/EBMShotPose.h",
+      "sha256": "39d488db21ccd72d925bb566ed7f4d40f94310ad16b4d644790675505aaf3642"
+    },
+    {
+      "path": "Tools/BandShot/native_shot.patch",
+      "sha256": "63f04d3395ede02bd28ed523590111ac0b6dbf2c39367b69743071313da4cbda"
+    }
+  ]
+}
