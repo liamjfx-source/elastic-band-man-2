@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "task": "V2-016F",
+  "version": 1,
+  "base": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#37 D/F real city host, Flooded Works sump and Central Research B1",
+    "Active #135 CanFreeSwing predicate and #145 Adventure Book native source",
+    "Original shared authoring helpers from #104 3843b8a736fe376f4d3a74446e413ceb8fd020ef Tools/Meridian/forms.py and materials_editor.py"
+  ],
+  "privateProducts": [
+    "/Game/Generated/RiverSignal/R01/M_Meridian_Metal",
+    "/Game/Generated/RiverSignal/R01/SM_Plinth",
+    "/Game/Generated/RiverSignal/R01/SM_Handwheel",
+    "/Game/Generated/RiverSignal/R01/SM_Lock",
+    "/Game/Generated/RiverSignal/R01/SM_Warning",
+    "/Game/Generated/RiverSignal/R01/SM_Cover",
+    "/Game/Generated/RiverSignal/R01/SM_Penny",
+    "/Game/Generated/RiverSignal/R01/SM_Fin"
+  ],
+  "notes": [
+    "Use fresh named profile with -EBMStartMenu -EBMJourneys -EBMRiverSignal.",
+    "Optional one-hunk Overseer worn electrical protection after #145, separate from the story.",
+    "Do not rerun map builders or switch on the web."
+  ],
+  "files": [
+    {
+      "path": "Design/RiverSignal/DOT.md",
+      "sha256": "48824565676173b8484ddc3a446db26310d0c520acbce5b1fc702ffcc49fb0ef"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RiverSignal/EBMRiverScene.cpp",
+      "sha256": "cde039424bc9219873ac6d74c374937ab1c0524097ac1833cf19e5dfcabb4c40"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RiverSignal/EBMRiverSignal.cpp",
+      "sha256": "ec361bdc360864353aa23a3c80980ff149ee24845d868badb7c2d6f78824e3b7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RiverSignal/EBMRiverSignal.h",
+      "sha256": "eb57f2b6b1efc921a76487127e455e25f66c6f23c5ae0fc63eb0e9cab40def91"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RiverSignal/EBMRiverSite.cpp",
+      "sha256": "2e507fcd958af7fa1863d130025a6c6110b3332a39827f63fff9a0c901d29946"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RiverSignal/EBMRiverStory.cpp",
+      "sha256": "27eefd7cacacc1157be982268a8036a327b881fc0fd9ff7138491070b37e0034"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RiverSignal/EBMRiverWork.h",
+      "sha256": "7c360d62cb5229bfeeeb4236eacd58a65204a6333d29602b2f35af447b39f630"
+    },
+    {
+      "path": "Tools/RiverSignal/HOST.json",
+      "sha256": "11c1510e0efebe183c2bb25f728ef743a57779daf060180a4c57ccf0cfcc5eab"
+    },
+    {
+      "path": "Tools/RiverSignal/after_145.patch",
+      "sha256": "4fd2bd602e4f3740ab912dbaebeee2325588a555a7152407801fe742e6b3274f"
+    },
+    {
+      "path": "Tools/RiverSignal/import_editor.py",
+      "sha256": "0a95d6a3086c234ae9ed3d2ac29d20e61a6f9da6bbe6dbe59a098d93b4100520"
+    },
+    {
+      "path": "Tools/RiverSignal/river.py",
+      "sha256": "fe4a4fa5514fb95b68d325d5a2d80f24659d0eb437bca90ac95738e2d0f55fd6"
+    }
+  ]
+}

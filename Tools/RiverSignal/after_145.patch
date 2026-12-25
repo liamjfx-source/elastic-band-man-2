@@ -1,0 +1,14 @@
+--- a/Source/ElasticBandManV2/EBMHostileFreightCombat.cpp
++++ b/Source/ElasticBandManV2/EBMHostileFreightCombat.cpp
+@@ -26,8 +26,9 @@
+         const bool Hit=FVector::Dist2D(At,BossChargeOrigin)<=BossRadius&&FMath::Abs(At.Z-BossChargeOrigin.Z)<210.;
+         if(Hit){
+             ++BossHitCount;
+-            Hero.Bands=FMath::Max(0,Hero.Bands-BossPulseDamage);
+-            Hero.Notify(FString::Printf(TEXT("Overseer shockwave! Lost %d bands"),BossPulseDamage));
++            const int32 Lost=EBMKit::Worn(Hero).Protect(BossPulseDamage,EBMKit::EType::Electrical);
++            Hero.Bands=FMath::Max(0,Hero.Bands-Lost);
++            Hero.Notify(FString::Printf(TEXT("Overseer shockwave! Lost %d bands"),Lost));
+             if(Hero.Bands==0)Hero.Recover();
+         }else Hero.Notify(TEXT("Shockwave dodged!"));
+         UE_LOG(LogTemp,Display,TEXT("EBM_OVERSEER pulse=%d hit=%d radius=%.0f bands=%d"),BossPulseCount,Hit,BossRadius,Hero.Bands);
