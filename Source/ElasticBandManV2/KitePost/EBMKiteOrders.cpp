@@ -33,7 +33,7 @@ static FString Directions(const FContext& C,UEBMKitePost& Post,int32 I)
     const double Angle=FMath::UnwindDegrees(D.Rotation().Yaw-C.Hero.GetActorRotation().Yaw);
     return FString::Printf(TEXT("%s   /   %.0f m %s. %s"),Sites[I].Number,D.Size2D()*.01,
         FMath::Abs(Angle)<27.?TEXT("ahead"):FMath::Abs(Angle)>145.?TEXT("behind"):Angle<0.?TEXT("left"):TEXT("right"),
-        Inside?TEXT("Face the bird from the front of the desk."):TEXT("Look for the illuminated name above the open door."));
+        Inside?TEXT("Stand in front of the bird at the desk."):TEXT("Look for the illuminated name above the open door."));
 }
 
 static void Show(const FContext& C,const FString& Topic,FView& V)
@@ -101,7 +101,7 @@ static void Show(const FContext& C,const FString& Topic,FView& V)
     }
     else if(Done==Full)
     {
-        V.Text=TEXT("The neighbours have flown Starling. Watch the shop birds trail their golden kites. You earned an extra \u00a312 for the full set.");
+        V.Text=TEXT("Starling is flying! Look for gold kites above the shop birds. You earned an extra \u00a312 for the full set.");
         V.Detail=TEXT("Choose a stamped address to read the reply.");
     }
     else

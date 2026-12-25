@@ -7,7 +7,10 @@
 #define EBM_KITE_STREET 1
 #include "EBMKiteAddresses.h"
 #include "../Meridian/EBMMeridianCity.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
@@ -92,7 +95,9 @@ struct FDisplay
 struct FStreet
 {
     TWeakObjectPtr<AEBMMeridianCity> City;
-    TStrongObjectPtr<UStaticMesh> Assets[ArtCount];
+    TStrongObjectPtr<UStaticMesh> Assets[ArtCount+1];
+    TWeakObjectPtr<UStaticMeshComponent> Parcel;
+    TWeakObjectPtr<USkeletalMesh> Fitted;
     FDisplay Display[Count];
     double Seek=0.;
     bool bLoaded=false,bMissing=false;
@@ -102,8 +107,8 @@ struct FStreet
     bool Load()
     {
         if(bLoaded || bMissing) return bLoaded;
-        constexpr const TCHAR* Names[]={TEXT("Bird"),TEXT("Left"),TEXT("Right"),TEXT("Box"),TEXT("Starling")};
-        for(int32 I=0;I<ArtCount;++I)
+        constexpr const TCHAR* Names[]={TEXT("Bird"),TEXT("Left"),TEXT("Right"),TEXT("Box"),TEXT("Starling"),TEXT("Satchel")};
+        for(int32 I=0;I<=ArtCount;++I)
         {
             const FString Path=FString::Printf(TEXT("/Game/Generated/KitePost/K01/SM_%s.SM_%s"),Names[I],Names[I]);
             auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
@@ -122,6 +127,9 @@ struct FStreet
     void Close()
     {
         for(auto& D:Display) D.Close();
+        if(Parcel.IsValid()) Parcel->DestroyComponent();
+        Parcel.Reset();
+        Fitted.Reset();
         City.Reset();
     }
 
@@ -196,15 +204,62 @@ struct FStreet
         return true;
     }
 
+    void Carry(AEBMCharacter& H,bool bRequested)
+    {
+        auto* Body=H.GetMesh();
+        auto* Skin=Body?Body->GetSkeletalMeshAsset():nullptr;
+        if(Parcel.IsValid() && (Fitted.Get()!=Skin || Parcel->GetAttachParent()!=Body))
+        {
+            Parcel->DestroyComponent();
+            Parcel.Reset();
+            Fitted.Reset();
+        }
+        // Both legacy inventory keys can mean an actively carried pair of
+        // skis. Give the gear and all alternate body owners priority.
+        const FName Joint(TEXT("spine_02"));
+        const bool Show=bRequested && Skin && Body->IsVisible() && H.GetCapsuleComponent() &&
+            H.GetActorEnableCollision() && !H.bCharging && !H.bGrappling && !H.GetAttachParentActor() &&
+            !H.Inventory.FindRef(TEXT("Rental ski kit")) && !H.Inventory.FindRef(TEXT("Owned ski kit")) &&
+            H.GetCharacterMovement() && H.GetCharacterMovement()->IsMovingOnGround();
+        if(Parcel.IsValid())
+        {
+            if(Parcel->IsVisible()!=Show) Parcel->SetVisibility(Show);
+            return;
+        }
+        if(!Show || !Load()) return;
+        const auto& Ref=Skin->GetRefSkeleton();
+        const int32 Index=Ref.FindBoneIndex(Joint);
+        if(Index==INDEX_NONE || Ref.GetNum()!=47) return;
+        FTransform Rest=Ref.GetRefBonePose()[Index];
+        for(int32 P=Ref.GetParentIndex(Index);P!=INDEX_NONE;P=Ref.GetParentIndex(P))
+            Rest*=Ref.GetRefBonePose()[P];
+        Rest*=Body->GetRelativeTransform();
+        if(Rest.ContainsNaN() || Rest.GetScale3D().GetAbs().GetMin()<.001) return;
+        const FTransform Back(FRotator(0.,0.,-9.),FVector(-20.,0.,113.-H.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+        auto* BagMesh=NewObject<UStaticMeshComponent>(&H,NAME_None,RF_Transient);
+        H.AddInstanceComponent(BagMesh);
+        BagMesh->SetupAttachment(Body,Joint);
+        BagMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        BagMesh->SetCanEverAffectNavigation(false);
+        BagMesh->SetGenerateOverlapEvents(false);
+        BagMesh->SetCastShadow(false);
+        BagMesh->SetStaticMesh(Assets[ArtCount].Get());
+        BagMesh->SetRelativeTransform(Back.GetRelativeTransform(Rest));
+        BagMesh->RegisterComponent();
+        Parcel=BagMesh;
+        Fitted=Skin;
+    }
+
     void Tick(AEBMCharacter& H,double Now)
     {
         auto* Run=UEBMJourney::Find(H);
         if(!Run || H.IsHidden() || H.Bands<=0)
         {
-            if(City.IsValid()) Close();
+            if(City.IsValid() || City.IsStale() || Parcel.IsValid()) Close();
             return;
         }
         if(!Block(H,Now)) return;
+        Carry(H,Bag(*Run)!=INDEX_NONE);
         const int32 Mask=Sent(*Run);
         if(Previous!=Mask){Previous=Mask;Celebration=Now+2.1;}
         const auto Time=EBMLocalTime::Read(H.GetWorld());
@@ -254,7 +309,7 @@ struct FStreet
             const double Flap=Day?24.*FMath::Sin(Beat):-57.;
             D.Parts[Left]->SetRelativeRotation(FRotator(0,0,Flap));
             D.Parts[Right]->SetRelativeRotation(FRotator(0,0,-Flap));
-            D.Parts[Kite]->SetVisibility(Mask==Full);
+            if(D.Parts[Kite]->IsVisible()!=(Mask==Full)) D.Parts[Kite]->SetVisibility(Mask==Full);
             if(Mask==Full)
             {
                 D.Parts[Kite]->SetRelativeLocation(FVector(29.,-98.+9.*Bob,121.+12.*FMath::Cos(Now*1.9)));
@@ -325,7 +380,7 @@ void UEBMKitePost::TickComponent(float Dt,ELevelTick Group,FActorComponentTickFu
     if(auto* H=Cast<AEBMCharacter>(GetOwner());H && Street)
     {
         Street->Tick(*H,H->GetWorld()->GetTimeSeconds());
-        bool Near=false;
+        bool Near=Street->Parcel.IsValid() && Street->Parcel->IsVisible();
         for(const auto& D:Street->Display) if(D.Frame.IsValid()) {Near=true;break;}
         const float Interval=Near?1.f/30.f:.25f;
         if(PrimaryComponentTick.TickInterval!=Interval) SetComponentTickInterval(Interval);
