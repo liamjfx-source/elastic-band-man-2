@@ -1,0 +1,25 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -281,7 +281,8 @@
+         }
+         else
+         {
+-            Desired=Hero->Anchor-Shoulder;
++            FVector LeftPin;
++            Desired=Hero->Swing.Twin(LeftPin)?(Hero->Anchor+LeftPin)*.5-Shoulder:Hero->Anchor-Shoulder;
+             Power=Unit(Desired.Size()/520.);
+         }
+         if(Desired.ContainsNaN()) {Reset();return;}
+@@ -348,6 +349,12 @@
+             // anchor and gameplay distance once beyond the visual arm limit.
+             const FVector Reach=Hero->Anchor-Shoulder;
+             Hand(1,Shoulder+Reach.GetClampedToMaxSize(218.),WindWeight);
++            FVector LeftGrip;
++            if(Hero->Swing.Twin(LeftGrip))
++            {
++                Hand(0,Shoulder+(LeftGrip-Shoulder).GetClampedToMaxSize(218.),WindWeight);
++                Out.Lean=-.17*Power*WindWeight;
++            }
+             LastPress=0.;
+         }
+         // Cap twist velocity at the signed yaw seam when aiming behind
