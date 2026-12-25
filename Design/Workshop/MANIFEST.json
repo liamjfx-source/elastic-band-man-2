@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "task": "V2-015B",
+  "version": 1,
+  "base": "4eab686dfe6c0051ff592fa7473aa848ee251b55",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f named menu and inventory",
+    "#111 da456a885a5d928a168ef0cce2845fdf1773dbbe active Journey",
+    "#112 c23b8a163f34a1e6f8333456d05ea5fedf117317 existing Slate pages",
+    "Optional #102 916e4c1115219b8494a95d89da43a303cddfdf8d chemical pools"
+  ],
+  "privateProducts": [
+    "No asset imports. Existing service actors and world day clock."
+  ],
+  "notes": [
+    "Tuning is proposed for play. The world, day rhythm, input, ordinary securing, axe and lessons retain their original owners."
+  ],
+  "files": [
+    {
+      "path": "Design/Workshop/DOT.md",
+      "sha256": "0916e09cdcc617c139afd158e21e6088c3f280449ee3a8c1df2b18b37589bda9"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Workshop/EBMOpeningHours.h",
+      "sha256": "b31ba42c0c4a04c9989e4660837fba3788a5c03277d272651cb620c563856f7f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp",
+      "sha256": "7e57876a69b67228041f41f32d1a55af9c865750342bd310be1aecc8417fb8a1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Workshop/EBMWorkshop.h",
+      "sha256": "294c86ecf96770dc9715e093073016517b514f7673c91a88bb6d4762fcdcc70a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp",
+      "sha256": "75e1929435bf3b7e600231bab084910e503ab1061417b8637e320a43fc685e2e"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Workshop/EBMWorkshopStock.cpp",
+      "sha256": "0945c7f1d7881b9816c4cc46cfd58b990f19c7bf249e5a4073e678ae9200d3f1"
+    },
+    {
+      "path": "Tools/Workshop/filter.patch",
+      "sha256": "6bea1852dc86486e4a588fa49d2e0c49b62f4fb05c8ae02170c826fed2843093"
+    },
+    {
+      "path": "Tools/Workshop/native.patch",
+      "sha256": "32ddb04d92a1a6b7bacc30e7241ae8d061a1c80f9de3959638d3093463a29f32"
+    }
+  ]
+}
