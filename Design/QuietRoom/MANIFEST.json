@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task": "V2-025F",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562116b29451de782217a69974252e81784 local book, Journey and fields",
+    "#155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d grouped shelves",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef two original Meridian art utilities",
+    "Existing restricted B1 survey geometry at main 4b319db56c1ae712c9e8dddd6a9edead192c445a Tools/HostileCity/build_underground_lab.py (reference only)"
+  ],
+  "privateProducts": [
+    "/Game/Generated/QuietRoom/Q01 • eight original static meshes and one material"
+  ],
+  "notes": [
+    "Runtime placement subject to a free recess. No map or third-party dependency supplied.",
+    "Text and animation only. Saved page firstflight v1. No music or voice."
+  ],
+  "files": [
+    {
+      "path": "Design/QuietRoom/DOT.md",
+      "sha256": "0fa7d0e92bd2e6b88da5c02a6adbb6d5b1a884a58496fd68adf0e30550ee730d"
+    },
+    {
+      "path": "Source/ElasticBandManV2/QuietRoom/EBMQuietChamber.h",
+      "sha256": "87920f68911184515f31e65308e9947846aa9416135440517f61beb87bf44609"
+    },
+    {
+      "path": "Source/ElasticBandManV2/QuietRoom/EBMQuietRoom.cpp",
+      "sha256": "fc425583022fae7d0f33d9ff95dd61b054b9804bfa525234ad170e648309c4a5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/QuietRoom/EBMQuietRoom.h",
+      "sha256": "1a66e51e970cf1efd52dc32967269e58cd91cf9628dbc3adcb85a1caa9763f84"
+    },
+    {
+      "path": "Source/ElasticBandManV2/QuietRoom/EBMQuietStory.cpp",
+      "sha256": "77bcac506b74529027a34585a1a113757ec188a60ad4e8f80a63412266884cde"
+    },
+    {
+      "path": "Source/ElasticBandManV2/QuietRoom/EBMQuietSurvey.cpp",
+      "sha256": "b45954ee83882be7c7e8d3f52b497ef1673fbbb112a5e0d3ef6b02b80872aa7d"
+    },
+    {
+      "path": "Tools/QuietRoom/after_155.patch",
+      "sha256": "c3e9c01f9699ab7ceccec702c41e5a6735625c384b91c05c589d71226a5679bf"
+    },
+    {
+      "path": "Tools/QuietRoom/archive.py",
+      "sha256": "baa91565e0b3cfda3b7feb29645616ef1ff611252b7b31ce48c293b724290595"
+    },
+    {
+      "path": "Tools/QuietRoom/import_editor.py",
+      "sha256": "b6c344adf76b837966619378ab2a598c2872c142bfd4110de68417d3e86b067f"
+    }
+  ]
+}
