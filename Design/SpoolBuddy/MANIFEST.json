@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "task": "V2-016I",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#176 4b319db56c1ae712c9e8dddd6a9edead192c445a current FieldFlight archive",
+    "#145 e73a3562 Checkpoint and EBMWoodlandGameMode::StartPlay",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef forms.py and materials_editor.py",
+    "Optional #174 a5cf9b3f6eadfa193b94d9ad7706e4fce88c18ad"
+  ],
+  "privateProducts": [
+    "/Game/Generated/SpoolBuddy/B01 ten static meshes and material on a fresh candidate",
+    "Native clearance, hit and warning, original target, drops and recovery"
+  ],
+  "notes": [
+    "One voluntary opt-in on the true encounter.spawn. No new controller, movement, aggro or damage.",
+    "Use after_145.patch or after_174.patch. Only the public text references are hashed."
+  ],
+  "files": [
+    {
+      "path": "Design/SpoolBuddy/DOT.md",
+      "sha256": "4197e1eb6a3077f0fa272727cf2c00c2fde43aeb8bb748de05f054e57f228306"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SpoolBuddy/EBMSpoolBuddy.cpp",
+      "sha256": "feb31112bf06f36816e245384809a8b8757b685927ceeae0875417e9cd3c4ca6"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SpoolBuddy/EBMSpoolBuddy.h",
+      "sha256": "eb65228444fa3ad050564c57e7ff9cbbb16d4315ab0e3d06d57ad560ee34ee12"
+    },
+    {
+      "path": "Tools/SpoolBuddy/HOST.json",
+      "sha256": "5bdaa5ed2e6d184edaff564b2ceb6dcb8810985bf4826625b07dc7995f65b53f"
+    },
+    {
+      "path": "Tools/SpoolBuddy/after_145.patch",
+      "sha256": "e229254ea0a75cb17b596c17a1236beed587de77dbd36222b1a71405cb05f598"
+    },
+    {
+      "path": "Tools/SpoolBuddy/after_174.patch",
+      "sha256": "5e8980537d5920a1faedcda2b5d6a83a8243fff64edcd9a2989383b0a17bc4dc"
+    },
+    {
+      "path": "Tools/SpoolBuddy/bobbin.py",
+      "sha256": "1605806fe33b8c372c389c5cacf1151323b6d88b2141bf4909bfe159071ff106"
+    },
+    {
+      "path": "Tools/SpoolBuddy/import_editor.py",
+      "sha256": "579d560ea67dc41bddad8dbb6d6f29e3a22b02668e37a6c484038f06e3b0356d"
+    }
+  ]
+}
