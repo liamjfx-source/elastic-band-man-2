@@ -203,6 +203,8 @@ void FRider::Judge(AEBMCharacter& H,float Dt)
     const double Length=Step.Size2D();
     const auto V=H.GetVelocity();
     const auto Push=H.GetCharacterMovement()->GetCurrentAcceleration();
+    const auto* Game=UEBMJourney::Find(H);
+    if(!Game || Game->Get(Page,Gates(Type))>=Finals){BreakLine();return;}
     if(Driven!=GFrameCounter || Linked<0. || Now-Linked>.15 || Now<Linked ||
        !FMath::IsFinite(Length) || Length<100.*Dt || Length>Kits[Type].Top*Dt+4. ||
        FMath::Abs(Step.Z)>Length*.54+3. || V.Size2D()<132. || Push.SizeSquared2D()<80. ||
@@ -227,9 +229,7 @@ void FRider::Judge(AEBMCharacter& H,float Dt)
     {
         First=Sign;
         FirstAt=Now;
-        auto* Game=UEBMJourney::Find(H);
-        if(Game && Game->Get(Page,Gates(Type))<Finals)
-            H.Notify(First>0?TEXT("Nice bend! Now curve left."):TEXT("Nice bend! Now curve right."));
+        H.Notify(First>0?TEXT("Nice bend! Now curve left."):TEXT("Nice bend! Now curve right."));
         return;
     }
     if(Sign==First)return;

@@ -64,7 +64,9 @@ struct FRider
     TWeakObjectPtr<USkeletalMeshComponent> Mesh;
     FQuat Sole[2]{FQuat::Identity,FQuat::Identity};
     double Knuckle[2]{};
-    FVector Feet[2],Hands[2],Pedals[2];
+    FVector Feet[2]{FVector::ZeroVector,FVector::ZeroVector};
+    FVector Hands[2]{FVector::ZeroVector,FVector::ZeroVector};
+    FVector Pedals[2]{FVector::ZeroVector,FVector::ZeroVector};
     FTransform Frame=FTransform::Identity;
     FQuat Fork=FQuat::Identity;
     double Wheel=0.,Cycle=0.,Turn=0.,Drive=0.,At=-1.,Linked=-1.;

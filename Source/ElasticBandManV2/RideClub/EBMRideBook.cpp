@@ -90,7 +90,7 @@ static void Show(const FContext& C,const FString& Topic,FView& V)
         V.Detail=FString::Printf(TEXT("Timber %d/%d    Metal %d/%d    Rubber %d/%d"),
             C.Hero.Inventory.FindRef(TEXT("Timber")),K.Wood,C.Hero.Inventory.FindRef(TEXT("Metal")),K.Metal,
             C.Hero.Inventory.FindRef(TEXT("Rubber")),K.Rubber);
-        V.Hint=C.Route(EStation::Bench);
+        V.Hint=Shop(C)?FString(TEXT("Buy here, or make it at the workbench.")):C.Route(EStation::Bench);
         if(C.At(EStation::Bench))
             V.Offer(TEXT("build"),TEXT("Make it with these materials"),true);
         else if(!Shop(C))
