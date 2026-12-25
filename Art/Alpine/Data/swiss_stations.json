@@ -1,0 +1,22 @@
+{
+  "source": "Federal Office of Topography swisstopo",
+  "dataset": "swissBUILDINGS3D 3.0 Beta",
+  "product": "https://www.swisstopo.admin.ch/en/landscape-model-swissbuildings3d-3-0-beta",
+  "terms": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+  "stac": "https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissbuildings3d_3_0/items?bbox=7.736,46.006,7.758,46.030&limit=100",
+  "edition": 2020,
+  "horizontal": "EPSG:2056",
+  "vertical": "EPSG:5728",
+  "tiles": [
+    {
+      "tile": "1348-11",
+      "url": "https://data.geo.admin.ch/ch.swisstopo.swissbuildings3d_3_0/swissbuildings3d_3_0_2020_1348-11/swissbuildings3d_3_0_2020_1348-11_2056_5728.gdb.zip",
+      "sha256": "14d4aea6a24ab8ae5fd9f287f07ffbac93a28bcab342f06a3e1a841aa5233ab4"
+    },
+    {
+      "tile": "1348-12",
+      "url": "https://data.geo.admin.ch/ch.swisstopo.swissbuildings3d_3_0/swissbuildings3d_3_0_2020_1348-12/swissbuildings3d_3_0_2020_1348-12_2056_5728.gdb.zip",
+      "sha256": "d7fd32c439a633bae9d87cd94c1b793cdd64152be529344c5220b49fd50250b0"
+    }
+  ]
+}
