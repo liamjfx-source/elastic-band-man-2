@@ -1,0 +1,18 @@
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
+@@ -12,6 +12,7 @@
+ #include "InputCoreTypes.h"
+ #include "Serialization/JsonReader.h"
+ #include "Serialization/JsonSerializer.h"
++#include "../MeridianFlow/EBMMeridianFlow.h"
+ 
+ namespace MeridianServices
+ {
+@@ -169,6 +170,7 @@
+     OpenLifts();
+     OpenGarage();
+     SetActorTickEnabled(true);
++    if(StreetNetwork) UEBMMeridianFlow::Open(*this,Traffic.Get(),Stops,*StreetNetwork);
+ }
+ 
+ void AEBMMeridianCity::OpenGarage()
