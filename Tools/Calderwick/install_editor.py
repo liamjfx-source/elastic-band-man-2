@@ -154,13 +154,17 @@ for name,pos,kind in manifest['landmarks']:
           tags=['EBM_MAP_LANDMARK','EBM_MAP_LABEL='+name,'EBM_MAP_CATEGORY='+kind])
 for i,(key,pos,temp,lm,radius) in enumerate(manifest['lights']):
     if manifest['compact'] and (key.startswith('C0') or '_link_' in key) and i%2:continue
-    light=spawn(u.PointLight,key+' ceiling '+str(i),pos,folder='Ceiling fixtures')
+    street=key.startswith('street.')
+    if street and manifest['compact']:continue
+    light=spawn(u.PointLight,key+' '+str(i),pos,folder='Street lights' if street else 'Ceiling fixtures')
     component=light.get_component_by_class(u.PointLightComponent)
     for name,value in [('mobility',u.ComponentMobility.MOVABLE),('intensity_units',u.LightUnits.LUMENS),
                        ('intensity',float(lm)),('use_temperature',True),('temperature',float(temp)),
                        ('attenuation_radius',float(radius)),('cast_shadows',False),
                        ('max_draw_distance',3000. if manifest['compact'] else 4700.),('max_distance_fade_range',740.)]:
         component.set_editor_property(name,value)
+    if street:
+        component.set_editor_property('component_tags',[u.Name('ebm_night=public.calderwick.'+key)])
 
 # Guard against an accidental move of an inherited actor when spawning
 # an Unreal class with collision. Save only the new package.

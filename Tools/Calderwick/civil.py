@@ -126,7 +126,7 @@ def rule_bank(city):
                   ('Lines',unary_union(cycle_marks).intersection(bike),.028,'paint')])
     return boundary,areas,posts,gardens,street
 
-def street_lamp(m,at,yaw):
+def street_lamp(m,at,yaw,lights):
     x,y=at
     k=max(0,min(1,(x-100)/1550))
     h=4.3+2.3*k
@@ -136,6 +136,12 @@ def street_lamp(m,at,yaw):
     m.tube(pos(0,h-.4),pos(-.452,h),.059,'zinc',8)
     m.box(pos(-.783,h),(.96,.32,.095),'rail',yaw)
     m.box(pos(-.84,h-.053),(.80,.268,.027),'lamp' if k<.43 else 'office',yaw)
+    # The day/night owner already limits active local lights near the camera.
+    # Concentrate real light on the gateway avenue, with a sparser spread
+    # among minor roads. The visible luminaire remains in compact profiles.
+    if (x<525. and abs(y)<88.) or int(x+y)%7==0:
+        lights.append(['street.column.'+str(len(lights)),pos(-.84,h-.164),
+                       3070 if k<.43 else 4620,4200 if k<.43 else 5400,1210])
     # Surveillance grows more conspicuous towards the two ministries.
     if k>.29 and int(x+y)%3==0:
         m.box(pos(-.187,3.22),(.461,.178,.133),'rail',yaw)
@@ -156,9 +162,10 @@ def landscape(m,x,y,size,j):
                 ring(outline,top*.87,u,v,.85),ring(outline,top,u,v,.19)],
                ('cedar','fern','sage','orchard')[(i+j)%4])
 
-def city_cells(data,preview=False):
+def city_cells(data,preview,lights,stops):
     scale=480 if preview else CELL
     land,areas,posts,gardens,street=rule_bank(data)
+    posts=[(p,a) for p,a in posts if all(hypot(p[0]-q['at'][0],p[1]-q['at'][1])>6. for q in stops)]
     # Split each road material spatially once. A cell boundary never creates
     # an extra upstand across the carriageway.
     banks=[]
@@ -202,7 +209,7 @@ def city_cells(data,preview=False):
                             parts[label].band(ring(coords,-.219),ring(coords,z),'kerb',False)
             for pos,yaw in posts:
                 if left<=pos[0]<left+scale and bottom<=pos[1]<bottom+scale:
-                    street_lamp(parts['Detail'],pos,yaw)
+                    street_lamp(parts['Detail'],pos,yaw,lights)
             if preview:
                 # Keep the same collision topology and marked surface types.
                 parts['Paving'].paste(parts.pop('Cycle',Mesh()))
@@ -225,7 +232,7 @@ def approach_rows(data):
         rows.append(dict(at=[x,y],heading=angle))
     return rows
 
-def approach(data,site):
+def approach(data,site,lights):
     """A measured profile is mandatory, including the two outer terrain toes.
 
     Each row carries the reviewed finished road Z in metres, in the local
@@ -312,6 +319,8 @@ def approach(data,site):
                 pole.box((0,0,3.11),(.34,.23,.463),'bone')
                 pole.box((-.185,0,3.11),(.073,.159,.244),'alarm')
             layers['Structure'].paste(pole,(*pt,z+.018),a)
+            if side==(-1 if i%2 else 1):
+                lights.append(['street.boulevard.'+str(i),[*offset(pt,a,0,-side*.74),z+5.115],3560,4900,1160])
     return layers
 
 def entrance(data):
@@ -339,7 +348,7 @@ def entrance(data):
         for k,v in p.items():kit[k].paste(v,place_gate)
     yield 'Boundary',(55,0,0),kit
 
-def squares(data):
+def squares(data,manifest):
     # The approach axis and both the lift routes remain open through each square.
     for h in data['hubs']:
         kit=Parts();q=Parts();m=q['Structure'];d=q['Detail']
@@ -353,6 +362,27 @@ def squares(data):
             m.tube((-31.,side*10.3,0),(-31.,side*10.3,4.63),.102,'green',8,.071)
             d.tube((-31.,side*10.3,4.56),(-31.,side*10.3,5.),.25,'lamp',8,.337)
             d.tube((-31.,side*10.3,4.98),(-31.,side*10.3,5.212),.414,'iron',8,.057)
+        # Local press display. The upper status strip is driven by the
+        # live surveillance network so every civic square reports the leak.
+        m.box((-29.,5.32,.115),(.924,3.094,.23),'ashlar')
+        for y in (4.24,6.4):
+            m.tube((-29.,y,.216),(-29.,y,3.52),.082,'steel',8)
+        m.box((-29.,5.32,2.152),(.374,2.71,2.705),'rail')
+        d.box((-29.196,5.32,2.103),(.041,2.56,2.461),'soot')
+        d.box((-29.229,5.32,2.13),(.035,2.267,1.103),'linen')
+        for col in (0,1,2):
+            for line in range(7):
+                d.box((-29.25,4.577+.741*col,2.551-line*.142),
+                      (.014,.516+.12*((col+line)%2),.054),'lead')
+        d.box((-29.24,5.32,3.186),(.041,2.234,.117),'tile')
+        d.box((-29.327,5.32,3.548),(.927,2.923,.138),'green')
+        fixture(d,-29.52,5.32,3.471,2.264,'lamp',90)
+        at=lambda x,y,z:[*offset(h['centre'],h['yaw'],x,y),z]
+        manifest['labels'].append(['EVENING  PRESS',at(-29.254,5.32,2.908),h['yaw']+180,.213])
+        manifest['service']['boards'].append(dict(at=at(-29.285,5.32,3.188),yaw=h['yaw']))
+        for side in (-1,1):
+            manifest['lights'].append(['street.plaza.'+h['id']+str(side),
+                  at(-31.,side*10.3,4.602),3020,3820,975])
         if h['id']=='clock':
             # Stone stepped fountain in the left half of the municipal square.
             for z,r,top,col in [(0,4.02,.29,'stone'),(.29,3.768,.58,'cream'),(.57,3.45,.62,'water'),

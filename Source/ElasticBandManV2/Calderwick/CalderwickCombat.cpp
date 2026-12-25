@@ -27,6 +27,7 @@ bool FCalderwickVisit::Place(Calderwick::FWatch& G,const Calderwick::FRow& Row)
     auto* W=Host.GetWorld();
     G.Yaw=Row->GetNumberField(TEXT("yaw"));
     G.Leash=Row->GetNumberField(TEXT("radius"));
+    G.bStreet=Row->GetBoolField(TEXT("street"));
     G.Move=Row->GetStringField(TEXT("attack"));
     const bool Boss=G.Move!=TEXT("guard");
     const int32 Level=Row->GetIntegerField(TEXT("level"));
@@ -212,7 +213,10 @@ void FCalderwickVisit::Fight(Calderwick::FWatch& G,AEBMCharacter& H,FVector P,do
     }
     const bool Boss=G.Move!=TEXT("guard");
     const bool Seen=Visible(H,Here,N);
-    if(Seen&&Height<2.8&&FVector::Dist2D(Here,P)<(Boss?7.2:4.65))H.Aggro.AddUnique(N);
+    // Publishing the files breaks passive tracking in civic squares.
+    // Retaliation, existing aggro, vaults and tower attacks are untouched.
+    if(!(G.bStreet&&bReleased)&&Seen&&Height<2.8&&FVector::Dist2D(Here,P)<(Boss?7.2:4.65))
+        H.Aggro.AddUnique(N);
     const bool Alert=H.Aggro.Contains(N);
     if(G.Crown.IsValid())
     {

@@ -18,6 +18,11 @@ namespace Calderwick
         FString Kind, Key, Caption, Detail;
         double Reach = 2.35;
     };
+    struct FBoard
+    {
+        FVector At;
+        double Yaw=0.;
+    };
     struct FPool
     {
         FVector At;
@@ -39,6 +44,7 @@ namespace Calderwick
         double Yaw=0., Leash=0., Due=0., Fire=0., CastAt=0., FlashUntil=0.;
         int32 Phase=0, Burst=0;
         FString Move;
+        bool bStreet=false;
         double Spin=0., LastPose=-1.;
         TWeakObjectPtr<AEBMNode> Node;
         TWeakObjectPtr<UStaticMeshComponent> Lens, Crown;
@@ -109,6 +115,9 @@ private:
     TArray<FVector> LavaBeds; // calibrated glowing surface, radius stored separately
     TArray<double> LavaRadii;
     TSet<FString> Isolated, Evidence;
+    TArray<Calderwick::FBoard> Boards;
+    TMap<FString,FString> Files;
+    bool bReleased=false;
     TWeakObjectPtr<AEBMCharacter> Current;
     FVector Crater = FVector::ZeroVector;
     int32 Prompt=INDEX_NONE, Eruption=INDEX_NONE;

@@ -196,6 +196,23 @@ bool FCalderwickVisit::Read(const Calderwick::FRow& Root)
             }
         }
     }
+    const TSharedPtr<FJsonObject>* FileNames=nullptr;
+    const TArray<TSharedPtr<FJsonValue>>* Displays=nullptr;
+    if(!Root->TryGetObjectField(TEXT("files"),FileNames)||!FileNames||!(*FileNames).IsValid()||
+       !Root->TryGetArrayField(TEXT("boards"),Displays)||Displays->Num()!=12)return false;
+    for(const auto& A:Actions)if(A.Kind==TEXT("evidence"))
+    {
+        FString Location;
+        if(Files.Contains(A.Key)||!(*FileNames)->TryGetStringField(A.Key,Location)||Location.IsEmpty())return false;
+        Files.Add(A.Key,Location);
+    }
+    if(Files.Num()!=17)return false;
+    for(const auto& Record:*Displays)
+    {
+        const auto& Display=Record->AsObject();
+        auto& Board=Boards.AddDefaulted_GetRef();
+        if(!Point(Display,TEXT("at"),Board.At)||!Display->TryGetNumberField(TEXT("yaw"),Board.Yaw))return false;
+    }
     return Vents.Num()>=3&&!LavaBeds.IsEmpty()&&Point(Root,TEXT("clock"),ClockFace)&&ReadCivic(Root);
 }
 
@@ -305,7 +322,28 @@ bool FCalderwickVisit::Use(APlayerController* PC)
     else if(A.Kind==TEXT("evidence"))
     {
         Evidence.Add(A.Key);
-        H->Notify(FString::Printf(TEXT("File %d / 17   %s"),Evidence.Num(),*A.Detail));
+        H->Notify(FString::Printf(TEXT("File %d / %d   %s"),Evidence.Num(),Files.Num(),*A.Detail));
+    }
+    else if(A.Kind==TEXT("record")&&A.Key==TEXT("press"))
+    {
+        if(Evidence.Num()<Files.Num())
+        {
+            // Only one lead at a time. The files remain optional and can
+            // be recovered in any order without defeating a specific boss.
+            for(const auto& Clue:Actions)
+            {
+                if(Clue.Kind!=TEXT("evidence")||Evidence.Contains(Clue.Key))continue;
+                H->Notify(FString::Printf(TEXT("Files %d / %d   |   Look in %s"),
+                    Evidence.Num(),Files.Num(),*Files.FindChecked(Clue.Key)));
+                break;
+            }
+        }
+        else if(!H->Aggro.IsEmpty())H->Notify(TEXT("Lose the patrol before sending the story."));
+        else
+        {
+            H->Notify(bReleased?TEXT("Edition in circulation. Patrol feed offline."):A.Detail);
+            bReleased=true;
+        }
     }
     else if(A.Kind==TEXT("record"))H->Notify(A.Detail);
     else if(!H->Aggro.IsEmpty())H->Notify(TEXT("Break pursuit before using this route."));
@@ -335,6 +373,8 @@ void FCalderwickVisit::Step(double Now)
         Current=H;
         Isolated.Reset();
         Evidence.Reset();
+        bReleased=false;
+        NextNotice=0.;
     }
     const FVector P=H?Feet(*H):FVector(-1.e5,0,0);
     const bool Inside=P.X>-50.&&P.X<2700.&&FMath::Abs(P.Y)<1100.&&H&&H->Bands>0;
@@ -345,7 +385,17 @@ void FCalderwickVisit::Step(double Now)
         if(A!=Prompt&&Now>=NextNotice)
         {
             Prompt=A;
-            if(Prompt!=INDEX_NONE)H->Notify(TEXT("Use   /   ")+Actions[A].Caption);
+            if(Prompt!=INDEX_NONE)
+            {
+                const auto& Action=Actions[A];
+                const bool ReadBefore=Action.Kind==TEXT("evidence")&&Evidence.Contains(Action.Key);
+                const bool Safe=Action.Kind==TEXT("isolate")&&Isolated.Contains(Action.Key);
+                if(Safe)H->Notify(TEXT("Vent circuit isolated"));
+                else if(ReadBefore)
+                    H->Notify(Evidence.Num()==Files.Num()&&!bReleased ? TEXT("All files recovered   /   Visit the Evening Press")
+                                                                     : TEXT("Use   /   Read again"));
+                else H->Notify(TEXT("Use   /   ")+Action.Caption);
+            }
         }
         for(auto& G:Guards)
         {

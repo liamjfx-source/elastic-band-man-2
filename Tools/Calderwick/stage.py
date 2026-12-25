@@ -112,6 +112,16 @@ def bake(data,work,compact,preview):
                   labels=[],lights=[],landmarks=[],transport=[],roads=[],districts=[])
     clock=next(h for h in data['hubs'] if h['id']=='clock')
     manifest['route_sha256']=digest(SOURCE)
+    service=manifest['service']
+    service['boards']=[]
+    service['files']={hall['id']:hall['name'] for hall in book['levels']}
+    service['files']['bridge']='Directorate skybridge'
+    for unit in service['units']:
+        unit['street']=unit['name'].endswith(' patrol')
+    for action in service['tools']:
+        if action['action']=='record' and action['key']=='press':
+            action.update(caption='Evening Press   /   Leak the evidence',
+                          detail='Story released. Street patrols have lost their tracking feed.')
     manifest['service'].update(crater=crater(),lava=lava(),impact=[dict(at=p) for p in book['targets']],
              clock=at(clock,-18.18,0,96),clockYaw=clock['yaw'])
     manifest['service']['tools'].append(dict(action='record',key='rim',at=rim(),
@@ -138,9 +148,9 @@ def bake(data,work,compact,preview):
     movement=life.service(data)
     life.append_life(data,manifest,movement)
     for name,m in {**models(),**life.models()}.items():emit(name,'Part',(0,0,0),m)
-    group('Approach',(-240,0,0),approach(data,site))
     labels=manifest['labels'];lights=manifest['lights']
-    for chunks in (city_cells(data,preview),entrance(data),squares(data),edge(data),life.street_props(data,movement),
+    group('Approach',(-240,0,0),approach(data,site,lights))
+    for chunks in (city_cells(data,preview,lights,movement['stops']),entrance(data),squares(data,manifest),edge(data),life.street_props(data,movement),
                    blocks(data,preview,labels,lights),public_rooms(data,lights,labels),
                    underground(book,lights,labels),geometry()):
         for name,centre,parts in chunks:group(name,centre,parts)

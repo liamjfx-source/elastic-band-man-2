@@ -169,6 +169,22 @@ void FCalderwickVisit::HighStreet(FVector Pawn,double Now)
         Mark(TEXT("ClockHand"),ClockFace+Axis*(.055+.088*Hand)+Tip*(Arm*.46),
              FVector(Arm,Hand?.187:.328,.107),Aim.Yaw,Aim.Pitch);
     }
+    for(const auto& Board:Boards)
+    {
+        if(FVector::DistSquared(Pawn,Board.At)>FMath::Square(225.))continue;
+        if(bReleased)
+        {
+            // A continuous green line replaces three pulsing broken bars.
+            Mark(TEXT("Clear"),Board.At,FVector(.027,2.226,.105),Board.Yaw);
+            continue;
+        }
+        const double Width=.315+.221*(.5+.5*FMath::Sin(Now*2.8));
+        for(int32 I=-1;I<=1;++I)
+        {
+            const FVector Span=FVector(0.,I*.744,0.).RotateAngleAxis(Board.Yaw,FVector::UpVector);
+            Mark(TEXT("Melt"),Board.At+Span,FVector(.027,Width,.105),Board.Yaw);
+        }
+    }
     const double Dt=LastRoadTime<0.?0.:FMath::Clamp(Now-LastRoadTime,0.,.12);
     LastRoadTime=Now;
     // Traffic is kinematic scenery. Vehicles yield on their own left lane
