@@ -1,0 +1,57 @@
+{
+  "revision": 1,
+  "source": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+  "patch": "named_profile.patch",
+  "targets": [
+    {
+      "file": "Source/ElasticBandManV2/EBMBackpackView.cpp",
+      "gitBlob": "8bb9e33b0f7c3841e147c84fbdfac009b1162427"
+    },
+    {
+      "file": "Source/ElasticBandManV2/EBMProfileStore.cpp",
+      "gitBlob": "112a9774245fb21304780cd48bd371e512b4813a"
+    },
+    {
+      "file": "Source/ElasticBandManV2/EBMProfileStore.h",
+      "gitBlob": "280221a0f70a9b7c7c28b99e3da860588d00d27e"
+    },
+    {
+      "file": "Source/ElasticBandManV2/EBMSaveGame.cpp",
+      "gitBlob": "4a0fe04f2076d52a9661548d2d2b647b62a6e666"
+    },
+    {
+      "file": "Source/ElasticBandManV2/EBMStartMenu.cpp",
+      "gitBlob": "b586314b95d26335094701ee633821078871f22b"
+    },
+    {
+      "file": "Source/ElasticBandManV2/EBMStartMenuTitle.cpp",
+      "gitBlob": "fde2ba64753db75d39382a5c8ca06fe0775ec900"
+    },
+    {
+      "file": "Source/ElasticBandManV2/EBMStartMenuView.cpp",
+      "gitBlob": "809d9c54607cffbc4c29ea24e37b6d1187e8b18a"
+    },
+    {
+      "file": "Source/ElasticBandManV2/EBMWoodlandGuide.cpp",
+      "gitBlob": "dd3695e223d76247a9d677bd96b9728fea3a04b9"
+    }
+  ],
+  "keep": [
+    "EBMWorld.h",
+    "EBMWorld.cpp",
+    "EBMSaveRules.h",
+    "EBMSkiEquipment.h",
+    "EBMAdventureRules.h",
+    "EBMStartMenuBridge.inl"
+  ],
+  "conditionalFlags": [
+    "EBMStartMenu",
+    "EBMJourneys"
+  ],
+  "readOnlyOrigins": [
+    "EBMV2_Woodland_Local",
+    "EBMV2_Woodland_Local_v2",
+    "EBMV2_Adventure"
+  ],
+  "optInPair": "EBMV2_Journey_{1,2,3}_{A,B}"
+}

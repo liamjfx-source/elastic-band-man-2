@@ -291,7 +291,8 @@ bool FChange::Use(const FString& Name,int32 Count)
     const int32 Old=Items(Name);
     if(Count<=0 || Old<Count || !CanCarry(Name))
         return Reject(FString::Printf(TEXT("You need %d %s."),Count,*Name));
-    // An equipped axe and #90 kit can leave only through their own owners.
+    // The legacy equipped flag lives on the menu bridge. A recipe must
+    // not consume the last axe and leave that retained flag impossible.
     if(Name==TEXT("Basic axe") && Old==Count)
         return Reject(TEXT("Keep your last axe."));
     if(Old==Count) After.Inventory.Remove(Name);
