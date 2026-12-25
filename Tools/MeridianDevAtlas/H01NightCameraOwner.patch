@@ -1,3 +1,13 @@
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -29,6 +29,7 @@
+     SavedCamera.Reset();
+ }
+ }
++bool OwnsH01NightCamera(const UCameraComponent* Camera){return Applied&&bH01GradeApplied&&Camera&&SavedCamera.Get()==Camera;}
+ void Tick(AEBMController& PC){
+  auto* W=PC.GetWorld();if(!Enabled(W)){Restore();return;}if(ActiveWorld.Get()!=W){Restore();ActiveWorld=W;BaseSun=Sun(W);Last=0.;}
+  auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());if(!Hero||!Hero->Camera){Restore();return;}
 --- a/Source/ElasticBandManV2/EBMZermattExposure.h
 +++ b/Source/ElasticBandManV2/EBMZermattExposure.h
 @@ -1,5 +1,6 @@
@@ -10,16 +20,6 @@
 \ No newline at end of file
 +namespace EBMZermattExposure { bool OwnsH01NightCamera(const UCameraComponent* Camera); void Tick(AEBMController& PC); void ApplyRail(UWorld* World,FMinimalViewInfo& View,bool Inside); void ApplyMeridianOutdoor(UWorld* World,FMinimalViewInfo& View); }
 \ No newline at end of file
---- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
-+++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
-@@ -29,6 +29,7 @@
-     SavedCamera.Reset();
- }
- }
-+bool OwnsH01NightCamera(const UCameraComponent* Camera){return Applied&&bH01GradeApplied&&Camera&&SavedCamera.Get()==Camera;}
- void Tick(AEBMController& PC){
-  auto* W=PC.GetWorld();if(!Enabled(W)){Restore();return;}if(ActiveWorld.Get()!=W){Restore();ActiveWorld=W;BaseSun=Sun(W);Last=0.;}
-  auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());if(!Hero||!Hero->Camera){Restore();return;}
 --- a/Source/ElasticBandManV2/EBMWorld.cpp
 +++ b/Source/ElasticBandManV2/EBMWorld.cpp
 @@ -430,7 +430,10 @@
