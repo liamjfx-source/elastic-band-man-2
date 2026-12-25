@@ -86,6 +86,7 @@ bool FHand::Select(AEBMCharacter& H,const FVector& Eye,const FVector& Ray,bool F
         const FVector Arm=P-Chest(H);
         if(!IsValid(Actor) || Actor->IsHidden() || P.ContainsNaN() || Depth<=0. ||
            Arm.SizeSquared()<155.*155. || Arm.SizeSquared()>FMath::Square(Range(H))) return;
+        if(FVector::DotProduct(H.GetActorForwardVector(),Arm.GetSafeNormal2D())<-.3) return;
         const double Radius=Size+FMath::Min(16.,Depth*.009);
         const double Error=(Delta-Ray*Depth).SizeSquared()/(Radius*Radius);
         if(Error>1. || !Sight(*H.GetWorld(),H,Eye,P)) return;
@@ -174,7 +175,8 @@ bool FHand::Carry(AEBMCharacter& H,AEBMLooseBand& Item,FVector& Here) const
 {
     // The original band remains the only collector. Its ordinary line,
     // distance, session, health cap, receipt and one-shot checks still run.
-    if(Valve!=INDEX_NONE || Fixture.Get()!=&Item || Phase<.26 || !Still(H)) return false;
+    if(Valve!=INDEX_NONE || Fixture.Get()!=&Item || Phase<.26 || !Still(H) ||
+       !AEBMController::CanReach(H)) return false;
     Here=Wrist;
     return true;
 }
