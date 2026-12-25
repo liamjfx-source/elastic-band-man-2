@@ -1,0 +1,77 @@
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -21,6 +21,8 @@
+ #include "EBMSaveGame.h"
+ #include "Environment/EBMDayNightCycle.h"
+ #include "UnrealClient.h"
++#include "Containers/Ticker.h"
++#include "Misc/Paths.h"
+ #include "HAL/PlatformMisc.h"
+ #include "Camera/CameraComponent.h"
+ #include "Camera/CameraActor.h"
+@@ -456,6 +458,16 @@
+     }
+ }}
+ void AEBMController::BeginPlay(){Super::BeginPlay();bShowMouseCursor=true;SetControlRotation(FRotator(-22,0,0));
++
++if(FParse::Param(FCommandLine::Get(),TEXT("EBMPlayerHUDNativeSmoke"))&&PlayerHUDEnabled()&&GetWorld()->GetNetMode()==NM_Standalone){
++    FTimerHandle A,B,C,D;
++    auto Shot=[this](const TCHAR* Name){FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),Name),true,false);};
++    GetWorldTimerManager().SetTimer(A,FTimerDelegate::CreateWeakLambda(this,[this,Shot]{Shot(TEXT("PlayerHUDNative.png"));}),9.f,false);
++    GetWorldTimerManager().SetTimer(B,FTimerDelegate::CreateWeakLambda(this,[this,Shot]{const bool Click=TryClickPlayerHUD(280,42);UE_LOG(LogTemp,Display,TEXT("EBM_PLAYER_HUD_SMOKE skills=%d"),Click&&bPlayerSkillsOpen?1:0);Shot(TEXT("PlayerHUDSkills.png"));}),12.f,false);
++    GetWorldTimerManager().SetTimer(C,FTimerDelegate::CreateWeakLambda(this,[this,Shot]{const bool Click=TryClickPlayerHUD(203,42);UE_LOG(LogTemp,Display,TEXT("EBM_PLAYER_HUD_SMOKE inventory=%d"),Click&&bPlayerInventoryOpen&&!bPlayerSkillsOpen?1:0);Shot(TEXT("PlayerHUDInventory.png"));}),15.f,false);
++    GetWorldTimerManager().SetTimer(D,FTimerDelegate::CreateWeakLambda(this,[this,Shot]{const bool Click=TryClickPlayerHUD(357,42);const bool Paused=GetWorld()->IsPaused();UE_LOG(LogTemp,Display,TEXT("EBM_PLAYER_HUD_SMOKE pause=%d"),Click&&Paused?1:0);FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([this,Shot](float){Shot(TEXT("PlayerHUDPause.png"));FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float){FPlatformMisc::RequestExitWithStatus(false,0);return false;}),3.f);return false;}),2.f);}),18.f,false);
++}
++
+ if(FParse::Param(FCommandLine::Get(),TEXT("EBMAstraScreenshot")) && GetWorld()->GetNetMode()==NM_Standalone) {
+     FTimerHandle First,Late,Finish;
+     GetWorldTimerManager().SetTimer(First,FTimerDelegate::CreateWeakLambda(this,[this]{
+@@ -616,7 +628,7 @@
+ }
+ 
+ void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
+-void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickPlayerHUD(X,Y)||TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){if(Rail->PanelHit(X,Y)){if(GetWorld()->GetTimeSeconds()>=ZermattRailClickUntil){Rail->PressPanel(X,Y);Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;}return;}if(Rail->HasRider())return;}if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
++void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickPlayerHUD(X,Y)||TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){if(Rail->PanelHit(X,Y)){if(GetWorld()->GetTimeSeconds()>=ZermattRailClickUntil){Rail->PressPanel(X,Y);Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;}return;}if(Rail->HasRider())return;}if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(!PlayerHUDEnabled()){if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
+ void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FHitResult Hit;if(TraceGrabSurface(X,Y,Hit)&&!P->TryRoofGrip(Hit))P->BeginGrapple(Hit.ImpactPoint);}
+ FVector2D AEBMController::ReadGamepadStick(FKey X,FKey Y) const
+ {
+@@ -1015,7 +1027,7 @@
+         }
+     }
+ }
+-if(AEBMController::PlayerHUDEnabled())DrawPlayerHUD(*P);else{DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d (+%d at risk) | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->AdventureBundles,P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);}if(!AEBMController::CompactTouchEnabled()){for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}}if(Cast<AEBMController>(GetOwningPlayerController())&&Cast<AEBMController>(GetOwningPlayerController())->bMiniMapExpanded){DrawMiniMapOverview(*P);return;}DrawWoodlandMiniMap(*P);DrawInteractionKeyMarkers(*P);
++if(AEBMController::PlayerHUDEnabled())DrawPlayerHUD(*P);else{DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d (+%d at risk) | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->AdventureBundles,P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);}if(!AEBMController::PlayerHUDEnabled()&&!AEBMController::CompactTouchEnabled()){for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}}if(Cast<AEBMController>(GetOwningPlayerController())&&Cast<AEBMController>(GetOwningPlayerController())->bMiniMapExpanded){DrawMiniMapOverview(*P);return;}DrawWoodlandMiniMap(*P);DrawInteractionKeyMarkers(*P);
+ if(auto* Showroom=GetWorld()->GetSubsystem<UEBMAssetShowroom>())if(auto* C=Cast<AEBMController>(GetOwningPlayerController());C&&!C->bKeyMarkerSettingsOpen)Showroom->DrawOverlay(*this,*C,W,H,Font);
+ if((P->Inventory.FindRef(TEXT("Rental ski kit"))>0||P->Inventory.FindRef(TEXT("Owned ski kit"))>0) &&
+     GetWorld()->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTrade")))
+--- a/Source/ElasticBandManV2/EBMRoofPilot.cpp
++++ b/Source/ElasticBandManV2/EBMRoofPilot.cpp
+@@ -298,7 +298,7 @@
+     if(UnifiedStretchEnabled()){
+         float X=0,Y=0;int32 W=0,H=0;GetViewportSize(W,H);
+         if(GetMousePosition(X,Y)&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&!IsMiniMapPointer(X,Y)&&!IsPlayerHUDPointer(X,Y)&&
+-           Y<=H-62&&!((X<100||X>W-100)&&Y>H-265)){
++           (PlayerHUDEnabled()||(Y<=H-62&&!((X<100||X>W-100)&&Y>H-265)))){
+             if(!bPingMousePress){bPingMousePress=true;bPingMouseSeen=false;PingPressPoint=FVector2D(X,Y);}
+             return;
+         }
+@@ -306,7 +306,7 @@
+     bLeftHeld=true;bLeftOrbit=false;LeftAccum=FVector2D::ZeroVector;
+     float X=0,Y=0;GetMousePosition(X,Y);LeftStart=LeftPrev=FVector2D(X,Y);
+     int32 W=0,H=0;GetViewportSize(W,H);
+-    bLeftUI=IsMiniMapPointer(X,Y)||IsPlayerHUDPointer(X,Y)||Y>H-62||((X<100||X>W-100)&&Y>H-265);
++    bLeftUI=IsMiniMapPointer(X,Y)||IsPlayerHUDPointer(X,Y)||(!PlayerHUDEnabled()&&(Y>H-62||((X<100||X>W-100)&&Y>H-265)));
+ }
+ void AEBMController::RoofMouseDrag()
+ {
+--- a/Source/ElasticBandManV2/EBMPlayerHUD.cpp
++++ b/Source/ElasticBandManV2/EBMPlayerHUD.cpp
+@@ -58,7 +58,7 @@
+ }
+ void AEBMHUD::DrawPlayerHUD(const AEBMCharacter& P){
+  auto* PC=Cast<AEBMController>(GetOwningPlayerController());if(!PC||!Canvas||!GEngine||PC->bMiniMapExpanded)return;const float W=Canvas->ClipX,H=Canvas->ClipY;if(W<320||H<310)return;FLayout L(W,H);float S=L.S;
+- const FLinearColor Icon[]={Coral,Gold,Ice,Mint,Paper};const FString Caption[]={FString::Printf(TEXT("%d/%d"),P.Bands,P.MaxBands()),FString::Printf(TEXT("%d%%"),FMath::RoundToInt(P.Special)),TEXT("Backpack"),TEXT("Skills"),TEXT("Pause")};
++ const FLinearColor Icon[]={Coral,Gold,Ice,Mint,Paper};const FString Caption[]={FString::Printf(TEXT("Bands %d/%d"),P.Bands,P.MaxBands()),FString::Printf(TEXT("%d%%"),FMath::RoundToInt(P.Special)),TEXT("Backpack"),TEXT("Skills"),TEXT("Pause")};
+  for(int I=0;I<5;++I){const auto R=L.Buttons[I];Card(*this,R,(I==2&&PC->bPlayerInventoryOpen)||(I==3&&PC->bPlayerSkillsOpen));Symbol(*this,I,FVector2D(R.X+R.W*.5f,R.Y+21*S),S,Icon[I],float(P.Bands)/FMath::Max(1,P.MaxBands()));TextFit(*this,Caption[I],R,R.Y+40*S,.9f*S,Paper);}
+  if(PC->bPlayerSkillsOpen){Card(*this,L.Panel,true);TextFit(*this,TEXT("YOUR SKILLS   /   TAP SKILLS TO CLOSE"),L.Panel,L.Panel.Y+8*S,.86f*S,Mint,false);
+   static const TCHAR* Names[]={TEXT("Elasticity"),TEXT("Band capacity"),TEXT("Gathering"),TEXT("Salvaging"),TEXT("Crafting"),TEXT("Construction")};
