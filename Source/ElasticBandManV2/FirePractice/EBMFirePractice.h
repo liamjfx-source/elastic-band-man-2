@@ -101,7 +101,7 @@ private:
     void StopFlow();
     void Forget();
 
-    TWeakObjectPtr<APawn> Visitor;
+    TWeakObjectPtr<APawn> SessionPawn;
     TWeakObjectPtr<APawn> Sprayer;
     bool bEnabled=false;
     bool bRoute=false;

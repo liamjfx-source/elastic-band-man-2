@@ -134,7 +134,7 @@ bool AEBMFirePractice::Press(APlayerController& PC, APawn& Hero, const FEBMPract
     if(R.bOnRack && Face && R.bTargetLit && !R.bPinOut)
     {
         if(!RequestSet(&Hero,EAction::Take))return false;
-        Visitor=&Hero;
+        SessionPawn=&Hero;
         bReadyOnRack=bLastLit=true;
         return true;
     }
@@ -171,7 +171,7 @@ void AEBMFirePractice::Caption(const FString& NewText)
 void AEBMFirePractice::Forget()
 {
     StopFlow();
-    Visitor.Reset();
+    SessionPawn.Reset();
     bReadyOnRack=bCarried=bRemovedPin=bHadStream=bLastLit=bOut=false;
     StreamSeconds=ThanksRemaining=0;
     Caption(FString());
@@ -193,10 +193,10 @@ void AEBMFirePractice::Tick(float DeltaSeconds)
         Forget();
         return;
     }
-    if(Visitor.Get()!=Hero)
+    if(SessionPawn.Get()!=Hero)
     {
         Forget();
-        Visitor=Hero;
+        SessionPawn=Hero;
     }
     const FEBMPracticeReading R=ReadSet(Hero);
     if(!EBMFireDrill::Plausible(R) || (R.Holder && R.Holder.Get()!=Hero))
@@ -208,6 +208,9 @@ void AEBMFirePractice::Tick(float DeltaSeconds)
     if(bPendingStop && (Hero!=Sprayer.Get() || !PC->IsInputKeyDown(EKeys::E) ||
         !Aimed || !R.bPinOut || !R.bTargetLit))
         StopFlow();
+    // The nozzle may already be parked by the same event that turns the flame off.
+    // Accept contact from the immediately preceding, uninterrupted frame only.
+    if(DeltaSeconds>0.20f)bHadStream=false;
     const float Step=FMath::Clamp(DeltaSeconds,0.f,0.10f);
     UpdateLesson(R,*Hero,Aimed,Step);
 
@@ -225,8 +228,8 @@ void AEBMFirePractice::Tick(float DeltaSeconds)
     else if(R.bOnRack && (!R.bTargetLit || R.bPinOut))
         Caption(TEXT("Practice station resting.\nReal fire? Get out and tell an adult."));
     else if(R.bOnRack)
-        Caption(bRoute ? TEXT("Rui's practice station\nLook here and tap E to borrow the kit.") :
-            TEXT("Rui's practice station\nBorrow the practice kit from its hook."));
+        Caption(bRoute ? TEXT("Rui's practice station\nLook here and tap E to borrow the kit.\nReal fire? Get out and tell an adult.") :
+            TEXT("Rui's practice station\nBorrow the practice kit from its hook.\nReal fire? Get out and tell an adult."));
     else if(R.Holder.Get()!=Hero)
         Caption(TEXT("Please wait for the practice kit."));
     else if(!R.bTargetLit || !bCarried)
@@ -264,7 +267,7 @@ void AEBMFirePractice::UpdateLesson(const FEBMPracticeReading& R, APawn& Hero, b
         if(!R.bPinOut)bRemovedPin=false;
         // Only the station's confirmed transition counts. Never put out its flame here.
         if(bLastLit && !R.bTargetLit && R.bOutByThisBottle && bHadStream &&
-            bCarried && R.bPinOut && bRemovedPin && Aimed)bOut=true;
+            bCarried && R.bPinOut && bRemovedPin)bOut=true;
         if(R.bTargetLit)bOut=false;
         bHadStream=bRemovedPin && R.bSpraying && Aimed && R.bTargetLit;
         StreamSeconds=bHadStream ? FMath::Min(2.f,StreamSeconds+DeltaSeconds) : 0.f;
