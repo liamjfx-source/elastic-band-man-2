@@ -1,0 +1,4 @@
+# For a future isolated server environment. Resolve a reviewed, hash-locked
+# dependency set before provisioning. Nothing in the UE module imports Python.
+psycopg>=3.2,<4
+PyJWT[crypto]>=2.12,<3
