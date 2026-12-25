@@ -1,0 +1,67 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -109,6 +109,8 @@
+     bool Hanging=false;
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    bool WorkHands=false;
++    FQuat WorkPalm[2]{FQuat::Identity,FQuat::Identity};
+     FVector CurlCentre=FVector::ZeroVector;
+     double Curl=0.,CurlScale=1.,CurlAngle=0.;
+ };
+@@ -299,7 +301,15 @@
+             const FVector Wing=In.Side*Sign;
+             const int32 A=S==0?ArmL:ArmR;
+             const FVector Outside=(Wing*.77-In.Up*.59-In.Ahead*.29).GetSafeNormal();
+-            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],In.ReachHand==S?22.:3.6)) return false;
++            const double Cap=In.WorkHands?6.4:(In.ReachHand==S?22.:3.6);
++            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],Cap)) return false;
++            if(In.WorkHands)
++            {
++                if(!Rig.Hands || !In.WorkPalm[S].IsNormalized()) return false;
++                const auto Palm=(In.WorkPalm[S]*Rig.HandBasis[S].Inverse()).GetNormalized();
++                auto& Hand=Result[A+2];
++                Hand.SetRotation(FQuat::Slerp(Hand.GetRotation(),Palm,In.Grip[S]).GetNormalized());
++            }
+             if(In.Trail<=.0001) continue;
+             const int32 L=S==0?LegL:LegR;
+             const double Span=Rig.Span[L]+Rig.Span[L+1];
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -3,6 +3,7 @@
+ #pragma once
+ #include "CoilStretchPose.h"
+ #include "../BandShot/EBMShotPose.h"
++#include "../FieldHands/EBMFieldHands.h"
+ #include "../EBMWorld.h"
+ #include "../StretchTargeting/EBMPingMovement.h"
+ #include "Components/SkeletalMeshComponent.h"
+@@ -57,7 +58,7 @@
+ {
+     FRig Rig;
+     FFrame Pose;
+-    FFrame Firing;
++    FFrame Firing,Working;
+     bool bShotFree=false;
+     TWeakObjectPtr<USkeletalMesh> Bound;
+     TWeakObjectPtr<AEBMCharacter> Owner;
+@@ -418,7 +419,9 @@
+         bShotFree=false;
+         Capture(Mesh,bOtherPose,Dt);
+         Firing=EBMBandShot::Sample(Mesh,bShotFree,&Control::LimitReach);
+-        const bool bActive=Pose.Active || Firing.Active;
++        Working=FFrame{};
++        UEBMFieldHands::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands && !Firing.Active,Working);
++        const bool bActive=Pose.Active || Firing.Active || Working.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+         const bool bLong=Pose.Active && Pose.ReachHand!=INDEX_NONE && !Firing.Active;
+@@ -434,7 +437,7 @@
+ 
+     void Apply(FCompactPose& Output) const
+     {
+-        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Pose,Output);
++        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Pose,Output);
+     }
+ };
+ }

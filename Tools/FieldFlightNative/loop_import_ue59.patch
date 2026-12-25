@@ -1,0 +1,11 @@
+--- a/Tools/LoopFlight/import_editor.py
++++ b/Tools/LoopFlight/import_editor.py
+@@ -71,7 +71,7 @@
+     rubber=materials.make_material('Opaque',ROOT)
+     # Save the spline permutation before a cooked build. Standard static
+     # meshes do not automatically request this shader in a shipping build.
+-    usage=u.MaterialUsage.MATUSAGE_SPLINE_MESHES
++    usage=u.MaterialUsage.MATUSAGE_SPLINE_MESH
+     u.MaterialEditingLibrary.set_material_usage(rubber,usage)
+     u.MaterialEditingLibrary.recompile_material(rubber)
+     if not rubber.get_editor_property('used_with_spline_meshes'):

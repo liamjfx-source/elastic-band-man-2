@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "task": "V2-010G",
+  "version": 1,
+  "base": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#110 with Dot grip and #113, #115/#121, #135, #138 and #145 connected native host, including #155 when installed",
+    "#153 fc9b57b03ccdb8ca15c8da191179cdf7de587629 selects the alternate rig adapter",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef forms.py and materials_editor.py only"
+  ],
+  "privateProducts": [
+    "/Game/Generated/FieldHands/H01/M_Meridian_Metal",
+    "/Game/Generated/FieldHands/H01/SM_WoodAxe",
+    "/Game/Generated/FieldHands/H01/SM_RiverSieve",
+    "/Game/Generated/FieldHands/H01/SM_LoopMagnet",
+    "/Game/Generated/FieldHands/H01/SM_FreshTimber",
+    "/Game/Generated/FieldHands/H01/SM_BenchMallet"
+  ],
+  "notes": [
+    "The host emitter creates a private diff. Install bench.patch and exactly one matching rig diff.",
+    "No clip, profile, input, movement or gameplay owner replacement."
+  ],
+  "files": [
+    {
+      "path": "Design/FieldHands/DOT.md",
+      "sha256": "348dbeb941f486cbc53019018d9483f531b0d0b57f3d5c2bee60e26a769a464b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldHands/EBMFieldGesture.cpp",
+      "sha256": "ba33e03046aea58c2e273284d573b45d454971199a073a389a2e0f4ef6c5d1e7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldHands/EBMFieldGesture.h",
+      "sha256": "468728f7e5e517bd6feb50e80d10d1ea858701ee88997f969af72effd795dc6c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldHands/EBMFieldHands.cpp",
+      "sha256": "cc38665c6a10b5da9cbabe8dcf22d02ccf026e08ec9ea8142b9e6a2c22790ac1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldHands/EBMFieldHands.h",
+      "sha256": "b0920833148870ba80d8c9e963ff7bbc3efc3ed89377725d536c27c947baf0e9"
+    },
+    {
+      "path": "Tools/FieldHands/HOST.json",
+      "sha256": "29e97f4dff6e8b3462d5ddf85360d883c5b271835fedc9b529e58d0747b55709"
+    },
+    {
+      "path": "Tools/FieldHands/after_135.patch",
+      "sha256": "c28155d8e1aefcad02f8356dd796673e943490ef9574c64a677b767425f4101e"
+    },
+    {
+      "path": "Tools/FieldHands/after_153.patch",
+      "sha256": "50c2d3541a5d9171951aa1251aa48c569654666964f0679efffad3efe8abb8ef"
+    },
+    {
+      "path": "Tools/FieldHands/bench.patch",
+      "sha256": "893788856f4483f5b6d7153be207c2620dc3cb43eb7bfd7c4de4246046e7d0ec"
+    },
+    {
+      "path": "Tools/FieldHands/host.py",
+      "sha256": "cb569cc29c93c51955b9f266ce4a24659a8df5ec7ebbaf494adfb34be43844c8"
+    },
+    {
+      "path": "Tools/FieldHands/import_editor.py",
+      "sha256": "f2cf2105d93a86609d061febf3c6cae529b1288cb012c54de14275b5a352b87b"
+    },
+    {
+      "path": "Tools/FieldHands/tools.py",
+      "sha256": "90875f85cc4ad04c9323ec41f4785a03474b39803be6663f4a9075497dc59033"
+    }
+  ]
+}
