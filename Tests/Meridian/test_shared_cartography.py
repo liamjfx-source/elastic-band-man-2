@@ -53,4 +53,19 @@ class TestAtlas(unittest.TestCase):
         self.assertNotIn('MeridianAirRoute',native)
         self.runtime['services_verified']=True
         self.assertIn('MeridianAirRoute',M.emit_native_index(self.run_it()))
+    def test_provisional_geometry_requires_explicit_native_receipt(self):
+        self.manifest.update(provisional_geometry_only=True,preview=True)
+        self.site.update(provisional_geometry_only=True,corridor_reviewed=False)
+        self.runtime['services_verified']=True
+        with self.assertRaises(ValueError):self.run_it()
+        self.runtime['provisional_geometry_verified']=True
+        d=self.run_it()
+        self.assertTrue(d['provisional_geometry_only'])
+        self.assertFalse(d['service_active'])
+        native=M.emit_native_index(d)
+        self.assertIn('MeridianBuilding',native)
+        self.assertNotIn('MeridianAirRoute',native)
+        self.assertGreater(len(native.splitlines()),1277)
+        self.assertNotIn('\\n',native)
+
 if __name__=='__main__':unittest.main()
