@@ -107,7 +107,15 @@
              if(!Usable(Result[I])) return;
 --- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
 +++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
-@@ -64,7 +64,7 @@
+@@ -6,6 +6,7 @@
+ #include "../EBMWorld.h"
+ #include "../StretchTargeting/EBMPingMovement.h"
+ #include "Components/SkeletalMeshComponent.h"
++#include "Components/CapsuleComponent.h"
+ #include "Engine/World.h"
+ #include "Misc/CommandLine.h"
+ #include "Misc/Parse.h"
+@@ -64,7 +65,7 @@
      double LastPress=0.,LastFall=0.;
      bool bHeading=false,bLaunched=false,bPostFlight=false;
      FFrame FadeFrom;
@@ -116,7 +124,7 @@
      double HangSeconds=0.;
  
      void Reset()
-@@ -198,6 +198,13 @@
+@@ -198,6 +199,31 @@
          if(!Rig.Valid) return;
          const double Dt=FMath::Clamp(double(DeltaSeconds),0.,.12);
          if(bHang) {Hang(*Hero,Mesh->GetComponentTransform(),Dt);return;}
@@ -126,24 +134,42 @@
 +            Recovery=Wind=LastPress=Relax=TimeInAir=0.;
 +            return;
 +        }
-+        if(Pose.Curl>0.) Reset();
++        if(Pose.Curl>0.)
++        {
++            // CharacterMovement has already stood up safely. Ease out from
++            // the same point above the feet even though the mesh parent rose.
++            const auto* Capsule=Hero->GetCapsuleComponent();
++            const double Fired=Hero->BandShot.At;
++            if(Capsule && Move->IsMovingOnGround() && !Move->InPing() &&
++               !Hero->bCharging && !Hero->bGrappling && !Hero->ReachHand.Active() &&
++               !PC->StretchOwner.IsValid() && !PC->StretchFlightOwner.IsValid() &&
++               (Fired<0. || Hero->GetWorld()->GetTimeSeconds()-Fired>.54))
++            {
++                const double Drop=Capsule->GetScaledCapsuleHalfHeight()-Capsule->GetScaledCapsuleRadius();
++                const FVector Pin=Capsule->GetComponentLocation()-FVector(0,0,Drop);
++                Pose.CurlCentre=Mesh->GetComponentTransform().InverseTransformPosition(Pin);
++                Pose.Curl=FMath::Max(0.,Pose.Curl-Dt/.135);
++                if(Pose.Curl>0. && !Pose.CurlCentre.ContainsNaN()) return;
++            }
++            Reset();
++        }
          const bool bGround=Move->IsMovingOnGround();
          const bool bFlight=Move->InPing() && Move->Destination().Ready();
          const bool bHook=!bFlight && Hero->bGrappling && !Hero->Anchor.ContainsNaN();
-@@ -232,6 +239,12 @@
+@@ -231,6 +257,12 @@
+                     // Ordinary falling takes over on a lost/blocked path.
                      if(!Move->IsFalling() || TimeInAir>1.5) bPostFlight=false;
                  }
-             }
++            }
 +            if(bGround && Recovery<=0. && Hero->ReachHand.Sample(*Hero,*Mesh,Pose))
 +            {
 +                bHeading=false;
 +                Relax=0.;
 +                return;
-+            }
+             }
              if(bGround && Recovery>0.) Grounded(Dt);
              else {Recovery=0.;EaseOut(Dt);}
-             bShotFree=bGround && !Pose.Active && !Hero->bCharging &&
-@@ -389,10 +402,12 @@
+@@ -389,10 +421,12 @@
          const bool bActive=Pose.Active || Firing.Active;
          // The narrow reference box does not enclose a 2 m moving hand.
          // Only change draw bounds on entry and exit. Never touch collision.

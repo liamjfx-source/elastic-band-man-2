@@ -1,6 +1,14 @@
 --- a/Source/ElasticBandManV2/ReachHand/EBMReachHand.h
 +++ b/Source/ElasticBandManV2/ReachHand/EBMReachHand.h
-@@ -17,12 +17,12 @@
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include "CoreMinimal.h"
+ 
++class AActor;
+ class AEBMCharacter;
+ class AEBMLooseBand;
+ class USkeletalMeshComponent;
+@@ -17,12 +18,12 @@
  
  class FHand
  {
@@ -15,7 +23,7 @@
      int32 Valve=INDEX_NONE;
      bool bTurned=false,bRight=true;
  
-@@ -36,6 +36,7 @@
+@@ -36,6 +37,7 @@
      bool Select(AEBMCharacter& Hero,const FVector& Eye,const FVector& Ray,bool Free);
      void Tick(AEBMCharacter& Hero,bool Free);
      bool Carry(AEBMCharacter& Hero,AEBMLooseBand& Item,FVector& Here) const;
