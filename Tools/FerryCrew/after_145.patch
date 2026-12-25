@@ -1,13 +1,13 @@
 --- a/Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp
 +++ b/Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp
-@@ -5,6 +5,7 @@
- #if __has_include("../Storybook/EBMStorybook.h") && __has_include("../Journey/EBMJourney.h") && __has_include("../Workshop/EBMOpeningHours.h")
- #define EBM_FERRY_LIGHT_ENABLED 1
- #include "EBMShiftTable.h"
+@@ -11,6 +11,7 @@
+ #include "Components/SkeletalMeshComponent.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Components/TextRenderComponent.h"
 +#include "../FerryCrew/EBMFerryResident.h"
- #include "Animation/AnimSequence.h"
- #include "Animation/SkeletalMeshActor.h"
- #include "Components/PointLightComponent.h"
+ #include "Engine/SkeletalMesh.h"
+ #include "Engine/StaticMesh.h"
+ #include "GameFramework/CharacterMovementComponent.h"
 @@ -107,8 +108,41 @@
          return P;
      }

@@ -6,6 +6,7 @@
   "scope": "Source only. No native execution or validation by Astra.",
   "dependencies": [
     "#145 e73a3562116b29451de782217a69974252e81784 Neighbours and working local Journey",
+    "#155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d optional additional HomeKeys exclusion",
     "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef Tools/Meridian/{forms,materials_editor}.py",
     "#140 fc29b5a320e633ea1ab57fb623220a829ae23df5 Tools/Footfall/people.py"
   ],
@@ -19,7 +20,7 @@
   "files": [
     {
       "path": "Design/FerryCrew/DOT.md",
-      "sha256": "5c4b841131f33cdbd0a0d2bd261b0d0cf2aeab928161f46f03eb08b4cec1ad0f"
+      "sha256": "67b7af4e62e067fbc4636fe255a53a9610b709d2cdb5abe2ebd99858c44ef17d"
     },
     {
       "path": "Source/ElasticBandManV2/FerryCrew/EBMFerryResident.cpp",
@@ -31,7 +32,7 @@
     },
     {
       "path": "Tools/FerryCrew/after_145.patch",
-      "sha256": "37cbf9d472f55d4e6e9c825487ab5d8b7ef8768307ff809a4ee24b391944b5a8"
+      "sha256": "d9bc1d52c507a10f1e3496e6559d7631d4656fc793d315e5e5ab362060599e52"
     },
     {
       "path": "Tools/FerryCrew/import_editor.py",

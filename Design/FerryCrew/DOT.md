@@ -7,7 +7,7 @@ The Ferry Light neighbours have three different adult silhouettes, work cycles a
 ## Fit in the isolated candidate
 
 1. Keep the private connected Woodland map, its launcher and current sources intact. Start a separate copy of the working Adventure Book or later candidate containing #145 at `e73a3562116b29451de782217a69974252e81784`. Its `Tools/AdventureJoinNative/neighbours.patch` supplies the reference. The LF version of `Neighbours/EBMNeighbours.cpp` has SHA-256 `9463da1d091e7c36322a4e7e653abf5997623b06f69c25731685a530387b7c2b`.
-2. Copy the two files in `Source/ElasticBandManV2/FerryCrew/` to that module. Apply `Tools/FerryCrew/after_145.patch` from the host project root. On a newer fork port the include, shared name-caption routine, opt-in branch before Quinn, missing-body guard and facing branch. Keep the local journey, station, clock and caption fixes. Build the normal Development Editor target with UHT in UE 5.9.
+2. Copy the two files in `Source/ElasticBandManV2/FerryCrew/` to that module. Apply `Tools/FerryCrew/after_145.patch` from the host project root. The include is intentionally by TextRenderComponent to preserve the #155 HomeKeys include and NearCampTable exclusion. On a newer fork port the include, shared name-caption routine, opt-in branch before Quinn, missing-body guard and facing branch. Keep the local journey, station, clock and caption fixes. Build the normal Development Editor target with UHT in UE 5.9.
 3. Stage both C01 Python files in one new `Tools/FerryCrew/` next to these original source dependencies. No Meridian levels, city runtime, baked Footfall assets or city switch are needed.
 
 | File below Tools | Source | Git blob |
