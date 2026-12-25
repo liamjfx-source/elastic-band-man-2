@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "task": "V2-024N",
+  "version": 1,
+  "base": "500cf852d4ab4d7b57f60f0cdf7e0b5291c963c2",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#203 ccf414c28176ec838d4d9ba6e9d6195ea0a7ad07 original staged output plus unchanged #109/#141/#181 and current H01 donor",
+    "#150 2bb24e85f4316765373ffd533224f7689410ad32 city bus and original B01",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef original private plan",
+    "#202 native air clearance only"
+  ],
+  "privateProducts": [
+    "H01RoadPlan.inl, local road survey and reviewed SHA-256, B01/T01, original private map and assets"
+  ],
+  "notes": [
+    "Moonbus remains off until independent directed road clearance and passenger acceptance."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianRoadPassage/DOT.md",
+      "sha256": "2d4e085ac29b89f789733ac2bbd43382668d9677b74f746f803443cf02c66dfe"
+    },
+    {
+      "path": "Tools/MeridianRoadPassage/H01Road.cpp",
+      "sha256": "69e9ae71501fc654c7d39e132c48318b7e4c03984fd94e48a387328ba651fa24"
+    },
+    {
+      "path": "Tools/MeridianRoadPassage/H01Road.h",
+      "sha256": "4b08d869307d5c6c12e1a95f49026362f6c3f681e6ca249927e7798805c6b9db"
+    },
+    {
+      "path": "Tools/MeridianRoadPassage/Road.patch",
+      "sha256": "7d898c7c8a95e63f63c674820b77004ceb6e98f20243a9d3d8d47516d5be732a"
+    },
+    {
+      "path": "Tools/MeridianRoadPassage/STAGE.json",
+      "sha256": "ede192d47b2840553860ca56ac05a451840e062fc482afb079ee1698a384a4fd"
+    },
+    {
+      "path": "Tools/MeridianRoadPassage/prepare.py",
+      "sha256": "57cd2bbffa72833a051cac42968776e9bdb9bdb22ab6c67606c9a859cde5db9a"
+    }
+  ]
+}
