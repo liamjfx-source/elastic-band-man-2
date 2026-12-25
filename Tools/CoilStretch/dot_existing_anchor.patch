@@ -1,0 +1,10 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -77,5 +77,5 @@
+     {
+-        const FVector Lip=Hero.CoilGripEdge;
+-        const FVector Out=Hero.CoilGripOut.GetSafeNormal2D();
++        const FVector Lip=Hero.Anchor;
++        const FVector Out=(Hero.RoofHang-Hero.Anchor).GetSafeNormal2D();
+         if(Lip.ContainsNaN() || Out.ContainsNaN() || Out.IsNearlyZero() ||
+            Basis.ContainsNaN() || Basis.GetScale3D().GetMin()<=0. ||

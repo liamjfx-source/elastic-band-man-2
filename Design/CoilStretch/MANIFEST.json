@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task": "V2-012I",
+  "version": 1,
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#103 ai/dot/v2-012h-zermatt-stretch-reconcile a11f4d6a5f9c0482c7ef705c3f155723a48514c0",
+    "Expanded Classic Coil #44 with permanent-mouth correction #76. EBMCoilAnim.cpp model blob 0980e40cae35b1b9efc3dda83aeb91734571ac9d",
+    "SK_Coil original 47-bone skeletal mesh and existing in-place clips",
+    "Two temporary grip vectors in the native character copied from accepted Edge and Out, see Tools/CoilStretch/hang_contact.inl"
+  ],
+  "privateProducts": [
+    "Private UE5.9 module in isolated donor only. No new packages."
+  ],
+  "notes": [
+    "Opt-out -EBMNoStretchPose. Hero, physics, HUD, facial expressions, palette and movement authority retained.",
+    "Previous e3bd88c reported compiled by Dot, revised vertical hang and bounce await native build and visual acceptance."
+  ],
+  "files": [
+    {
+      "path": "Design/CoilStretch/DOT.md",
+      "sha256": "57035ff865727a85686f63bf0c0516542e6f3c24e3c7b4b1b94dca2f21d30b6a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h",
+      "sha256": "704022ea54ad0fd44a3789ee96f5079d0a31c0afd5a8a1d9a31438660f2f54ae"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h",
+      "sha256": "53d09cb8dfb554194a69f74c9aaed446159cac4ab239d40476ba8c50e6d75fb0"
+    },
+    {
+      "path": "Tools/CoilStretch/classic_coil.patch",
+      "sha256": "eeb33b76b65af9945a0eff7f695b875b395b44eb345194f536768a94aa9a667c"
+    },
+    {
+      "path": "Tools/CoilStretch/hang_contact.inl",
+      "sha256": "6f6a62f92be8d7027d87c7b27ed94ad0a9ebe5a59bb0f738858167a12bfbd978"
+    },
+    {
+      "path": "Tools/CoilStretch/hang_from_e3bd88c.patch",
+      "sha256": "c4485d08720dd39448ba6fc3756a7c99025603124d3de762d7addd429637f8d0"
+    }
+  ]
+}
