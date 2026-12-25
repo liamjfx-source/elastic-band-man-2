@@ -163,6 +163,12 @@ struct FPatch
         if(FVector::DistSquared2D(P,H.GetActorLocation())<90.*90.) return false;
         for(int32 J=0;J<=Count;++J)
             if(Other[J].Display.IsValid() && FVector::DistSquared2D(P,Other[J].Foot)<330.*330.) return false;
+        for(TActorIterator<AEBMNode> It(W);It;++It)
+        {
+            if(It->Kind==EEBMKind::Scenery || *It==&N) continue;
+            const FVector Offset=It->GetActorLocation()-P;
+            if(FMath::Abs(Offset.Z)<180. && Offset.SizeSquared2D()<190.*190.) return false;
+        }
         // Keep the plot and a standing approach out of station volumes,
         // obstructions and the player's path through solid world geometry.
         const double HH=Cap->GetScaledCapsuleHalfHeight(),R=Cap->GetScaledCapsuleRadius();

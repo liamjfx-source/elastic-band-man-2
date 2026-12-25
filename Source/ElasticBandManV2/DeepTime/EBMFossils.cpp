@@ -2,6 +2,7 @@
 #if __has_include("../Workshop/EBMWorkshop.h") && __has_include("../FieldHands/EBMFieldHands.h") && __has_include("../Reclaim/EBMReclaim.h")
 #include "EBMFossils.h"
 #include "../Reclaim/EBMReclaim.h"
+#include "../FieldHands/EBMFieldHands.h"
 
 namespace EBMDig
 {
@@ -175,7 +176,9 @@ static FString Use(const FContext& C,const FString& Topic,const FString& Id)
         Note=TEXT("Three fossils on display. The club paid you \u00a318.");
     }
     else return TEXT("Open the club again.");
-    return T.Commit()?Note:T.Reason();
+    if(!T.Commit()) return T.Reason();
+    if(Id==TEXT("own") || Id==TEXT("build")) UEBMFieldHands::Crafted(C.Hero);
+    return Note;
 }
 
 static EBMJourney::FRegistration Rule({Page,1,&Valid,&Describe,nullptr,&Needs});
