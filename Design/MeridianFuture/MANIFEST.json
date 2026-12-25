@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "task": "V2-024B",
+  "version": 1,
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef with #101 layout and protected M02 pack manifest 9f264e0f8ea13e0ef8f98c82768b0a9e5a1bf2532d605835ece1d968e999f93b",
+    "Python 3.12, Shapely 2.2, UE 5.9 Geometry Script, JSON, Python Editor Scripting and existing day/night cycle"
+  ],
+  "privateProducts": [
+    "Mesh pack, bins and lamp records identified by output manifest.json",
+    "Fresh child of the exact recorded M02 geometry and installed.json, verified later by native owner",
+    "/Game/Generated/MeridianFuture/<revision>"
+  ],
+  "notes": [
+    "Original procedural models and glyphs. No reference images, commercial assets, saves or compiled artifacts included.",
+    "Liam clarified that the reference was about lighting. Use original ward emblems, transit identity and letters."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianFuture/DOT.md",
+      "sha256": "6caa83def76f795b60c4a1d1b6b44b2bd19055389ed225f868b178479feb8c4c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp",
+      "sha256": "d6257678d0a7f3c82c62f46209b68e3297788a443f3aeeae5c07d32071fcbfd1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.h",
+      "sha256": "b6f35c75144d140fb8652dcdad40eccbf128ff6c27dce98b63c5e91ba056897f"
+    },
+    {
+      "path": "Tools/MeridianFuture/atlas.py",
+      "sha256": "6064be6146057a576912c254bf1090a88d20063f733b2d74ad143bf3eeeb704f"
+    },
+    {
+      "path": "Tools/MeridianFuture/avenues.py",
+      "sha256": "61426a2d0adcb6dad689c4bd1f24c065188d5468d73dbfd09078548ce2caf22b"
+    },
+    {
+      "path": "Tools/MeridianFuture/bake.py",
+      "sha256": "31394472bbe9912316d3bb6a568c0fbbb2e61b2a2f83dc8630c292fb04095b8a"
+    },
+    {
+      "path": "Tools/MeridianFuture/clock_garden.py",
+      "sha256": "d1b3491fd85ed32f2af3bd057ef229cba985286e775ee176177e45c820a62f3d"
+    },
+    {
+      "path": "Tools/MeridianFuture/finish.py",
+      "sha256": "15c58d1116b6923fca5cb6c3fa98538a6e5a0a7a0ccd89f48dadd58315916a11"
+    },
+    {
+      "path": "Tools/MeridianFuture/install_editor.py",
+      "sha256": "b43a8fc202dde2b6d2131e799cbe61486645c8c7c7afbc863bd2b2dbdf63b801"
+    },
+    {
+      "path": "Tools/MeridianFuture/materials.py",
+      "sha256": "1e52a759937b59784c0c8de7badb214dba4bb61b1bfe134c5af720c2018bf944"
+    },
+    {
+      "path": "Tools/MeridianFuture/skyline.py",
+      "sha256": "906de7d836367f92b000c85f65e3c9fa5f00d0c30f82ac7fc882fd30b63b70b7"
+    },
+    {
+      "path": "Tools/MeridianFuture/wards.py",
+      "sha256": "272b715f28dbf0e1a1ec1563dc7b3ceb53f45241bbde6bf852b86ff3a27f04a8"
+    }
+  ]
+}

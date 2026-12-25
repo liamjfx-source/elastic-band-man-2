@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "id": "V2-024A",
+  "title": "Meridian 2526",
+  "engine": "Unreal Engine 5.9",
+  "origin": "Original project source and AI-generated visual references",
+  "repo": "liamjfx-source/elastic-band-man-2",
+  "source_revision": "57ff7e3cb1d5435e112a88807936f0adde7edaae",
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "pr": "https://github.com/liamjfx-source/elastic-band-man-2/pull/101",
+  "instructions": "Design/Meridian/BUILD.md",
+  "asset_use": {
+    "concepts": "AI-generated images for visual review only. Exclude from game cook.",
+    "layout": "Original local metre plan. No site coordinates activated.",
+    "models": "Original procedural geometry. Wavefront coordinates in metres, +X forward, Z up. Unreal source uses +Y right. OBJ reflects Y and reverses winding.",
+    "third_party_assets": "None redistributed. Native engine, licensed donor content and private actor inventory remain outside this branch.",
+    "native_packages": "None included. Import requires an isolated native editor, reviewed site and measured fit."
+  },
+  "authoring": [
+    "Python 3.12 and Shapely 2.2.0",
+    "python Tools/Meridian/plan.py",
+    "python Tools/Meridian/wayfinding.py",
+    "python Tools/Meridian/atlas.py",
+    "inkscape Art/Meridian/Meridian.svg --export-width=2200 --export-filename=Art/Meridian/Meridian.png",
+    "python Tools/Meridian/fleet.py",
+    "python Tools/Meridian/helios.py"
+  ],
+  "files": [
+    {
+      "path": "Art/Meridian/Concepts/01_Old_Mills.png",
+      "bytes": 3597419,
+      "git_blob": "fb5ddb940f5095594a6583e49cc4d667dc583f38",
+      "sha256": "522d457cb72b278235931b7398e49794a3350949cf21cb9ca91919325720b341"
+    },
+    {
+      "path": "Art/Meridian/Concepts/02_Meridian.png",
+      "bytes": 3576501,
+      "git_blob": "0c0c643ab6cb8115470bf007229ecf4dc44a4e44",
+      "sha256": "e797ab439743cf0cfd96621958c53842e274fe10f91542ae5d74594c7e4e3425"
+    },
+    {
+      "path": "Art/Meridian/Concepts/03_Skylark.png",
+      "bytes": 2818497,
+      "git_blob": "52fbded5edc2f9f2b7773e74491e69b7627cc467",
+      "sha256": "c37675ec13671d86b64985cc67ddba43903a3d6b1fdff811591f2fc8673fc4f8"
+    },
+    {
+      "path": "Art/Meridian/Concepts/README.md",
+      "bytes": 1410,
+      "git_blob": "b9051318560ba1ab470912cafa795a56771f9c38",
+      "sha256": "573e8f0af9883a04ea8d653d74b40f9bdf40b2a8994a97f2bd4101eb89139455"
+    },
+    {
+      "path": "Art/Meridian/Fleet/Meridian.mtl",
+      "bytes": 1471,
+      "git_blob": "68597c606bb96ff1770e413a7c2d88e53b4f761e",
+      "sha256": "8b1fd084e1066cbdda84ce1bfa179f1e8b0baa4a6c335567b6652a78ba57fb5d"
+    },
+    {
+      "path": "Art/Meridian/Fleet/Rotor.obj",
+      "bytes": 284325,
+      "git_blob": "1431965826c7515c905ab6b4b238b3eb20a273e3",
+      "sha256": "f81cb816b4ab632c8429ec4180bf6401b41daff8f88b91fb7b9a703f3e25c405"
+    },
+    {
+      "path": "Art/Meridian/Fleet/Shuttle.obj",
+      "bytes": 832382,
+      "git_blob": "697022e77bced298a462b12d2c3bc05cb26ed63d",
+      "sha256": "7d876e6097dca5e71de4554c14d4975943c8010089282ab7f633657ec559761c"
+    },
+    {
+      "path": "Art/Meridian/Fleet/Skylark.obj",
+      "bytes": 694542,
+      "git_blob": "0ede18e0ef1d365963feec574009be148de05095",
+      "sha256": "14ef488c495aff8ef7fca1fb7dd2b6fbadc12548edef0eea4c3b1e7ea4e8d0dd"
+    },
+    {
+      "path": "Art/Meridian/Fleet/Swift.obj",
+      "bytes": 704858,
+      "git_blob": "af626fb3980b7c08fa04d924d4f47ec16cba8f22",
+      "sha256": "103192d45598c99266642621f3094f0bd5a75f60622cdb40eb5c16c6440045f6"
+    },
+    {
+      "path": "Art/Meridian/Fleet/TerraceLift.obj",
+      "bytes": 134027,
+      "git_blob": "4bb0ca3b4f6dca84d903128b0d1f2fc559acdb56",
+      "sha256": "279b540202afe18e92da6ef42b79cb0c45bf73f7ca213b58f373a27236dd976f"
+    },
+    {
+      "path": "Art/Meridian/Helios/Helios.mtl",
+      "bytes": 1320,
+      "git_blob": "0fe59817deb2a7faa17087bffa11d31fba4d3d99",
+      "sha256": "9c124c9b13050c01265b3cc980f8daea1bdf7ab42221af3c78b542e21c7c844a"
+    },
+    {
+      "path": "Art/Meridian/Helios/Helios.obj",
+      "bytes": 1563190,
+      "git_blob": "2e2e596593760cb010d2410b14f052d38bb87c03",
+      "sha256": "afdf14fa7f735ab724882886eacd678ea00f404705883188d782fa44a07b1aac"
+    },
+    {
+      "path": "Art/Meridian/Meridian.json",
+      "bytes": 320356,
+      "git_blob": "6c4daddeff236f68274ccf90cf2f358dad2f5bfc",
+      "sha256": "34b46c8bc6a7a4bc22c1130d5e1bf0c4dc2d60d9b40f9ccb138459422a7b696d"
+    },
+    {
+      "path": "Art/Meridian/Meridian.png",
+      "bytes": 1234440,
+      "git_blob": "c4fb12496eecf62bb71d5b0c8a4f1526c3265241",
+      "sha256": "41c42082cc25100cb76b327cf6dd750226f617d424d371bc299ca2e8eafe21e6"
+    },
+    {
+      "path": "Art/Meridian/Meridian.svg",
+      "bytes": 327362,
+      "git_blob": "3310b4b47f2c314a5542ff950935b3e746d022aa",
+      "sha256": "35ee99db3a91ed5172a5f5949d98a56754d76759214fe5bff2584af997f1e64a"
+    },
+    {
+      "path": "Art/Meridian/StreetGuide.json",
+      "bytes": 272428,
+      "git_blob": "ff411e00116d224baa434c85c5aa5c258bd6b6f8",
+      "sha256": "199ea6b2f3f6a128064bf0879d6c479b23a41735d2ec729dca45bb7ffd2c4352"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp",
+      "bytes": 24719,
+      "git_blob": "d9eb326a512d595710c7e8549605eabee300e817",
+      "sha256": "9d9a44d696018daf757721dde830dc185dd0a25e0aa2a2e54a57b2cad1edd396"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Meridian/EBMMeridianCar.h",
+      "bytes": 3404,
+      "git_blob": "89f51efdcef437fa7ee768295a12192584a2b2d8",
+      "sha256": "e3bc116b8f7a55e5c551d446b8ccb02cfa0ffef535edf271ec17c5482017e9bf"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp",
+      "bytes": 14175,
+      "git_blob": "2fb13afce2157d3259853b1f9f0e7c9ea5744886",
+      "sha256": "39b3c5f6d029678eba3094954289ad2545555f942efe0521fe6b0b1c85b320de"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Meridian/EBMMeridianCity.h",
+      "bytes": 2493,
+      "git_blob": "0a735890a75eef0ed34e8bd92e785337846f0ad6",
+      "sha256": "7763524ac8d9386b672bc00d5650cd14a6dfa044e5f36276d9a0e30e8d5606a8"
+    },
+    {
+      "path": "Tools/Meridian/architecture.py",
+      "bytes": 16917,
+      "git_blob": "a55d0818183e07d29e02a5cb3d703869fb53a7bd",
+      "sha256": "b305f3bf6c6cb9fd34ffc8f2c8210b3cb90be7c428d3546d354a22bb3820f7df"
+    },
+    {
+      "path": "Tools/Meridian/atlas.py",
+      "bytes": 5708,
+      "git_blob": "b3c9e4e31054923166c8649165856e6cda236a65",
+      "sha256": "f860b2daf20ab630198f219874ccfac7403b64ccec8b9afe8fdfec3d3363757a"
+    },
+    {
+      "path": "Tools/Meridian/civil.py",
+      "bytes": 13736,
+      "git_blob": "e9a87187584f6e3ce3f09ce5ed6c5a28299aba2b",
+      "sha256": "eec331d920603adbf69697a58505c3e9accd7cf097db63e1b92c84a9a46a4c2c"
+    },
+    {
+      "path": "Tools/Meridian/fleet.py",
+      "bytes": 7892,
+      "git_blob": "37b7e8f2a2c58e7da01089d36eb62c2da86716e2",
+      "sha256": "4356bdac3acd51693ee680761a4506d87f96d792a34a626f62929279781b7519"
+    },
+    {
+      "path": "Tools/Meridian/forms.py",
+      "bytes": 5969,
+      "git_blob": "db9b41e0551ab549a147d9e6b7942a281bca6a7a",
+      "sha256": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103"
+    },
+    {
+      "path": "Tools/Meridian/helios.py",
+      "bytes": 5828,
+      "git_blob": "bfc9becc6e6c21629e9c8a8346b82c2ec228cba7",
+      "sha256": "2de2e526577a9c3701587d8f478fefafed664d525e3e678d83691d82e91d4553"
+    },
+    {
+      "path": "Tools/Meridian/install_editor.py",
+      "bytes": 9431,
+      "git_blob": "90cb942ec87cad1149a4191e6a4d85388f2b7cf6",
+      "sha256": "d3d92f3c9a339b98d0b6ff4a9ca7962fc1f8462479561820df739040adbf1a1e"
+    },
+    {
+      "path": "Tools/Meridian/materials_editor.py",
+      "bytes": 5237,
+      "git_blob": "6c3e83d5c1a323d34856c33fd4ee2d9e4bed5f3b",
+      "sha256": "db6fd61a88674ee528c658e76071b896f64654b805b8f1c5f551d5d737499768"
+    },
+    {
+      "path": "Tools/Meridian/plan.py",
+      "bytes": 8605,
+      "git_blob": "6eeb7c609341e4ca9e7781beeab718e345292789",
+      "sha256": "65080644c7d3f1c46b9cf290d1db9c8717fb62f422dde9b1962e1f68fe2e6dc2"
+    },
+    {
+      "path": "Tools/Meridian/prepare_native.py",
+      "bytes": 3348,
+      "git_blob": "915d702c52ae695111770fb18721458903a2c75b",
+      "sha256": "b5885a84cc80706271c9cd276d4b84cc25453c116785fe073b570ed5ab33db13"
+    },
+    {
+      "path": "Tools/Meridian/services_editor.py",
+      "bytes": 3780,
+      "git_blob": "cb4e29660cbe5151a1e667b2605f9f8e19ea799c",
+      "sha256": "b6d003d3c9896c4aaa871175eb9cbd4a5ef5bb20f587379721abb791fff34961"
+    },
+    {
+      "path": "Tools/Meridian/stage.py",
+      "bytes": 8033,
+      "git_blob": "4ec4a8cd79369d93e2615de18e3e7167491db85a",
+      "sha256": "7e80bc5e29b1573b34a34e0670a599f12a7dd4629b3d09a37e59067a12062f53"
+    },
+    {
+      "path": "Tools/Meridian/streets.py",
+      "bytes": 8281,
+      "git_blob": "a5a4f26e6672ce553781c900f7f1c24ec38c8e2e",
+      "sha256": "2ac7d2fac413c79b2f326320159ae9e0a9ecf1471b192407b041f3fb21163d7d"
+    },
+    {
+      "path": "Tools/Meridian/survey_editor.py",
+      "bytes": 4362,
+      "git_blob": "25f77b67b843545ae1cea0978d4f5692b6512655",
+      "sha256": "826446f844ab1bd901fdb92a9f4dc9d0ea11f49fbae4c029a9510bee447f74e3"
+    },
+    {
+      "path": "Tools/Meridian/wayfinding.py",
+      "bytes": 2736,
+      "git_blob": "e4fa1a3b84bb060bc10cefd7f47652620d32ed8e",
+      "sha256": "d1ce02028522354a19dd50dac9bbfdf44658d5cf58f646af738f3f5c9b3c728a"
+    }
+  ]
+}

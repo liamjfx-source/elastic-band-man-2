@@ -1,0 +1,57 @@
+--- a/Source/ElasticBandManV2/EBMMeridianMapIndexOptimized.inl
++++ b/Source/ElasticBandManV2/EBMMeridianMapIndexOptimized.inl
+@@ -1,9 +1,9 @@
+ // Generated from the verified provisional native map receipt.
+ static void MeridianIndex(UWorld& World) {
+-if(World.GetPackage()->GetName()!=TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02"))return;
+-bool Ground=false,Road=false,Structures=false;
+-for(TActorIterator<AActor> It(&World);It;++It){Ground|=It->ActorHasTag(TEXT("EBM_MERIDIAN_GROUND"));Road|=It->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD"));Structures|=It->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"));}
+-if(!Ground||!Road||!Structures)return;
++const FString Package=World.GetPackage()->GetName(); const bool Dressed=Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02"); if(Package!=TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02")&&!Dressed)return;
++bool Ground=false,Road=false,Structures=false; int32 FutureActors=0;
++for(TActorIterator<AActor> It(&World);It;++It){FutureActors+=It->ActorHasTag(TEXT("EBM_MERIDIAN_FUTURE"));Ground|=It->ActorHasTag(TEXT("EBM_MERIDIAN_GROUND"));Road|=It->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD"));Structures|=It->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"));}
++if(!Ground||!Road||!Structures||(Dressed&&FutureActors<963))return;
+ struct FMeridianRoadRow {FVector A,B; double Half; const TCHAR* Label;};
+ static const FMeridianRoadRow Roads[]={
+ {{135600.000,-27800.000,0.000},{135600.000,-29181.800,0.000},370.0,TEXT("Meridian Way")},
+@@ -4330,4 +4330,13 @@
+ Pin(TEXT("Orbital"),TEXT("City"),FVector(89300.0,-221000.0,0));
+ Pin(TEXT("Zenith"),TEXT("City"),FVector(137700.0,-235400.0,0));
+ Pin(TEXT("Daybreak Bay"),TEXT("City"),FVector(147500.0,-266800.0,0));
++if(Dressed){
++Pin(TEXT("Spool Works"),TEXT("Shop"),FVector(137402,-48999.7,0.));
++Pin(TEXT("Small Print"),TEXT("Shop"),FVector(89769.6,-122353.6,0.));
++Pin(TEXT("Fold and Fly"),TEXT("Shop"),FVector(181543.3,-95543.1,0.));
++Pin(TEXT("Second Hand"),TEXT("Shop"),FVector(138969,-211201.8,0.));
++Pin(TEXT("Sail Loft"),TEXT("Shop"),FVector(203262.8,-202734.8,0.));
++Pin(TEXT("Sky Glass"),TEXT("Shop"),FVector(112249.9,-272281.8,0.));
++UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_P02_ATLAS roads=%d buildings=%d shops=6"),int32(UE_ARRAY_COUNT(Roads)),int32(UE_ARRAY_COUNT(Buildings)));
+ }
++}
+--- a/Source/ElasticBandManV2/EBMZermattRegion.cpp
++++ b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+@@ -1,4 +1,8 @@
+ #include "EBMZermattRegion.h"
++#include "Dom/JsonObject.h"
++#include "Serialization/JsonSerializer.h"
++#include "GameFramework/PlayerInput.h"
++#include "MeridianFuture/EBMMeridianLighting.h"
+ #include "EBMZermattStationHire.h"
+ #include "EBMZermattValley.h"
+ #include "EBMZermattGondolaSurvey.h"
+@@ -634,6 +638,7 @@
+     }),8.f,false);
+ }
+ 
++#include "MeridianFuture/FutureNativeQA.inl"
+ static void PreviewMeridianPhotos(UWorld& World)
+ {
+     if(!World.GetPackage()->GetName().Contains(TEXT("_Meridian_")))return;
+@@ -757,6 +762,7 @@
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPisteSmoke")))BeginPisteSmoke(World);
+         EBMCityCartography::InvalidateNativeIndex(&World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianGeometryQA"))){const bool Good=EBMMeridianQA::VerifyGeometry(World);FPlatformMisc::RequestExitWithStatus(false,Good?0:115);return;}
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMFutureQA"))){EBMMeridianQA::Survey(World); EBMMeridianQA::VerifyGeometry(World); EBMCityCartography::Get(&World); VerifyMeridianFuture(World);}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPhoto"))){EBMMeridianQA::VerifyGeometry(World);BeginMeridianSeamSmoke(World);}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPreviewSpawn"))&&World.GetPackage()->GetName().EndsWith(TEXT("_Meridian_EastReachesM02"))){const bool Spawned=MeridianPawnAt(World,FVector(135600.,-37800.,0.));UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_PREVIEW_SPAWN pass=%d"),Spawned?1:0);}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianRuntimeSurvey"))){const bool Good=EBMMeridianQA::Survey(World);FPlatformMisc::RequestExitWithStatus(false,Good?0:114);return;}

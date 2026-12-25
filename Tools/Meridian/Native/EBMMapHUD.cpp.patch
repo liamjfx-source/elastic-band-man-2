@@ -1,0 +1,27 @@
+diff --git a/Source/ElasticBandManV2/EBMMapHUD.cpp b/Source/ElasticBandManV2/EBMMapHUD.cpp
+index f306835..5be2562 100644
+--- a/Source/ElasticBandManV2/EBMMapHUD.cpp
++++ b/Source/ElasticBandManV2/EBMMapHUD.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMWorld.h"
+ #include "EBMZermattMapData.h"
++#include "EBMMeridianMapData.h"
+ #include "EBMMiniMapTravel.h"
+ #include "EBMCityCartography.h"
+ #include "EBMMiniMapHeightGrid.h"
+@@ -123,6 +124,7 @@ void AEBMHUD::DrawWoodlandMiniMap(const AEBMCharacter& Hero)
+             Box(X,Y,X+Cell,Y+Cell,EBMZermattMap::Shade(H,Shade));
+         }
+     }
++    if(EBMMeridianMap::Active(GetWorld()))for(int32 Y=FMath::FloorToInt((Origin.Y-Reach)/Cell)*Cell;Y<Origin.Y+Reach;Y+=Cell)for(int32 X=FMath::FloorToInt((Origin.X-Reach)/Cell)*Cell;X<Origin.X+Reach;X+=Cell)if(EBMMeridianMap::Inside(X+Cell*.5,Y+Cell*.5))Box(X,Y,X+Cell,Y+Cell,FLinearColor(.22,.32,.26));
+     const FLinearColor Trail(.50f,.40f,.235f,1.f), Pavement(.44f,.48f,.45f,1.f);
+     auto Route=[&](const P* Nodes,int32 Count,double Half,const FLinearColor& Tint){
+         for(int32 I=1;I<Count;++I)Ribbon(Nodes[I-1],Nodes[I],Half,Half,Tint);
+@@ -251,6 +253,7 @@ void AEBMHUD::DrawWoodlandMiniMap(const AEBMCharacter& Hero)
+        Origin.X>=164000.&&Origin.X<=202000.&&FMath::Abs(Origin.Y-19510.)<=6600.)
+         Area=TEXT("HOSTILE CITY");
+     double AlpineHeight=0.;if(EBMZermattMap::Active(GetWorld())&&EBMZermattMap::Height(Origin.X,Origin.Y,AlpineHeight))Area=TEXT("ZERMATT ALPS");
++    if(EBMMeridianMap::Active(GetWorld())&&EBMMeridianMap::Inside(Origin.X,Origin.Y))Area=TEXT("MERIDIAN");
+     // The local map and expanded atlas draw from the same cached world inventory.
+     // Restrict both polygons and labels to the circular window; no route requests.
+     const auto& CityFeatures=EBMCityCartography::Get(GetWorld());

@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task": "V2-024I",
+  "version": 1,
+  "base": "4620f2f2daf6bedfb2b43d9bf3372360306219b5",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 ai/dot/v2-024a-shared-atlas-preparation 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#108 ai/codex/v2-024b 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b",
+    "#160 ai/codex/v2-024e af8f63f7483e6599905d79681845d9ae6f37db9c",
+    "#163 ai/codex/v2-024f 219f2b826ba4b1790313f6763292d57d44b0bca2",
+    "#173 ai/codex/v2-024g 8bfa8ed90862b3405377bead1d9d77a6498c5c4d"
+  ],
+  "privateProducts": [
+    "26 staged text files outside Unreal",
+    "P01/manifest.json, guide.json, lamps.json, mesh JSON gzip files, survey.json and installed.json",
+    "<source>_P01 and /Game/Generated/MeridianFuture/P01",
+    "Child-specific atlas only after native acceptance"
+  ],
+  "notes": [
+    "P01.patch remains the immediate two-file route from the reconciled U01 authoring tree. The clean stage route is independent.",
+    "Lighting is the only added native class. No service builds or activation. Preserve source map, Zermatt, all joins and player saves."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianDress/DOT.md",
+      "sha256": "f32958c8ad85305ddbbe567d9cd57d5c2c1e7166cfa3f2bba74f86ff0268abe0"
+    },
+    {
+      "path": "Tools/MeridianDress/GardenInstaller.patch",
+      "sha256": "64e72a14300a90a91c5c5e16d15a4bdac9e97b007b29951811d89cf836df277a"
+    },
+    {
+      "path": "Tools/MeridianDress/P01.patch",
+      "sha256": "13798c472ebfb894540a90cc5e37eb019b0834c3e467fa062586cb5a4a20d8dd"
+    },
+    {
+      "path": "Tools/MeridianDress/STAGE.json",
+      "sha256": "654c08a5eb312850c9a1f0469fcef66b41bfa35a104e83c0f306e732ec6a4e96"
+    },
+    {
+      "path": "Tools/MeridianDress/prepare.py",
+      "sha256": "beb199141472b33cd294b6ceed7bbfd1901299dab8dbdeeaca82f85750b094d9"
+    }
+  ]
+}
