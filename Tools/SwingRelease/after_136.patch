@@ -1,0 +1,40 @@
+--- a/Source/ElasticBandManV2/Swing/EBMSwing.cpp
++++ b/Source/ElasticBandManV2/Swing/EBMSwing.cpp
+@@ -243,6 +243,16 @@
+     UE_LOG(LogTemp,Display,TEXT("EBM_SWING_HOLD stage=%s reason=%s hands=%d hand=%d held=%.3f dt=%.4f mode=%d grapple=%d step_cm=%.1f span_cm=%.1f speed=%.1f"),
+         Stage,Reason,Count,Hand,Seconds,Delta,Mode,H.bGrappling?1:0,
+         FVector::Dist(H.GetActorLocation(),Last),Span,H.GetVelocity().Size());
++    // Sample the stored contacts only. Repeating the traces here could
++    // report a different blocker and would change the cost of a release.
++    for(int32 I=0;I<Count;++I)
++    {
++        const double Distance=FVector::Dist(O,Pin[I].World);
++        const double Length=Rest(I);
++        UE_LOG(LogTemp,Display,TEXT("EBM_SWING_LINE stage=%s hands=%d hand=%d start_cm=%.2f span_cm=%.2f rest_cm=%.2f stretch_cm=%.2f chest=(%s) grip=(%s)"),
++            Stage,Count,I,Pin[I].Length,Distance,Length,
++            EBMElastic::Tension(Distance,Length),*O.ToString(),*Pin[I].World.ToString());
++    }
+ }
+ 
+ // A null reason means all gates passed in this single sample. Never trace
+@@ -377,6 +387,10 @@
+     // Unlike a location ping, this is a momentum action with no destination.
+     const double VThrough=FVector::DotProduct(Velocity,Through);
+     const double Exit=FVector::DotProduct(Centre-Origin,Through)+80.;
++    if(Detail::TraceGrip())
++        UE_LOG(LogTemp,Display,TEXT("EBM_SWING_PLAN hands=%d from=(%s) incoming=(%s) boost=(%s) requested=(%s) forward=(%s) exit_cm=%.2f forward_cm_s=%.2f"),
++            Pair?2:1,*Origin.ToString(),*H.GetVelocity().ToString(),*Boost.ToString(),*Velocity.ToString(),
++            *(Pair?Through:FVector::ZeroVector).ToString(),Pair?Exit:0.,Pair?VThrough:0.);
+     if(Pair && (VThrough<100. || VThrough*1.45<Exit))
+     {
+         if(Detail::TraceGrip()) UE_LOG(LogTemp,Display,TEXT("EBM_SWING_HOLD stage=release-rejected reason=gap-speed"));
+@@ -401,6 +415,9 @@
+         A=B;
+     }
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_LAUNCH speed=%.1f boost=%.1f"),Velocity.Size(),Boost.Size());
++    if(Detail::TraceGrip())
++        UE_LOG(LogTemp,Display,TEXT("EBM_SWING_PATH hands=%d steps=%d seconds=%.4f gravity=%.2f checked_to=(%s)"),
++            Pair?2:1,Steps,Until,G,*A.ToString());
+     H.LaunchCharacter(Velocity,true,true);
+     if(Detail::TraceGrip()) UE_LOG(LogTemp,Display,TEXT("EBM_SWING_HOLD stage=launch reason=dispatched speed=%.1f boost=%.1f"),Velocity.Size(),Boost.Size());
+     if(Train)
