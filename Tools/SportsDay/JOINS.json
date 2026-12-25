@@ -1,0 +1,32 @@
+{
+  "camp": {
+    "CoilStretch/CoilStretchPose.h": "5074cd4836d068ccba01fdb3722fead34d3263100dee2c845369f0650d20b2d2",
+    "CoilStretch/CoilStretchPlayer.h": "22c8345ccc4caebbc17e6ae980c161d7fd67484b50c434761243402ad0732ab0",
+    "StretchTargeting/EBMPingMovement.h": "4bb2bd831f70ce29b0a5f7cece9ea780a94637893202db3e837a81a9c59eaec5",
+    "StretchTargeting/EBMPingMovement.cpp": "3f6aaf3261b6a754193295d5f5bdc70cb5eee182a1575e060ee044600e9612a9",
+    "VillageJoin/EBMVillage.h": "6d8026dc7c738e0ac9de7175a4c3dc4b717bbd8b4206c7a7052ecbbb160fcc38",
+    "VillageJoin/EBMShelves.cpp": "002f9a473c897e6b24aab9886f86669aa0a4330c24e9085c38a3200ec461fcc2",
+    "Storybook/EBMStorybook.cpp": "192dd26c27dc3f37d9e52d2e4a841db19a6337587c11c61014f3747863f0ec7f",
+    "Storybook/EBMStorybook.h": "e5539eb79862db6506c27365db7659d5724c39e136fce86e6135516db304d945"
+  },
+  "skating": {
+    "CoilStretch/CoilStretchPose.h": "7c56caf298f449e0d773eecd424ffeab4d6f868fe3506e0ed1479f4ca332ae6a",
+    "CoilStretch/CoilStretchPlayer.h": "088fc1050ee240aad96e6333b1682809f6a001e62b378d4cd988e8ee6cdd7e2a",
+    "StretchTargeting/EBMPingMovement.h": "79c2a747e2b25d71976ee8c68ca5421a78d22ca53cc704c5a3f56630ba48be0f",
+    "StretchTargeting/EBMPingMovement.cpp": "431e5f3e2f9efbae7a25db137e094bb2d1897913325a796e6c89de72cb9ab46f",
+    "VillageJoin/EBMVillage.h": "066617cbbc030752cce1760e2bd7903e89f117b2c4c68683ce43104d755c0755",
+    "VillageJoin/EBMShelves.cpp": "774ab4b0985a703341a68e68a5386527a851163770855c0505081e0439bfeee0",
+    "Storybook/EBMStorybook.cpp": "192dd26c27dc3f37d9e52d2e4a841db19a6337587c11c61014f3747863f0ec7f",
+    "Storybook/EBMStorybook.h": "e5539eb79862db6506c27365db7659d5724c39e136fce86e6135516db304d945"
+  },
+  "sportsday": {
+    "CoilStretch/CoilStretchPose.h": "487b4184510eb56803698748774bcea3bbfbffadbdc623f2c1b7f1130f3287c0",
+    "CoilStretch/CoilStretchPlayer.h": "1042ea1575a67968d3483185f979d89fe4c5f13a4a265fd0407d06460746cf09",
+    "StretchTargeting/EBMPingMovement.h": "0a7dab77a8f2642feea673085e28ca7cd5e5649fc39e29d8c2c149759b1354df",
+    "StretchTargeting/EBMPingMovement.cpp": "7967bad5a0888425a763eefe3b274e06bcb419f06fc249ad65875e39974203bf",
+    "VillageJoin/EBMVillage.h": "85442dd60bd1d599ae91ff4c430d1d7068a962e08695a9e1ab1c49d13dbb2632",
+    "VillageJoin/EBMShelves.cpp": "6d2c34ac24b9555ff185ba7c3915d77dd45b43a55b326837e4dcf19798c6ef56",
+    "Storybook/EBMStorybook.cpp": "c9256aa75a715904e46ea0aad0d799df207b130587e339b8b4d6d0fd800c35ec",
+    "Storybook/EBMStorybook.h": "2ed0eb3ea62fc11b8211879e3c2eeecef1ca78ef29084865317daeebb342a337"
+  }
+}
