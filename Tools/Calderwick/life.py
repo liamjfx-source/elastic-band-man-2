@@ -70,7 +70,8 @@ def append_life(data,manifest,system):
         dst=stops[(i+1)%len(stops)]
         ops['tools'].append(dict(action='bus',key=str(i),at=stop['at'],to=dst['at'],
              caption='£2   /   Skip ride to '+dst['name'],detail='Civic Line   /   '+dst['name']))
-        manifest['landmarks'].append([stop['name']+' bus stop',stop['at'],'Transport'])
+        # The private shared atlas emits these only after native service review.
+        manifest['transport'].append([stop['name']+' bus stop',stop['at'],'Transport'])
         # Face the street, leaving the landing and walking strip clear.
         a=stop['yaw'];p=stop['at']
         manifest['labels'].append([stop['name'].upper(),[*offset(p,a,.48,-2.88),2.595],a+180,.195])

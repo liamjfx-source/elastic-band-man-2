@@ -9,8 +9,8 @@ import argparse, gzip, hashlib, json, re
 from plan import TARGET, ROOT, offset, rect
 from wards import ORIGIN
 from civil import approach_rows, approach, city_cells, entrance, squares
-from frontages import blocks
-from landmarks import public_rooms
+from frontages import blocks,fascia,ground_open
+from landmarks import public_rooms,hall_width
 from dungeons import underground
 from depths import SOURCE, at
 from fell import geometry, lava, crater, rim
@@ -109,7 +109,7 @@ def bake(data,work,compact,preview):
                   source_sha256=survey['source_sha256'],origin_cm=proposal['origin_cm'],
                   yaw=proposal['yaw'],revision=site['revision'],compact=compact,preview=preview,
                   palette=PAINT,light=GLOW,meshes=[],service={k:book[k] for k in ('schema','ports','tools','units','danger','areas')},
-                  labels=[],lights=[],landmarks=[],roads=[],districts=[])
+                  labels=[],lights=[],landmarks=[],transport=[],roads=[],districts=[])
     clock=next(h for h in data['hubs'] if h['id']=='clock')
     manifest['route_sha256']=digest(SOURCE)
     manifest['service'].update(crater=crater(),lava=lava(),impact=[dict(at=p) for p in book['targets']],
@@ -155,11 +155,37 @@ def bake(data,work,compact,preview):
     c,s=cos(radians(proposal['yaw'])),sin(radians(proposal['yaw']))
     ox,oy,oz=proposal['origin_cm']
     def xyz(p):return [round(ox+100*(c*p[0]-s*p[1]),2),round(oy+100*(s*p[0]+c*p[1]),2),round(oz+100*p[2],2)]
-    write(dst/'atlas_cm.json',dict(units='UE cm',districts=[(label,xyz(pt)) for label,pt in manifest['districts']],
+    def contour(points,z=0):return [xyz([x,y,z]) for x,y in points]
+    def footprint(p,a,depth,width,z):
+        return contour(list(rect(p,a,depth,width).exterior.coords)[:4],z)
+    plots=[]
+    for p in data['buildings']:
+        label=fascia(p) or p['style'].title()
+        plots.append(dict(id=p['id'],label=label,style=p['style'],
+            road=data['roads'][p['road']]['name'],public=ground_open(p,preview),
+            door=xyz([*p['door'],.056]),points=footprint(p['at'],p['yaw'],p['depth'],p['width'],.056)))
+    for h in data['hubs']:
+        plots.append(dict(id=h['id'],label=h['name'],style='civic',road=h['road'],public=True,
+            door=xyz([*h['door'],.12]),points=footprint(h['centre'],h['yaw'],38,hall_width(h),.12)))
+    streets=[dict(label=r['name'],points=contour(r['path']),half_cm=[100*r['half']]*len(r['path']))
+             for r in data['roads']]
+    approach_profile=site['approach']
+    swept=[]
+    for j,row in enumerate(approach_profile):
+        half=4.25-.55*j/(len(approach_profile)-1)
+        margin=half+3.75+5.85*min(1.,j/5.)
+        swept.append([xyz([*offset(row['at'],row['heading'],0,side*margin),row[name]])
+                      for side,name in ((-1,'left_z'),(1,'right_z'))])
+    streets.append(dict(label='Hostile Boulevard extension',
+        points=[xyz([*r['at'],r['road_z']]) for r in approach_profile],
+        half_cm=[425.-55.*i/(len(approach_profile)-1) for i in range(len(approach_profile))]))
+    write(dst/'atlas_cm.json',dict(schema=2,units='UE cm',outline=contour(data['outline']),
+        approach_sides=swept,parks=[dict(label=g['name'],points=contour(g['outline'])) for g in data['parks']],
+        basins=[dict(label=g['name'],points=contour(g['outline'],-.18)) for g in data['basins']],
+        districts=[(label,xyz(pt)) for label,pt in manifest['districts']],
         pins=[(label,xyz(pt),kind) for label,pt,kind in manifest['landmarks']],
-        roads=[dict(name=r['name'],path=[xyz([x,y,0]) for x,y in r['path']]) for r in data['roads']]+
-            [dict(name='Hostile Boulevard extension',path=[xyz([*r['at'],r['road_z']]) for r in site['approach']])],
-        buildings=[(p['id'],p['style'],xyz([*p['door'],.056])) for p in data['buildings']]))
+        transport=[(label,xyz(pt),kind) for label,pt,kind in manifest['transport']],
+        roads=streets,buildings=plots))
     manifest['atlas_sha256']=digest(dst/'atlas_cm.json')
     write(dst/'manifest.json',manifest)
     print('Calderwick staging folder',dst)

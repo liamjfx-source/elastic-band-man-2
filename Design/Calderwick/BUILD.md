@@ -88,3 +88,19 @@ The result is `/Game/Maps/WoodlandScenery/Calderwick/AssetShowroomHostileCity_Ca
 If a static duplicate was created first, load that unchanged saved level after the build, set the pack folder again, clear the static flag and execute `calder_services.py`. It binds gameplay on a second `_Services` duplicate without a second geometry import. The regular import already places an inactive host. Keep **one** host. Review the fitted level, set **District Enabled** on the new host in this copy only, save the duplicate and use the existing game mode and hero. Consume `atlas_cm.json` in the private atlas for final road display. Preserve all import receipts privately.
 
 Rollback keeps the old launcher, donor, profile and source. Omit the Calderwick folder and its two dispatch edits together. A failed import gets a fresh revision. Do not reuse partly generated packages or publish private dependencies.
+
+## 5. Join the existing minimap and expanded map
+
+Follow Dot’s [shared cartography workflow in #104](https://github.com/liamjfx-source/elastic-band-man-2/pull/104) on the exact final candidate. No second HUD. Do this after saving the host activation state, including any `_Services` duplicate. Reload the saved map outside PIE, set `EBM_CALDERWICK_PACK` as in step 4 and run `record_editor.py`. The reader compares civic pins, tagged meshes, transforms, rig, donor, data and package lineage. It writes `placed_C01_R01.json` and a separate unsigned `review_C01_R01.json`. Set `EBM_CALDERWICK_RECORD` to R02 or later for a new placement. Keep earlier records.
+
+On the reviewed copy Dot records the surveyor’s name and the native findings in that review. Mark `meridian_retained` after confirming the earlier district or its reserved site remains clear. Leave `services_verified` false until the host is enabled and actual bus transfers have been checked. Do not substitute a hash from an earlier disabled map.
+
+```powershell
+$Level = (Get-Content -Raw "$Work\placed_C01_R01.json" | ConvertFrom-Json).new_map
+$File = Join-Path "$Donor\Content" ($Level.Substring(6) + '.umap')
+py -3.12 Tools/Calderwick/shared_index.py "$Work\pack_C01" "$Work\placed_C01_R01.json" "$Work\review_C01_R01.json" $File "$Work\index_C01_R01"
+```
+
+Use the emitted `EBMCalderwickMapIndex.inl` with the existing `Entries`, `Ribbon` and `Pin` declarations in the private `EBMCityCartography.cpp`. Invoke `CalderwickIndex(W)` beside `MeridianIndex(W)` and `ZermattIndex(W)`. Regenerate Meridian’s package gate and placement receipt for this same combined level. Preserve its exact identity checks. Exclude generated `EBM_CALDERWICK_WORLD` mesh batches from generic box discovery while retaining normal landmark actor discovery.
+
+The shared JSON gives the actual curved outline, park and basin polygons, both edges of the approach, 39 roads including the extension, public-entry flags, doors and 1,277 oriented plots in world centimetres. Extend the existing bounds using the union of regions and approaches. Shade polygon coverage only. Keep the original world and both other regions visible. The crater label comes from its physical rim gauge. The map skips duplicate civic pins, underground spoilers and unverified service stops. Map data grants no fast-travel surface. Rebuild and inspect both map scales on the final candidate before release. Save revisions invalidate the placement receipt.

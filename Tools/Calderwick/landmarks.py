@@ -21,12 +21,14 @@ PALETTES={
  'tower':('soot','red','alarm','black'),
 }
 
+def hall_width(h):return 82.4 if h['id']=='tower' else 42.8
+
 def concourse(h):
     key=h['id']
     face,trim,bulb,skin=PALETTES[key]
     q=Parts()
     s,d,g=q['Structure'],q['Detail'],q['Glass']
-    w=41.2 if key=='tower' else 21.4
+    w=hall_width(h)/2
     # Ground floor at +0.12. Footpaths and recessed threshold are continuous.
     s.box((0,0,-.042),(38.,2*w,.324),'ashlar' if key=='tower' else 'stone')
     s.box((0,0,7.49),(38.41,2*w+.32,.52),trim)

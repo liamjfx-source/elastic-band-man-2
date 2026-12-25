@@ -214,6 +214,9 @@ def house(b,detail):
     mass(q,b,detail)
     return q
 
+def ground_open(b,preview):
+    return b['style'] not in PRIVATE and (not preview or b['road']==0)
+
 def blocks(data,preview,labels,lights):
     width=350 if preview else 197
     cells=defaultdict(list)
@@ -223,7 +226,7 @@ def blocks(data,preview,labels,lights):
         p=Parts()
         for ix,b in group:
             a=b['yaw'];k=b['style']
-            detail=not preview or (b['road']==0 and k not in PRIVATE)
+            detail=not preview or ground_open(b,preview)
             place(p,house(b,detail),(*b['at'],0),a)
             if fascia(b) and (b['road']==0 or ix%7==1):
                 labels.append([fascia(b),[*offset(b['door'],a,-.332),3.608],a+180,.376])
