@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "V2-024J",
+  "version": 1,
+  "base": "4620f2f2daf6bedfb2b43d9bf3372360306219b5",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#191 exact authoring 19aae29b32a0816bf6d51b4f74361dabc6a6326e and the original private P02 package, manifest, guide and install receipt from P02.json",
+    "#139 fc395811196de3ba6670560fafe12ca4290962c6 six original Kite Post maker and product identities only. No host or service binding.",
+    "Existing P02 Detail material and clock, UE5.9 editor Geometry Script and scripting support, Python 3.12 and Shapely 2.2"
+  ],
+  "privateProducts": [
+    "S1 six new standalone Detail meshes, roles, survey and install receipt beside the original P02",
+    "Optional C1 138 noncolliding street assemblies carrying only the other 1,265 addresses",
+    "Optional native-measured private asset planning file. No licensed content or placement included."
+  ],
+  "notes": [
+    "The generator and importer only add art to fresh candidates. No P02 rebake, existing actor edits, collision additions or gameplay changes.",
+    "Preserve the actual original and child world joins. Native owner must separately accept and register the exact child package for the minimap.",
+    "The six named shops are the priority. C1 can wait for the shop child."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianInteriors/DOT.md",
+      "sha256": "96152dedfd65b3622b976c8ffccb1140fd68aca9964a858149c91a8a0d9faf56"
+    },
+    {
+      "path": "Design/MeridianInteriors/FURNITURE.md",
+      "sha256": "c48759a33e7f65308e371883c214ec3505e910865a54d15305cc2dc37ae75437"
+    },
+    {
+      "path": "Design/MeridianInteriors/SHOPS.md",
+      "sha256": "6eb06998a472122dbc53c0f9b378efab24226376ac9d7a6e0ad76f5fab1180bd"
+    },
+    {
+      "path": "Tools/MeridianInteriors/P02.json",
+      "sha256": "63d0d9f811decf05dda25d4a80fa6a3abb6ab3b4a85eb261db822ffe0b1f29de"
+    },
+    {
+      "path": "Tools/MeridianInteriors/bake.py",
+      "sha256": "df80d05ab7763c3babd7d53342da71c5274a270b76b95a3491e07735d6db3abf"
+    },
+    {
+      "path": "Tools/MeridianInteriors/exhibits.py",
+      "sha256": "0bd4cf450a211442e4e14f2e51abdfce81a80046b51578492c7c4171191e6c00"
+    },
+    {
+      "path": "Tools/MeridianInteriors/install_editor.py",
+      "sha256": "e4e5d7259718b2bf6bb1667047ec2fa484bd554ad4ee07f458955b0cf4d4bcac"
+    },
+    {
+      "path": "Tools/MeridianInteriors/measured_plan.py",
+      "sha256": "873bdc23baae68fcddd97bd9e8903b4fe84bf414accb19638b021959e3c6d67f"
+    },
+    {
+      "path": "Tools/MeridianInteriors/neighbourhood.py",
+      "sha256": "22a45724aa205f141db8ee92baa83f36df8c1a19c7527d609ea4e5a2de498f55"
+    },
+    {
+      "path": "Tools/MeridianInteriors/shops.py",
+      "sha256": "452c631c20a263de2bdf8068a324d24b9fc13063f0e8979adfdad860da2adf3a"
+    },
+    {
+      "path": "Tools/MeridianInteriors/starling.py",
+      "sha256": "b6ef8ffe8f3c575d07b168261d97753d18b68e815eb9b5c69f1937b31b2462bf"
+    },
+    {
+      "path": "Tools/MeridianInteriors/zones.py",
+      "sha256": "535aa74de2514fcdc3d978ca49d2118da11bef1730b27483b888bb5a633da019"
+    }
+  ]
+}
