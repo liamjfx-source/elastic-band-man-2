@@ -1,0 +1,79 @@
+--- a/Source/ElasticBandManV2/EBMProfileStore.h
++++ b/Source/ElasticBandManV2/EBMProfileStore.h
+@@ -62,6 +62,7 @@
+     // Loaded from a named #90 pair or a pre-menu import. First save writes
+     // to a different A/B namespace. Those original slots are read-only.
+     bool bCopyOnSave = false;
++    bool bNeedsBook = false; // menu state only, never serialized
+     FCopyRevision Copies[2];
+     bool Empty() const { return ValidNumber(Number) && Sequence == 0 && Issue == EBMSaveRules::Issue::None; }
+     bool Readable() const { return ValidNumber(Number) && Sequence > 0; }
+@@ -69,6 +70,8 @@
+     bool SameRevision(const FCard& Other) const;
+ };
+ 
++bool CanKeepBackup(const FCard& Card);
++bool KeepBackup(AEBMCharacter& H,const FCard& Shown,const FCard& Space,FString& Message);
+ FCard Inspect(int32 Number);
+ FString Problem(const FCard& Card);
+ bool AtRest(AEBMCharacter& Player, bool bRequireCamp, FString& Error);
+--- a/Source/ElasticBandManV2/EBMProfileStore.cpp
++++ b/Source/ElasticBandManV2/EBMProfileStore.cpp
+@@ -1,4 +1,10 @@
+ #include "EBMProfileStore.h"
++#include "SafeCopy/EBMNamedWriter.h"
++#include "EBMWoodlandGameMode.h"
++#include "Engine/World.h"
++#include "Misc/CommandLine.h"
++#include "Misc/Parse.h"
++#include "UObject/UObjectGlobals.h"
+ #include "Workshop/EBMWorkshop.h"
+ 
+ #include "EBMSaveInternal.h"
+@@ -65,9 +71,17 @@
+     auto& Files = Result.Files;
+     // Any evidence of a Journey copy precludes silently loading an older
+     // adventure. This includes damaged, read-only and unsupported copies.
+-    const bool bExtended = EBMJourney::Enabled() &&
++    const bool bExtended =
+         (UGameplayStatics::DoesSaveGameExist(NameFor(Number, 0, true), 0) ||
+          UGameplayStatics::DoesSaveGameExist(NameFor(Number, 1, true), 0));
++    if (bExtended && !EBMJourney::Enabled())
++    {
++        // A launch without the book must never turn a newer slot into
++        // an apparent free space or silently resume an older incarnation.
++        Card.bNeedsBook = true;
++        Card.Issue = Issue::Unsupported;
++        return Result;
++    }
+     const UEBMProfileSave* Profiles[2] = {};
+     for (int32 Side = 0; Side < 2; ++Side)
+     {
+@@ -167,6 +181,8 @@
+         (!Session->Writable() || !Session->Owns(Player, Card.Number, Card.AdventureId, Card.Sequence)))))
+         return Refuse(Error, TEXT("Choose the same adventure again. Your files are safe."));
+ 
++    EBMSafeCopy::FNamedWriter Writer;
++    if (!Writer.Held()) return Refuse(Error, TEXT("The save is busy. Try again in a moment."));
+     const auto Current = Open(Card.Number);
+     if (!Card.SameRevision(Current.Card) || Current.Files.Choice.WriteIndex < 0)
+         return Refuse(Error, TEXT("This save has changed. Reopen the game before saving."));
+@@ -229,13 +245,16 @@
+     return Number == Other.Number && Sequence == Other.Sequence && AdventureId == Other.AdventureId &&
+         Copies[0].Matches(Other.Copies[0]) && Copies[1].Matches(Other.Copies[1]) &&
+         Colour == Other.Colour && DisplayName == Other.DisplayName && Issue == Other.Issue && bOlder == Other.bOlder &&
+-        bCopyOnSave == Other.bCopyOnSave;
+-}
++        bCopyOnSave == Other.bCopyOnSave && bNeedsBook == Other.bNeedsBook;
++}
++
++#include "SafeCopy/EBMBackup.inl"
+ 
+ FCard Inspect(int32 Number) { return Open(Number).Card; }
+ 
+ FString Problem(const FCard& Card)
+ {
++    if (Card.bNeedsBook) return TEXT("Open the version with the Adventure Book to see this save.");
+     switch (Card.Issue)
+     {
+     case EBMSaveRules::Issue::Conflict: return TEXT("Conflicting copies. Both are protected.");
