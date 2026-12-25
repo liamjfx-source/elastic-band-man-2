@@ -1,0 +1,120 @@
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
+@@ -1,6 +1,7 @@
+ #if __has_include("../Journey/EBMJourney.h")
+ #include "EBMStorybook.h"
+ #include "../EBMWorld.h"
++#include "../VillageJoin/EBMShelves.h"
+ #include "Engine/World.h"
+ #include "EngineUtils.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+@@ -127,10 +128,15 @@
+ 
+ bool FPanel::Back()
+ {
+-    Offset=0;
+     if(!Question.Id.IsEmpty()){Question={};return true;}
+-    if(!Topic.IsEmpty()){Topic.Reset();return true;}
+-    if(!Category.IsEmpty()){Category.Reset();return !bDirect;}
++    if(!Topic.IsEmpty()){Topic.Reset();Offset=ChapterOffset;return true;}
++    if(!Category.IsEmpty())
++    {
++        Category.Reset();
++        Offset=ShelfOffset;
++        return !bDirect;
++    }
++    if(!Shelf.IsEmpty()){Shelf.Reset();Offset=0;return true;}
+     return false;
+ }
+ 
+@@ -138,21 +144,40 @@
+ {
+     if(!Category.IsEmpty())
+     {
+-        if(const auto* P=Detail::Provider(Category)) P->Show(C,Topic,Out);
++        const auto* P=Detail::Provider(Category);
++        if(P && EBMVillage::Available(C,Category)) P->Show(C,Topic,Out);
+         else Out.Heading=TEXT("This activity is unavailable");
+         return;
+     }
+     Out.Tag=TEXT("YOUR ADVENTURE");
+-    Out.Heading=TEXT("Adventure book");
+-    Out.Text=TEXT("Follow a lead or go exploring. You can come back to these pages whenever you like.");
++    const auto* Row=EBMVillage::FindShelf(Shelf);
++    Out.Heading=Row?Row->Label:TEXT("Adventure book");
++    if(Row) Out.Text=Row->Description;
++    else Out.Detail=EBMVillage::Unfinished(C);
+     Out.Hint=C.Session.Writable()?TEXT("Visit a place to use its tools or talk to someone there.")
+                                  :TEXT("This adventure is read only. Your files are safe.");
+     auto List=Detail::Sections();
++    List.RemoveAll([&](const FSection* P)
++    {
++        return !P || !P->Id || Detail::Provider(P->Id)!=P || !EBMVillage::Available(C,P->Id);
++    });
++    if(!Row)
++    {
++        for(const auto& Section:EBMVillage::Shelves)
++        {
++            int32 Number=0;
++            for(const auto* P:List) if(&EBMVillage::ShelfFor(P->Id)==&Section) ++Number;
++            if(Number>0) Out.Link(Section.Key,FString::Printf(TEXT("%s   /   %d"),Section.Label,Number));
++        }
++        return;
++    }
+     List.Sort([](const FSection& A,const FSection& B){
+         if(A.Order!=B.Order) return A.Order<B.Order;
+         return FCString::Strcmp(A.Id,B.Id)<0;
+     });
+-    for(const auto* P:List) if(Detail::Provider(P->Id)==P) Out.Link(P->Id,P->Label);
++    for(const auto* P:List)
++        if(&EBMVillage::ShelfFor(P->Id)==Row) Out.Link(P->Id,P->Label);
++    if(Out.Choices.IsEmpty()) Out.Hint=TEXT("No activities are open here. Go back and choose another.");
+ }
+ 
+ const FView& FPanel::Display(AEBMCharacter& Hero,uint32 Lessons)
+@@ -208,8 +233,22 @@
+     if(Pick.Id.IsEmpty() || Matches!=1) return TEXT("That choice changed. Read the page again.");
+     if(Pick.bLink)
+     {
+-        if(Category.IsEmpty()) Category=Pick.Id;
+-        else Topic=Pick.Id;
++        if(Category.IsEmpty() && Shelf.IsEmpty())
++        {
++            if(!EBMVillage::FindShelf(Pick.Id)) return TEXT("Choose a section again.");
++            Shelf=Pick.Id;
++        }
++        else if(Category.IsEmpty())
++        {
++            ShelfOffset=Offset;
++            Category=Pick.Id;
++            ChapterOffset=0;
++        }
++        else
++        {
++            if(Topic.IsEmpty()) ChapterOffset=Offset;
++            Topic=Pick.Id;
++        }
+         Offset=0;
+         return {};
+     }
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.h
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.h
+@@ -71,7 +71,8 @@
+ 
+ class FPanel
+ {
+-    FString Category,Topic;
++    FString Shelf,Category,Topic;
++    int32 ShelfOffset=0,ChapterOffset=0;
+     FChoice Question;
+     EBMJourney::FStamp Stamp;
+     FView Shown;
+@@ -81,7 +82,7 @@
+ 
+ public:
+     bool OpenSection(const FString& Id);
+-    bool Home() const {return Category.IsEmpty();}
++    bool Home() const {return Category.IsEmpty() && Shelf.IsEmpty();}
+     bool Back();
+     const FView& Display(AEBMCharacter& Hero,uint32 Lessons);
+     FString Choose(AEBMCharacter& Hero,uint32 Lessons,int32 Index);

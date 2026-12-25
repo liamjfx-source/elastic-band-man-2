@@ -1,0 +1,739 @@
+--- /dev/null
++++ b/Source/ElasticBandManV2/GoodTurn/EBMCivic.h
+@@ -0,0 +1,85 @@
++#pragma once
++#include "EBMGoodTurn.h"
++#include "../EBMWorld.h"
++#include "../Storybook/EBMStorybook.h"
++#include "Engine/StaticMeshActor.h"
++
++namespace EBMCivic
++{
++using EBMBook::EStation;
++using EBMJourney::FChange;
++constexpr const TCHAR* Domain=TEXT("cyclepost");
++constexpr EStation Local[]={EStation::Mill,EStation::Shop,EStation::Clinic};
++constexpr const TCHAR* Labels[]={
++    TEXT("Woodland mill"),TEXT("Woodland shop"),TEXT("Woodland clinic"),
++    TEXT("Relay Works"),TEXT("Rain Market"),TEXT("Lumen Clinic"),
++    TEXT("Pearl Exchange"),TEXT("Kite Harbour"),TEXT("Helios Observatory")
++};
++constexpr int32 Village=UE_ARRAY_COUNT(Local);
++constexpr int32 Total=UE_ARRAY_COUNT(Labels);
++constexpr int32 Town=Total-Village;
++constexpr int32 All=(1<<Total)-1;
++constexpr int32 First=(1<<Village)-1;
++constexpr int32 Second=All^First;
++constexpr int32 RepairFee=3;
++constexpr const TCHAR* Assets[]={TEXT("Rest"),TEXT("Lit"),TEXT("Broken"),
++    TEXT("RestEmpty"),TEXT("LitEmpty"),TEXT("BrokenEmpty")};
++constexpr bool Valid(int32 I) {return I>=0 && I<Total;}
++
++struct FReport
++{
++    int32 Lamps=0,Damage=0,Bell=0;
++    template<class T> explicit FReport(const T& State)
++        : Lamps(int32(State.Get(Domain,TEXT("lamps")))),
++          Damage(int32(State.Get(Domain,TEXT("damage")))),
++          Bell(int32(State.Get(Domain,TEXT("bell")))) {}
++    bool Chipped(int32 I) const {return Valid(I) && (Damage&(1<<I));}
++    bool Empty(int32 I) const {return Valid(I) && Bell==I+1;}
++    bool Lit(int32 I) const {return Valid(I) && (Lamps&(1<<I));}
++    int32 Model(int32 I) const {return (Empty(I)?3:0)+(Chipped(I)?2:Lit(I)?1:0);}
++    static int32 Count(int32 Mask)
++    {
++        int32 N=0;
++        for(int32 I=0;I<Total;++I) N+=(Mask>>I)&1;
++        return N;
++    }
++    int32 Level() const {return FMath::Min(3,Count(Damage)+int32(Bell!=0));}
++    int32 Fee() const {return Count(Damage)*RepairFee;}
++};
++
++struct FPost
++{
++    TWeakObjectPtr<AStaticMeshActor> Cabinet;
++    TWeakObjectPtr<AActor> Owner;
++    TWeakObjectPtr<UPrimitiveComponent> Support;
++    FVector Foot=FVector::ZeroVector;
++    FTransform Anchor=FTransform::Identity;
++    double Next=0.;
++    int32 Look=INDEX_NONE;
++    bool Noticed=false;
++
++    void Clear();
++    bool Visible(AEBMCharacter& Hero) const;
++    bool Place(AEBMCharacter& Hero,AActor& Base,const FTransform& Frame,int32 Id);
++    bool Load(AEBMCharacter& Hero,UStaticMesh& Mesh,int32 Visual);
++};
++
++struct FScene
++{
++    TWeakObjectPtr<AActor> Host;
++    FTransform Original=FTransform::Identity;
++    UEBMGoodTurn::FAdmit Admit=nullptr;
++    TArray<FTransform> Centres;
++    FPost Posts[Total];
++    FGuid Session;
++    bool Admitted() const;
++    void Withdraw();
++    void Forget();
++    bool Current(AEBMCharacter& Hero,int32 Id) const;
++    int32 Beside(AEBMCharacter& Hero) const;
++    void Refresh(AEBMCharacter& Hero,const UEBMJourney& Book,double Now,const TArray<TObjectPtr<UStaticMesh>>& Library);
++};
++
++bool Impact(AEBMCharacter& Hero,int32 Id,FString& Alert);
++}
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/GoodTurn/EBMCivicPages.cpp
+@@ -0,0 +1,210 @@
++#if __has_include("../Storybook/EBMStorybook.h") && __has_include("../Journey/EBMJourney.h")
++#include "EBMCivic.h"
++
++namespace EBMCivic
++{
++static bool Check(const FEBMProgressPage& Page,const EBMJourney::FInventory&)
++{
++    for(const auto& Entry:Page.Values)
++    {
++        if(Entry.Value<1) return false;
++        if(Entry.Key.Equals(TEXT("bell"),ESearchCase::CaseSensitive))
++        {
++            if(Entry.Value>Total) return false;
++        }
++        else if(Entry.Key.Equals(TEXT("lamps"),ESearchCase::CaseSensitive) ||
++                Entry.Key.Equals(TEXT("damage"),ESearchCase::CaseSensitive))
++        {
++            if(Entry.Value>All) return false;
++        }
++        else return false;
++    }
++    return true;
++}
++
++bool Impact(AEBMCharacter& Hero,int32 Id,FString& Alert)
++{
++    if(!Valid(Id)) return false;
++    FChange Tx(Hero);
++    FReport Before(Tx);
++    if(!Tx.Ready() || Before.Chipped(Id)) return false;
++    Tx.Set(Domain,TEXT("damage"),Before.Damage|(1<<Id));
++    const int32 Level=FReport(Tx).Level();
++    if(!Tx.Commit()) return false;
++    UEBMGoodTurn::Redraw(Hero);
++    Alert=FString::Printf(TEXT("Cracked lamp   |   Wanted %d/3   |   Stop and repair for free"),Level);
++    return true;
++}
++
++namespace Page
++{
++using EBMBook::FContext;
++using EBMBook::FView;
++
++static FString Id(const TCHAR* What,int32 Index)
++{
++    return FString::Printf(TEXT("%s.%d"),What,Index);
++}
++
++static void Notices(const FReport& Report,FView& View)
++{
++    View.Heading=TEXT("Police   /   Officer Grace");
++    if(!Report.Level())
++    {
++        View.Text=TEXT("All clear. These bells belong to everyone. Keep the posts safe for people riding home.");
++        View.Detail=TEXT("If a car clips a post, stop safely. Step out and offer to fix the lamp for free.");
++        return;
++    }
++    View.Text=TEXT("Let's put things right. Return the bell at any post. Fix a cracked lamp there for free. At the tent you can help my team with every repair.");
++    View.Detail=FString::Printf(TEXT("Cracked lamps   %d      Bell to return   %s"),
++        FReport::Count(Report.Damage),Report.Bell?Labels[Report.Bell-1]:TEXT("None"));
++    View.Hint=TEXT("Nothing comes out of your wallet unless you choose to pay.");
++}
++
++static void List(const FContext& Context,const FScene& Scene,const FReport& Report,bool City,FView& View)
++{
++    const int32 Start=City?Village:0,End=City?Total:Village;
++    View.Heading=City?TEXT("Meridian   /   Six beacons"):TEXT("Woodland   /   Night riders");
++    View.Text=City?TEXT("Find the six public cycle posts beside the forecourts. Switch on their lights for a one-time \u00a312 thank you."):
++        TEXT("The last riders set off after dark. Start the light on each of the three blue cycle posts for a one-time \u00a36 thank you.");
++    if(City && !Scene.Admitted())
++        View.Text=TEXT("The city route is closed here. Your stamps are safe. The Woodland tent can handle repairs.");
++    int32 Next=INDEX_NONE;
++    for(int32 I=Start;I<End;++I)
++    {
++        if(Next==INDEX_NONE && (Report.Chipped(I)||!Report.Lit(I)||Report.Empty(I))) Next=I;
++        const auto* What=Report.Chipped(I)?TEXT("Repair"):Report.Empty(I)?TEXT("Bell missing"):
++                         Report.Lit(I)?TEXT("On"):TEXT("Off");
++        View.Detail+=FString(Labels[I])+TEXT("   /   ")+What;
++        if(I+1<End) View.Detail+=(I-Start)%2?TEXT("\n"):TEXT("       ");
++    }
++    if(Next==INDEX_NONE) View.Hint=TEXT("All lights on. You have been paid for this route.");
++    else if(Scene.Current(Context.Hero,Next))
++    {
++        const auto& P=Scene.Posts[Next];
++        const int32 Metres=FMath::Max(1,FMath::RoundToInt(FVector::Dist2D(P.Foot,Context.Hero.GetActorLocation())*.01));
++        View.Hint=FString::Printf(TEXT("%s   /   %d m to the blue cycle post"),Labels[Next],Metres);
++    }
++    else if(!City) View.Hint=Context.Route(Local[Next])+TEXT(" Look outside for a blue cycle post.");
++    else if(Scene.Admitted()) View.Hint=TEXT("Visit the forecourt on foot and find a clear post.");
++}
++
++static void Choices(const FContext& Context,const FScene& Scene,const FReport& Report,FView& View)
++{
++    const int32 Here=Scene.Beside(Context.Hero);
++    const bool AtCamp=Context.At(EStation::Tent);
++    if(Here!=INDEX_NONE)
++    {
++        if(Report.Chipped(Here))
++            View.Offer(Id(TEXT("repair"),Here),TEXT("Clip in the spare lamp cover for free"));
++        else if(!Report.Lit(Here) && !Report.Empty(Here))
++            View.Offer(Id(TEXT("start"),Here),FString(TEXT("Switch on   /   "))+Labels[Here]);
++        if(!Report.Bell && !Report.Chipped(Here))
++            View.Offer(Id(TEXT("take"),Here),FString::Printf(
++                TEXT("Take the public bell without asking   /   Wanted %d of 3"),FMath::Min(3,Report.Level()+1)),true);
++    }
++    if(Here==INDEX_NONE && !AtCamp) return;
++    if(Report.Bell) View.Offer(TEXT("return"),TEXT("Hand the bell back to Officer Grace"));
++    if(AtCamp && Report.Damage)
++        View.Offer(TEXT("help"),TEXT("Help the repair crew at camp for free"),true);
++    if(Report.Damage) View.Offer(TEXT("pay"),
++        FString::Printf(TEXT("Pay the \u00a3%d fine for all repairs"),Report.Fee()),true);
++}
++
++static void Show(const FContext& Context,const FString& Topic,FView& View)
++{
++    const FReport Report(Context.Session);
++    View.Tag=FString::Printf(TEXT("CYCLE POSTS   /   POLICE   /   WANTED %d OF 3"),Report.Level());
++    const auto* Scene=UEBMGoodTurn::Board(Context.Hero);
++    if(!Scene)
++    {
++        View.Heading=TEXT("Public cycle posts");
++        View.Text=TEXT("The service is closed. Your saved lights and notices are safe.");
++        return;
++    }
++    if(Topic==TEXT("officer")) Notices(Report,View);
++    else if(Topic==TEXT("wood") || Topic==TEXT("city")) List(Context,*Scene,Report,Topic==TEXT("city"),View);
++    else
++    {
++        const int32 Here=Scene->Beside(Context.Hero);
++        View.Heading=Valid(Here)?FString(Labels[Here]):FString(TEXT("Light the way home"));
++        View.Text=Report.Level()?TEXT("Officer Grace has a message. Return a bell or fix a lamp for free. You can also help the crew back at camp."):
++            TEXT("Each public post has a bike pump, bell and safety light. Walk up and switch on the lights to help riders find their way home.");
++        View.Detail=FString::Printf(TEXT("Woodland   %d / %d      Meridian   %d / %d      Damaged   %d"),
++            FReport::Count(Report.Lamps&First),Village,FReport::Count(Report.Lamps&Second),Town,FReport::Count(Report.Damage));
++        View.Hint=Valid(Here)?TEXT("Stand still to work. The brass bell stays on the post."):Context.Route(EStation::Tent);
++        View.Link(TEXT("officer"),Report.Level()?TEXT("Police   /   Put things right"):TEXT("Talk to Officer Grace"));
++        View.Link(TEXT("wood"),TEXT("Woodland   /   Night riders"));
++        if(Scene->Admitted() || (Report.Lamps&Second) || (Report.Damage&Second) || Report.Bell>Village)
++            View.Link(TEXT("city"),TEXT("Meridian   /   Six beacons"));
++    }
++    Choices(Context,*Scene,Report,View);
++}
++
++static FString Use(const FContext& Context,const FString&,const FString& Action)
++{
++    const auto* Scene=UEBMGoodTurn::Board(Context.Hero);
++    if(!Scene || !EBMBook::Ready(Context.Hero)) return TEXT("Stand still on foot first.");
++    const int32 Here=Scene->Beside(Context.Hero);
++    const bool AtCamp=Context.At(EStation::Tent);
++    if(!Valid(Here) && !AtCamp) return TEXT("Step closer to the post or return to the tent.");
++    FChange Tx(Context.Hero);
++    if(!Tx.Ready()) return Tx.Reason();
++    const FReport Was(Tx);
++    auto Finish=[&](const TCHAR* Text)->FString
++    {
++        const int32 Level=FReport(Tx).Level();
++        if(!Tx.Commit()) return Tx.Reason();
++        UEBMGoodTurn::Redraw(Context.Hero);
++        if(Level) return FString::Printf(TEXT("%s   /   Wanted %d of 3"),Text,Level);
++        return Was.Level()?FString(Text)+TEXT("   /   All clear."):FString(Text);
++    };
++    if(Action==TEXT("return") && Was.Bell)
++    {
++        Tx.Set(Domain,TEXT("bell"),0);
++        return Finish(TEXT("Thanks for returning the bell."));
++    }
++    if(Was.Damage && (Action==TEXT("pay") || (Action==TEXT("help") && AtCamp)))
++    {
++        const bool Pay=Action==TEXT("pay");
++        if(Pay && !Tx.Spend(Was.Fee())) return TEXT("Keep your money. Help the crew for free at camp.");
++        Tx.Set(Domain,TEXT("damage"),0);
++        return Finish(Pay?TEXT("Fine paid. Lamps repaired."):TEXT("You helped the crew fix every cracked lamp."));
++    }
++    if(Valid(Here))
++    {
++        if(Action==Id(TEXT("repair"),Here) && Was.Chipped(Here))
++        {
++            Tx.Set(Domain,TEXT("damage"),Was.Damage&~(1<<Here));
++            return Finish(TEXT("Spare cover fitted. Thank you!"));
++        }
++        if(Action==Id(TEXT("take"),Here) && !Was.Bell && !Was.Chipped(Here))
++        {
++            // Public property is held in this case alone. It never becomes
++            // a saleable item and cannot be duplicated by selling or dying.
++            Tx.Set(Domain,TEXT("bell"),Here+1);
++            return Finish(TEXT("That bell belongs here. Please bring it back."));
++        }
++        if(Action==Id(TEXT("start"),Here) && !Was.Lit(Here) && !Was.Chipped(Here) && !Was.Empty(Here))
++        {
++            const int32 Done=Was.Lamps|(1<<Here);
++            const int32 Group=Here<Village?First:Second;
++            Tx.Set(Domain,TEXT("lamps"),Done);
++            if((Done&Group)==Group)
++            {
++                Tx.Pay(Here<Village?6:12);
++                Tx.Emit(TEXT("Mission"),Here<Village?TEXT("Night riders"):TEXT("Six beacons"));
++                return Finish(Here<Village?TEXT("All three lit. You earned \u00a36."):TEXT("All six lit. You earned \u00a312."));
++            }
++            return Finish(TEXT("Another light for the riders."));
++        }
++    }
++    return TEXT("That post changed. Check the page again.");
++}
++
++static EBMJourney::FRegistration Rules({Domain,1,&Check});
++static EBMBook::FRegister Section({Domain,TEXT("Cycle posts   /   Officer Grace"),107,&Show,&Use});
++}
++}
++#endif
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/GoodTurn/EBMCivicScene.cpp
+@@ -0,0 +1,212 @@
++#if __has_include("../Storybook/EBMStorybook.h") && __has_include("../Journey/EBMJourney.h")
++#include "EBMCivic.h"
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "Engine/World.h"
++#include "GameFramework/CharacterMovementComponent.h"
++
++namespace EBMCivic
++{
++void FPost::Clear()
++{
++    if(auto* A=Cabinet.Get()) A->Destroy();
++    *this=FPost{};
++}
++
++bool FPost::Visible(AEBMCharacter& Hero) const
++{
++    const auto* A=Cabinet.Get();
++    const auto* S=Support.Get();
++    const auto* Base=Owner.Get();
++    if(!A || !S || !Base || A->IsHidden() || !A->GetStaticMeshComponent()->IsVisible() ||
++       !A->GetStaticMeshComponent()->GetStaticMesh() || A->GetWorld()!=Hero.GetWorld() ||
++       Base->GetWorld()!=Hero.GetWorld() || !A->GetActorLocation().Equals(Foot,1.) ||
++       S->GetMobility()!=EComponentMobility::Static || !S->IsRegistered() || !S->IsQueryCollisionEnabled() ||
++       !S->IsVisible() || !IsValid(S->GetOwner()) || S->GetOwner()->IsHidden()) return false;
++    FHitResult Floor;
++    FCollisionQueryParams Query(SCENE_QUERY_STAT(EBMPostSupport),false,&Hero);
++    Query.AddIgnoredActor(Base);
++    if(auto* Seat=Hero.GetAttachParentActor()) Query.AddIgnoredActor(Seat);
++    return Hero.GetWorld()->LineTraceSingleByChannel(Floor,Foot+FVector(0,0,21),Foot-FVector(0,0,15),
++        ECC_WorldStatic,Query) && Floor.IsValidBlockingHit() && Floor.GetComponent()==S &&
++        Floor.ImpactPoint.Equals(Foot-FVector(0,0,1.),3.);
++}
++
++bool FPost::Place(AEBMCharacter& Hero,AActor& Base,const FTransform& Frame,int32 Id)
++{
++    const bool City=Id>=Village;
++    auto* W=Hero.GetWorld();
++    const auto* Movement=Hero.GetCharacterMovement();
++    if(!W || !Movement || Frame.ContainsNaN()) return false;
++    const FVector Origin=Frame.GetLocation();
++    FCollisionQueryParams Ground(SCENE_QUERY_STAT(EBMFindPost),false,&Hero);
++    Ground.AddIgnoredActor(&Base);
++    FCollisionQueryParams Space(SCENE_QUERY_STAT(EBMPostSpace),false);
++    const auto Body=FCollisionShape::MakeBox(FVector(63.,63.,91.));
++    const int32 Tries=City?12:24;
++    for(int32 K=0;K<Tries;++K)
++    {
++        // The #104 centre is 46 m inwards from its road. Stay on the
++        // forecourt margins outside both garage bays and crossing strips.
++        const double Side=(K%2?1.:-1.)*(1910.+170.*((K/2)%2));
++        const FVector Point=City?
++            Frame.TransformPosition(FVector(-3140.+K/4*300.,Side,0.)):
++            Origin+FRotator(0,Frame.Rotator().Yaw+(15.*K),0).Vector()*773.;
++        FHitResult Floor;
++        if(!W->LineTraceSingleByChannel(Floor,Point+FVector(0,0,169),Point-FVector(0,0,191),
++            ECC_WorldStatic,Ground) || !Floor.IsValidBlockingHit()) continue;
++        auto* Pad=Floor.GetComponent();
++        auto* Surface=Floor.GetActor();
++        if(!Pad || !Surface || Surface->IsHidden() || Pad->GetMobility()!=EComponentMobility::Static ||
++           Pad->IsSimulatingPhysics() || !Pad->IsVisible() || !Movement->IsWalkable(Floor) ||
++           Pad->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block || Floor.ImpactNormal.Z<.995 ||
++           FMath::Abs(Floor.ImpactPoint.Z-Origin.Z)>(City?19.:143.)) continue;
++        if(City && (!Surface->ActorHasTag(TEXT("EBM_MERIDIAN_2526")) ||
++           !Surface->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD")) ||
++           Pad->GetCollisionResponseToChannel(ECC_Vehicle)!=ECR_Block)) continue;
++
++        const FVector Axis=City?Frame.GetUnitAxis(EAxis::Y)*(Side>0?-1.:1.):
++            (Origin-Point).GetSafeNormal2D();
++        const FVector Root=Floor.ImpactPoint+FVector(0,0,1);
++        const FVector Entry=Root+Axis*128.;
++        if(FVector::Dist2D(Hero.GetActorLocation(),Root)<210. ||
++           W->OverlapBlockingTestByChannel(Root+FVector(0,0,103),FQuat::Identity,ECC_Pawn,Body,Space) ||
++           W->OverlapBlockingTestByChannel(Entry+FVector(0,0,100),FQuat::Identity,ECC_Pawn,
++                FCollisionShape::MakeCapsule(46.f,92.f),Space) ||
++           W->LineTraceTestByChannel((City?Entry:Origin)+FVector(0,0,68),Root+FVector(0,0,88),ECC_Visibility,Ground)) continue;
++        bool Clear=true;
++        for(const auto& P:{Root+FVector(51,0,0),Root-FVector(51,0,0),Root+FVector(0,51,0),
++                           Root-FVector(0,51,0),Entry})
++        {
++            FHitResult Hit;
++            if(!W->LineTraceSingleByChannel(Hit,P+FVector(0,0,25),P-FVector(0,0,27),ECC_WorldStatic,Ground) ||
++               !Hit.IsValidBlockingHit() || Hit.GetComponent()!=Pad || !Movement->IsWalkable(Hit) ||
++               FMath::Abs(Hit.ImpactPoint.Z-Floor.ImpactPoint.Z)>7.) {Clear=false;break;}
++        }
++        if(!Clear) continue;
++        FActorSpawnParameters Params;
++        Params.ObjectFlags|=RF_Transient;
++        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
++        auto* A=W->SpawnActor<AStaticMeshActor>(Root,Axis.Rotation(),Params);
++        if(!A) continue;
++        auto* Part=A->GetStaticMeshComponent();
++        Part->SetMobility(EComponentMobility::Movable);
++        Part->SetGenerateOverlapEvents(false);
++        Part->SetCanEverAffectNavigation(false);
++        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
++        A->SetActorEnableCollision(false);
++        A->Tags.AddUnique(TEXT("EBM_CYCLE_HELP"));
++        Owner=&Base;
++        Cabinet=A;
++        Anchor=Frame;
++        Foot=Root;
++        Support=Pad;
++        Look=INDEX_NONE;
++        return true;
++    }
++    return false;
++}
++
++bool FPost::Load(AEBMCharacter& Hero,UStaticMesh& Mesh,int32 Visual)
++{
++    auto* A=Cabinet.Get();
++    if(!A) return false;
++    auto* P=A->GetStaticMeshComponent();
++    if(!P || !P->IsRegistered() || (P->GetStaticMesh()!=&Mesh && !P->SetStaticMesh(&Mesh)) ||
++       P->GetStaticMesh()!=&Mesh) return false;
++    Look=Visual;
++    return Visible(Hero);
++}
++
++bool FScene::Admitted() const
++{
++    const auto* A=Host.Get();
++    return A && Admit && Admit(*A) && A->IsActorTickEnabled() && Centres.Num()==Town &&
++           A->GetActorTransform().Equals(Original,.01);
++}
++void FScene::Withdraw()
++{
++    for(int32 I=Village;I<Total;++I) Posts[I].Clear();
++    Host.Reset();
++    Admit=nullptr;
++    Centres.Reset();
++}
++void FScene::Forget()
++{
++    for(auto& Post:Posts) Post.Clear();
++    Session.Invalidate();
++}
++
++bool FScene::Current(AEBMCharacter& Hero,int32 Id) const
++{
++    if(!Valid(Id)) return false;
++    const auto& P=Posts[Id];
++    const auto* Run=UEBMJourney::Find(Hero);
++    if(!Run || Run->Ticket().Session!=Session || P.Look!=FReport(*Run).Model(Id) || !P.Visible(Hero)) return false;
++    if(Id>=Village) return Admitted() && P.Owner==Host && Centres[Id-Village].Equals(P.Anchor,.01);
++    const auto* Node=EBMBook::Bound(Hero,Local[Id]);
++    return Node && P.Owner.Get()==Node && Node->GetActorTransform().Equals(P.Anchor,.01);
++}
++
++int32 FScene::Beside(AEBMCharacter& Hero) const
++{
++    int32 Found=INDEX_NONE;
++    for(int32 I=0;I<Total;++I)
++    {
++        const auto& P=Posts[I];
++        if(!P.Cabinet.IsValid() || FVector::Dist2D(Hero.GetActorLocation(),P.Foot)>225. ||
++           !Current(Hero,I) || !EBMBook::Beside(Hero,*P.Cabinet.Get(),225.)) continue;
++        if(Found!=INDEX_NONE) return INDEX_NONE;
++        Found=I;
++    }
++    return Found;
++}
++
++void FScene::Refresh(AEBMCharacter& Hero,const UEBMJourney& Book,double Now,const TArray<TObjectPtr<UStaticMesh>>& Library)
++{
++    if(Session!=Book.Ticket().Session) Forget();
++    Session=Book.Ticket().Session;
++    const FReport Report(Book);
++    const bool City=Admitted();
++    for(int32 I=0;I<Total;++I)
++    {
++        auto& P=Posts[I];
++        if(I>=Village && !City)
++        {
++            if(P.Cabinet.IsValid() || P.Owner.IsValid()) P.Clear();
++            continue;
++        }
++        if(P.Cabinet.IsValid() && (!P.Owner.IsValid() || (I<Village &&
++           !P.Owner->GetActorTransform().Equals(P.Anchor,.01)) ||
++           FVector::Dist2D(Hero.GetActorLocation(),P.Foot)>22000.)) P.Clear();
++        const int32 Visual=Report.Model(I);
++        if(!P.Cabinet.IsValid())
++        {
++            if(Now<P.Next) continue;
++            P.Next=Now+1.5;
++            AActor* Base=I<Village?static_cast<AActor*>(EBMBook::Bound(Hero,Local[I])):Host.Get();
++            if(!Base) continue;
++            const auto Frame=I<Village?Base->GetActorTransform():Centres[I-Village];
++            if(FVector::Dist2D(Hero.GetActorLocation(),Frame.GetLocation())>15500. ||
++               !P.Place(Hero,*Base,Frame,I)) continue;
++        }
++        if(!Library.IsValidIndex(Visual) || !IsValid(Library[Visual].Get()) ||
++           !P.Load(Hero,*Library[Visual].Get(),Visual))
++        {
++            P.Clear();
++            P.Next=Now+1.5;
++            continue;
++        }
++        const double D=FVector::Dist2D(Hero.GetActorLocation(),P.Foot);
++        if(D>450.) P.Noticed=false;
++        if(!P.Noticed && D<225. && Current(Hero,I) && EBMBook::Beside(Hero,*P.Cabinet.Get(),225.))
++        {
++            Hero.Notify(Report.Chipped(I)?TEXT("Cycle posts   /   Fix this lamp for free"):
++                TEXT("Adventure book   /   Cycle posts"));
++            P.Noticed=true;
++        }
++    }
++}
++}
++#endif
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/GoodTurn/EBMGoodTurn.cpp
+@@ -0,0 +1,182 @@
++#include "EBMGoodTurn.h"
++#include "Engine/World.h"
++#include "Engine/StaticMesh.h"
++#include "GameFramework/PlayerController.h"
++#include "Misc/CommandLine.h"
++#include "Misc/Parse.h"
++#if __has_include("../Storybook/EBMStorybook.h") && __has_include("../Journey/EBMJourney.h")
++#define EBM_CIVIC_ACTIVE 1
++#include "EBMCivic.h"
++#endif
++
++bool UEBMGoodTurn::ShouldCreateSubsystem(UObject* Outer) const
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    const auto* W=Cast<UWorld>(Outer);
++    return W && W->IsGameWorld() && Super::ShouldCreateSubsystem(Outer) &&
++           EBMJourney::Enabled() && FParse::Param(FCommandLine::Get(),TEXT("EBMGoodTurn"));
++#else
++    return false;
++#endif
++}
++
++void UEBMGoodTurn::Initialize(FSubsystemCollectionBase& Collection)
++{
++    Super::Initialize(Collection);
++#if defined(EBM_CIVIC_ACTIVE)
++    for(const auto* Name:EBMCivic::Assets)
++    {
++        const auto Path=FString::Printf(TEXT("/Game/Generated/GoodTurn/G01/SM_%s.SM_%s"),Name,Name);
++        auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
++        if(!IsValid(Mesh) || Mesh->GetPathName()!=Path)
++        {
++            UE_LOG(LogTemp,Warning,TEXT("Cycle post library incomplete. Missing %s"),Name);
++            Models.Reset();
++            return;
++        }
++        Models.Add(Mesh);
++    }
++    Scene=MakeShared<EBMCivic::FScene>();
++#endif
++}
++
++void UEBMGoodTurn::Deinitialize()
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    if(Scene) Scene->Forget();
++    Scene.Reset();
++#endif
++    Models.Reset();
++    Super::Deinitialize();
++}
++
++TStatId UEBMGoodTurn::GetStatId() const
++{
++    RETURN_QUICK_DECLARE_CYCLE_STAT(UEBMGoodTurn,STATGROUP_Tickables);
++}
++
++void UEBMGoodTurn::Tick(float DeltaSeconds)
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    auto* W=GetWorld();
++    if(!Scene || !W || W->GetNetMode()!=NM_Standalone || W->IsPaused()) return;
++    const double Now=W->GetTimeSeconds();
++    if(NextRefresh>Now && NextRefresh-Now<=.25) return;
++    NextRefresh=Now+.22;
++    const auto* PC=W->GetFirstPlayerController();
++    auto* Hero=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
++    const auto* Book=Hero?UEBMJourney::Find(*Hero):nullptr;
++    if(Book) Scene->Refresh(*Hero,*Book,Now,Models);
++    else if(Scene->Session.IsValid()) Scene->Forget();
++#endif
++}
++
++void UEBMGoodTurn::Open(AActor& City,const TArray<FTransform>& Sites,FAdmit Predicate)
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    if(!Predicate || !Predicate(City) || !City.GetWorld() || City.GetNetMode()!=NM_Standalone ||
++       !City.IsActorTickEnabled() || Sites.Num()!=EBMCivic::Town) return;
++    auto* S=City.GetWorld()->GetSubsystem<UEBMGoodTurn>();
++    if(!S || !S->Scene || S->Scene->Host.IsValid()) return;
++    for(int32 I=0;I<Sites.Num();++I)
++    {
++        const auto& T=Sites[I];
++        if(T.ContainsNaN() || !T.GetScale3D().Equals(FVector::OneVector,.001) ||
++           T.GetUnitAxis(EAxis::Z).Z<.9999) return;
++        for(int32 J=0;J<I;++J)
++            if(FVector::Dist2D(T.GetLocation(),Sites[J].GetLocation())<5900.) return;
++    }
++    S->Scene->Host=&City;
++    S->Scene->Original=City.GetActorTransform();
++    S->Scene->Admit=Predicate;
++    S->Scene->Centres=Sites;
++#endif
++}
++
++void UEBMGoodTurn::Close(AActor& City)
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    auto* W=City.GetWorld();
++    auto* S=W?W->GetSubsystem<UEBMGoodTurn>():nullptr;
++    if(S && S->Scene && S->Scene->Host.Get()==&City) S->Scene->Withdraw();
++#endif
++}
++
++const EBMCivic::FScene* UEBMGoodTurn::Board(AEBMCharacter& Hero)
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    auto* W=Hero.GetWorld();
++    auto* S=W?W->GetSubsystem<UEBMGoodTurn>():nullptr;
++    const auto* Book=UEBMJourney::Find(Hero);
++    if(S && S->Scene && Book && Book->Ticket().Session==S->Scene->Session) return S->Scene.Get();
++#endif
++    return nullptr;
++}
++
++// A book action can occur while the world is paused. Keep the existing
++// mesh and the ledger in sync without ticking the world or creating props.
++void UEBMGoodTurn::Redraw(AEBMCharacter& Hero)
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    if(!Board(Hero)) return;
++    auto* S=Hero.GetWorld()->GetSubsystem<UEBMGoodTurn>();
++    const EBMCivic::FReport Record(*UEBMJourney::Find(Hero));
++    for(int32 I=0;I<EBMCivic::Total;++I)
++    {
++        auto& P=S->Scene->Posts[I];
++        const int32 Model=Record.Model(I);
++        if(!P.Cabinet.IsValid() || P.Look==Model) continue;
++        if(!S->Models.IsValidIndex(Model) || !IsValid(S->Models[Model].Get()) ||
++           !P.Load(Hero,*S->Models[Model].Get(),Model)) P.Clear();
++    }
++#endif
++}
++
++// The call site is the real road branch after the complete ground substep.
++// This observes the accepted translation. Never infer a hit from a key, a
++// desired velocity, a camera, an intended path or a previous frame.
++bool UEBMGoodTurn::Drive(AEBMCharacter& Hero,AActor& Car,const FVector& Start,
++                        const FVector& HullHalfSize,double StepSeconds,FString& Message)
++{
++#if defined(EBM_CIVIC_ACTIVE)
++    const FVector End=Car.GetActorLocation();
++    if(!FMath::IsFinite(StepSeconds) || StepSeconds<=0. || StepSeconds>.02 ||
++       !HullHalfSize.Equals(FVector(231,105,73),.5) || Start.ContainsNaN() || End.ContainsNaN() ||
++       Car.IsHidden() || !Car.GetActorEnableCollision() || Hero.GetAttachParentActor()!=&Car ||
++       !Car.HasAuthority() || !Car.GetWorld() || Car.GetWorld()!=Hero.GetWorld() ||
++       !Car.GetActorScale3D().Equals(FVector::OneVector,.001)) return false;
++    const FVector Forward=Car.GetActorForwardVector();
++    const FVector Right=Car.GetActorRightVector();
++    const FVector Travel=End-Start;
++    const double Lateral=FVector::DotProduct(Travel,Right);
++    const double Longitudinal=FVector::DotProduct(Travel,Forward);
++    const double Speed=FMath::Abs(Longitudinal)/StepSeconds;
++    if(!FMath::IsFinite(Speed) || Speed<480. || Speed>3251. || FMath::Abs(Lateral)>.2 ||
++       FMath::Abs(Travel.Z)>35.1 || FMath::Abs(Forward.Z)>.001 || FMath::Abs(Right.Z)>.001)
++        return false;
++    const auto* SceneNow=Board(Hero);
++    if(!SceneNow || !SceneNow->Admitted() || Car.GetOwner()!=SceneNow->Host.Get()) return false;
++    const FVector Direction=Longitudinal>0.?Forward:-Forward;
++    for(int32 I=0;I<EBMCivic::Total;++I)
++    {
++        const auto& P=SceneNow->Posts[I];
++        if(!P.Cabinet.IsValid()) continue;
++        // The actual leading face must cross the central upright. Requiring
++        // the centreline inside the bumper discounts corner grazes, turning
++        // in place and continual contact. The post never blocks the car.
++        const double Before=FVector::DotProduct(P.Foot-Start,Direction)-HullHalfSize.X;
++        const double After=FVector::DotProduct(P.Foot-End,Direction)-HullHalfSize.X;
++        if(Before<=0. || After>0.) continue;
++        const auto Where=FMath::Lerp(Start,End,Before/(Before-After));
++        if(FMath::Abs(FVector::DotProduct(P.Foot-Where,Right))>HullHalfSize.Y-8. ||
++           FMath::Abs(P.Foot.Z+80.-Where.Z)>HullHalfSize.Z-10. || !SceneNow->Current(Hero,I)) continue;
++        return EBMCivic::Impact(Hero,I,Message);
++    }
++#endif
++    return false;
++}
++
++#if defined(EBM_CIVIC_ACTIVE)
++#undef EBM_CIVIC_ACTIVE
++#endif
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/GoodTurn/EBMGoodTurn.h
+@@ -0,0 +1,35 @@
++#pragma once
++#include "CoreMinimal.h"
++#include "Subsystems/WorldSubsystem.h"
++#include "EBMGoodTurn.generated.h"
++
++class AActor;
++class AEBMCharacter;
++class UStaticMesh;
++namespace EBMCivic { struct FScene; }
++
++// Only accepts a host after the real service owner's success branch. No
++// independent site discovery, input, possession, currency or movement.
++UCLASS()
++class ELASTICBANDMANV2_API UEBMGoodTurn final : public UTickableWorldSubsystem
++{
++    GENERATED_BODY()
++
++    UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Models;
++    TSharedPtr<EBMCivic::FScene> Scene;
++    double NextRefresh=0.;
++public:
++    using FAdmit=bool (*)(const AActor&);
++    static void Open(AActor& City,const TArray<FTransform>& Sites,FAdmit Predicate);
++    static void Close(AActor& City);
++    static bool Drive(AEBMCharacter& Hero,AActor& Car,const FVector& Start,
++                      const FVector& HullHalfSize,double StepSeconds,FString& Message);
++    static void Redraw(AEBMCharacter& Hero);
++    static const EBMCivic::FScene* Board(AEBMCharacter& Hero);
++    virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
++    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
++    virtual void Deinitialize() override;
++    virtual void Tick(float DeltaSeconds) override;
++    virtual TStatId GetStatId() const override;
++};
++

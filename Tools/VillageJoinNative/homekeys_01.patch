@@ -1,0 +1,746 @@
+--- /dev/null
++++ b/Source/ElasticBandManV2/HomeKeys/EBMDeeds.cpp
+@@ -0,0 +1,234 @@
++#if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h") && __has_include("../Workshop/EBMWorkshop.h")
++#include "EBMListings.h"
++#include "Engine/World.h"
++
++namespace EBMHomes::Deeds
++{
++static bool Check(const FEBMProgressPage& P,const FInventory&)
++{
++    int32 Fields=0;
++    auto Read=[&](const FString& K)
++    {
++        const int64 V=P.Read(K);
++        if(V) ++Fields;
++        return V;
++    };
++    auto Room=[&](const FString& Id)
++    {
++        const int64 Seat=Read(Key(Id,TEXT("seat")));
++        const int64 Bench=Read(Key(Id,TEXT("bench")));
++        const int64 Light=Read(Key(Id,TEXT("light")));
++        const int64 Clock=Read(Key(Id,TEXT("clock")));
++        const int64 Prize=Read(Key(Id,TEXT("prize")));
++        return Seat<=1 && Bench<=1 && Light<=2 && Clock<=1 && Prize<=1 &&
++               (!(Clock || Light || Prize) || Bench==1);
++    };
++    if(!Room(Camp)) return false;
++    for(const auto& S:Sites)
++    {
++        const int64 K=Read(Key(S.Id,TEXT("key")));
++        if(K>1 || (K && !Room(S.Id))) return false;
++    }
++    for(const auto& B:Work)
++    {
++        const int64 K=Read(Key(B.Id,TEXT("owner")));
++        const int64 Due=Read(Key(B.Id,TEXT("due")));
++        if(K>1 || (Due && !K) || Due>MAX_int32 || Due%B.Rate) return false;
++    }
++    return Fields==P.Values.Num();
++}
++
++FString Name(const FString& Id)
++{
++    const auto* S=Listing(Id);
++    return S?FString(S->Name):FString(TEXT("Woodland tent"));
++}
++
++void ShowHomes(const FContext& C,const FString& Topic,FView& V)
++{
++    const auto& R=C.Session;
++    auto* World=C.Hero.GetWorld();
++    V.Tag=TEXT("ESTATE OFFICE   /   KEYS");
++    const auto* S=Listing(Topic);
++    if(!S)
++    {
++        V.Heading=TEXT("Homes");
++        V.Text=TEXT("Your tent is always yours. Visit a front door to buy a home. Keep all the keys you earn.");
++        V.Hint=FString::Printf(TEXT("Available to spend   \u00a3%d"),C.Hero.Money);
++        for(const auto& H:Sites)
++        {
++            if(Owned(R,H.Id)) V.Link(H.Id,FString(H.Name)+TEXT("   /   Yours"));
++            else if(Address(World,H.Id))
++                V.Link(H.Id,FString::Printf(TEXT("%s   /   %s   \u00a3%d"),H.Type,H.Name,H.Price));
++        }
++        if(V.Choices.IsEmpty()) V.Detail=TEXT("No homes are listed here. Choose Furniture to improve your tent.");
++        return;
++    }
++    auto* House=Address(World,S->Id);
++    V.Heading=S->Name;
++    V.Text=FString(S->Type)+TEXT("\n")+S->Features;
++    if(!House){V.Hint=TEXT("This address is not loaded. Your key stays safe.");return;}
++    auto* Door=House->Door.Get();
++    const bool Close=Beside(C.Hero,*Door,320.);
++    const FVector To=Door->GetActorLocation()-C.Hero.GetActorLocation();
++    const double Yaw=FMath::UnwindDegrees(To.Rotation().Yaw-C.Hero.GetActorRotation().Yaw);
++    V.Detail=Close?TEXT("You are at the door."):
++        FString::Printf(TEXT("Door   %.0f m %s"),To.Size2D()*.01,FMath::Abs(Yaw)<30.?TEXT("ahead"):
++        FMath::Abs(Yaw)>145.?TEXT("behind"):Yaw<0.?TEXT("to your left"):TEXT("to your right"));
++    if(Owned(R,Topic)){V.Hint=TEXT("You own this home. Use its door and open Furniture inside.");return;}
++    V.Hint=FString::Printf(TEXT("Price \u00a3%d    In your pocket \u00a3%d    No resale"),S->Price,C.Hero.Money);
++    if(Close && C.Hero.Money>=S->Price) V.Offer(TEXT("buy"),FString::Printf(TEXT("Buy %s for \u00a3%d"),S->Name,S->Price),true);
++}
++
++FString BuyHome(const FContext& C,const FString& Topic,const FString& Action)
++{
++    const auto* S=Listing(Topic);
++    auto* House=Address(C.Hero.GetWorld(),Topic);
++    if(Action!=TEXT("buy") || !S || !House || Owned(C.Session,Topic) || !Beside(C.Hero,*House->Door,320.))
++        return TEXT("Visit the front door and check the listing again.");
++    FChange T(C.Hero);
++    T.Spend(S->Price);
++    T.Claim(Page,Key(Topic,TEXT("key")));
++    T.Emit(TEXT("Home"),Topic);
++    return T.Commit()?FString(TEXT("The key is yours. Use the door to go in.")):T.Reason();
++}
++
++const FCompany* Business(const FString& Id)
++{
++    for(const auto& B:Work) if(Id==B.Id) return &B;
++    return nullptr;
++}
++void ShowWork(const FContext& C,const FString& Topic,FView& V)
++{
++    const auto Time=EBMLocalTime::Read(C.Hero.GetWorld());
++    if(!C.Hero.FindComponentByClass<UEBMHomeKeys>())
++    {
++        V.Heading=TEXT("Local businesses");
++        V.Text=TEXT("These businesses are unavailable here. Your saved earnings stay safe.");
++        return;
++    }
++    V.Tag=TEXT("LOCAL BUSINESSES   /   ")+Time.Face();
++    const auto* B=Business(Topic);
++    if(!B)
++    {
++        V.Heading=TEXT("Work for yourself");
++        V.Text=TEXT("Earn while you play. Each full minute of open time adds profit. Visit the business to collect it.");
++        V.Hint=TEXT("No stock to manage. Earnings pause in menus and while you are away.");
++        for(const auto& Job:Work)
++        {
++            const bool Own=C.Session.Get(Page,Key(Job.Id,TEXT("owner")))!=0;
++            V.Link(Job.Id,FString::Printf(TEXT("%s   /   %s \u00a3%d"),Job.Name,Own?TEXT("Collect"):TEXT("Buy"),
++                Own?int32(C.Session.Get(Page,Key(Job.Id,TEXT("due")))):Job.Price));
++        }
++        return;
++    }
++    const bool Own=C.Session.Get(Page,Key(Topic,TEXT("owner")))!=0;
++    const int32 Owed=int32(C.Session.Get(Page,Key(Topic,TEXT("due"))));
++    V.Heading=B->Name;
++    V.Text=FString::Printf(TEXT("\u00a3%d each full minute. Open %02d:00 to %02d:00."),B->Rate,B->Start/60,B->End/60);
++    V.Hint=C.Route(B->Station);
++    V.Detail=Own?FString::Printf(TEXT("Ready to collect   \u00a3%d"),Owed):
++        FString::Printf(TEXT("Price \u00a3%d    You have \u00a3%d    No resale"),B->Price,C.Hero.Money);
++    if(!Time.Open(B->Start,B->End)){V.Hint=Time.bAvailable?TEXT("Closed. Come back during opening hours."):TEXT("Opening hours unavailable.");return;}
++    if(!C.At(B->Station)) return;
++    if(Own && Owed) V.Offer(TEXT("collect"),FString::Printf(TEXT("Collect \u00a3%d"),Owed));
++    else if(!Own && C.Hero.Money>=B->Price)
++        V.Offer(TEXT("buy"),FString::Printf(TEXT("Buy %s for \u00a3%d"),B->Name,B->Price),true);
++}
++FString Trade(const FContext& C,const FString& Topic,const FString& Action)
++{
++    const auto* B=Business(Topic);
++    if(!B || !C.Hero.FindComponentByClass<UEBMHomeKeys>() || !C.At(B->Station) || !EBMLocalTime::Read(C.Hero.GetWorld()).Open(B->Start,B->End))
++        return TEXT("Visit during business hours.");
++    FChange T(C.Hero);
++    const auto Own=Key(Topic,TEXT("owner")),Due=Key(Topic,TEXT("due"));
++    if(Action==TEXT("buy") && !T.Get(Page,Own))
++    {
++        T.Spend(B->Price);
++        T.Claim(Page,Own);
++        T.Emit(TEXT("Business"),Topic);
++        return T.Commit()?FString(TEXT("You're the owner! Visit again to collect your earnings.")):T.Reason();
++    }
++    if(Action!=TEXT("collect") || !T.Get(Page,Own) || !T.Get(Page,Due)) return TEXT("No profit to collect yet.");
++    const int32 Profit=int32(T.Get(Page,Due));
++    T.Pay(Profit);
++    T.Set(Page,Due,0);
++    T.Emit(TEXT("Profit"),Topic,Profit);
++    return T.Commit()?FString::Printf(TEXT("You collected \u00a3%d."),Profit):T.Reason();
++}
++
++void Decorate(const FContext& C,const FString&,FView& V)
++{
++    auto* Homes=C.Hero.FindComponentByClass<UEBMHomeKeys>();
++    const FString Id=Homes?Homes->Here():FString();
++    V.Tag=TEXT("AT HOME   /   FURNITURE");
++    if(Id.IsEmpty())
++    {
++        V.Heading=TEXT("Make yourself at home");
++        V.Text=TEXT("Stand beside the tent or inside a home you own, near its clear work area. Give the furniture a little room.");
++        V.Hint=C.Route(EStation::Tent);
++        return;
++    }
++    V.Heading=Name(Id);
++    V.Text=TEXT("Use Workshop recipes at your own bench. Pack a stool or clock to take it with you.");
++    auto Read=[&](const TCHAR* K){return C.Session.Get(Page,Key(Id,K));};
++    V.Detail=FString::Printf(TEXT("Timber %d     Metal %d     Glass %d"),C.Hero.Inventory.FindRef(TEXT("Timber")),
++        C.Hero.Inventory.FindRef(TEXT("Metal")),C.Hero.Inventory.FindRef(TEXT("Glass")));
++    V.Offer(Id+TEXT(".seat"),Read(TEXT("seat"))?TEXT("Pack the stool"):TEXT("Place a folding stool"));
++    if(!Read(TEXT("bench")))
++    {
++        V.Offer(Id+TEXT(".bench"),TEXT("Build bench   /   3 timber and 2 metal"),true);
++        return;
++    }
++    V.Offer(Id+TEXT(".clock"),Read(TEXT("clock"))?TEXT("Pack the clock"):TEXT("Place a wall clock"));
++    const int64 Light=Read(TEXT("light"));
++    V.Offer(Id+TEXT(".light"),Light==2?TEXT("Turn off the lamp"):Light==1?TEXT("Turn on the lamp"):
++        TEXT("Make lamp   /   1 glass and 1 metal"),!Light);
++    if(Receipted(C.Session)) V.Offer(Id+TEXT(".prize"),Read(TEXT("prize"))?TEXT("Put the trophy away"):TEXT("Show your boss trophy"));
++    else V.Hint=TEXT("Secure a boss keepsake to display a trophy here.");
++}
++
++FString Furnish(const FContext& C,const FString&,const FString& Action)
++{
++    auto* Homes=C.Hero.FindComponentByClass<UEBMHomeKeys>();
++    const FString Id=Homes?Homes->Here():FString();
++    if(!Ready(C.Hero) || Id.IsEmpty() || !Owned(C.Session,Id)) return TEXT("Move closer to your home.");
++    FChange T(C.Hero);
++    const bool Held=T.Get(Page,Action)>0;
++    const bool Bench=T.Get(Page,Key(Id,TEXT("bench")))>0;
++    if(Action==Key(Id,TEXT("seat")) || (Bench && Action==Key(Id,TEXT("clock"))))
++    {
++        const TCHAR* Item=Action==Key(Id,TEXT("seat"))?TEXT("Folding stool"):TEXT("Wall clock");
++        if(Held) T.Give(Item); else T.Use(Item);
++        T.Set(Page,Action,Held?0:1);
++    }
++    else if(Action==Key(Id,TEXT("bench")) && !Bench)
++    {
++        T.Use(TEXT("Timber"),3);
++        T.Use(TEXT("Metal"),2);
++        T.Claim(Page,Action);
++        T.Train(EEBMSkill::Construction,35);
++    }
++    else if(Bench && Action==Key(Id,TEXT("light")))
++    {
++        if(!Held)
++        {
++            T.Use(TEXT("Glass"));
++            T.Use(TEXT("Metal"));
++            T.Train(EEBMSkill::Construction,16);
++        }
++        T.Set(Page,Action,T.Get(Page,Action)==2?1:2);
++    }
++    else if(Bench && Action==Key(Id,TEXT("prize")) && Receipted(C.Session))
++        T.Set(Page,Action,Held?0:1);
++    else return TEXT("Look at the room again.");
++    T.Emit(TEXT("Furnish"),Action);
++    return T.Commit()?FString(TEXT("Room updated. Resume to see it.")):T.Reason();
++}
++static FRegistration Rule({Page,1,&Check,nullptr,nullptr});
++static FRegister Homes({TEXT("homes"),TEXT("Homes and keys"),90,&ShowHomes,&BuyHome});
++static FRegister Company({TEXT("work"),TEXT("Run a business"),91,&ShowWork,&Trade});
++static FRegister Furniture({TEXT("furniture"),TEXT("Furniture"),92,&Decorate,&Furnish});
++}
++#endif
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeFurniture.h
+@@ -0,0 +1,249 @@
++#pragma once
++#include "EBMListings.h"
++#include "Components/PointLightComponent.h"
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "GameFramework/CharacterMovementComponent.h"
++#include "Materials/MaterialInstanceDynamic.h"
++#include "Materials/MaterialInterface.h"
++
++namespace EBMHomes
++{
++// Only the current nearby set is presented. The persistent data consists
++// of item state, never a transform or a reference to the previous level.
++struct FFurniture
++{
++    FString Id;
++    TWeakObjectPtr<AActor> Site,Display;
++    TWeakObjectPtr<UStaticMeshComponent> Hour,Minute;
++    FVector Source=FVector::ZeroVector,Feet=FVector::ZeroVector;
++    FRotator Yaw=FRotator::ZeroRotator;
++    int32 Signature=-1;
++    double Retry=0.;
++
++    void Reset()
++    {
++        if(auto* A=Display.Get()) A->Destroy();
++        *this=FFurniture{};
++    }
++    bool AtTable(AEBMCharacter& H) const
++    {
++        if(!Display.IsValid() || FVector::Dist2D(Feet,H.GetActorLocation())>310.) return false;
++        FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMHomeWork),false,&H);
++        Q.AddIgnoredActor(Display.Get());
++        return !H.GetWorld()->LineTraceTestByChannel(H.GetActorLocation()+FVector(0,0,30),
++                                                     Feet+FVector(0,0,90),ECC_Visibility,Q);
++    }
++    bool Ready(AEBMCharacter& H,const UEBMJourney& Run) const
++    {
++        auto* A=Site.Get();
++        if(!A || Signature<0 || !Owned(Run,Id) || !EBMBook::Ready(H) ||
++           FVector::DistSquared(Source,A->GetActorLocation())>4.) return false;
++        if(Id==Camp)
++            return Bound(H,EStation::Tent)==A && Beside(H,*A,420.);
++        auto* Home=Address(H.GetWorld(),Id);
++        return Home && Home==A && Home->Inside(H) && Beside(H,*A,420.);
++    }
++
++    bool Floor(AEBMCharacter& H,AActor& SiteActor,bool Tent)
++    {
++        auto* W=H.GetWorld();
++        auto* Move=H.GetCharacterMovement();
++        if(!W || !Move) return false;
++        const auto Point=SiteActor.GetActorLocation();
++        FCollisionQueryParams F(SCENE_QUERY_STAT(EBMFurnitureFloor),false,&H);
++        F.AddIgnoredActor(&SiteActor);
++        FCollisionQueryParams Space(SCENE_QUERY_STAT(EBMFurnitureSpace),false);
++        const auto Volume=FCollisionShape::MakeBox(FVector(71,128,80));
++        // Other non-blocking markers at camp do not appear in sweeps.
++        // Read nearby reservations once per placement, never per frame.
++        TArray<FVector> Reserved;
++        if(Tent) for(TActorIterator<AActor> It(W);It;++It)
++        {
++            if(It->Tags.IsEmpty() || FVector::DistSquared(It->GetActorLocation(),Point)>600.*600.) continue;
++            for(const auto& Tag:It->Tags)
++                if(Tag==TEXT("EBM_FERRY_LIGHT") || Tag.ToString().StartsWith(TEXT("EBM_NEIGHBOUR=")))
++                    {Reserved.Add(It->GetActorLocation());break;}
++        }
++        for(int32 I=0;I<(Tent?16:1);++I)
++        {
++            const double Axis=SiteActor.GetActorRotation().Yaw+45.*(I%8);
++            const FVector Candidate=Point+FRotator(0,Axis,0).Vector()*(Tent?(285.+80.*(I/8)):0.);
++            const FRotator Facing(0,Tent?Axis+180.:Axis,0);
++            FHitResult Hit;
++            if(!W->LineTraceSingleByChannel(Hit,Candidate+FVector(0,0,145),Candidate-FVector(0,0,220),ECC_WorldStatic,F) ||
++               Hit.bStartPenetrating || !Move->IsWalkable(Hit) || Hit.ImpactNormal.Z<.97 ||
++               FMath::Abs(Hit.ImpactPoint.Z-Point.Z)>(Tent?150.:16.)) continue;
++            const FVector Here=Hit.ImpactPoint+FVector(0,0,1.);
++            if(W->OverlapBlockingTestByChannel(Here+FVector(0,0,84),Facing.Quaternion(),ECC_Pawn,Volume,Space) ||
++               W->LineTraceTestByChannel(Point+FVector(0,0,52),Here+FVector(0,0,86),ECC_Visibility,F)) continue;
++            bool Flat=true;
++            for(double X:{-42.,48.}) for(double Y:{-104.,102.})
++            {
++                const FVector Edge=Here+Facing.RotateVector(FVector(X,Y,0));
++                FHitResult Side;
++                if(!W->LineTraceSingleByChannel(Side,Edge+FVector(0,0,18),Edge-FVector(0,0,18),ECC_WorldStatic,F) ||
++                   Side.bStartPenetrating || !Move->IsWalkable(Side) || FMath::Abs(Side.ImpactPoint.Z-Here.Z)>5.) Flat=false;
++            }
++            if(!Flat) continue;
++            if(Reserved.ContainsByPredicate([&](const FVector& P) {
++                return FMath::Abs(P.Z-Here.Z)<190. && FVector::Dist2D(P,Here)<212.;
++            })) continue;
++            Feet=Here;
++            Yaw=Facing;
++            return true;
++        }
++        return false;
++    }
++
++    void Build(AEBMCharacter& H,int32 Mask)
++    {
++        if(auto* A=Display.Get()) A->Destroy();
++        Hour.Reset();
++        Minute.Reset();
++        Signature=-1;
++        if(!Mask){Signature=0;return;}
++        auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
++        auto* Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
++        auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
++        if(!Cube || !Cylinder || !Base) return;
++        FActorSpawnParameters Params;
++        Params.ObjectFlags|=RF_Transient;
++        Params.Owner=&H;
++        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
++        auto* A=H.GetWorld()->SpawnActor<AActor>(Feet,Yaw,Params);
++        if(!A) return;
++        auto* Root=NewObject<USceneComponent>(A,NAME_None,RF_Transient);
++        A->AddInstanceComponent(Root);
++        A->SetRootComponent(Root);
++        Root->RegisterComponent();
++        A->SetActorLocationAndRotation(Feet,Yaw);
++        A->SetActorEnableCollision(false);
++        A->Tags.AddUnique(TEXT("EBM_HOME_FURNITURE"));
++        const FLinearColor Wood(.56f,.255f,.086f),Edge(.16f,.061f,.029f),Leg(.055f,.09f,.105f);
++        const FLinearColor Jade(.086f,.49f,.41f),Gold(1.f,.62f,.11f),Ivory(.93f,.9f,.74f);
++        auto Piece=[&](UStaticMesh* Mesh,FVector At,FVector Size,FLinearColor Tint,FRotator R=FRotator::ZeroRotator)
++        {
++            auto* P=NewObject<UStaticMeshComponent>(A,NAME_None,RF_Transient);
++            A->AddInstanceComponent(P);
++            P->SetupAttachment(Root);
++            P->SetRelativeTransform(FTransform(R.Quaternion(),At,Size*.01));
++            P->SetCanEverAffectNavigation(false);
++            P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
++            P->SetStaticMesh(Mesh);
++            P->SetCastShadow(false);
++            if(auto* M=P->CreateDynamicMaterialInstance(0,Base)) M->SetVectorParameterValue(TEXT("Color"),Tint);
++            P->RegisterComponent();
++            return P;
++        };
++        if(Mask&1)
++        {
++            Piece(Cube,{26,89,45},{40,43,6},Jade);
++            for(double Side:{-1.,1.}) for(double Lean:{-1.,1.})
++                Piece(Cube,{26,89+Side*(Lean>0?15.:19.),21},{3,3,51},Leg,FRotator(Lean*32.,0,0));
++            Piece(Cylinder,{26,89,22},{5,5,44},Gold,FRotator(0,0,90));
++        }
++        if(Mask&2)
++        {
++            for(double End:{-1.,1.})
++            {
++                for(double Side:{-1.,1.}) Piece(Cube,{21.*Side,-31.+End*64.,38},{8,8,76},Leg);
++                Piece(Cube,{0,-31.+End*64.,18},{49,6,6},Edge);
++            }
++            Piece(Cube,{0,-31,18},{5,126,5},Edge);
++            for(int32 I=0;I<3;++I) Piece(Cube,{-21.+21.*I,-31,78},{20.4,150,6},Wood);
++            Piece(Cube,{-30,-31,97},{4,149,40},Edge);
++            for(int32 I=0;I<3;++I)
++                Piece(Cube,{18,-76.+45.*I,66},{14,43,15},Jade);
++            for(int32 I=0;I<3;++I)
++                Piece(Cube,{26,-76.+45.*I,66},{3,16,3},Gold);
++        }
++        if(Mask&4)
++        {
++            Piece(Cylinder,{-25,-35,104},{32,32,5},Gold,FRotator(90,0,0));
++            Piece(Cylinder,{-22,-35,104},{28,28,2},Ivory,FRotator(90,0,0));
++            Hour=Piece(Cube,{-20,-35,104},{1,1.8,8},Leg);
++            Minute=Piece(Cube,{-19,-35,104},{1,1,12},Leg);
++        }
++        if(Mask&8)
++        {
++            Piece(Cylinder,{-5,22,83},{19,19,4},Leg);
++            Piece(Cylinder,{-5,22,99},{3,3,32},Gold);
++            Piece(Cylinder,{-5,22,118},{26,26,17},(Mask&16)?Ivory*2.f:Jade);
++            if(Mask&16)
++            {
++                auto* Light=NewObject<UPointLightComponent>(A,NAME_None,RF_Transient);
++                A->AddInstanceComponent(Light);
++                Light->SetupAttachment(Root);
++                Light->SetRelativeLocation(FVector(4,22,114));
++                Light->SetLightColor(FLinearColor(1.f,.72f,.38f));
++                Light->SetIntensity(340.f);
++                Light->SetAttenuationRadius(370.f);
++                Light->SetCastShadows(false);
++                Light->RegisterComponent();
++            }
++        }
++        if(Mask&32)
++        {
++            Piece(Cube,{0,-80,84},{20,23,6},Leg);
++            Piece(Cylinder,{0,-80,94},{6,6,15},Gold);
++            Piece(Cylinder,{0,-80,106},{20,20,14},Gold);
++            Piece(Cylinder,{0,-80,114},{25,25,3},Gold);
++            for(double Side:{-1.,1.}) Piece(Cylinder,{0,-80+Side*12.,104},{3,3,14},Gold,FRotator(0,0,Side*40.));
++        }
++        Signature=Mask;
++        Display=A;
++    }
++
++void Refresh(AEBMCharacter& H,const UEBMJourney& Run)
++    {
++        auto* W=H.GetWorld();
++        AActor* Found=nullptr;
++        FString Current;
++        for(TActorIterator<AEBMHomeSite> It(W);It;++It)
++        {
++            if(!It->Inside(H)) continue;
++            const FString Label=It->Listing.ToString();
++            if(Found || Address(W,Label)!=*It || !Owned(Run,Label)){Reset();return;}
++            Found=*It;
++            Current=Label;
++        }
++        if(!Found)
++        {
++            auto* Tent=Bound(H,EStation::Tent);
++            if(Tent && FVector::DistSquared(Tent->GetActorLocation(),H.GetActorLocation())<2600.*2600.)
++            {
++                Found=Tent;
++                Current=Camp;
++            }
++        }
++        if(!Found){if(!Id.IsEmpty()) Reset();return;}
++        if(Site.Get()!=Found || Current!=Id || !Found->GetActorLocation().Equals(Source,2.))
++        {
++            const double Now=W->GetTimeSeconds();
++            if(!Id.IsEmpty()) Reset();
++            if(Now<Retry) return;
++            if(!Floor(H,*Found,Current==Camp)){Retry=Now+3.;return;}
++            Site=Found;
++            Source=Found->GetActorLocation();
++            Id=Current;
++        }
++        auto Read=[&](const TCHAR* K){return Run.Get(Page,Key(Id,K));};
++        const int32 Mask=(Read(TEXT("seat"))?1:0) | (Read(TEXT("bench"))?2:0) |
++            (Read(TEXT("clock"))?4:0) | (Read(TEXT("light"))?8:0) |
++            (Read(TEXT("light"))==2?16:0) | (Read(TEXT("prize")) && Receipted(Run)?32:0);
++        if(Mask!=Signature || (Mask && !Display.IsValid())) Build(H,Mask);
++        if(!Hour.IsValid() || !Minute.IsValid()) return;
++        const auto T=EBMLocalTime::Read(W);
++        if(!T.bAvailable) return;
++        auto Rotate=[](UStaticMeshComponent* Hand,double Degrees,double Length,double X)
++        {
++            const FRotator R(0.,0.,Degrees);
++            Hand->SetRelativeLocationAndRotation(FVector(X,-35.,104.)+R.RotateVector(FVector(0,0,Length*.5)),R);
++        };
++        Rotate(Hour.Get(),T.Minutes*.5,8.,-20.);
++        Rotate(Minute.Get(),T.Minutes*6.,12.,-19.);
++    }
++};
++}
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
+@@ -0,0 +1,209 @@
++#include "EBMHomeKeys.h"
++#include "../EBMWorld.h"
++#include "Components/BoxComponent.h"
++#include "Components/SceneComponent.h"
++#include "Engine/World.h"
++#include "Misc/CommandLine.h"
++#include "Misc/Parse.h"
++
++AEBMHomeSite::AEBMHomeSite()
++{
++    auto* Marker=CreateDefaultSubobject<USceneComponent>(TEXT("Floor"));
++    SetRootComponent(Marker);
++    Interior=CreateDefaultSubobject<UBoxComponent>(TEXT("Inside"));
++    Interior->SetupAttachment(Marker);
++    Interior->SetBoxExtent(FVector(200,200,120));
++    Interior->SetRelativeLocation(FVector(0,0,120));
++    Interior->SetCollisionEnabled(ECollisionEnabled::NoCollision);
++    Interior->SetGenerateOverlapEvents(false);
++    Interior->SetCanEverAffectNavigation(false);
++    Interior->SetHiddenInGame(true);
++}
++bool AEBMHomeSite::Inside(const AEBMCharacter& H) const
++{
++    if(!Interior || GetWorld()!=H.GetWorld()) return false;
++    const FVector L=Interior->GetComponentTransform().InverseTransformPosition(H.GetActorLocation());
++    const FVector E=Interior->GetUnscaledBoxExtent();
++    return !L.ContainsNaN() && FMath::Abs(L.X)<E.X && FMath::Abs(L.Y)<E.Y && FMath::Abs(L.Z)<E.Z;
++}
++
++#if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h") && __has_include("../Workshop/EBMWorkshop.h")
++#define EBM_HAVE_HOMES 1
++#include "EBMListings.h"
++#include "EBMHomeFurniture.h"
++
++namespace EBMHomes
++{
++bool Enabled()
++{
++    return EBMJourney::Enabled() && FParse::Param(FCommandLine::Get(),TEXT("EBMHomeKeys"));
++}
++
++AEBMHomeSite* Address(UWorld* W,const FString& Id)
++{
++    if(!W || !Enabled() || !Listing(Id)) return nullptr;
++    AEBMHomeSite* Home=nullptr;
++    for(TActorIterator<AEBMHomeSite> It(W);It;++It)
++    {
++        if(It->Listing!=FName(*Id)) continue;
++        if(Home || !IsValid(It->Door.Get()) || It->Door->GetWorld()!=W ||
++           !It->Door->ActorHasTag(TEXT("EBM_HOME_CONTROLLED")) ||
++           !It->Interior || !It->Interior->IsRegistered()) return nullptr;
++        Home=*It;
++    }
++    if(!Home) return nullptr;
++    for(TActorIterator<AEBMHomeSite> It(W);It;++It)
++        if(*It!=Home && It->Door==Home->Door) return nullptr;
++    return Home;
++}
++
++struct FHousehold
++{
++    FGuid Session;
++    double Time[UE_ARRAY_COUNT(Work)]{};
++    FFurniture Room;
++    void Clear()
++    {
++        Session.Invalidate();
++        for(auto& T:Time) T=0.;
++        Room.Reset();
++    }
++
++    void Earn(AEBMCharacter& H,UEBMJourney& Run,float Dt)
++    {
++        if(!Run.Writable() || H.Bands<=0 || !FMath::IsFinite(Dt) || Dt<=0.f ||
++           H.GetWorld()->IsPaused() || !Enabled()) return;
++        const auto Clock=EBMLocalTime::Read(H.GetWorld());
++        if(!Clock.bAvailable) return;
++        for(int32 I=0;I<int32(UE_ARRAY_COUNT(Work));++I)
++        {
++            const auto& B=Work[I];
++            if(!Run.Get(Page,Key(B.Id,TEXT("owner")))){Time[I]=0.;continue;}
++            if(!Clock.Open(B.Start,B.End)) continue;
++            // Only accumulated game time in this session. Never infer
++            // profits from a wall clock, save timestamp or a date change.
++            Time[I]=FMath::Min(61.,Time[I]+FMath::Min(1.,double(Dt)));
++            if(Time[I]<60.) continue;
++            const FString Due=Key(B.Id,TEXT("due"));
++            if(Run.Get(Page,Due)>MAX_int32-B.Rate) continue;
++            FChange T(H);
++            if(T.Increase(Page,Due,B.Rate) && T.Commit()) Time[I]-=60.;
++        }
++    }
++
++    void Tick(AEBMCharacter& H,float Dt)
++    {
++        auto* Run=UEBMJourney::Find(H);
++        if(!Run || Session!=Run->Ticket().Session) Clear();
++        if(!Run) return;
++        Session=Run->Ticket().Session;
++        Earn(H,*Run,Dt);
++        Room.Refresh(H,*Run);
++    }
++};
++}
++#endif
++
++UEBMHomeKeys::UEBMHomeKeys()
++{
++    PrimaryComponentTick.bCanEverTick=true;
++    PrimaryComponentTick.TickInterval=.5f;
++}
++void UEBMHomeKeys::Install(AEBMCharacter& H)
++{
++#if defined(EBM_HAVE_HOMES)
++    if(!EBMHomes::Enabled() || !H.HasAuthority() || H.GetNetMode()!=NM_Standalone ||
++       H.FindComponentByClass<UEBMHomeKeys>()) return;
++    auto* C=NewObject<UEBMHomeKeys>(&H,NAME_None,RF_Transient);
++    H.AddInstanceComponent(C);
++    C->State=MakeShared<EBMHomes::FHousehold>();
++    C->RegisterComponent();
++#endif
++}
++void UEBMHomeKeys::RegisterEntrance(AActor& Door)
++{
++#if defined(EBM_HAVE_HOMES)
++    if(!EBMHomes::Enabled() || !Door.HasAuthority() || Door.GetNetMode()!=NM_Standalone) return;
++    for(TActorIterator<AEBMHomeSite> It(Door.GetWorld());It;++It)
++        if(It->Door.Get()==&Door) {Door.Tags.AddUnique(TEXT("EBM_HOME_CONTROLLED"));return;}
++#endif
++}
++bool UEBMHomeKeys::CanOpen(AEBMCharacter& H,AActor& Door)
++{
++#if defined(EBM_HAVE_HOMES)
++    using namespace EBMHomes;
++    if(!EBMHomes::Enabled()) return true;
++    if(!Door.ActorHasTag(TEXT("EBM_HOME_CONTROLLED"))) RegisterEntrance(Door);
++    if(!Door.ActorHasTag(TEXT("EBM_HOME_CONTROLLED"))) return true;
++    if(H.GetWorld()!=Door.GetWorld() || !H.HasAuthority() || H.GetNetMode()!=NM_Standalone) return false;
++    auto* Run=UEBMJourney::Find(H);
++    for(TActorIterator<AEBMHomeSite> It(H.GetWorld());It;++It)
++    {
++        if(It->Door.Get()!=&Door) continue;
++        if(It->Inside(H)) return true; // never charge or trap someone on exit
++        const FString Id=It->Listing.ToString();
++        if(Run && Address(H.GetWorld(),Id)==*It && Owned(*Run,Id)) return true;
++    }
++    H.Notify(TEXT("Private home. Check Homes and keys at the door."));
++    return false;
++#else
++    return true;
++#endif
++}
++bool UEBMHomeKeys::NearCampTable(AEBMCharacter& H,const FVector& Feet)
++{
++#if defined(EBM_HAVE_HOMES)
++    const auto* Component=H.FindComponentByClass<UEBMHomeKeys>();
++    const auto* Run=UEBMJourney::Find(H);
++    if(!Component || !Component->State || !Run ||
++       Run->Ticket().Session!=Component->State->Session) return false;
++    const auto& Room=Component->State->Room;
++    // Reserve even when the player has not placed the first piece yet.
++    return Room.Id==EBMHomes::Camp && Room.Site.IsValid() &&
++           FMath::Abs(Room.Feet.Z-Feet.Z)<190. && FVector::Dist2D(Feet,Room.Feet)<212.;
++#else
++    return false;
++#endif
++}
++FString UEBMHomeKeys::Here() const
++{
++#if defined(EBM_HAVE_HOMES)
++    auto* H=Cast<AEBMCharacter>(GetOwner());
++    auto* Run=IsValid(H)?UEBMJourney::Find(*H):nullptr;
++    if(Run && State && Run->Ticket().Session==State->Session && State->Room.Ready(*H,*Run))
++        return State->Room.Id;
++#endif
++    return {};
++}
++bool UEBMHomeKeys::AtBench(AEBMCharacter& H)
++{
++#if defined(EBM_HAVE_HOMES)
++    using namespace EBMHomes;
++    const auto* C=H.FindComponentByClass<UEBMHomeKeys>();
++    const FString Id=C?C->Here():FString();
++    auto* Run=UEBMJourney::Find(H);
++    return !Id.IsEmpty() && Run && Run->Get(Page,Key(Id,TEXT("bench")))==1 &&
++        Ready(H) && C->State->Room.AtTable(H);
++#else
++    return false;
++#endif
++}
++void UEBMHomeKeys::TickComponent(float Dt,ELevelTick Mode,FActorComponentTickFunction* Function)
++{
++    Super::TickComponent(Dt,Mode,Function);
++#if defined(EBM_HAVE_HOMES)
++    if(State) if(auto* H=Cast<AEBMCharacter>(GetOwner())) State->Tick(*H,Dt);
++#endif
++}
++void UEBMHomeKeys::EndPlay(const EEndPlayReason::Type Reason)
++{
++#if defined(EBM_HAVE_HOMES)
++    if(State) State->Clear();
++    State.Reset();
++#endif
++    Super::EndPlay(Reason);
++}
++#if defined(EBM_HAVE_HOMES)
++#undef EBM_HAVE_HOMES
++#endif
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h
+@@ -0,0 +1,42 @@
++#pragma once
++#include "CoreMinimal.h"
++#include "GameFramework/Actor.h"
++#include "Components/ActorComponent.h"
++#include "EBMHomeKeys.generated.h"
++
++class AEBMCharacter;
++class UBoxComponent;
++namespace EBMHomes {struct FHousehold;}
++
++// Place on an approved existing interior floor, facing the room. The box
++// covers the private side of its doorway. A real door and a matching key
++// are mandatory. This never constructs a building or captures a random door.
++UCLASS()
++class ELASTICBANDMANV2_API AEBMHomeSite final : public AActor
++{
++    GENERATED_BODY()
++public:
++    AEBMHomeSite();
++    UPROPERTY(EditInstanceOnly,Category="Home") FName Listing;
++    UPROPERTY(EditInstanceOnly,Category="Home") TObjectPtr<AActor> Door;
++    UPROPERTY(VisibleAnywhere,Category="Home") TObjectPtr<UBoxComponent> Interior;
++    bool Inside(const AEBMCharacter& H) const;
++};
++
++UCLASS(Transient)
++class ELASTICBANDMANV2_API UEBMHomeKeys final : public UActorComponent
++{
++    GENERATED_BODY()
++    TSharedPtr<EBMHomes::FHousehold> State;
++public:
++    UEBMHomeKeys();
++    static void Install(AEBMCharacter& H);
++    static void RegisterEntrance(AActor& Door);
++    static bool CanOpen(AEBMCharacter& H,AActor& Door);
++    static bool AtBench(AEBMCharacter& H);
++    static bool NearCampTable(AEBMCharacter& H,const FVector& Feet);
++    FString Here() const;
++    void TickComponent(float Dt,ELevelTick Mode,FActorComponentTickFunction* Function) override;
++    void EndPlay(const EEndPlayReason::Type Reason) override;
++};
++
