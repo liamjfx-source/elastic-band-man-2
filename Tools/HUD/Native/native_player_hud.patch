@@ -1,0 +1,386 @@
+--- a/Source/ElasticBandManV2/EBMCompactTouch.cpp
++++ b/Source/ElasticBandManV2/EBMCompactTouch.cpp
+@@ -36,7 +36,7 @@
+ #endif
+ }
+ void AEBMController::CompactTouchWorldClick(AEBMCharacter& Hero,float X,float Y,bool bUse){
+-    if(!bUse&&(TryClickKeyMarkerSettings(X,Y)||TryClickMiniMap(X,Y)||TryClickWorldPrompt(X,Y)))return;
++    if(!bUse&&(TryClickPlayerHUD(X,Y)||TryClickKeyMarkerSettings(X,Y)||TryClickMiniMap(X,Y)||TryClickWorldPrompt(X,Y)))return;
+     if(bKeyMarkerSettingsOpen||Hero.RoofPhase!=AEBMCharacter::ERoofPhase::None||Hero.bGrappling)return;
+     CancelMiniMapTravel();
+     FVector O,D;
+@@ -67,7 +67,7 @@
+         const FVector2D V(X,Y);
+         if(Down&&!TouchDown[I]){
+             bTouchRoofInput=true;TouchStart[I]=TouchPrev[I]=V;
+-            int32 FingerRole=IsMiniMapPointer(X,Y)||bKeyMarkerSettingsOpen?HudOverlay:L.FingerRole(V);
++            int32 FingerRole=IsMiniMapPointer(X,Y)||IsPlayerHUDPointer(X,Y)||bKeyMarkerSettingsOpen?HudOverlay:L.FingerRole(V);
+             if(FingerRole!=Look&&FingerRole!=HudOverlay&&Occupied(FingerRole,I))FingerRole=Blocked;
+             if((FingerRole==Jump&&bCompactHeld)||(FingerRole==Elastic&&Occupied(Jump,I)))FingerRole=Blocked;
+             TouchRole[I]=FingerRole;
+--- a/Source/ElasticBandManV2/EBMInteractionKeyMarkers.cpp
++++ b/Source/ElasticBandManV2/EBMInteractionKeyMarkers.cpp
+@@ -37,6 +37,15 @@
+     }
+ }
+ }
++void AEBMController::SetInteractionKeyMarkersEnabled(bool Enabled)
++{
++    InteractionKeyMarkersEnabled();
++    bInteractionKeyMarkers=Enabled;
++    if(GConfig&&!GGameUserSettingsIni.IsEmpty()){
++        GConfig->SetBool(HintSection,HintPref,bInteractionKeyMarkers,GGameUserSettingsIni);
++        GConfig->Flush(false,GGameUserSettingsIni);
++    }
++}
+ void AEBMController::ToggleKeyMarkerSettings()
+ {
+     bKeyMarkerSettingsOpen=!bKeyMarkerSettingsOpen;
+@@ -53,7 +62,7 @@
+ bool AEBMController::TryClickKeyMarkerSettings(float X,float Y)
+ {
+     int32 W=0,H=0;GetViewportSize(W,H);
+-    if(W<315||H<340)return false;
++    if(PlayerHUDEnabled()||W<315||H<340)return false;
+     const auto R=Layout(W,H);
+     if(Inside(X,Y,R.Link,126.f,30.f)){
+         ToggleKeyMarkerSettings();return true;
+@@ -79,8 +88,8 @@
+     auto* Font=GEngine->GetSmallFont();
+     const FLinearColor Ink(.94f,.96f,.96f),Glow(1.f,.83f,.40f),BG(.025f,.044f,.055f,.94f);
+     const auto R=Layout(W,H);
+-    DrawRect(BG,R.Link.X,R.Link.Y,126.f,30.f);
+-    DrawText(AEBMController::CompactTouchEnabled()?TEXT("Settings"):TEXT("K  Settings"),Ink,R.Link.X+9.f,R.Link.Y+6.f,Font,1.f);
++    if(!AEBMController::PlayerHUDEnabled()){DrawRect(BG,R.Link.X,R.Link.Y,126.f,30.f);
++    DrawText(AEBMController::CompactTouchEnabled()?TEXT("Settings"):TEXT("K  Settings"),Ink,R.Link.X+9.f,R.Link.Y+6.f,Font,1.f);}
+     if(PC->bKeyMarkerSettingsOpen){
+         DrawRect(BG,R.Panel.X,R.Panel.Y,R.Width,112.f);
+         DrawText(AEBMController::CompactTouchEnabled()?TEXT("Settings  |  tap Settings to close"):TEXT("Settings  |  K to close"),Ink,R.Panel.X+13.f,R.Panel.Y+13.f,Font,1.15f);
+@@ -101,7 +110,7 @@
+         const bool Centre=Touch||PC->bUsingGamepad;
+         float MX=Centre?W*.5f:0.f,MY=Centre?(Touch?H*.49f:H*.5f):0.f;
+         if((!Centre&&!PC->GetMousePosition(MX,MY))||MX<0||MY<0||MX>=W||MY>=H-62.f||
+-            Inside(MX,MY,R.Link,126.f,30.f)||(MX<107.f&&MY>H-263.f)||(MX>W-103.f&&MY>H-268.f))return;
++            ((!AEBMController::PlayerHUDEnabled()&&Inside(MX,MY,R.Link,126.f,30.f))||PC->IsPlayerHUDPointer(MX,MY))||(MX<107.f&&MY>H-263.f)||(MX>W-103.f&&MY>H-268.f))return;
+         FVector RayO,RayD;
+         if(!PC->DeprojectScreenPositionToWorld(MX,MY,RayO,RayD))return;
+         FHitResult Hit;
+--- /dev/null
++++ b/Source/ElasticBandManV2/EBMPlayerHUD.cpp
+@@ -0,0 +1,80 @@
++#include "EBMWorld.h"
++#include "EBMStartMenu.h"
++#include "AlpineRail/EBMGornergratRail.h"
++#include "Engine/Canvas.h"
++#include "Engine/Engine.h"
++#include "Misc/CommandLine.h"
++#include "Misc/Parse.h"
++namespace {
++const FLinearColor Night(.027f,.071f,.10f,.94f), Edge(.12f,.29f,.33f,1.f), Mint(.47f,1.f,.83f), Paper(.96f,.98f,.99f), Gold(1.f,.82f,.38f), Coral(1.f,.40f,.43f), Ice(.47f,.80f,1.f), Muted(.57f,.72f,.77f);
++struct FRect {float X,Y,W,H; bool Contains(float A,float B)const{return A>=X&&B>=Y&&A<X+W&&B<Y+H;} };
++struct FLayout {
++ FRect Buttons[5],Guide,Panel;float S,Base;
++ FLayout(float W,float H) {
++   S=FMath::Clamp(FMath::Min(W/960.f,H/630.f),.78f,1.f);const bool Small=W<730.f;
++   const int32 Cols=Small?2:5;const float Bw=(Small?68.f:73.f)*S,Bh=64.f*S,Gap=5.f*S;
++   for(int I=0;I<5;++I)Buttons[I]={12.f+(I%Cols)*(Bw+Gap),12.f+(I/Cols)*(Bh+Gap),Bw,Bh};
++   Base=Buttons[4].Y+Bh+7*S;
++   const float Pw=FMath::Min(370.f*S,Small?FMath::Max(145.f,W-170.f):W-24.f);
++   Guide={12.f,Base,Pw,68*S};
++   Panel={12.f,Base,Pw,FMath::Min(300.f*S,FMath::Max(110.f,H-Base-60.f))};
++ }
++};
++void Rounded(AHUD& H,const FRect& R,const FLinearColor& C,float Radius=10.f){
++ float Q=FMath::Clamp(Radius,1.f,FMath::Min(R.W,R.H)*.45f);
++ H.DrawRect(C,R.X,R.Y+Q,R.W,R.H-2*Q);
++ for(int I=0;I<FMath::CeilToInt(Q);++I){float D=Q-I-.5f,In=Q-FMath::Sqrt(FMath::Max(0.f,Q*Q-D*D));H.DrawRect(C,R.X+In,R.Y+I,R.W-2*In,1);H.DrawRect(C,R.X+In,R.Y+R.H-1-I,R.W-2*In,1);}
++}
++void Card(AHUD& H,FRect R,bool Selected=false){Rounded(H,R,Selected?Mint:Edge);R.X+=1;R.Y+=1;R.W-=2;R.H-=2;Rounded(H,R,Night,9);}
++void Arc(AHUD& H,FVector2D C,float R,float Start,float End,FLinearColor Col,float Thick){constexpr int N=40;for(int J=0;J<N;++J){float A=FMath::Lerp(Start,End,J/float(N)),B=FMath::Lerp(Start,End,(J+1)/float(N));H.DrawLine(C.X+R*FMath::Cos(A),C.Y+R*FMath::Sin(A),C.X+R*FMath::Cos(B),C.Y+R*FMath::Sin(B),Col,Thick);}}
++void Symbol(AHUD& H,int I,FVector2D C,float S,const FLinearColor& Color,float Ratio=1.f){
++ auto L=[&](float A,float B,float X,float Y,float T=2.f){H.DrawLine(C.X+A*S,C.Y+B*S,C.X+X*S,C.Y+Y*S,Color,T*S);};
++ if(I==0){Arc(H,C,13*S,-PI*.5f,PI*1.5f,Edge,4*S);Arc(H,C,13*S,-PI*.5f,-PI*.5f+2*PI*FMath::Clamp(Ratio,0.f,1.f),Color,4*S);Arc(H,C,6*S,0,2*PI,Color,2*S);}
++ else if(I==1){L(2,-14,-10,1,3);L(-10,1,-1,1,3);L(-1,1,-5,14,3);L(-5,14,12,-4,3);L(12,-4,3,-4,3);L(3,-4,2,-14,3);}
++ else if(I==2){L(-8,-7,-8,-11);L(-8,-11,8,-11);L(8,-11,8,-7);L(-11,-7,11,-7);L(-11,-7,-11,12);L(11,-7,11,12);L(-11,12,11,12);L(-7,2,7,2);L(-7,2,-7,9);L(7,2,7,9);L(-7,9,7,9);L(-11,-2,-14,4);L(11,-2,14,4);}
++ else if(I==3){for(int J=0;J<3;++J){float X=-11+J*10,Top=8-J*8;L(X,11,X,Top,5);}L(-8,-10,0,-14);L(0,-14,8,-10);}
++ else if(I==4){L(-6,-11,-6,11,5);L(6,-11,6,11,5);}
++}
++void TextFit(AHUD& H,const FString& T,const FRect& R,float Y,float Scale,FLinearColor C,bool Center=true){auto* F=GEngine->GetSmallFont();FString Label=T;float X=0,YH=0;H.GetTextSize(Label,X,YH,F,Scale);while(X>R.W-8&&Scale>.62f){Scale*=.93f;H.GetTextSize(Label,X,YH,F,Scale);}if(X>R.W-8){while(Label.Len()>2&&X>R.W-8){Label.LeftChopInline(1);H.GetTextSize(Label+TEXT("..."),X,YH,F,Scale);}Label+=TEXT("...");}H.DrawText(Label,C,Center?R.X+(R.W-X)*.5f:R.X+6,Y,F,Scale);}
++}
++bool AEBMController::PlayerHUDEnabled(){static const bool On=FParse::Param(FCommandLine::Get(),TEXT("EBMPlayerHUD"));return On;}
++bool AEBMController::IsPlayerHUDPointer(float X,float Y)const{
++ if(!PlayerHUDEnabled()||bMiniMapExpanded||bKeyMarkerSettingsOpen)return false;int32 W,H;GetViewportSize(W,H);if(W<320||H<310)return false;FLayout L(W,H);
++ for(const auto& R:L.Buttons)if(R.Contains(X,Y))return true;
++ if((bPlayerSkillsOpen||bPlayerInventoryOpen)&&L.Panel.Contains(X,Y))return true;
++ const auto* P=Cast<AEBMCharacter>(GetPawn());return P&&P->AdventureEnabled()&&P->bStarterGuide&&!bPlayerSkillsOpen&&!bPlayerInventoryOpen&&L.Guide.Contains(X,Y);
++}
++bool AEBMController::TryClickPlayerHUD(float X,float Y){
++ if(!IsPlayerHUDPointer(X,Y))return false;int32 W,H;GetViewportSize(W,H);FLayout L(W,H);auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return true;
++ for(int I=0;I<5;++I)if(L.Buttons[I].Contains(X,Y)){
++  if(I==1&&!P->bCharging&&!P->bGrappling&&!P->GetAttachParentActor()&&!RivercrestRider.IsValid()&&!RivercrestCoasterRiding()){if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());!Rail||!Rail->AtUsablePlatform())P->Ping(true);}
++  if(I==2){bPlayerSkillsOpen=false;if(!UEBMStartMenu::RequestHudBackpack(*this)){bPlayerInventoryOpen=!bPlayerInventoryOpen;PlayerInventoryPage=0;}}
++  if(I==3){bPlayerSkillsOpen=!bPlayerSkillsOpen;bPlayerInventoryOpen=false;}
++  if(I==4){bPlayerSkillsOpen=false;bPlayerInventoryOpen=false;UEBMStartMenu::RequestHudPause(*this);}
++  return true;
++ }
++ if(bPlayerInventoryOpen&&L.Panel.Contains(X,Y)&&Y>L.Panel.Y+L.Panel.H-30*L.S){int Count=0;for(const auto& Pair:P->Inventory)if(Pair.Value>0)++Count;int Per=FMath::Max(1,FMath::FloorToInt((L.Panel.H-62*L.S)/(23*L.S)));int Max=FMath::Max(0,(Count-1)/Per);PlayerInventoryPage=FMath::Clamp(PlayerInventoryPage+(X<L.Panel.X+L.Panel.W*.5f?-1:1),0,Max);}
++ return true;
++}
++void AEBMHUD::DrawPlayerHUD(const AEBMCharacter& P){
++ auto* PC=Cast<AEBMController>(GetOwningPlayerController());if(!PC||!Canvas||!GEngine||PC->bMiniMapExpanded)return;const float W=Canvas->ClipX,H=Canvas->ClipY;if(W<320||H<310)return;FLayout L(W,H);float S=L.S;
++ const FLinearColor Icon[]={Coral,Gold,Ice,Mint,Paper};const FString Caption[]={FString::Printf(TEXT("%d/%d"),P.Bands,P.MaxBands()),FString::Printf(TEXT("%d%%"),FMath::RoundToInt(P.Special)),TEXT("Backpack"),TEXT("Skills"),TEXT("Pause")};
++ for(int I=0;I<5;++I){const auto R=L.Buttons[I];Card(*this,R,(I==2&&PC->bPlayerInventoryOpen)||(I==3&&PC->bPlayerSkillsOpen));Symbol(*this,I,FVector2D(R.X+R.W*.5f,R.Y+21*S),S,Icon[I],float(P.Bands)/FMath::Max(1,P.MaxBands()));TextFit(*this,Caption[I],R,R.Y+40*S,.9f*S,Paper);}
++ if(PC->bPlayerSkillsOpen){Card(*this,L.Panel,true);TextFit(*this,TEXT("YOUR SKILLS   /   TAP SKILLS TO CLOSE"),L.Panel,L.Panel.Y+8*S,.86f*S,Mint,false);
++  static const TCHAR* Names[]={TEXT("Elasticity"),TEXT("Band capacity"),TEXT("Gathering"),TEXT("Salvaging"),TEXT("Crafting"),TEXT("Construction")};
++  const float Row=FMath::Min(37*S,(L.Panel.H-38*S)/6.f);
++  for(int I=0;I<6;++I){const auto Pct=EBMAdventure::Progress(P.XP.IsValidIndex(I)?P.XP[I]:0);float Y=L.Panel.Y+30*S+I*Row;TextFit(*this,FString::Printf(TEXT("%s   Lv %d"),Names[I],Pct.Level),L.Panel,Y,.92*S,Paper,false);if(Row>=23*S){DrawRect(Edge,L.Panel.X+8,Y+Row-8*S,L.Panel.W-16,4*S);DrawRect(Mint,L.Panel.X+8,Y+Row-8*S,(L.Panel.W-16)*float(double(Pct.Current)/FMath::Max(1.,double(Pct.Span))),4*S);}}
++ }else if(PC->bPlayerInventoryOpen){Card(*this,L.Panel,true);TextFit(*this,FString::Printf(TEXT("BACKPACK    /    GBP %d"),P.Money),L.Panel,L.Panel.Y+8*S,.88f*S,Ice,false);
++  TArray<FString> Keys;for(const auto& Pair:P.Inventory)if(Pair.Value>0)Keys.Add(Pair.Key);Keys.Sort();const int Per=FMath::Max(1,FMath::FloorToInt((L.Panel.H-62*S)/(23*S)));const int Page=FMath::Clamp(PC->PlayerInventoryPage,0,FMath::Max(0,(Keys.Num()-1)/Per));
++  for(int J=0;J<Per&&Keys.IsValidIndex(Page*Per+J);++J){const auto& K=Keys[Page*Per+J];TextFit(*this,FString::Printf(TEXT("%s   x%d"),*K,P.Inventory.FindRef(K)),L.Panel,L.Panel.Y+(31+23*J)*S,.86f*S,Paper,false);}
++  if(Keys.Num()==0)TextFit(*this,TEXT("Nothing collected yet."),L.Panel,L.Panel.Y+39*S,.85f*S,Muted,false);
++  TextFit(*this,FString::Printf(TEXT("<   %d / %d   >"),Page+1,FMath::Max(1,(Keys.Num()+Per-1)/Per)),L.Panel,L.Panel.Y+L.Panel.H-25*S,.9f*S,Gold);
++ }else if(P.AdventureEnabled()&&P.bStarterGuide){
++  using namespace EBMAdventure;
++  const Supplies Bag{P.Inventory.FindRef(TEXT("Logs")),P.Inventory.FindRef(TEXT("Timber")),P.Inventory.FindRef(TEXT("Scrap metal")),P.Inventory.FindRef(TEXT("Basic axe")),P.AdventureLoot>0||P.AdventureBundles>0,P.Inventory.FindRef(TEXT("Healing bundle"))>0||P.AdventureBundles>0};
++  static const TCHAR* Goals[]={TEXT("Explore your world"),TEXT("Try a stretch or jump"),TEXT("Find your first log"),TEXT("Collect three pieces of scrap"),TEXT("Visit the sawmill"),TEXT("Craft your first axe"),TEXT("Equip your axe"),TEXT("Challenge an enemy"),TEXT("Defeat an enemy"),TEXT("Secure your loot"),TEXT("Use a healing bundle"),TEXT("Save while resting"),TEXT("Load at the campsite"),TEXT("Adventure complete!")};
++  const int N=FMath::Clamp(static_cast<int>(Next(P.StarterJournal,Bag)),0,13);
++  Card(*this,L.Guide);TextFit(*this,FString::Printf(TEXT("YOUR ADVENTURE   %d/13"),P.StarterJournal.Completed()),L.Guide,L.Guide.Y+7*S,.86f*S,Mint,false);TextFit(*this,Goals[N],L.Guide,L.Guide.Y+25*S,1.06f*S,Paper,false);DrawRect(Edge,L.Guide.X+7,L.Guide.Y+L.Guide.H-10*S,L.Guide.W-14,4*S);DrawRect(Gold,L.Guide.X+7,L.Guide.Y+L.Guide.H-10*S,(L.Guide.W-14)*FMath::Clamp(P.StarterJournal.Completed()/13.f,0.f,1.f),4*S);
++ }
++ if(P.NoticeUntil>GetWorld()->GetTimeSeconds()&&!P.Notice.IsEmpty()){const FRect R{W*.22f,H*.78f,W*.56f,28.f*S};Rounded(*this,R,Night,8);TextFit(*this,P.Notice,R,R.Y+6*S,.92f*S,Paper);}
++}
+--- a/Source/ElasticBandManV2/EBMRoofPilot.cpp
++++ b/Source/ElasticBandManV2/EBMRoofPilot.cpp
+@@ -297,7 +297,7 @@
+     }
+     if(UnifiedStretchEnabled()){
+         float X=0,Y=0;int32 W=0,H=0;GetViewportSize(W,H);
+-        if(GetMousePosition(X,Y)&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&!IsMiniMapPointer(X,Y)&&
++        if(GetMousePosition(X,Y)&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&!IsMiniMapPointer(X,Y)&&!IsPlayerHUDPointer(X,Y)&&
+            Y<=H-62&&!((X<100||X>W-100)&&Y>H-265)){
+             if(!bPingMousePress){bPingMousePress=true;bPingMouseSeen=false;PingPressPoint=FVector2D(X,Y);}
+             return;
+@@ -306,7 +306,7 @@
+     bLeftHeld=true;bLeftOrbit=false;LeftAccum=FVector2D::ZeroVector;
+     float X=0,Y=0;GetMousePosition(X,Y);LeftStart=LeftPrev=FVector2D(X,Y);
+     int32 W=0,H=0;GetViewportSize(W,H);
+-    bLeftUI=IsMiniMapPointer(X,Y)||Y>H-62||((X<100||X>W-100)&&Y>H-265);
++    bLeftUI=IsMiniMapPointer(X,Y)||IsPlayerHUDPointer(X,Y)||Y>H-62||((X<100||X>W-100)&&Y>H-265);
+ }
+ void AEBMController::RoofMouseDrag()
+ {
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -33,7 +33,7 @@
+ 
+ bool UEBMStartMenu::Enabled(const UWorld* World)
+ {
+-    static const bool Requested = FParse::Param(FCommandLine::Get(), TEXT("EBMStartMenu")) &&
++    static const bool Requested = (FParse::Param(FCommandLine::Get(), TEXT("EBMStartMenu")) || AEBMController::PlayerHUDEnabled()) &&
+         !FParse::Param(FCommandLine::Get(), TEXT("EBMHeroSmoke")) &&
+         !FParse::Param(FCommandLine::Get(), TEXT("EBMSkiPreviewCash")) &&
+         !FParse::Param(FCommandLine::Get(), TEXT("EBMAstraScreenshot")) &&
+@@ -70,6 +70,18 @@
+     return Menu->Step();
+ }
+ 
++bool UEBMStartMenu::RequestHudPause(AEBMController& PC)
++{
++    auto* Menu=PC.FindComponentByClass<UEBMStartMenu>();
++    if(!Menu||Menu->Page!=EPage::Playing||!Menu->CanPause()||(Menu->Bridge.Busy&&Menu->Bridge.Busy(PC,*Menu->Hero)))return false;
++    return Menu->Open(EPage::Pause);
++}
++bool UEBMStartMenu::RequestHudBackpack(AEBMController& PC)
++{
++    auto* Menu=PC.FindComponentByClass<UEBMStartMenu>();
++    if(!Menu||!Menu->Active.Readable()||!Menu->Guide)return false;
++    Menu->OpenBackpack(static_cast<int32>(EBMBackpack::ETab::Items));return Menu->Page==EPage::Backpack;
++}
+ bool UEBMStartMenu::CanPause() const
+ {
+     return IsValid(Local) && IsValid(Hero) && IsValid(Viewport) && Local->GetPawn() == Hero &&
+@@ -109,6 +121,7 @@
+     if (Page == EPage::Off) return false;
+     if (Page == EPage::Starting)
+     {
++        if(AEBMController::PlayerHUDEnabled()&&!FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu"))){Page=EPage::Playing;return false;}
+         // Let gravity settle the original spawn before pausing. Never teleport
+         // a player to make an unsupported level appear to be a valid campsite.
+         const auto* Move = Hero->GetCharacterMovement();
+@@ -131,11 +144,13 @@
+         return true;
+     }
+     if (!CanPause()) return false;
++    if (AEBMController::PlayerHUDEnabled()&&Local->WasInputKeyJustPressed(EKeys::K)&&(!Bridge.Busy||!Bridge.Busy(*Local,*Hero)))return Open(EPage::SettingsPage);
+     if (Local->WasInputKeyJustPressed(EKeys::Escape) ||
+         Local->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))
+         return Open(EPage::Pause);
+     // Keep the donor shortcuts, but never let them write to a different pair
+     // of files while a menu adventure is open. F7 still needs confirmation.
++    if(AEBMController::PlayerHUDEnabled()&&!FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))return false;
+     const bool QuickSave = Local->WasInputKeyJustPressed(EKeys::F6);
+     const bool QuickLoad = Local->WasInputKeyJustPressed(EKeys::F7);
+     if (QuickSave || QuickLoad)
+@@ -380,6 +395,7 @@
+         else if (Leave()) Display(EPage::Playing);
+         else Display(EPage::Backpack, TEXT("The game is still paused. Try Resume again."));
+         break;
++    case EPage::SettingsPage: Display(EPage::Pause);break;
+     case EPage::Pause:
+         if (Leave()) Display(EPage::Playing);
+         else Display(EPage::Pause, TEXT("The game is still paused. Try Resume again."));
+@@ -402,6 +418,8 @@
+     if (!bOwnsPause) return;
+     switch (Action)
+     {
++    case EAction::SettingsPage: Display(EPage::SettingsPage);break;
++    case EAction::ToggleMarkers: Local->SetInteractionKeyMarkersEnabled(!Local->InteractionKeyMarkersEnabled());Display(EPage::SettingsPage);break;
+     case EAction::Back: Back(); break;
+     case EAction::Pause:
+         if (Page == EPage::Backpack) Display(EPage::Pause);
+--- a/Source/ElasticBandManV2/EBMStartMenu.h
++++ b/Source/ElasticBandManV2/EBMStartMenu.h
+@@ -44,6 +44,8 @@
+ public:
+     UEBMStartMenu();
+     static bool Enabled(const UWorld* World);
++    static bool RequestHudPause(AEBMController& Controller);
++    static bool RequestHudBackpack(AEBMController& Controller);
+     static bool HasTutorial(const AEBMCharacter& Player);
+     static bool AwaitLaunch(AEBMCharacter& Player);
+     static bool Route(AEBMController& Controller, AEBMCharacter& Player,
+@@ -53,13 +55,13 @@
+ private:
+     enum class EPage : uint8
+     {
+-        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Drills, Backpack, Help, Reload, Return, Quit, Off
++        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Drills, Backpack, SettingsPage, Help, Reload, Return, Quit, Off
+     };
+     enum class EAction : uint8
+     {
+         Pause, Resume, NewGame, Continue, Slots, Slot, Colour, EditName, Create, Save, Reload,
+         Return, Guide, Journal, Checklist, Drills, Practise, Help, Quit, Accept, SaveAndLeave, Back,
+-        Backpack, PackTab, PackItem, PackPage, PackSkill, PackPin, PackCompare, PackAxe, PackHeal, PackReady
++        Backpack, SettingsPage, ToggleMarkers, PackTab, PackItem, PackPage, PackSkill, PackPin, PackCompare, PackAxe, PackHeal, PackReady
+     };
+ 
+     UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
+--- a/Source/ElasticBandManV2/EBMStartMenuBridge.inl
++++ b/Source/ElasticBandManV2/EBMStartMenuBridge.inl
+@@ -4,13 +4,13 @@
+ {
+     auto* MenuHero = Cast<AEBMCharacter>(GetPawn());
+     if (!MenuHero) {if(UnifiedStretchEnabled())CancelLocationPing();return;}
+-    MenuHero->bHeroPalettePicker = false;
++    if(FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))MenuHero->bHeroPalettePicker = false;
+     static const FEBMMenuHooks MenuBridge = []
+     {
+         FEBMMenuHooks Hooks;
+         Hooks.OtherUI = [](AEBMController& PC, AEBMCharacter&)
+         {
+-            return PC.bMiniMapExpanded || PC.bKeyMarkerSettingsOpen || EBMArcade::Active(PC);
++            return PC.bMiniMapExpanded || PC.bKeyMarkerSettingsOpen || EBMArcade::Active(PC) || (AEBMGornergratRail::IntegratedRail(PC.GetWorld()) && AEBMGornergratRail::IntegratedRail(PC.GetWorld())->HasRider());
+         };
+         Hooks.Busy = [](AEBMController& PC, AEBMCharacter& MenuPlayer)
+         {
+--- a/Source/ElasticBandManV2/EBMStartMenuView.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuView.cpp
+@@ -169,6 +169,7 @@
+     const bool Confirm = Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom;
+     if (Event.IsRepeat() && (BackKey || Confirm)) return true;
+     if (BackKey) { Handle(EAction::Back); return true; }
++    if(AEBMController::PlayerHUDEnabled()&&Key==EKeys::K&&(Page==EPage::Pause||Page==EPage::SettingsPage)){if(!Event.IsRepeat())Handle(Page==EPage::Pause?EAction::SettingsPage:EAction::Back);return true;}
+     if (Page == EPage::Backpack)
+     {
+         using namespace EBMBackpack;
+@@ -330,6 +331,7 @@
+ 
+     if (!Modal)
+     {
++        if(AEBMController::PlayerHUDEnabled()){Layer->SetContent(SNew(SBox));return;}
+         const auto Overlay = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible);
+         if (Guide)
+             Overlay->AddSlot()[EBMWoodlandGuide::MakeTracker(Guide.ToSharedRef(), *Local)];
+@@ -424,7 +426,14 @@
+         Row(Button(TEXT("Start adventure"), EAction::Create, INDEX_NONE, true), 9.f);
+         Row(Button(TEXT("Back"), EAction::Back), 6.f);
+         break;
++    case EPage::SettingsPage:
++        Heading(TEXT("MAKE IT YOURS"),TEXT("Settings"));
++        Paragraph(TEXT("Choose which helpful prompts appear while you explore."),Mist);
++        Row(Button(Local->InteractionKeyMarkersEnabled()?TEXT("Interaction hints: ON"):TEXT("Interaction hints: OFF"),EAction::ToggleMarkers),10.f);
++        Row(Button(TEXT("Back to pause"),EAction::Back),10.f);
++        break;
+     case EPage::Pause:
++        if(AEBMController::PlayerHUDEnabled()&&!Active.Readable()){Heading(TEXT("ELASTIC BAND MAN"),TEXT("Paused"));Paragraph(TEXT("Take a breather. Your exploration preview is separate from saved adventures."),Mist);Row(Button(TEXT("Resume"),EAction::Resume,INDEX_NONE,true),12.f);Row(Button(TEXT("Settings  [K]"),EAction::SettingsPage),6.f);break;}
+         Heading(FString::Printf(TEXT("ADVENTURE %d    /    %s"), Active.Number + 1,
+                                 ColourName(Active.Colour)), TEXT("Paused"));
+         if (!Active.Writable()) Paragraph(EBMProfiles::Problem(Active), Sun);
+@@ -434,6 +443,7 @@
+         else Paragraph(TEXT("Save while standing still. Reload at the tent."), Mist);
+         Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 12.f);
+         if (Guide) Row(Button(TEXT("Backpack"), EAction::Backpack), 6.f);
++        if(AEBMController::PlayerHUDEnabled())Row(Button(TEXT("Settings  [K]"),EAction::SettingsPage),6.f);
+         if (Active.Writable()) Row(Button(TEXT("Save progress"), EAction::Save), 6.f);
+         Row(Button(TEXT("Reload at camp"), EAction::Reload), 6.f);
+         GuideToggle();
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -478,7 +478,7 @@
+         InputComponent->BindAxisKey(Axis).bConsumeInput=false;
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))
+         for(const FKey& Axis : {EKeys::MouseX,EKeys::MouseY}) InputComponent->BindAxisKey(Axis).bConsumeInput=false;
+-    InputComponent->BindKey(EKeys::K,IE_Pressed,this,&AEBMController::ToggleKeyMarkerSettings);
++    if(!PlayerHUDEnabled())InputComponent->BindKey(EKeys::K,IE_Pressed,this,&AEBMController::ToggleKeyMarkerSettings);
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMStreetCar")) && InputComponent){
+         const bool bUtilities=FParse::Param(FCommandLine::Get(),TEXT("EBMBuildingInteractions"));
+         FInputKeyBinding& Binding=InputComponent->BindKey(bUtilities?EKeys::F:EKeys::E,IE_Pressed,this,&AEBMController::QueueStreetInteract);
+@@ -616,7 +616,7 @@
+ }
+ 
+ void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
+-void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){if(Rail->PanelHit(X,Y)){if(GetWorld()->GetTimeSeconds()>=ZermattRailClickUntil){Rail->PressPanel(X,Y);Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;}return;}if(Rail->HasRider())return;}if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
++void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickPlayerHUD(X,Y)||TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){if(Rail->PanelHit(X,Y)){if(GetWorld()->GetTimeSeconds()>=ZermattRailClickUntil){Rail->PressPanel(X,Y);Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;}return;}if(Rail->HasRider())return;}if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
+ void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FHitResult Hit;if(TraceGrabSurface(X,Y,Hit)&&!P->TryRoofGrip(Hit))P->BeginGrapple(Hit.ImpactPoint);}
+ FVector2D AEBMController::ReadGamepadStick(FKey X,FKey Y) const
+ {
+@@ -943,7 +943,7 @@
+     return;
+ }
+ if(const auto* PC=Cast<AEBMController>(GetOwningPlayerController())){
+-    if(P->AdventureEnabled() && P->bStarterGuide && !PC->bMiniMapExpanded && !UEBMStartMenu::HasTutorial(*P) &&
++    if(!AEBMController::PlayerHUDEnabled() && P->AdventureEnabled() && P->bStarterGuide && !PC->bMiniMapExpanded && !UEBMStartMenu::HasTutorial(*P) &&
+         !PC->bKeyMarkerSettingsOpen && W>=900.f && H>=620.f)
+     {
+         using namespace EBMAdventure;
+@@ -1015,7 +1015,7 @@
+         }
+     }
+ }
+-DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d (+%d at risk) | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->AdventureBundles,P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);if(!AEBMController::CompactTouchEnabled()){for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}}if(Cast<AEBMController>(GetOwningPlayerController())&&Cast<AEBMController>(GetOwningPlayerController())->bMiniMapExpanded){DrawMiniMapOverview(*P);return;}DrawWoodlandMiniMap(*P);DrawInteractionKeyMarkers(*P);
++if(AEBMController::PlayerHUDEnabled())DrawPlayerHUD(*P);else{DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d (+%d at risk) | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->AdventureBundles,P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);}if(!AEBMController::CompactTouchEnabled()){for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}}if(Cast<AEBMController>(GetOwningPlayerController())&&Cast<AEBMController>(GetOwningPlayerController())->bMiniMapExpanded){DrawMiniMapOverview(*P);return;}DrawWoodlandMiniMap(*P);DrawInteractionKeyMarkers(*P);
+ if(auto* Showroom=GetWorld()->GetSubsystem<UEBMAssetShowroom>())if(auto* C=Cast<AEBMController>(GetOwningPlayerController());C&&!C->bKeyMarkerSettingsOpen)Showroom->DrawOverlay(*this,*C,W,H,Font);
+ if((P->Inventory.FindRef(TEXT("Rental ski kit"))>0||P->Inventory.FindRef(TEXT("Owned ski kit"))>0) &&
+     GetWorld()->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTrade")))
+--- a/Source/ElasticBandManV2/EBMWorld.h
++++ b/Source/ElasticBandManV2/EBMWorld.h
+@@ -182,6 +182,12 @@
+  void ToggleKeyMarkerSettings();
+  bool TryClickKeyMarkerSettings(float X,float Y);
+  bool InteractionKeyMarkersEnabled() const;
++ static bool PlayerHUDEnabled();
++ bool IsPlayerHUDPointer(float X,float Y)const;
++ bool TryClickPlayerHUD(float X,float Y);
++ bool bPlayerSkillsOpen=false,bPlayerInventoryOpen=false;
++ int32 PlayerInventoryPage=0;
++ void SetInteractionKeyMarkersEnabled(bool Enabled);
+  bool bKeyMarkerSettingsOpen=false;
+  mutable bool bKeyMarkerSettingLoaded=false;
+  mutable bool bInteractionKeyMarkers=true;
+@@ -248,6 +254,7 @@
+ public:
+  virtual void DrawHUD() override;
+  void DrawHeroPalette(const AEBMCharacter& Hero);
++ void DrawPlayerHUD(const AEBMCharacter& Hero);
+  void DrawInteractionKeyMarkers(const AEBMCharacter& Hero);
+  void DrawWoodlandMiniMap(const AEBMCharacter& Hero);
+  void DrawMiniMapOverview(const AEBMCharacter& Hero);
