@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "format": "UTF-8 LF",
+  "pins": {
+    "104": "3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "108": "560f003e4d82fcb4c70fc83eaf3855e14ba1b85b",
+    "160": "af8f63f7483e6599905d79681845d9ae6f37db9c",
+    "163": "219f2b826ba4b1790313f6763292d57d44b0bca2",
+    "173": "8bfa8ed90862b3405377bead1d9d77a6498c5c4d"
+  },
+  "sources": [
+    {
+      "pr": 104,
+      "file": "Art/Meridian/Meridian.json",
+      "sha256": "34b46c8bc6a7a4bc22c1130d5e1bf0c4dc2d60d9b40f9ccb138459422a7b696d",
+      "out": "Art/Meridian/Meridian.json"
+    },
+    {
+      "pr": 104,
+      "file": "Art/Meridian/StreetGuide.json",
+      "sha256": "199ea6b2f3f6a128064bf0879d6c479b23a41735d2ec729dca45bb7ffd2c4352",
+      "out": "Art/Meridian/StreetGuide.json"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/architecture.py",
+      "sha256": "b305f3bf6c6cb9fd34ffc8f2c8210b3cb90be7c428d3546d354a22bb3820f7df",
+      "out": "Tools/Meridian/architecture.py"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/civil.py",
+      "sha256": "eec331d920603adbf69697a58505c3e9accd7cf097db63e1b92c84a9a46a4c2c",
+      "out": "Tools/Meridian/civil.py"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/forms.py",
+      "sha256": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103",
+      "out": "Tools/Meridian/forms.py"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/helios.py",
+      "sha256": "2de2e526577a9c3701587d8f478fefafed664d525e3e678d83691d82e91d4553",
+      "out": "Tools/Meridian/helios.py"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/plan.py",
+      "sha256": "65080644c7d3f1c46b9cf290d1db9c8717fb62f422dde9b1962e1f68fe2e6dc2",
+      "out": "Tools/Meridian/plan.py"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/streets.py",
+      "sha256": "2ac7d2fac413c79b2f326320159ae9e0a9ecf1471b192407b041f3fb21163d7d",
+      "out": "Tools/Meridian/streets.py"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/Native/Atlas/native_preview_review.json",
+      "sha256": "992da76c8cc45c665463dcbaa97f59dfe75b69bd1a9adc43692a28489536cb1a",
+      "out": "Tools/Meridian/Native/Atlas/native_preview_review.json"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/build_shared_cartography.py",
+      "sha256": "e17286a2511a80e1635403723b120adefbe451a76588367910ae7cdd711db70b",
+      "out": "Tools/Meridian/build_shared_cartography.py"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/Native/Atlas/emit_atlas_table.py",
+      "sha256": "ef57ad1e1fcadb1c1a9bed85fc2cf4ca01848c08b28d29b562a4675436b32802",
+      "out": "Tools/Meridian/Native/Atlas/emit_atlas_table.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/atlas.py",
+      "sha256": "6064be6146057a576912c254bf1090a88d20063f733b2d74ad143bf3eeeb704f",
+      "out": "Tools/MeridianFuture/atlas.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/avenues.py",
+      "sha256": "61426a2d0adcb6dad689c4bd1f24c065188d5468d73dbfd09078548ce2caf22b",
+      "out": "Tools/MeridianFuture/avenues.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/bake.py",
+      "sha256": "31394472bbe9912316d3bb6a568c0fbbb2e61b2a2f83dc8630c292fb04095b8a",
+      "out": "Tools/MeridianFuture/bake.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/clock_garden.py",
+      "sha256": "d1b3491fd85ed32f2af3bd057ef229cba985286e775ee176177e45c820a62f3d",
+      "out": "Tools/MeridianFuture/clock_garden.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/finish.py",
+      "sha256": "15c58d1116b6923fca5cb6c3fa98538a6e5a0a7a0ccd89f48dadd58315916a11",
+      "out": "Tools/MeridianFuture/finish.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/install_editor.py",
+      "sha256": "b43a8fc202dde2b6d2131e799cbe61486645c8c7c7afbc863bd2b2dbdf63b801",
+      "out": "Tools/MeridianFuture/install_editor.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/materials.py",
+      "sha256": "1e52a759937b59784c0c8de7badb214dba4bb61b1bfe134c5af720c2018bf944",
+      "out": "Tools/MeridianFuture/materials.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/skyline.py",
+      "sha256": "906de7d836367f92b000c85f65e3c9fa5f00d0c30f82ac7fc882fd30b63b70b7",
+      "out": "Tools/MeridianFuture/skyline.py"
+    },
+    {
+      "pr": 108,
+      "file": "Tools/MeridianFuture/wards.py",
+      "sha256": "272b715f28dbf0e1a1ec1563dc7b3ceb53f45241bbde6bf852b86ff3a27f04a8",
+      "out": "Tools/MeridianFuture/wards.py"
+    },
+    {
+      "pr": 108,
+      "file": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp",
+      "sha256": "d6257678d0a7f3c82c62f46209b68e3297788a443f3aeeae5c07d32071fcbfd1",
+      "out": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp"
+    },
+    {
+      "pr": 108,
+      "file": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.h",
+      "sha256": "b6f35c75144d140fb8652dcdad40eccbf128ff6c27dce98b63c5e91ba056897f",
+      "out": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.h"
+    },
+    {
+      "pr": 160,
+      "file": "Tools/CloudWalk/cloud_walk.py",
+      "sha256": "0a84527c678a1d9acf8b2b21563234e842a7a791198909cb0b0f61aaa7ecee27",
+      "out": "Tools/MeridianFuture/cloud_walk.py"
+    },
+    {
+      "pr": 163,
+      "file": "Tools/NightGlass/lamp_street.py",
+      "sha256": "ee01cc075d112c4a61ab72dfa88d35ba118e5151bc1571a0e79f935101a08670",
+      "out": "Tools/MeridianFuture/lamp_street.py"
+    },
+    {
+      "pr": 163,
+      "file": "Tools/NightGlass/optics.py",
+      "sha256": "c30a0f7b80ce9884c6885e567be7dadcb6a2dd0b6c947932d87b321a020d5b60",
+      "out": "Tools/MeridianFuture/optics.py"
+    },
+    {
+      "pr": 173,
+      "file": "Tools/PulseStops/pulse_columns.py",
+      "sha256": "ebdb1449180f41dea1a8506d4e520241c8120a18110e5b849393edb22b90e24c",
+      "out": "Tools/MeridianFuture/pulse_columns.py"
+    },
+    {
+      "pr": 160,
+      "file": "Tools/CloudWalk/after_108.patch",
+      "sha256": "a09010a99669b42a2d3de52f205cf66976486f840832686afa14085a6ebe3f30"
+    },
+    {
+      "pr": 163,
+      "file": "Tools/NightGlass/after_160.patch",
+      "sha256": "a925e2ce2067e9d5ec4c1cbf15420455fb963b42057171807086d45237673d2a"
+    }
+  ],
+  "local": {
+    "P01.patch": "13798c472ebfb894540a90cc5e37eb019b0834c3e467fa062586cb5a4a20d8dd",
+    "GardenInstaller.patch": "64e72a14300a90a91c5c5e16d15a4bdac9e97b007b29951811d89cf836df277a"
+  },
+  "outputs": {
+    "Art/Meridian/Meridian.json": "34b46c8bc6a7a4bc22c1130d5e1bf0c4dc2d60d9b40f9ccb138459422a7b696d",
+    "Art/Meridian/StreetGuide.json": "199ea6b2f3f6a128064bf0879d6c479b23a41735d2ec729dca45bb7ffd2c4352",
+    "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp": "d6257678d0a7f3c82c62f46209b68e3297788a443f3aeeae5c07d32071fcbfd1",
+    "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.h": "b6f35c75144d140fb8652dcdad40eccbf128ff6c27dce98b63c5e91ba056897f",
+    "Tools/Meridian/Native/Atlas/emit_atlas_table.py": "ef57ad1e1fcadb1c1a9bed85fc2cf4ca01848c08b28d29b562a4675436b32802",
+    "Tools/Meridian/Native/Atlas/native_preview_review.json": "992da76c8cc45c665463dcbaa97f59dfe75b69bd1a9adc43692a28489536cb1a",
+    "Tools/Meridian/architecture.py": "b305f3bf6c6cb9fd34ffc8f2c8210b3cb90be7c428d3546d354a22bb3820f7df",
+    "Tools/Meridian/build_shared_cartography.py": "e17286a2511a80e1635403723b120adefbe451a76588367910ae7cdd711db70b",
+    "Tools/Meridian/civil.py": "eec331d920603adbf69697a58505c3e9accd7cf097db63e1b92c84a9a46a4c2c",
+    "Tools/Meridian/forms.py": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103",
+    "Tools/Meridian/helios.py": "2de2e526577a9c3701587d8f478fefafed664d525e3e678d83691d82e91d4553",
+    "Tools/Meridian/plan.py": "65080644c7d3f1c46b9cf290d1db9c8717fb62f422dde9b1962e1f68fe2e6dc2",
+    "Tools/Meridian/streets.py": "2ac7d2fac413c79b2f326320159ae9e0a9ecf1471b192407b041f3fb21163d7d",
+    "Tools/MeridianFuture/atlas.py": "d533dcddbaeedc3f8918038890b8d95ecb58bc46b409b704ee66d602e47257b7",
+    "Tools/MeridianFuture/avenues.py": "bc8a68ab8ff6c6b3a3d06001a9d0c7b62ed6a2c665adb70b68112dcbb586ca89",
+    "Tools/MeridianFuture/bake.py": "f45b271146dca960dbcf298319abb496458b250ecd62b085899f653ac1344d62",
+    "Tools/MeridianFuture/clock_garden.py": "9b6992fe60423c5d846459f022636f414cbc5735348b63e6e69c2ce65e05cac4",
+    "Tools/MeridianFuture/cloud_walk.py": "0a84527c678a1d9acf8b2b21563234e842a7a791198909cb0b0f61aaa7ecee27",
+    "Tools/MeridianFuture/finish.py": "15c58d1116b6923fca5cb6c3fa98538a6e5a0a7a0ccd89f48dadd58315916a11",
+    "Tools/MeridianFuture/install_editor.py": "25762f09599b2291b094947d47977a6771a345881ec40da0aa09bb880baab077",
+    "Tools/MeridianFuture/lamp_street.py": "ee01cc075d112c4a61ab72dfa88d35ba118e5151bc1571a0e79f935101a08670",
+    "Tools/MeridianFuture/materials.py": "1d4b81d1d42c0e9bc77e13e8a66f7002f98fccf21a69e2534200c02b02668f75",
+    "Tools/MeridianFuture/optics.py": "c30a0f7b80ce9884c6885e567be7dadcb6a2dd0b6c947932d87b321a020d5b60",
+    "Tools/MeridianFuture/pulse_columns.py": "ebdb1449180f41dea1a8506d4e520241c8120a18110e5b849393edb22b90e24c",
+    "Tools/MeridianFuture/skyline.py": "2b4b1190826bbe3cd3b0ae0e592b71899f9700d9d88c82523f23d202ae04ec19",
+    "Tools/MeridianFuture/wards.py": "272b715f28dbf0e1a1ec1563dc7b3ceb53f45241bbde6bf852b86ff3a27f04a8"
+  }
+}

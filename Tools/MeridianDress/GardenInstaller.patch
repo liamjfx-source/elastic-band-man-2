@@ -1,0 +1,74 @@
+--- a/Tools/MeridianFuture/install_editor.py
++++ b/Tools/MeridianFuture/install_editor.py
+@@ -73,9 +73,14 @@
+     for actor in A.get_all_level_actors():
+         tags=components(actor)
+         need('EBM_MERIDIAN_FUTURE' not in tags,'this level already contains the skyline')
++        need(actor.get_class().get_path_name() not in
++             ('/Script/ElasticBandManV2.EBMMeridianCity','/Script/ElasticBandManV2.EBMPulseStops')
++             and 'EBM_PULSE_COLUMNS' not in tags,'use the geometry-only M02 without services')
+         if 'EBM_MERIDIAN_2526' not in tags:continue
+         label=actor.get_actor_label()
+         if not label.startswith('Meridian | Block_'):continue
++        need(actor.get_outer().get_outer()==W.get_editor_world(),
++             'M02 block belongs to a shared sublevel '+label)
+         key=label[len('Meridian | '):]
+         need(key in targets and key not in found,'unreviewed or duplicate block '+key)
+         m=targets[key]
+@@ -175,6 +180,31 @@
+              m['solid']==(m['layer'] in ('Structure','Glass','Facade','Spiral','SkyLanding')) and
+              sha(PACK/(key+'.json.gz'))==m['sha256'],'bad mesh record '+key)
+         keys.add(key)
++    walk_keys={k for k in keys if k.startswith('CloudWalk_')}
++    guide=read(PACK/'guide.json')
++    if meta.get('cloud_walk'):
++        need(walk_keys=={'CloudWalk_'+k for k in ('Glass','Structure','Detail','Marking')}
++             and 'cloud_walk' in guide,'incomplete Cloud Walk surfaces')
++    else:
++        need(not walk_keys,'unexpected pedestrian geometry')
++    need(meta.get('services_released') is False and 'pulse_count' not in meta and
++         not {'PulseBearing_Detail','PulseBundle_Detail'}.intersection(keys),
++         'visual-only source required, do not install a services pack')
++    count=meta.get('pulse_visual_count',0)
++    if count:
++        need(sha(HERE/'pulse_columns.py')==meta['authoring']['pulse_columns.py'],
++             'changed Pulse geometry source')
++        columns=guide['pulse']
++        need(1<=count<=4096 and len(columns)==count and
++             len({tuple(c['at']) for c in columns})==count,'unexpected cabinet locations')
++        for c in columns:
++            cell=c['cell']
++            need(len(c['at'])==3 and c['at'][2]==.085 and cell.startswith('Walk_') and
++                 cell.endswith('_Structure') and cell in keys and
++                 cell.removesuffix('_Structure')+'_Detail' in keys,
++                 'missing visual cabinet or base')
++    else:
++        need('pulse' not in guide,'unexpected Pulse inventory')
+     spec=spec_from_file_location('ebm_meridian_future_materials',HERE/'materials.py')
+     materials=module_from_spec(spec)
+     spec.loader.exec_module(materials)
+@@ -191,6 +221,8 @@
+     need(child and E.save_loaded_asset(child,False) and L.load_level(dst) and package()==dst,
+          'failed to create separate map')
+     prior=collect()
++    need(set(prior)==set(receipt['blocks']) and len(A.get_all_level_actors())==receipt['actors'],
++         'child inventory changed on duplication')
+     parents={k:materials.create(k,asset_root+'/Materials',optics,style,meta['reduced']) for k in sorted({m['layer'] for m in meta['meshes']})}
+     installed={}
+     for i,m in enumerate(meta['meshes']):
+@@ -198,6 +230,7 @@
+         mesh=create_mesh(m,parents[k])
+         tags=['EBM_FUTURE_'+k.upper()]
+         if k=='Structure':tags.append('EBM_MERIDIAN_STRUCTURE')
++        if m['id'].startswith('CloudWalk_'):tags.append('EBM_CLOUD_WALK')
+         if k=='Spiral':tags.append('EBM_HELIX_ROAD')
+         if k=='SkyLanding':tags.append('Meridian_Landable')
+         actor=spawn(u.StaticMeshActor,m['id'],m['origin'],tags)
+@@ -257,6 +290,7 @@
+      'invalid replace list')
+ origin,yaw=meta['origin_cm'],meta['yaw']
+ co,si=math.cos(math.radians(yaw)),math.sin(math.radians(yaw))
++need('/WoodlandScenery/' in package(),'preserve the connected world and Zermatt')
+ current=identity()
+ if ACTION=='record':
+     save(PACK/'survey.json',current)
