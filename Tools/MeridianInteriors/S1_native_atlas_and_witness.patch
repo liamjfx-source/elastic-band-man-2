@@ -1,0 +1,64 @@
+--- a/Source/ElasticBandManV2/EBMMeridianMapIndexOptimized.inl
++++ b/Source/ElasticBandManV2/EBMMeridianMapIndexOptimized.inl
+@@ -1,9 +1,9 @@
+ // Generated from the verified provisional native map receipt.
+ static void MeridianIndex(UWorld& World) {
+-const FString Package=World.GetPackage()->GetName(); const bool Dressed=Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02"); if(Package!=TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02")&&!Dressed)return;
+-bool Ground=false,Road=false,Structures=false; int32 FutureActors=0;
+-for(TActorIterator<AActor> It(&World);It;++It){FutureActors+=It->ActorHasTag(TEXT("EBM_MERIDIAN_FUTURE"));Ground|=It->ActorHasTag(TEXT("EBM_MERIDIAN_GROUND"));Road|=It->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD"));Structures|=It->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"));}
+-if(!Ground||!Road||!Structures||(Dressed&&FutureActors<963))return;
++const FString Package=World.GetPackage()->GetName(); const bool ShopChild=Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1"); const bool Dressed=ShopChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02"); if(Package!=TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02")&&!Dressed)return;
++bool Ground=false,Road=false,Structures=false; int32 FutureActors=0,MakerActors=0; TSet<FName> MakerIds;
++for(TActorIterator<AActor> It(&World);It;++It){FutureActors+=It->ActorHasTag(TEXT("EBM_MERIDIAN_FUTURE")); if(It->ActorHasTag(TEXT("EBM_INTERIOR_MAKER"))){++MakerActors;for(const FName& Tag:It->Tags) if(Tag.ToString().StartsWith(TEXT("EBM_MAKER_M"))) MakerIds.Add(Tag);}Ground|=It->ActorHasTag(TEXT("EBM_MERIDIAN_GROUND"));Road|=It->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD"));Structures|=It->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"));}
++if(!Ground||!Road||!Structures||(Dressed&&FutureActors<963))return; if(ShopChild&& (FutureActors!=964||MakerActors!=6||MakerIds.Num()!=6||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0053")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0446")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0628")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0823")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M1011")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M1204")))))return;
+ struct FMeridianRoadRow {FVector A,B; double Half; const TCHAR* Label;};
+ static const FMeridianRoadRow Roads[]={
+ {{135600.000,-27800.000,0.000},{135600.000,-29181.800,0.000},370.0,TEXT("Meridian Way")},
+--- a/Source/ElasticBandManV2/MeridianFuture/FutureNativeQA.inl
++++ b/Source/ElasticBandManV2/MeridianFuture/FutureNativeQA.inl
+@@ -1,3 +1,4 @@
++#include "InteriorGalleryPhotos.inl"
+ #include "FutureGalleryPhotos.inl"
+ // Opt-in native witness. Reads private geometry guide; no changes to gameplay or level.
+ 
+@@ -87,7 +88,7 @@
+                 PC->SetControlRotation(FRotator(-13.,Direction.Rotation().Yaw+32.,0));
+                 FTimerHandle Snapshot;World.GetTimerManager().SetTimer(Snapshot,FTimerDelegate::CreateLambda([&World,PC](){
+                     FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("MeridianDressedInterior.png")),true,false);
+-                    FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([&World,PC](){MeridianFutureGalleryPhotos(World,PC);}),2.f,false);
++                    FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([&World,PC](){if(FParse::Param(FCommandLine::Get(),TEXT("EBMInteriorQA"))) MeridianInteriorGalleryPhotos(World,PC);else MeridianFutureGalleryPhotos(World,PC);}),2.f,false);
+                 }),1.f,false);
+             }),1.45f,false);
+         }),2.f,false);
+--- /dev/null
++++ b/Source/ElasticBandManV2/MeridianFuture/InteriorGalleryPhotos.inl
+@@ -0,0 +1,29 @@
++// Test-only gallery. No user launcher enables this flag.
++static void MeridianInteriorGalleryPhotos(UWorld& World,APlayerController* PC)
++{
++    FString Raw;TSharedPtr<FJsonObject> Guide;
++    if(!PC||!FFileHelper::LoadFileToString(Raw,*FPaths::Combine(FPaths::ProjectDir(),TEXT("MeridianFit01/future_guide.json")))||!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw),Guide)||!Guide.IsValid()){FPlatformMisc::RequestExitWithStatus(false,119);return;}
++    const auto& O=Guide->GetArrayField(TEXT("origin_cm"));const FVector Datum(O[0]->AsNumber(),O[1]->AsNumber(),O[2]->AsNumber());const double Yaw=Guide->GetNumberField(TEXT("yaw"));
++    struct FShopShot{FString Id;FVector View;FRotator Rot;};
++    auto Shots=MakeShared<TArray<FShopShot>>();
++    TSet<FName> Owners;int32 NonSolid=0;
++    for(TActorIterator<AActor> It(&World);It;++It) if(It->ActorHasTag(TEXT("EBM_INTERIOR_MAKER"))){for(const auto& Tag:It->Tags)if(Tag.ToString().StartsWith(TEXT("EBM_MAKER_M")))Owners.Add(Tag);NonSolid+=!It->GetActorEnableCollision();}
++    const TArray<FString> Names={TEXT("M0053"),TEXT("M0446"),TEXT("M0628"),TEXT("M0823"),TEXT("M1011"),TEXT("M1204")};
++    for(const auto& V:Guide->GetArrayField(TEXT("markets"))){const auto Row=V->AsObject();if(!Row)continue;const FString ID=Row->GetStringField(TEXT("id"));if(!Names.Contains(ID))continue;
++      const auto& Door=Row->GetArrayField(TEXT("door"));const FVector D=Datum+FRotator(0,Yaw,0).RotateVector(FVector(Door[0]->AsNumber(),Door[1]->AsNumber(),0.)*100.);
++      const FVector F=FRotator(0,Yaw+Row->GetNumberField(TEXT("yaw")),0).Vector();const FVector R=FVector::CrossProduct(FVector::UpVector,F);
++      const double Depth=Row->GetNumberField(TEXT("depth"))*100.;const double Width=Row->GetNumberField(TEXT("width"))*100.;
++      const FVector Eye=D+F*(Depth-650.)+R*(Width*.16)+FVector(0,0,165.);
++      const FVector Look=D+F*(Depth-80.)-R*(Width*.1)+FVector(0,0,182.);
++      Shots->Add({ID,Eye,(Look-Eye).Rotation()});}
++    UE_LOG(LogTemp,Display,TEXT("EBM_INTERIOR_S1_NATIVE makers=%d noncolliding=%d views=%d"),Owners.Num(),NonSolid,Shots->Num());
++    if(Owners.Num()!=6||NonSolid!=6||Shots->Num()!=6){FPlatformMisc::RequestExitWithStatus(false,119);return;}
++    auto* Cam=World.SpawnActor<ACameraActor>((*Shots)[0].View,(*Shots)[0].Rot);if(!Cam){FPlatformMisc::RequestExitWithStatus(false,119);return;}
++    Cam->GetCameraComponent()->SetFieldOfView(86.f);PC->SetViewTarget(Cam);if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;
++    auto Index=MakeShared<int32>(0);auto Handle=MakeShared<FTimerHandle>();World.GetTimerManager().SetTimer(*Handle,FTimerDelegate::CreateLambda([&World,Cam,PC,Shots,Index,Handle](){
++      if(*Index>=Shots->Num()){World.GetTimerManager().ClearTimer(*Handle);FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExitWithStatus(false,0);}),2.f,false);return;}
++      const auto& Shot=(*Shots)[*Index];Cam->SetActorLocationAndRotation(Shot.View,Shot.Rot);PC->SetViewTarget(Cam);
++      const FString File=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("MeridianS1_")+Shot.Id+TEXT(".png"));
++      FTimerHandle Snap;World.GetTimerManager().SetTimer(Snap,FTimerDelegate::CreateLambda([File](){FScreenshotRequest::RequestScreenshot(File,false,false);}),1.5f,false);++*Index;
++    }),4.f,true);
++}
