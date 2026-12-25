@@ -1,0 +1,41 @@
+# V2-026B — Lighting coverage for the existing world
+
+Owner resumed lighting changes in untreated areas. Follow the four-page 24 December Lighting Plan: room inventory, visible fixtures, ceiling/general → task → character → exterior, consistent local exposure, noon/dusk/night review and performance evidence. No blanket exposure adjustment. This lane adds a native inventory and a conservative first placement pass. It does not certify a room or claim to cover all of the world. Source baseline: `0a3414ab2119f2d7d12194bb75c7b7896dec1149`.
+
+## Native handover (Dot)
+
+Do not interrupt a running owner game or the Classic Coil build. Use a separate `WorldLightingCandidate-<date>` copy of the latest authorised playable project, preserving exact source map, assets, controls, saves and rollback shortcut. Reconcile alpine and shop tasks; keep their pending designs separate. No previous fixture, map, shared material, light switch, exposure, sun or clock is modified.
+
+1. Open the actual persistent map outside PIE. With UE Python enabled, set the following environment variables for the editor process and execute `Tools/WorldLighting/native_pass.py`. `EBM_LIGHT_MODE=survey` (default), `EBM_LIGHT_PROJECT=<absolute authorised project path>`, `EBM_LIGHT_REPORT=<fresh absolute private JSON path>`. Survey all loaded actors and local light components, including off lights. Do not upload private inventory or personal data publicly. A survey is not a visual room assessment; streamed rooms must also be loaded and surveyed separately.
+2. Walk every room and route at player height. Assign stable room IDs, record ceiling, existing visible/emissive fittings, controls, prior lighting acceptance, floor and ceiling actor labels, opening hours and screenshots. Use the area checklist below. Make a separate private JSON with fields `map`, `sha256` (from survey), `destination` (fresh `/Game/Maps/Lighting/L_<first12 lower-case source SHA256>_<unique suffix>`), `tier` (`desktop` or `reduced`), and `rooms` (array). A **measured** candidate room record follows; the coordinates below are synthetic, NOT a real room. Never deploy the sample.
+
+```json
+{"id":"area.building.floor.room", "status":"untreated", "approved":true,
+ "existing_fittings":"none", "circuit":"independent_always_on", "shape":"flat_rectangular",
+ "profile":"retail", "bounds_cm":[0,0,0,600,600,300],
+ "floor_actor":"Exact unique floor actor label", "ceiling_actor":"Exact unique ceiling actor label"}
+```
+
+The approved flag is the native reviewer's measured-placement approval, not permission to invent geometry. Profiles: home, hotel, retail, ski_hire, hospital, ward, corridor, arcade, workshop. Mark prior accepted rooms `accepted`, other unresolved rooms `pending`; do not misclassify switches, emergency circuits, existing emissive fixtures, underground, exterior, vaulted, vehicle or scheduled rooms as independent always-on. If a room contains existing lighting or receives nearby spill, it is deliberately routed to local review; a dark room with old lights needs targeted tuning, not extra indiscriminate lights. Any unsupported or ambiguous room stays pending. Axis-aligned rectangular flat ceilings only. Partition large rooms into measured non-overlapping zones with actual supports. Use unique room IDs. Do not count a room with only a placement receipt as accepted.
+3. Run `EBM_LIGHT_MODE=stage`, set `EBM_LIGHT_ROOMS=<private JSON path>` and new report path. The script binds source map hash, verifies fresh destination, refuses dirty project or PIE and preflights floor plus five ceiling points per fixture on exact native support labels before creating anything. Clones only the level into a new package. Generates a small original ceiling housing/lens from existing Engine cube and a new emissive material; each gets a downward local Rect Light with provisional temperature/intensity, one shadowed key per desktop room, reduced tier at most four shadowless lights. Lens/housing collision disabled; original transforms and local lights compared unchanged; source map hash verified. No changes to existing circuits. Partial failure may leave new packages in staging: preserve evidence and discard that copy rather than rerun blindly. If UE API differs or support tests fail, report and fit manually on an isolated copy. This editor adapter has not been run or compiled in native UE from cloud.
+4. Use actual suitable owned fixtures instead of the simple generated flush panel where required by art direction; general lighting is only the first layer. In locally reviewed areas with existing lights, adjust only the measured deficient fixture(s); preserve existing switch and circuit ownership. For controlled rooms, integrate visible emissive and light output with the **same** existing state, including opening hours, emergency circuits, save/reload and streaming. For decorative night windows use existing V2-026A `EBM_NIGHT=...` tags and diffuser materials per `Design/Environment/README.md`; do not use that controller's shadowless budget to power safety paths, manually switched rooms, underground or moving vehicles. Actual street/bridge/transport lights require dedicated measured mounts and appropriate circuit ownership. Do not change the shared exposure to fix one room.
+5. For each area, perform doorway→activity→dark corner→exit and both glass directions, noon/dusk/night, off/on where switched, normal/max zoom, ceiling and stretch clearance, rain/snow/fog where relevant, reload/streaming and frame-time comparison; include actual player-height before/after evidence. Compare on target devices; reduced tier is a desktop rehearsal, not verified mobile compatibility. Capture room ID, map/build hash, owner, tier, mounting and exceptions, circuit/schedule, light count and shadows, frames, screenshot, rollback and reviewer. Publish scoped rights-cleared hooks and receipts. No deployment or main merge until native QA and integration review.
+
+## Survey coverage checklist — actual state unknown until current map inspection
+
+| Area | Survey and finish only missing lighting |
+|---|---|
+| Friendly City / Old Terrace / Downtown | Shops, bakery/café, all floors/lobbies, dwellings, services, side streets, doors and windows |
+| F111 hospital | Reception, wards, exam rooms, labs, stairs, lifts, corridors, emergency paths; protect existing lighting/switches and owner waiting room |
+| Woodland / countryside | Tent, mill, workshop, public routes, bridges and approaches |
+| Alpine | Chalet rooms, hotels, bakery, current ski hire and lift stations, paths; new Zermatt/rail design remains V2-023A |
+| Meridian / Cedar Lantern / Stonewatch / Copper Dunes | Existing offices, lab, tea house, inn, rest stops, streets and approaches |
+| Rivercrest / leisure | Arcade, park entries, ride queue, station, waterpark changing areas, golf clubhouse and paths; moving cabins/vehicles specialist circuit |
+| Hostile City / B1 | Eight blocks, labs, security/containment and pump station, routes, stair edges and underground warning circuits; retain hostile atmosphere, no blanket lighting |
+| Transport and exterior | Street junctions, crossings, forecourts, trading estate, bridge/tunnel edges, rail/lift platforms, moving vehicle lighting; record all exceptions and use separate verified night/safety circuits |
+
+Scope exclusions do not mean those locations are complete. The automatic first pass stages only independently lit, previously untreated measured rooms; all other entries need native inspection and explicitly owned follow-up.
+
+## Reproduction and evidence
+
+`python -m unittest discover -s Tests -p test_world_lighting.py -v` and `python -m py_compile Tools/WorldLighting/*.py`. Seven tests passed locally, including 5,175 synthetic combinations of dimensions and profiles, protected rooms and fixtures, off/nearby lights, unsafe mounts, duplicate and overlapping rooms, and light budgets. No native measurement or rendering from these tests. No external assets or purchases; original generated panel uses Engine cube. Native report is private; commit a redacted receipt with map and asset hash, coverage and test results. Rollback: use preceding verified launcher/map; remove isolated candidate only after retaining evidence.
