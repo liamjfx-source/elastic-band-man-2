@@ -1,0 +1,70 @@
+--- a/Source/ElasticBandManV2/MeridianFuture/MarqueeNativeQA.inl
++++ b/Source/ElasticBandManV2/MeridianFuture/MarqueeNativeQA.inl
+@@ -3,10 +3,18 @@
+ static void MeridianMarqueePhotos(UWorld& World,APlayerController* PC)
+ {
+-    if(!IsValid(PC)||!World.GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1"))){FPlatformMisc::RequestExitWithStatus(false,121);return;}
+-    int32 Signs=0,Noncolliding=0,Roads=0,Cycles=0;
++    const bool Horizon=World.GetPackage()->GetName().EndsWith(TEXT("_P02_H01"));
++    if(!IsValid(PC)||(!Horizon&&!World.GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1")))){FPlatformMisc::RequestExitWithStatus(false,121);return;}
++    int32 Signs=0,Noncolliding=0,Roads=0,Cycles=0,HorizonParts=0,HorizonNoncolliding=0;
++    TSet<FName> HorizonNames;
+     AEBMDayNightCycle* Clock=nullptr; AEBMMeridianLighting* Lighting=nullptr;
+     for(TActorIterator<AActor> It(&World);It;++It)
+     {
+         auto* Actor=*It;
++        if(Actor->ActorHasTag(TEXT("EBM_HORIZON_H01")))
++        {
++            ++HorizonParts;auto* Part=Actor->FindComponentByClass<UStaticMeshComponent>();
++            HorizonNoncolliding+=Part&&!Actor->GetActorEnableCollision()&&Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision;
++            for(FName Tag:Actor->Tags)if(Tag==TEXT("EBM_HORIZON_DawnLoom")||Tag==TEXT("EBM_HORIZON_CloudKoi")||Tag==TEXT("EBM_HORIZON_PearlCascade")) HorizonNames.Add(Tag);
++        }
+         if(Actor->ActorHasTag(TEXT("EBM_MARQUEE")))
+         {
+@@ -25,16 +33,22 @@
+     UE_LOG(LogTemp,Display,TEXT("EBM_MARQUEE_GAME groups=%d noncolliding=%d roads=%d cycles=%d clock=%d lamps=%d"),
+       Signs,Noncolliding,Roads,Cycles,Clock!=nullptr,Lighting?Lighting->MountsCm.Num():0);
+-    if(Signs!=23||Noncolliding!=23||Roads!=24||Cycles!=1||!Clock||!Lighting||Lighting->MountsCm.Num()!=8082)
++    UE_LOG(LogTemp,Display,TEXT("EBM_HORIZON_GAME h01=%d parts=%d noncolliding=%d unique=%d"),Horizon,HorizonParts,HorizonNoncolliding,HorizonNames.Num());
++    if((Horizon&&(HorizonParts!=3||HorizonNoncolliding!=3||HorizonNames.Num()!=3))||(!Horizon&&HorizonParts!=0)||Signs!=23||Noncolliding!=23||Roads!=24||Cycles!=1||!Clock||!Lighting||Lighting->MountsCm.Num()!=8082)
+     {FPlatformMisc::RequestExitWithStatus(false,122);return;}
+     struct FShot{const TCHAR* Name;FVector Eye,Look;};
+     auto Point=[](double X,double Y,double Z){return FVector(135600.+Y*100.,-27800.-X*100.,Z*100.);};
+     auto Shots=MakeShared<TArray<FShot>>();
+-    const FShot Proposed[]={
++    const FShot E1Shots[]={
+       {TEXT("FoldAndFly"),Point(646.17,443.12,0),Point(671.57,459.61,3.4)},
+       {TEXT("MeridianWay"),Point(11.91,7.2,0),Point(31.98,-14.34,3.4)},
+       {TEXT("PearlRing"),Point(1860.17,19.14,0),Point(1838.38,24.58,3.4)}};
++    const FShot H01Shots[]={
++      {TEXT("DawnLoom"),Point(11.91,7.2,0),Point(59.735,.6635,14)},
++      {TEXT("CloudKoi"),Point(646.17,443.12,0),Point(661.8,450.1,10.4)},
++      {TEXT("PearlCascade"),Point(1860.17,19.14,0),Point(1836.1,34.,32.)}};
+     FCollisionQueryParams Query(SCENE_QUERY_STAT(EBMMarqueePhotos),true,PC->GetPawn());
+-    for(auto Row:Proposed)
++    for(int32 Shot=0;Shot<3;++Shot)
+     {
++        auto Row=(Horizon?H01Shots:E1Shots)[Shot];
+         FHitResult Ground;
+         if(!World.LineTraceSingleByProfile(Ground,Row.Eye+FVector(0,0,550.),Row.Eye-FVector(0,0,400.),TEXT("Pawn"),Query)||Ground.bStartPenetrating||Ground.ImpactNormal.Z<.75)
+@@ -45,5 +59,5 @@
+         UE_LOG(LogTemp,Display,TEXT("EBM_MARQUEE_VIEW %s floor=%s eye=%s"),Row.Name,*GetNameSafe(Ground.GetActor()),*Row.Eye.ToString());
+     }
+-    if(Shots->Num()!=UE_ARRAY_COUNT(Proposed)){FPlatformMisc::RequestExitWithStatus(false,123);return;}
++    if(Shots->Num()!=3){FPlatformMisc::RequestExitWithStatus(false,123);return;}
+     auto* Cam=World.SpawnActor<ACameraActor>((*Shots)[0].Eye,((*Shots)[0].Look-(*Shots)[0].Eye).Rotation());
+     if(!Cam){FPlatformMisc::RequestExitWithStatus(false,124);return;}
+@@ -62,5 +76,5 @@
+     auto State=MakeShared<FPass>();State->Start=World.GetTimeSeconds();
+     // Six matching shots, same position and exposure, with the actual clock.
+-    World.GetTimerManager().SetTimer(State->Timer,FTimerDelegate::CreateLambda([&World,PC,Cam,Clock,Lighting,State,Shots]()
++    World.GetTimerManager().SetTimer(State->Timer,FTimerDelegate::CreateLambda([&World,PC,Cam,Clock,Lighting,State,Shots,Horizon]()
+     {
+         if(!IsValid(PC)||!IsValid(Cam)||!IsValid(Clock)||!IsValid(Lighting))
+@@ -87,5 +101,5 @@
+         UE_LOG(LogTemp,Display,TEXT("EBM_MARQUEE_SHOT %s %s hour=%.2f beams=%d street=%d lumens=%.1f"),
+                (*Shots)[I].Name,Night?TEXT("Night"):TEXT("Day"),Clock->GetHour(),Live,Street,Intensity);
+-        const FString Name=FString::Printf(TEXT("MeridianE1_%s_%s.png"),(*Shots)[I].Name,Night?TEXT("Night"):TEXT("Day"));
++        const FString Name=FString::Printf(TEXT("Meridian%s_%s_%s.png"),Horizon?TEXT("H01"):TEXT("E1"),(*Shots)[I].Name,Night?TEXT("Night"):TEXT("Day"));
+         FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),Name),false,false);
+         ++State->Phase;
