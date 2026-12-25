@@ -220,7 +220,12 @@ def install(receipt):
         actor.set_folder_path('Meridian 2526/Preserved preview/'+revision)
     need(package()==dst and L.save_current_level(),'child save failed')
     need(map_hash(receipt['source'])==receipt['source_sha256'],'parent no longer matches recorded hash')
+    groups={}
+    for m in meta['meshes']:
+        groups[m['layer']]=groups.get(m['layer'],0)+1
     save(PACK/'installed.json',dict(receipt,new_map=dst,new_map_sha256=map_hash(dst),
+        manifest_sha256=meta['base_manifest'],mesh_groups=groups,
+        new_actor_count=len(A.get_all_level_actors())-receipt['actors'],
         new_assets=installed,root=asset_root,services_changed=False,guide_sha256=meta['guide_sha256'],
         lamps_sha256=meta['lamps_sha256'],retained_blocks=sorted(prior)))
     u.log('MERIDIAN_FUTURE_SAVED '+dst+' | review collision, atlas, lighting and traffic separately')

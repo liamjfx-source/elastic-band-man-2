@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "task": "V2-024B",
+  "version": 1,
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef with #101 layout and protected M02 pack manifest 9f264e0f8ea13e0ef8f98c82768b0a9e5a1bf2532d605835ece1d968e999f93b",
+    "Python 3.12, Shapely 2.2, UE 5.9 Geometry Script, JSON, Python Editor Scripting and existing day/night cycle"
+  ],
+  "privateProducts": [
+    "Mesh pack, bins and lamp records identified by output manifest.json",
+    "Fresh child of the exact recorded M02 geometry and installed.json, verified later by native owner",
+    "/Game/Generated/MeridianFuture/<revision>"
+  ],
+  "notes": [
+    "Original procedural models and glyphs. No reference images, commercial assets, saves or compiled artifacts included."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianFuture/DOT.md",
+      "sha256": "6db01d95f0ad4985baafb79a22a545fddd6970a9567a16462a3e4b2f147cba30"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.cpp",
+      "sha256": "d6257678d0a7f3c82c62f46209b68e3297788a443f3aeeae5c07d32071fcbfd1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFuture/EBMMeridianLighting.h",
+      "sha256": "b6f35c75144d140fb8652dcdad40eccbf128ff6c27dce98b63c5e91ba056897f"
+    },
+    {
+      "path": "Tools/MeridianFuture/atlas.py",
+      "sha256": "6064be6146057a576912c254bf1090a88d20063f733b2d74ad143bf3eeeb704f"
+    },
+    {
+      "path": "Tools/MeridianFuture/avenues.py",
+      "sha256": "a114400ebe05ae25d1de08ca76c2e0534c3ee10bb30f54494e0ef9fe4ce36dd6"
+    },
+    {
+      "path": "Tools/MeridianFuture/bake.py",
+      "sha256": "f8fbe6f78d4448cc4c61d444984d07555d1561f28c8ad44977ec1980ff450362"
+    },
+    {
+      "path": "Tools/MeridianFuture/clock_garden.py",
+      "sha256": "d1b3491fd85ed32f2af3bd057ef229cba985286e775ee176177e45c820a62f3d"
+    },
+    {
+      "path": "Tools/MeridianFuture/finish.py",
+      "sha256": "df9f410f045287b3f8b85ae387261c98d5b76d4bca986a7d92a555b4460e1e4d"
+    },
+    {
+      "path": "Tools/MeridianFuture/install_editor.py",
+      "sha256": "b43a8fc202dde2b6d2131e799cbe61486645c8c7c7afbc863bd2b2dbdf63b801"
+    },
+    {
+      "path": "Tools/MeridianFuture/materials.py",
+      "sha256": "1e52a759937b59784c0c8de7badb214dba4bb61b1bfe134c5af720c2018bf944"
+    },
+    {
+      "path": "Tools/MeridianFuture/skyline.py",
+      "sha256": "2c39b61bf82f3c441f7730c472b8d265efe3901f44e22bf16ecc894b0ed57a78"
+    }
+  ]
+}
