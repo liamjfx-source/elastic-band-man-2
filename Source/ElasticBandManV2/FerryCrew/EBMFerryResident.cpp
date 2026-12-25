@@ -54,7 +54,6 @@ AEBMFerryResident::AEBMFerryResident()
     Feet->SetMobility(EComponentMobility::Movable);
     SetRootComponent(Feet);
     SetActorEnableCollision(false);
-    SetReplicates(false);
 }
 
 bool AEBMFerryResident::Dress(int32 Person)
@@ -62,7 +61,7 @@ bool AEBMFerryResident::Dress(int32 Person)
     using namespace EBMResidentPose;
     if(Person<0 || Person>=3 || DressParts.Num() || GetNetMode()!=NM_Standalone) return false;
     const TCHAR* const Names[]={
-        Heads[Person],Coats[Person],Tools[Person],
+        EBMResidentPose::Heads[Person],EBMResidentPose::Coats[Person],EBMResidentPose::Tools[Person],
         TEXT("Thigh"),TEXT("Shin"),TEXT("Boot"),TEXT("Sleeve"),TEXT("Forearm"),TEXT("Wave"),
         TEXT("Thigh"),TEXT("Shin"),TEXT("Boot"),TEXT("Sleeve"),TEXT("Forearm"),TEXT("Grip")};
     static_assert(UE_ARRAY_COUNT(Names)==SlotCount);
@@ -100,7 +99,8 @@ void AEBMFerryResident::Observe(FVector Facing,double Range,bool bStarted,bool b
     if(CrewIndex==INDEX_NONE) return;
     if(!Facing.IsNearlyZero()) TurnYaw=Facing.Rotation().Yaw;
     const bool bActive=Range<2200.;
-    if(!bWorking || !bActive) SetActorRotation(FRotator(0.,TurnYaw,0.));
+    if((!bWorking || !bActive) && FMath::Abs(FMath::FindDeltaAngleDegrees(GetActorRotation().Yaw,TurnYaw))>.05)
+        SetActorRotation(FRotator(0.,TurnYaw,0.));
     if(!bClose && Range<510.)
     {
         bClose=true;

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "task": "V2-026K",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562116b29451de782217a69974252e81784 Neighbours and working local Journey",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef Tools/Meridian/{forms,materials_editor}.py",
+    "#140 fc29b5a320e633ea1ab57fb623220a829ae23df5 Tools/Footfall/people.py"
+  ],
+  "privateProducts": [
+    "/Game/Generated/FerryCrew/C01 • sixteen original meshes and opaque material"
+  ],
+  "notes": [
+    "Uses the same three reserved station slots and reuses existing scheduling with or without #157.",
+    "Local opt-in -EBMFerryCrew. Quest observation only. No map edits."
+  ],
+  "files": [
+    {
+      "path": "Design/FerryCrew/DOT.md",
+      "sha256": "5c4b841131f33cdbd0a0d2bd261b0d0cf2aeab928161f46f03eb08b4cec1ad0f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FerryCrew/EBMFerryResident.cpp",
+      "sha256": "344166c2105acb0bb9fd992cd110cdb06837bba4925ab261f830479bbdf914b8"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FerryCrew/EBMFerryResident.h",
+      "sha256": "ae79462f1905194661f57fc471a1d4fa5749ee4b238f6924f9a7498654de8933"
+    },
+    {
+      "path": "Tools/FerryCrew/after_145.patch",
+      "sha256": "37cbf9d472f55d4e6e9c825487ab5d8b7ef8768307ff809a4ee24b391944b5a8"
+    },
+    {
+      "path": "Tools/FerryCrew/import_editor.py",
+      "sha256": "fc291de93fe45dce28f4e5a0aa1179963cf05a0b9b77a1d83b5c6a8a58872bd4"
+    },
+    {
+      "path": "Tools/FerryCrew/residents.py",
+      "sha256": "e09060c625a58727aa9a9f2bd1e2f5302c250d945ae61ec0796f80dbf25f558e"
+    }
+  ]
+}

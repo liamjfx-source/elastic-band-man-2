@@ -1,0 +1,106 @@
+--- a/Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp
++++ b/Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp
+@@ -5,6 +5,7 @@
+ #if __has_include("../Storybook/EBMStorybook.h") && __has_include("../Journey/EBMJourney.h") && __has_include("../Workshop/EBMOpeningHours.h")
+ #define EBM_FERRY_LIGHT_ENABLED 1
+ #include "EBMShiftTable.h"
++#include "../FerryCrew/EBMFerryResident.h"
+ #include "Animation/AnimSequence.h"
+ #include "Animation/SkeletalMeshActor.h"
+ #include "Components/PointLightComponent.h"
+@@ -107,8 +108,41 @@
+         return P;
+     }
+ 
++    static void NamePerson(FSpot& S,int32 I,AActor* A)
++    {
++        A->Tags.AddUnique(FName(*FString::Printf(TEXT("EBM_NEIGHBOUR=%s"),People[I].Id)));
++        auto* Name=NewObject<UTextRenderComponent>(A,NAME_None,RF_Transient);
++        A->AddInstanceComponent(Name);
++        Name->SetupAttachment(A->GetRootComponent());
++        Name->SetAbsolute(false,true,true);
++        Name->SetHorizontalAlignment(EHTA_Center);
++        Name->SetWorldSize(18.f);
++        Name->SetText(FText::FromString(People[I].Name));
++        Name->SetTextRenderColor(People[I].Colour);
++        Name->SetRelativeLocation(FVector(0,0,202.));
++        Name->SetCollisionEnabled(ECollisionEnabled::NoCollision);
++        Name->SetCastShadow(false);
++        Name->RegisterComponent();
++        S.Caption=Name;
++        S.Actor=A;
++    }
++
+     void Meet(AEBMCharacter& H,FSpot& S,int32 I,const FVector& Point)
+     {
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMFerryCrew")))
++        {
++            if(auto* Guest=H.GetWorld()->SpawnActor<AEBMFerryResident>(Point,FRotator::ZeroRotator,Params(H)))
++            {
++                if(Guest->Dress(I))
++                {
++                    NamePerson(S,I,Guest);
++                    return;
++                }
++                Guest->Destroy();
++                UE_LOG(LogTemp,Warning,TEXT("Ferry Crew C01 missing for %s. Using the old attendant."),People[I].Id);
++            }
++        }
++        if(bMissingBody) return;
+         auto* Body=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
+         auto* Idle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle"));
+         if(!Body || !Idle || !Body->GetSkeleton() || Idle->GetSkeleton()!=Body->GetSkeleton())
+@@ -120,7 +154,6 @@
+         auto* A=H.GetWorld()->SpawnActor<ASkeletalMeshActor>(Point,FRotator::ZeroRotator,Params(H));
+         if(!A) return;
+         A->SetActorEnableCollision(false);
+-        A->Tags.AddUnique(FName(*FString::Printf(TEXT("EBM_NEIGHBOUR=%s"),People[I].Id)));
+         auto* Mesh=A->GetSkeletalMeshComponent();
+         Mesh->SetMobility(EComponentMobility::Movable);
+         Mesh->SetCanEverAffectNavigation(false);
+@@ -160,20 +193,7 @@
+             Piece({Side*14,20,104},{22,2,4},Trim);
+             if(I==2) Piece({Side*14,20,102},{4,2,12},Trim);
+         }
+-        auto* Name=NewObject<UTextRenderComponent>(A,NAME_None,RF_Transient);
+-        A->AddInstanceComponent(Name);
+-        Name->SetupAttachment(A->GetRootComponent());
+-        Name->SetAbsolute(false,true,true);
+-        Name->SetHorizontalAlignment(EHTA_Center);
+-        Name->SetWorldSize(18.f);
+-        Name->SetText(FText::FromString(People[I].Name));
+-        Name->SetTextRenderColor(People[I].Colour);
+-        Name->SetRelativeLocation(FVector(0,0,202.));
+-        Name->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+-        Name->SetCastShadow(false);
+-        Name->RegisterComponent();
+-        S.Caption=Name;
+-        S.Actor=A;
++        NamePerson(S,I,A);
+     }
+ 
+     void RestoreLamp(AEBMCharacter& H,const FVector& Point)
+@@ -267,7 +287,7 @@
+             const bool Night=Time.Open(1080,360);
+             if(Light->IsVisible()!=Night) Light->SetVisibility(Night);
+         }
+-        if(bMissingBody) return;
++        if(bMissingBody && !FParse::Param(FCommandLine::Get(),TEXT("EBMFerryCrew"))) return;
+         for(int32 I=0;I<Count;++I)
+         {
+             auto& S=Residents[I];
+@@ -278,7 +298,13 @@
+             const FVector P=A->GetActorLocation();
+             const bool Near=FVector::DistSquared(H.GetActorLocation(),P)<850.*850.;
+             const FVector Face=Near?H.GetActorLocation()-P:P-S.Anchor;
+-            if(!Face.IsNearlyZero()) A->SetActorRotation(FRotator(0,Face.Rotation().Yaw-90.,0));
++            if(auto* Guest=Cast<AEBMFerryResident>(A))
++            {
++                Guest->Observe(Face,FVector::Dist(H.GetActorLocation(),P),
++                               Run->Get(Page,Field(I,TEXT("start")))!=0,
++                               Run->Get(Page,Field(I,TEXT("done")))!=0);
++            }
++            else if(!Face.IsNearlyZero()) A->SetActorRotation(FRotator(0,Face.Rotation().Yaw-90.,0));
+             if(auto* Name=S.Caption.Get())
+             {
+                 Name->SetVisibility(Near);
