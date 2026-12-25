@@ -9,6 +9,7 @@ from typing import NamedTuple
 from shapely import LineString, Point
 from forms import Parts, add, mul, norm
 from finish import ribbon, crown
+from wards import ART
 from clock_garden import (CENTRE, LAPS, TOP, RISE, SWEEP, APRON, SKY_Z,
                           RING_RADIUS, RING_WIDTH, TAXI_CRUISE)
 
@@ -24,7 +25,7 @@ TURNS=3.+(pi-EXIT)/tau
 LOOPS=ceil(TURNS*192)
 DECK=366.25
 GARDENS=(180,339,495)
-COLURS=('aqua','blossom','jade','lilac')
+COLOURS=('aqua','blossom','jade','lilac')
 CHANNELS=('skybeam','iris','lagoon','reef')
 INNER=RING_RADIUS-RING_WIDTH/2
 MOUTH=INNER*sin(tau/240)
@@ -148,7 +149,7 @@ def panel(mesh,a,b,s,u,v,w,x,colour):
 def deck(parts,rows):
     stone,glass,trim,paint=(parts[k] for k in ('Structure','Glass','Detail','Marking'))
     for i,(a,b) in enumerate(zip(rows,rows[1:])):
-        hue=COLURS[a.stage]
+        hue=COLOURS[a.stage]
         stone.face([a.edge(-1),b.edge(-1),b.edge(1),a.edge(1)],'bluefog' if i%9 else 'rail')
         stone.face([a.edge(1,0,-.46),b.edge(1,0,-.46),
                     b.edge(-1,0,-.46),a.edge(-1,0,-.46)],'porcelain')
@@ -236,6 +237,13 @@ def supports(parts,rows,reduced):
     # Two sets of tapered pylons flank the bridge. Keep the middle of the
     # crossing open to the hero, including a charged jump and high camera.
     for side in (-1,1):
+        for r in (RADIAL,199.):
+            a=bridge(r)
+            shoe=a.edge(side,1.16,.58)
+            shell.tube(a.edge(side,-.13,-.34),shoe,.259,'titanium',10,.186)
+            shell.tube(a.edge(side,-.13,-.34),a.edge(side,1.16,-.34),.18,'satin',10)
+            shell.tube(a.edge(side,1.16,-.34),shoe,.162,'satin',9)
+            trim.tube(a.edge(side,1.16,.54),a.edge(side,1.16,.69),.182,'honey',12)
         for r,height in ((73.,23.5),(165.,20.)):
             foot=bridge(r)
             a=foot.edge(side,1.16,height)
@@ -353,6 +361,7 @@ def build(city,lights,reduced):
     fixtures(parts,lights,rows,reduced)
     supports(parts,rows,reduced)
     shelters(parts,lights,rows,reduced)
+    signs(parts,rows)
     marks=[0,*GARDENS,LOOPS,len(rows)-1]
     names=['Spiral turnout','Orchard','Tea terrace','Fern house','East crossing','Clock Garden']
     guide={
@@ -361,4 +370,50 @@ def build(city,lights,reduced):
         'marks':[dict(name=name,index=i) for name,i in zip(names,marks)],
         'road':False,'landing':False,'teleport':False}
     return parts,guide
+
+# Drawn digits and short directional arrows are readable without relying
+# on colour. Each side gives the height still to climb or descend.
+LINES=(((2,1),(8,1)),((8,1),(8,5)),((8,5),(8,9)),((2,9),(8,9)),
+       ((2,5),(2,9)),((2,1),(2,5)),((2,5),(8,5)))
+DIGITS=('012345','12','01643','01623','5612','05623','056234','012','0123456','012356')
+UNIT=(((1,9),(1,3),(4,3),(5,4),(6,3),(9,3),(9,9)),((5,4),(5,9)))
+UP=(((1,5),(5,1),(9,5)),((5,1),(5,9)))
+
+
+def signs(parts,rows):
+    shell,trim=parts['Structure'],parts['Detail']
+    for i in (0,*GARDENS,LOOPS,len(rows)-14):
+        a=rows[i]
+        # Move a panel into the inner recess on the three flat side bays.
+        if i in GARDENS:
+            u=-3.73
+            z=2.78
+            for f in (-.81,.81):
+                shell.tube(a.at(u+f,3.22),a.at(u+f,3.92),.042,'titanium',8)
+        else:
+            u=0.
+            z=4.13 if i==0 else 3.81
+            for side in (-1,1):
+                r=a.edge(side,-.085,1.29)
+                q=a.edge(side,-.085,z)
+                shell.tube(r,q,.087,'satin',10,.074)
+                shell.tube(q,a.at(side*1.18,z),.087,'satin',10)
+        shell.box(a.at(u,z),(.142,2.53,.757),'midnight',a.yaw())
+        trim.box(a.at(u,z+.397),(.149,2.56,.065),'aqua',a.yaw())
+        trim.box(a.at(u,z-.397),(.149,2.56,.065),'daylamp',a.yaw())
+        for direction in (1,-1):
+            vertical=(SKY_Z-a.p[2]) if direction==1 else (a.p[2]-TOP)
+            value=str(max(0,round(vertical)))
+            logo=ART['ring'] if direction==1 else ART['wheel']
+            arrow=[[(x,y if direction==1 else 10-y) for x,y in path] for path in UP]
+            symbols=[logo,arrow]+[[LINES[int(k)] for k in DIGITS[int(d)]] for d in value]+[UNIT]
+            for j,shape in enumerate(symbols):
+                shift=(j-(len(symbols)-1)/2)*.388
+                hue='jade' if j==0 else 'honey' if j==1 else 'snow'
+                for path in shape:
+                    for (x,y),(xx,yy) in zip(path,path[1:]):
+                        def point(h,v):
+                            return a.at(u+direction*(shift+(h-5.)*.039),
+                                        z+(5.-v)*.048,-direction*.098)
+                        trim.tube(point(x,y),point(xx,yy),.022,hue,7)
 
