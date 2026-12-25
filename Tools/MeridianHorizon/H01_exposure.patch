@@ -1,0 +1,7 @@
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -15,3 +15,3 @@
+ float Sun(UWorld* W){float Lux=0;for(TActorIterator<ADirectionalLight> It(W);It;++It)if(auto* L=It->FindComponentByClass<UDirectionalLightComponent>())Lux=FMath::Max(Lux,L->Intensity);return FMath::Max(Lux,.1f);}
+-float Bias(UWorld* W,bool Inside,bool Meridian=false){const bool Marquee=Meridian&&!Inside&&W&&W->GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1"));return FMath::Clamp(-9.5f+FMath::Log2(BaseSun/Sun(W))+(Inside?2.2f:0.f),-11.f,Marquee?-5.8f:-3.5f);}
++float Bias(UWorld* W,bool Inside,bool Meridian=false){const bool Marquee=Meridian&&!Inside&&W&&(W->GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1"))||W->GetPackage()->GetName()==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01"));return FMath::Clamp(-9.5f+FMath::Log2(BaseSun/Sun(W))+(Inside?2.2f:0.f),-11.f,Marquee?-5.8f:-3.5f);}
+ void Modify(FPostProcessSettings& P,float B){P.bOverride_AutoExposureMethod=true;P.AutoExposureMethod=AEM_Manual;P.bOverride_AutoExposureApplyPhysicalCameraExposure=true;P.AutoExposureApplyPhysicalCameraExposure=false;P.bOverride_AutoExposureBias=true;P.AutoExposureBias=B;}
