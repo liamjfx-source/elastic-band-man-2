@@ -1,0 +1,14 @@
+--- a/Source/ElasticBandManV2/EBMZermattRegion.cpp
++++ b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+@@ -644,4 +644,5 @@
+ 
+ #include "MeridianFuture/FutureNativeQA.inl"
++#include "MeridianFuture/TransportClearanceQA.inl"
+ static void PreviewMeridianPhotos(UWorld& World)
+ {
+@@ -766,4 +767,5 @@
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPisteSmoke")))BeginPisteSmoke(World);
+         EBMCityCartography::InvalidateNativeIndex(&World);
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianTransportClearance"))){const bool Saved=MeridianTransportClearance(World);FPlatformMisc::RequestExitWithStatus(false,Saved?0:128);return;}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianGeometryQA"))){const bool Good=EBMMeridianQA::VerifyGeometry(World);FPlatformMisc::RequestExitWithStatus(false,Good?0:115);return;}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMFutureQA"))){EBMMeridianQA::Survey(World); EBMMeridianQA::VerifyGeometry(World); EBMCityCartography::Get(&World); VerifyMeridianFuture(World);}

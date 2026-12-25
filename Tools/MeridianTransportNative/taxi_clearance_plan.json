@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "map_suffix": "_P02_H01",
+  "source_sha256": "8a0c892cd995538ff08535fb45c638d1a685e6e0b1aa1ee9ee47b4bafbf8aa50",
+  "manifest_sha256": "9f264e0f8ea13e0ef8f98c82768b0a9e5a1bf2532d605835ece1d968e999f93b",
+  "altitude_cm": 43800,
+  "candidates": [
+    {
+      "id": "works",
+      "name": "Relay Works",
+      "side": 1,
+      "world_cm": [
+        133696.05214220917,
+        -50955.50416660824,
+        151
+      ],
+      "yaw_deg": -180.136,
+      "air_lane_min_cm": 54766.21508333895,
+      "air_lane_clear": true,
+      "original_primary": true,
+      "street_center_cm": [
+        133800.0,
+        -49295.7,
+        0
+      ]
+    },
+    {
+      "id": "works",
+      "name": "Relay Works",
+      "side": -1,
+      "world_cm": [
+        133703.93264544773,
+        -47635.51351938215,
+        151
+      ],
+      "yaw_deg": -0.13599999999999568,
+      "air_lane_min_cm": 58086.094908401734,
+      "air_lane_clear": true,
+      "original_primary": false,
+      "street_center_cm": [
+        133800.0,
+        -49295.7,
+        0
+      ]
+    },
+    {
+      "id": "market",
+      "name": "Rain Market",
+      "side": 1,
+      "world_cm": [
+        181569.05518234338,
+        -98011.31856987522,
+        151
+      ],
+      "yaw_deg": -10.427999999999997,
+      "air_lane_min_cm": 22901.794444387786,
+      "air_lane_clear": true,
+      "original_primary": true,
+      "street_center_cm": [
+        181170.3,
+        -99625.8,
+        0
+      ]
+    },
+    {
+      "id": "market",
+      "name": "Rain Market",
+      "side": -1,
+      "world_cm": [
+        180968.13588826742,
+        -101276.48257831449,
+        151
+      ],
+      "yaw_deg": 169.572,
+      "air_lane_min_cm": 20039.22028553156,
+      "air_lane_clear": true,
+      "original_primary": false,
+      "street_center_cm": [
+        181170.3,
+        -99625.8,
+        0
+      ]
+    },
+    {
+      "id": "clinic",
+      "name": "Lumen Clinic",
+      "side": 1,
+      "world_cm": [
+        91049.57941366016,
+        -109554.13572867322,
+        151
+      ],
+      "yaw_deg": 21.751000000000005,
+      "air_lane_min_cm": 6482.464912324415,
+      "air_lane_clear": true,
+      "original_primary": true,
+      "street_center_cm": [
+        91571.8,
+        -111133.0,
+        0
+      ]
+    },
+    {
+      "id": "clinic",
+      "name": "Lumen Clinic",
+      "side": -1,
+      "world_cm": [
+        92279.88392581105,
+        -112637.76197181313,
+        151
+      ],
+      "yaw_deg": 201.75099999999998,
+      "air_lane_min_cm": 3262.2841551894603,
+      "air_lane_clear": true,
+      "original_primary": false,
+      "street_center_cm": [
+        91571.8,
+        -111133.0,
+        0
+      ]
+    },
+    {
+      "id": "exchange",
+      "name": "Pearl Exchange",
+      "side": 1,
+      "world_cm": [
+        148719.69669765743,
+        -209514.7429099432,
+        151
+      ],
+      "yaw_deg": -57.599,
+      "air_lane_min_cm": 10852.363262328807,
+      "air_lane_clear": true,
+      "original_primary": true,
+      "street_center_cm": [
+        147264.5,
+        -210319.80000000002,
+        0
+      ]
+    },
+    {
+      "id": "exchange",
+      "name": "Pearl Exchange",
+      "side": -1,
+      "world_cm": [
+        145916.55903386444,
+        -211293.736793526,
+        151
+      ],
+      "yaw_deg": 122.40100000000001,
+      "air_lane_min_cm": 14171.807683672523,
+      "air_lane_clear": true,
+      "original_primary": false,
+      "street_center_cm": [
+        147264.5,
+        -210319.80000000002,
+        0
+      ]
+    },
+    {
+      "id": "harbour",
+      "name": "Kite Harbour",
+      "side": 1,
+      "world_cm": [
+        202145.11828197187,
+        -208593.19959704013,
+        151
+      ],
+      "yaw_deg": -1.5840000000000032,
+      "air_lane_min_cm": 1584.7499007697547,
+      "air_lane_clear": true,
+      "original_primary": true,
+      "street_center_cm": [
+        201999.3,
+        -210249.80000000002,
+        0
+      ]
+    },
+    {
+      "id": "harbour",
+      "name": "Kite Harbour",
+      "side": -1,
+      "world_cm": [
+        202053.34520244098,
+        -211911.930936253,
+        151
+      ],
+      "yaw_deg": 178.416,
+      "air_lane_min_cm": 958.4514231848409,
+      "air_lane_clear": true,
+      "original_primary": false,
+      "street_center_cm": [
+        201999.3,
+        -210249.80000000002,
+        0
+      ]
+    },
+    {
+      "id": "crown",
+      "name": "Helios Observatory",
+      "side": 1,
+      "world_cm": [
+        106311.56306793308,
+        -280374.3877975396,
+        151
+      ],
+      "yaw_deg": 76.959,
+      "air_lane_min_cm": 8176.662358940486,
+      "air_lane_clear": true,
+      "original_primary": true,
+      "street_center_cm": [
+        107906.2,
+        -280846.4,
+        0
+      ]
+    },
+    {
+      "id": "crown",
+      "name": "Helios Observatory",
+      "side": -1,
+      "world_cm": [
+        109545.93642912127,
+        -281123.5399586099,
+        151
+      ],
+      "yaw_deg": 256.959,
+      "air_lane_min_cm": 8024.5807482463815,
+      "air_lane_clear": true,
+      "original_primary": false,
+      "street_center_cm": [
+        107906.2,
+        -280846.4,
+        0
+      ]
+    }
+  ]
+}
