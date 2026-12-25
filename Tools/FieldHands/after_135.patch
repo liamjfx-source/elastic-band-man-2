@@ -1,0 +1,92 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -106,6 +106,8 @@
+     bool Hanging=false;
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    bool WorkHands=false;
++    FQuat WorkPalm[2]{FQuat::Identity,FQuat::Identity};
+ };
+ 
+ namespace Detail
+@@ -116,11 +118,11 @@
+     return !X.ContainsNaN() && X.GetScale3D().GetMin()>1.e-7 && X.GetRotation().IsNormalized();
+ }
+ 
+-inline FVector Fibre(const FVector& Scale,int32 Axis,double Ratio)
++inline FVector Fibre(const FVector& Scale,int32 Axis,double Ratio,double Cap=3.65)
+ {
+     // Modest radial narrowing counteracts the axial pull. A fan of thin
+     // separated bands disappears under full inverse-volume compensation.
+-    Ratio=FMath::Clamp(Ratio,.72,3.65);
++    Ratio=FMath::Clamp(Ratio,.72,Cap);
+     const double Radial=FMath::Clamp(FMath::Pow(Ratio,-.28),.68,1.12);
+     FVector Shape(Radial);
+     Shape[Axis]=Ratio;
+@@ -237,8 +239,8 @@
+         Lower.SetRotation((MixB*Lower.GetRotation()).GetNormalized());
+         End.SetRotation((MixB*End.GetRotation()).GetNormalized());
+         const double Ratio=FMath::Lerp(1.,Scale,Weight);
+-        Upper.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Ratio));
+-        Lower.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Ratio));
++        Upper.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Ratio,In.WorkHands?6.4:3.65));
++        Lower.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Ratio,In.WorkHands?6.4:3.65));
+         Lower.SetLocation(Base+SegmentA);
+         End.SetLocation(Base+SegmentA+SegmentB);
+         return Usable(Upper) && Usable(Lower) && Usable(End);
+@@ -290,7 +292,15 @@
+             const FVector Wing=In.Side*Sign;
+             const int32 A=S==0?ArmL:ArmR;
+             const FVector Outside=(Wing*.77-In.Up*.59-In.Ahead*.29).GetSafeNormal();
+-            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],3.6)) return false;
++            const double Cap=In.WorkHands?6.4:(3.6);
++            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],Cap)) return false;
++            if(In.WorkHands)
++            {
++                if(!Rig.Hands || !In.WorkPalm[S].IsNormalized()) return false;
++                const auto Palm=(In.WorkPalm[S]*Rig.HandBasis[S].Inverse()).GetNormalized();
++                auto& Hand=Result[A+2];
++                Hand.SetRotation(FQuat::Slerp(Hand.GetRotation(),Palm,In.Grip[S]).GetNormalized());
++            }
+             if(In.Trail<=.0001) continue;
+             const int32 L=S==0?LegL:LegR;
+             const double Span=Rig.Span[L]+Rig.Span[L+1];
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -3,6 +3,7 @@
+ #pragma once
+ #include "CoilStretchPose.h"
+ #include "../BandShot/EBMShotPose.h"
++#include "../FieldHands/EBMFieldHands.h"
+ #include "../EBMWorld.h"
+ #include "../StretchTargeting/EBMPingMovement.h"
+ #include "Components/SkeletalMeshComponent.h"
+@@ -56,7 +57,7 @@
+ {
+     FRig Rig;
+     FFrame Pose;
+-    FFrame Firing;
++    FFrame Firing,Working;
+     bool bShotFree=false;
+     TWeakObjectPtr<USkeletalMesh> Bound;
+     TWeakObjectPtr<AEBMCharacter> Owner;
+@@ -386,7 +387,9 @@
+         bShotFree=false;
+         Capture(Mesh,bOtherPose,Dt);
+         Firing=EBMBandShot::Sample(Mesh,bShotFree,&Control::LimitReach);
+-        const bool bActive=Pose.Active || Firing.Active;
++        Working=FFrame{};
++        UEBMFieldHands::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands && !Firing.Active,Working);
++        const bool bActive=Pose.Active || Firing.Active || Working.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+         if(bWide!=bActive && IsValid(Mesh))
+@@ -400,7 +403,7 @@
+ 
+     void Apply(FCompactPose& Output) const
+     {
+-        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Pose,Output);
++        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Pose,Output);
+     }
+ };
+ }
