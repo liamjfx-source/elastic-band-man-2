@@ -1,0 +1,159 @@
+--- a/Source/ElasticBandManV2/FieldHands/EBMFieldGesture.cpp
++++ b/Source/ElasticBandManV2/FieldHands/EBMFieldGesture.cpp
+@@ -66,7 +66,12 @@
+         if(Site.ContainsNaN() || FVector::Dist2D(Site,Origin)>285.) return false;
+         Spot=Site;
+         const auto Has=[&](const TCHAR* Item){return H.Inventory.FindRef(Item)>0;};
+-        switch(Node->Kind)
++        if(Node->ActorHasTag(TEXT("EBM_EXCAVATION")))
++        {
++            Task=Node->ActorHasTag(TEXT("EBM_SLATE_PICK"))?ETask::Mine:ETask::Dig;
++            Spot.Z+=Node->HP==3?26.:Node->HP==2?20.:14.;
++        }
++        else switch(Node->Kind)
+         {
+             case EEBMKind::Tree:
+                 Task=H.bStarterAxe && Has(TEXT("Basic axe"))?ETask::Chop:ETask::Pull;
+@@ -89,9 +94,11 @@
+             if(FMath::IsFinite(Slot) && Slot>0.) Duration=FMath::Clamp(Slot*.95,.18,.84);
+         }
+         FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMWorkFace),true,&H);
++        if(Task==ETask::Mine || Task==ETask::Dig) Q.AddIgnoredActor(Node);
+         FHitResult Hit;
+         if(H.GetWorld()->LineTraceSingleByChannel(Hit,Origin+FVector(0,0,29),Spot,ECC_Visibility,Q))
+         {
++            if(Task==ETask::Mine || Task==ETask::Dig) return false;
+             if(Track::OwnsFace(Hit.GetActor(),Node)) Spot=Hit.ImpactPoint;
+             else if(FVector::Dist2D(Hit.ImpactPoint,Site)>86.) return false;
+             else Spot=Hit.ImpactPoint;
+@@ -172,6 +179,37 @@
+ 
+     switch(Task)
+     {
++        case ETask::Mine:
++        case ETask::Dig:
++        {
++            // The head of the pick is beyond the top palm. The scoop
++            // lives below the lower grip. Both use the evaluated shaft.
++            const bool Pick=Task==ETask::Mine;
++            const double Strike=Ramp(T,Pick?.14:.10,Pick?.42:.37);
++            const double LiftOut=Ramp(T,.49,.80);
++            const double Spring=Ramp(T,.424,.51)-Ramp(T,.51,.64);
++            const double Throw=Ramp(T,.54,.69)-Ramp(T,.69,.85);
++            const double Tilt=Pick?-.32+2.58*Strike-.24*Spring-1.78*LiftOut:
++                                      -.74+.39*Strike-.42*Spring-.32*LiftOut-.40*Throw;
++            Up=Z*FMath::Cos(Tilt)+A*FMath::Sin(Tilt);
++            Along=FVector::CrossProduct(Y,Up).GetSafeNormal();
++            const FVector Tip=Pick?Up*49.+Along*17.:-Up*57.+Along*7.;
++            const FVector Home=Pick?At(34,18,14):At(42,6,-13);
++            const FVector Land=Spot-Tip+Z*(Spring*(Pick?9.:4.));
++            const FVector Return=Pick?At(39,4,-16):At(56,-22.*Throw,-21.+24.*Throw);
++            // Follow a raised arc. Do not drag the inverted tool below
++            // the surface on wind-up or on the flick out of the cut.
++            const double Arc=4.*Strike*(1.-Strike)+4.*LiftOut*(1.-LiftOut);
++            Hand[0]=FMath::Lerp(FMath::Lerp(Home,Land,Strike),Return,LiftOut)+Z*(Arc*(Pick?31.:16.));
++            Hand[1]=Hand[0]+Up*22.;
++            Direction[0]=(Along+Y*.42).GetSafeNormal();
++            Direction[1]=(Along-Y*.42).GetSafeNormal();
++            Cross[0]=-Up;Cross[1]=Up;
++            Turn=(Pick?.45:.22)-.62*Strike+.35*LiftOut-.21*Throw;
++            Lean=-.08+.53*Strike-.12*Spring-.40*LiftOut;
++            Length=1.+Stretch+.06*Spring;
++            break;
++        }
+         case ETask::Chop:
+         {
+             // Both hands share a haft. A high backswing leads the near
+@@ -325,7 +363,7 @@
+     const double Spread=FVector::Dist(P[0],P[1]);
+     FVector OriginOfTool=P[1],Scale=FVector::OneVector;
+     FQuat Facing=FQuat::Identity;
+-    if(Task==ETask::Chop)
++    if(Task==ETask::Chop || Task==ETask::Mine || Task==ETask::Dig)
+     {
+         if(Spread<12. || Spread>34. || FVector::DotProduct(Axis,Up)<.64) return false;
+         OriginOfTool=P[0];
+@@ -348,7 +386,8 @@
+     const FTransform Final(Facing,OriginOfTool,Scale);
+     // Hide a head that would cross a different wall or a guard. This
+     // cannot accept a hit, validate a gather or cause a damage event.
+-    const FVector End=Task==ETask::Chop?FVector(14,0,47):Task==ETask::Retrieve?
++    const FVector End=Task==ETask::Mine?FVector(17,0,49):Task==ETask::Dig?FVector(7,0,-57):
++        Task==ETask::Chop?FVector(14,0,47):Task==ETask::Retrieve?
+         FVector(26,0,0):Task==ETask::Assemble?FVector(8,0,32):FVector(17,0,0);
+     FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMToolSpace),false,&H);
+     FHitResult Hit;
+--- a/Source/ElasticBandManV2/FieldHands/EBMFieldGesture.h
++++ b/Source/ElasticBandManV2/FieldHands/EBMFieldGesture.h
+@@ -5,7 +5,7 @@
+ 
+ namespace EBMFieldHands
+ {
+-enum class ETask : uint8 { Pull, Scoop, Sort, Chop, Sift, Retrieve, Mill, Assemble };
++enum class ETask : uint8 { Pull, Scoop, Sort, Chop, Sift, Retrieve, Mill, Assemble, Mine, Dig };
+ 
+ struct FGesture
+ {
+--- a/Source/ElasticBandManV2/FieldHands/EBMFieldHands.cpp
++++ b/Source/ElasticBandManV2/FieldHands/EBMFieldHands.cpp
+@@ -39,6 +39,8 @@
+ {
+     switch(Task)
+     {
++        case ETask::Mine:return TEXT("SlatePick");
++        case ETask::Dig:return TEXT("FieldSpade");
+         case ETask::Chop:return TEXT("WoodAxe");
+         case ETask::Sift:return TEXT("RiverSieve");
+         case ETask::Retrieve:return TEXT("LoopMagnet");
+@@ -74,11 +76,13 @@
+     if(!G.Prepare(H,Node,Bench)) return;
+     if(const TCHAR* Id=G.Model())
+     {
+-        const auto Path=FString::Printf(TEXT("/Game/Generated/FieldHands/H01/SM_%s.SM_%s"),Id,Id);
++        const bool Field=G.Task==ETask::Mine || G.Task==ETask::Dig;
++        const FString Root=Field?TEXT("/Game/Generated/DeepTime/D01/"):TEXT("/Game/Generated/FieldHands/H01/");
++        const FString Path=Root+FString::Printf(TEXT("SM_%s.SM_%s"),Id,Id);
+         auto* Model=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
+         auto* Finish=IsValid(Model)?Model->GetMaterial(0):nullptr;
+         if(!IsValid(Finish) || Model->GetPathName()!=Path ||
+-           Finish->GetPathName()!=TEXT("/Game/Generated/FieldHands/H01/M_Meridian_Metal.M_Meridian_Metal"))
++           Finish->GetPathName()!=Root+TEXT("M_Meridian_Metal.M_Meridian_Metal"))
+         {
+             // A skipped art import cannot move or undo a gameplay action.
+             if(G.Task==ETask::Chop) G.Task=ETask::Pull;
+--- a/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include "../EBMWorld.h"
+ #include "../HomeKeys/EBMHomeKeys.h"
++#include "../DeepTime/EBMDeepTime.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
+ 
+@@ -12,6 +13,7 @@
+ {
+     if(!H.HasAuthority() || H.GetNetMode()!=NM_Standalone) return;
+     UEBMHomeKeys::Install(H);
++    UEBMDeepTime::Install(H);
+     UEBMTrailFriends::Install(H,[](AEBMCharacter& Rider)
+     {
+         return !Rider.bGrappling && AEBMController::CanFreeSwing(Rider);
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -3,6 +3,7 @@
+ #include "../EBMWorld.h"
+ #include "../Neighbours/EBMNeighbours.h"
+ #include "../HomeKeys/EBMListings.h"
++#include "../DeepTime/EBMDeepTime.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+ #include "../Environment/EBMDayNightCycle.h"
+ #include "../Seasons/EBMSeasonWeather.h"
+@@ -55,6 +56,7 @@
+     if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
++    if(Id==TEXT("deeptime")) return C.Hero.FindComponentByClass<UEBMDeepTime>()!=nullptr;
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
+     if(Id==TEXT("festival")) return C.Hero.FindComponentByClass<UEBMFestivalBox>()!=nullptr;
+     if(Id==TEXT("companions"))
