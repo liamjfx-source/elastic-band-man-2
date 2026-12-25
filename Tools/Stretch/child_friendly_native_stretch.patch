@@ -1,0 +1,65 @@
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingControls.cpp
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingControls.cpp
+@@ -108,14 +108,14 @@
+         {
+             if(!bHasMouse||WasMouse) { CancelLocationPing(); return; }
+             const bool bRightStrip=Cursor.X>W-100;
+-            if(Cursor.Y>H-62||(Cursor.X<100&&Cursor.Y>H-263&&Cursor.Y<H-215)||
+-               (bRightStrip&&Cursor.Y>H-210&&Cursor.Y<H-105))
++            if(!PlayerHUDEnabled()&&(Cursor.Y>H-62||(Cursor.X<100&&Cursor.Y>H-263&&Cursor.Y<H-215)||
++               (bRightStrip&&Cursor.Y>H-210&&Cursor.Y<H-105)))
+             {
+                 ClickAt(Cursor.X,Cursor.Y);
+                 CancelLocationPing();
+                 return;
+             }
+-            if((bRightStrip&&Cursor.Y>H-265)||(Cursor.X<120&&Cursor.Y>H-210))
++            if((!PlayerHUDEnabled()||CompactTouchEnabled())&&((bRightStrip&&Cursor.Y>H-265)||(Cursor.X<120&&Cursor.Y>H-210)))
+             {
+                 // The other touch chrome must never become an aim surface.
+                 CancelLocationPing();
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMStretchTargetRules.h
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMStretchTargetRules.h
+@@ -21,8 +21,8 @@
+ struct Limits { double horizontal, vertical; };
+ // Provisional balance: retain the existing grapple horizontal progression;
+ // a beginner can reach ordinary roofs, with higher buildings earned by XP.
+-inline Limits MaxReach(int l) { l=Level(l); return {1200.0+18.0*l,800.0+6.0*l}; }
+-inline constexpr double BasePower=0.32;
++inline Limits MaxReach(int l) { l=Level(l); return {6000.0+18.0*l,6000.0+6.0*l}; }
++inline constexpr double BasePower=0.65;
+ inline double Power(double charge) { return BasePower+(1.0-BasePower)*Unit(charge); }
+ inline double ChargeNeeded(double cost) { return Unit((cost-BasePower)/(1.0-BasePower)); }
+ inline double Horizontal(Point a,Point b) { return std::hypot(b.x-a.x,b.y-a.y); }
+@@ -105,7 +105,7 @@
+     Phase phase=Phase::Idle;
+     double x0=0,y0=0,elapsed=0;
+ public:
+-    static constexpr double HoldSeconds=0.18, FullChargeSeconds=0.90, DragPixels=8.0;
++    static constexpr double HoldSeconds=0.18, FullChargeSeconds=0.55, DragPixels=8.0;
+     Phase State() const { return phase; }
+     double Charge() const { return phase==Phase::Charging?Unit((elapsed-HoldSeconds)/FullChargeSeconds):0; }
+     void Reset() { *this=Pointer{}; }
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMStretchTargetNative.h
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMStretchTargetNative.h
+@@ -64,6 +64,20 @@
+        !Target.IsValidBlockingHit()||!Target.GetComponent()) return Out;
+     if(Lock&&(Target.GetComponent()!=Lock->Surface.Get()||
+               !Target.ImpactPoint.Equals(Lock->LandingSurface,0.5))) return Out;
++    // Friendly roof targeting: a building face may resolve to its own walkable roof.
++    // Never retarget a locked release or substitute another building.
++    if(!Lock&&FMath::Abs(Target.ImpactNormal.Z)<.30&&!Cast<APawn>(Target.GetActor())&&!Target.GetComponent()->IsSimulatingPhysics())
++    {
++        const FVector In=-Target.ImpactNormal.GetSafeNormal2D();
++        for(double Inset:{180.,320.,500.})
++        {
++            const FVector At=Target.ImpactPoint+In*Inset;
++            FHitResult Roof;
++            if(World->LineTraceSingleByChannel(Roof,At+FVector(0,0,6000.),At+FVector(0,0,35.),ECC_Visibility,Params)&&
++               Roof.GetActor()==Target.GetActor()&&Roof.GetComponent()&&Movement->IsWalkable(Roof)&&Roof.ImpactNormal.Z>.1)
++            {Target=Roof;break;}
++        }
++    }
+     Out.bHasSurface=true;
+     Out.Surface=Target.GetComponent();
+     Out.LandingSurface=Lock?Lock->LandingSurface:Target.ImpactPoint;

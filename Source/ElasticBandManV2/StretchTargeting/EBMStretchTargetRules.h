@@ -22,7 +22,9 @@ struct Limits { double horizontal, vertical; };
 // Provisional balance: retain the existing grapple horizontal progression;
 // a beginner can reach ordinary roofs, with higher buildings earned by XP.
 inline Limits MaxReach(int l) { l=Level(l); return {1200.0+18.0*l,800.0+6.0*l}; }
-inline double Power(double charge) { return 0.32+0.68*Unit(charge); }
+inline constexpr double BasePower=0.32;
+inline double Power(double charge) { return BasePower+(1.0-BasePower)*Unit(charge); }
+inline double ChargeNeeded(double cost) { return Unit((cost-BasePower)/(1.0-BasePower)); }
 inline double Horizontal(Point a,Point b) { return std::hypot(b.x-a.x,b.y-a.y); }
 inline double Distance(Point a,Point b) { return std::hypot(Horizontal(a,b),b.z-a.z); }
 inline double ReachCost(Point a,Point b,int level)
@@ -113,6 +115,14 @@ public:
         elapsed=0; x0=x; y0=y;
         phase=allowed&&Finite(x)&&Finite(y)?Phase::Pending:Phase::Cancelled;
     }
+    // V, RT and the on-screen Ping control already have a single purpose.
+    // They can move the aim point immediately without becoming an orbit.
+    void PressAim(bool allowed)
+    {
+        if(phase!=Phase::Idle) return;
+        elapsed=HoldSeconds;
+        phase=allowed?Phase::Charging:Phase::Cancelled;
+    }
     Phase Tick(double x,double y,double dt,bool allowed)
     {
         if(phase==Phase::Idle||phase==Phase::Cancelled) return phase;
@@ -124,8 +134,8 @@ public:
         {
             // Early intentional drag is still camera orbit; after threshold
             // the accepted stretch owns pointer movement until release.
-            if(std::hypot(x-x0,y-y0)>=DragPixels) return phase=Phase::Orbit;
             if(elapsed>=HoldSeconds) return phase=Phase::Charging;
+            if(std::hypot(x-x0,y-y0)>=DragPixels) return phase=Phase::Orbit;
         }
         return phase;
     }
@@ -140,3 +150,4 @@ public:
     }
 };
 }
+

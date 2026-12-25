@@ -1,0 +1,234 @@
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -3,6 +3,7 @@
+ #include "EBMZermattExposure.h"
+ #include "EBMZermattGondolas.h"
+ #include "EBMZermattPistes.h"
++#include "StretchTargeting/EBMPingMovement.h"
+ #include "EBMStartMenu.h"
+ #include "EBMCoilAnim.h"
+ #include "EBMAssetShowroom.h"
+@@ -61,7 +62,7 @@
+ bool AEBMNode::WithinHome(const FVector& Point) const {return !bHasHome||EBMWoodland::WithinLeash(Point.X-Home.X,Point.Y-Home.Y,HomeRadius);}
+ void AEBMNode::ReturnHome(){if(bHasHome){SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);NextAttack=0;}}
+ void AEBMNode::Configure(EEBMKind K,const FString& Name,const FVector& Size,const FLinearColor& Color,int32 Difficulty){Kind=K;Label=Name;Level=Difficulty;MaxHP=HP=K==EEBMKind::Enemy?50+Difficulty*12:3;SetActorScale3D(Size/100.f);Tint(Shape,Color);ApplyPickupPresentation();}
+-AEBMCharacter::AEBMCharacter(){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
++AEBMCharacter::AEBMCharacter(const FObjectInitializer& ObjectInitializer):Super(ObjectInitializer.SetDefaultSubobjectClass<UEBMPingMovement>(ACharacter::CharacterMovementComponentName)){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
+ void AEBMCharacter::BeginPlay(){Super::BeginPlay();Tint(Proxy,FLinearColor(1,.7,.05));if(RoofPilotEnabled())AddRoofWindowLights();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRoofSmoke")))StartRoofSmoke();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRidgeSmoke")))StartRidgeSmoke();
+     InstallBuildingInteractor();
+     if (FParse::Param(FCommandLine::Get(),TEXT("EBMWorldFallSmoke"))) StartWorldFallSmoke();
+@@ -727,10 +728,11 @@
+ 
+ if(auto* Hero=Cast<AEBMCharacter>(GetPawn());Hero&&Hero->bOption1Hero){
+     TickOption1Smoke(*Hero,Dt);
+-    if(TickHeroPalette(*Hero))return;
++    if(TickHeroPalette(*Hero)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
+ }
+ if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->HasRider()&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen)
+ {
++    if(UnifiedStretchEnabled())CancelLocationPing();
+     if(WasInputKeyJustPressed(EKeys::M)||WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)){bMiniMapExpanded=true;ResetUnifiedAtlas();return;}
+     if(WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left))Rail->Command(ER48Command::Use);
+     if(WasInputKeyJustPressed(EKeys::C)||WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))Rail->Command(ER48Command::Camera);
+@@ -743,8 +745,8 @@
+     const float Zoom=(IsInputKeyDown(EKeys::Gamepad_DPad_Up)?1.f:0.f)-(IsInputKeyDown(EKeys::Gamepad_DPad_Down)?1.f:0.f);
+     Rail->RiderInput(MX,MY,0.,Look.X,Look.Y,Zoom,Dt);return;
+ }
+-if(EBMZermatt::TickGondola(*this,Dt)){float MX=0,MY=0;if(IsInputKeyDown(EKeys::LeftMouseButton)||IsInputKeyDown(EKeys::RightMouseButton))GetInputMouseDelta(MX,MY);const FVector2D Stick=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);ApplyLook(MX+Stick.X*Dt*120.f,MY+Stick.Y*Dt*120.f);return;}
+-if(EBMArcade::Tick(*this))return;
++if(EBMZermatt::TickGondola(*this,Dt)){if(UnifiedStretchEnabled())CancelLocationPing();float MX=0,MY=0;if(IsInputKeyDown(EKeys::LeftMouseButton)||IsInputKeyDown(EKeys::RightMouseButton))GetInputMouseDelta(MX,MY);const FVector2D Stick=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);ApplyLook(MX+Stick.X*Dt*120.f,MY+Stick.Y*Dt*120.f);return;}
++if(EBMArcade::Tick(*this)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
+ TickGamepadSmoke(*this,Dt);
+ const bool PadUse=WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
+ const bool PadMap=WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
+@@ -767,6 +769,7 @@
+ if (auto* Fallen=Cast<AEBMCharacter>(GetPawn()); Fallen && Fallen->bWaitingAfterWorldFall)
+ {
+     CancelMiniMapTravel();
++    if(UnifiedStretchEnabled())CancelLocationPing();
+     StretchOwner.Reset(); StretchFlightOwner.Reset();
+     bRoofHintReachable=false; bShowStretchMarker=false; bMiniMapExpanded=false;
+     float X=0,Y=0; int32 W=0,H=0; GetViewportSize(W,H);
+@@ -785,7 +788,7 @@
+         bMiniMapExpanded=!bMiniMapExpanded;
+         if(bMiniMapExpanded&&!EBMAtlas::Legacy())ResetUnifiedAtlas();
+         MiniMapRegionDetail=0;DevAtlasTarget.Reset();DevAtlasNotice.Reset();
+-        CancelMiniMapTravel();StretchOwner.Reset();bShowStretchMarker=false;
++        CancelMiniMapTravel();if(UnifiedStretchEnabled())CancelLocationPing();StretchOwner.Reset();bShowStretchMarker=false;
+         if(auto* Hero=Cast<AEBMCharacter>(GetPawn())){
+             Hero->bCharging=false;Hero->Charge=0.;
+             if(Hero->bGrappling||Hero->RoofPhase==AEBMCharacter::ERoofPhase::Approach||
+@@ -794,9 +797,9 @@
+     }
+ }
+ if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&FParse::Param(FCommandLine::Get(),TEXT("EBMStreetCar")))QueueStreetInteract();
+-if(TickStreetCar(*this,Dt,StreetCar)){if(PadMap)bMiniMapExpanded=false;CancelMiniMapTravel();StretchOwner.Reset();bRoofHintReachable=false;return;}
++if(TickStreetCar(*this,Dt,StreetCar)){if(UnifiedStretchEnabled())CancelLocationPing();if(PadMap)bMiniMapExpanded=false;CancelMiniMapTravel();StretchOwner.Reset();bRoofHintReachable=false;return;}
+ if(PadUse)bStreetInteractQueued=false;
+-auto* P=Cast<AEBMCharacter>(GetPawn());if(!P){StretchOwner.Reset();return;}UpdateCameraZoom(Dt,P);if(FParse::Param(FCommandLine::Get(),TEXT("EBMUnifiedAtlasSmoke")))TickUnifiedAtlasSmoke(*P);
++auto* P=Cast<AEBMCharacter>(GetPawn());if(!P){if(UnifiedStretchEnabled())CancelLocationPing();StretchOwner.Reset();return;}if(UnifiedStretchEnabled())TickLocationFlight(*P);UpdateCameraZoom(Dt,P);if(FParse::Param(FCommandLine::Get(),TEXT("EBMUnifiedAtlasSmoke")))TickUnifiedAtlasSmoke(*P);
+ if(!bMiniMapExpanded&&!bKeyMarkerSettingsOpen){
+     const float CameraDt=FMath::Min(Dt,.05f);
+     if(!PadLook.IsNearlyZero())ApplyLook(float(PadLook.X)*CameraDt*650.f,-float(PadLook.Y)*CameraDt*460.f);
+@@ -805,6 +808,7 @@
+ if(!EBMIsRidgePassenger(*P)&&!EBMAlpineSkiGear::Mounted(*P)){
+     if(PadUse)TryRivercrestSlide();
+     if(TickRivercrestSlide(*P,Dt)){
++        if(UnifiedStretchEnabled())CancelLocationPing();
+         if(IsInputKeyDown(EKeys::MiddleMouseButton)){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}
+         WasMouse=IsInputKeyDown(EKeys::LeftMouseButton);
+         WasSpace=IsInputKeyDown(EKeys::SpaceBar)||PadJump;
+@@ -814,6 +818,7 @@
+ }
+ if(EBMIsRidgePassenger(*P))
+ {
++    if(UnifiedStretchEnabled())CancelLocationPing();
+     EBMAlpineSkiGear::Tick(*P,*this,Dt,0.f,0.f,false,true);
+     WasSpace=IsInputKeyDown(EKeys::SpaceBar)||PadJump;WasRight=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple;
+     return;
+@@ -858,9 +863,10 @@
+ int32 W=0,H=0;GetViewportSize(W,H);
+ if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen){
+     if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Use);else GamepadInteract(*P,W*.5f,H*.5f);
+-    if(EBMIsRidgePassenger(*P))return;
+-}
+-const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()){if((FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))||FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
++    if(EBMIsRidgePassenger(*P)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
++}
++const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()||UnifiedStretchEnabled()){if((FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))||FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
++    if(UnifiedStretchEnabled())CancelLocationPing();
+     if(CompactTouchEnabled()){bCompactPressed=bCompactReleased=bCompactHeld=bCompactGrapple=false;CompactMove=FVector2D::ZeroVector;}
+     static const bool bDevAtlasTesting=FParse::Param(FCommandLine::Get(),TEXT("EBMDevTravelSmoke"));
+     if(bDevAtlasTesting)TickDeveloperAtlasSmoke(*P);
+@@ -886,20 +892,27 @@
+     }
+     WasMouse=Mouse;WasRight=Right;WasSpace=Space;
+     return;
+-}if(Right&&!WasRight&&(PadGrapple||MouseValid)&&!bKeyMarkerSettingsOpen){bTouchRoofInput=false;StartGrab(PadGrapple?W*.5f:MX,PadGrapple?H*.5f:MY);}if(!Right&&WasRight)P->EndGrapple();if(!EBMAlpineSkiGear::Mounted(*P)){if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();}if(IsInputKeyDown(EKeys::MiddleMouseButton)&&!bLeftOrbit){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial){if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Wait);else P->Ping(true); }WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
++}if(Right&&!WasRight&&(PadGrapple||MouseValid)&&!bKeyMarkerSettingsOpen){bTouchRoofInput=false;StartGrab(PadGrapple?W*.5f:MX,PadGrapple?H*.5f:MY);}if(!Right&&WasRight)P->EndGrapple();if(!EBMAlpineSkiGear::Mounted(*P)){if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();}if(IsInputKeyDown(EKeys::MiddleMouseButton)&&!bLeftOrbit){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial){if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Wait);else P->Ping(true); }WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);if(!UnifiedStretchEnabled())WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
+ float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);
+ if(!bKeyMarkerSettingsOpen){if(F==0.f)F=float(PadMove.Y);if(R==0.f)R=float(PadMove.X);}if(CompactTouchEnabled()){TickCompactTouch(*P,F,R);}else{TArray<FVector2D> LookTouches;for(int32 I=0;I<10;++I){float X,Y;bool Down;GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);FVector2D V(X,Y);if(Down&&!TouchDown[I]){bTouchRoofInput=true;TouchStart[I]=TouchPrev[I]=V;TouchRole[I]=IsMiniMapPointer(X,Y)?6:Y>H-62?4:(X>W-100&&Y>H-265&&Y<H-213)?5:(X<100&&Y>H-263&&Y<H-215)?4:(X<W*.43f&&Y>H*.62f)?1:(X>W-100&&Y>H-105)?3:(X>W-100&&Y>H-210)?4:2;if(TouchRole[I]==3)P->bCharging=true;if(TouchRole[I]==5)StartGrab(W*.5f,H*.5f);if(TouchRole[I]==4)ClickAt(X,Y);}
+ if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==6&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchStart[I].X,TouchStart[I].Y);if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
+ if(LookTouches.Num()==2){float Dist=FVector2D::Distance(LookTouches[0],LookTouches[1]);if(PinchDistance>0)NudgeCameraZoom((PinchDistance-Dist)*1.45f);PinchDistance=Dist;}else PinchDistance=0;}
+ const bool TouchAim=CompactTouchEnabled()&&!bCompactGrapple&&(bCompactHeld||bCompactReleased);
+ const bool GamepadStretchAim=PadStretch||WasInputKeyJustReleased(EKeys::Gamepad_RightTrigger);
+-if(!bKeyMarkerSettingsOpen)TickAimedStretch(*P,(TouchAim||GamepadStretchAim)?W*.5f:MX,
++if(UnifiedStretchEnabled()){
++    bool AnyTouch=false;for(bool Down:TouchDown)AnyTouch|=Down;
++    const bool PointerMouse=Mouse&&!CompactTouchMouse()&&(!CompactTouchEnabled()||!AnyTouch)&&!bLeftHeld&&!bZermattRailPanelHeld;
++    const bool Other=Right||Space||PadUse||bKeyMarkerSettingsOpen||EBMAlpineSkiGear::Mounted(*P)||P->RoofPhase!=AEBMCharacter::ERoofPhase::None||IsInputKeyDown(EKeys::E)||IsInputKeyDown(EKeys::F)||P->GetAttachParentActor()!=nullptr||RivercrestRider.IsValid()||RivercrestCoasterRiding();
++    if(bLeftHeld||bZermattRailPanelHeld||bKeyMarkerSettingsOpen)CancelLocationPing();
++    else ReadLocationPing(*P,Dt,MouseValid,FVector2D(MX,MY),PointerMouse,Other,W,H);
++    WasMouse=Mouse;
++}else if(!bKeyMarkerSettingsOpen)TickAimedStretch(*P,(TouchAim||GamepadStretchAim)?W*.5f:MX,
+     GamepadStretchAim?H*.5f:(TouchAim?H*.49f:MY),TouchAim||GamepadStretchAim||MouseValid);
+ UpdateRoofHint(*P,(CompactTouchEnabled()||bUsingGamepad)?W*.5f:MX,
+     bUsingGamepad?H*.5f:(CompactTouchEnabled()?H*.49f:MY),CompactTouchEnabled()||MouseValid||bTouchRoofInput||bUsingGamepad);
+ TickMiniMapTravel(*P,FMath::Abs(F)+FMath::Abs(R)>.12f || Space || Right);
+ TickMiniMapSmoke(*P);
+-if(EBMAlpineSkiGear::Tick(*P,*this,Dt,F,R,Space,false))return;
++if(EBMAlpineSkiGear::Tick(*P,*this,Dt,F,R,Space,false)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
+ P->GetCharacterMovement()->MaxWalkSpeed=(Run||P->bRunning)?(FEBMDevAtlas::Enabled(GetWorld())?2160.f:720.f):420.f;if(!StretchFlightOwner.IsValid()&&FMath::Abs(F)+FMath::Abs(R)>.12f){P->Target=nullptr;const FRotator Yaw(0,GetControlRotation().Yaw,0);P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X),FMath::Clamp(F,-1.f,1.f));P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y),FMath::Clamp(R,-1.f,1.f));}}
+ void AEBMHUD::DrawHUD(){Super::DrawHUD();auto* P=Cast<AEBMCharacter>(GetOwningPawn());if(!P||!Canvas)return;float W=Canvas->ClipX,H=Canvas->ClipY;auto* Font=GEngine->GetSmallFont();
+ if(P->bHeroPalettePicker){DrawHeroPalette(*P);return;}
+@@ -947,7 +960,7 @@
+             DrawRect(FLinearColor(.45f,1.f,.82f),X,Y+15.f,145.f*float(double(S.Current)/double(S.Span)),5.f);
+         }
+     }
+-    DrawStretchLandingHint(*PC);
++    if(AEBMController::UnifiedStretchEnabled())const_cast<AEBMController*>(PC)->DrawLocationPing(*this);else DrawStretchLandingHint(*PC);
+     if(PC->bUsingGamepad&&!PC->bMiniMapExpanded&&!PC->bKeyMarkerSettingsOpen){
+         DrawRect(FLinearColor(0,0,0,.45f),W*.5f-3.f,H*.5f-3.f,6.f,6.f);
+         DrawRect(FLinearColor(.94f,1.f,.97f,.90f),W*.5f-1.f,H*.5f-1.f,2.f,2.f);
+--- a/Source/ElasticBandManV2/EBMWorld.h
++++ b/Source/ElasticBandManV2/EBMWorld.h
+@@ -6,6 +6,7 @@
+ #include "GameFramework/PlayerController.h"
+ #include "GameFramework/HUD.h"
+ #include "EBMAdventureRules.h"
++#include "StretchTargeting/EBMStretchTargetNative.h"
+ #include "EBMWorld.generated.h"
+ 
+ class UInputMappingContext;
+@@ -38,7 +39,7 @@
+ class ELASTICBANDMANV2_API AEBMCharacter : public ACharacter {
+  GENERATED_BODY()
+ public:
+- AEBMCharacter();
++ AEBMCharacter(const FObjectInitializer& ObjectInitializer=FObjectInitializer::Get());
+  virtual void FellOutOfWorld(const class UDamageType& DamageType) override;
+  virtual void OutsideWorldBounds() override;
+  void HoldAfterWorldFall();
+@@ -113,6 +114,24 @@
+  bool TickHeroPalette(AEBMCharacter& Hero);
+  void TickOption1Smoke(AEBMCharacter& Hero,float Dt);
+  void TickAimedStretch(AEBMCharacter& Hero,float X,float Y,bool bCursor);
++ static bool UnifiedStretchEnabled();
++ virtual void FlushPressedKeys() override;
++ virtual void OnUnPossess() override;
++ void CancelLocationPing();
++ void DrawLocationPing(AHUD& HUD);
++ void TickLocationFlight(AEBMCharacter& Hero);
++ void ReadLocationPing(AEBMCharacter& Hero,float Dt,bool bHasMouse,FVector2D Cursor,bool bMouse,bool bOtherAction,int32 W,int32 H);
++ void ResetLocationPing();
++ enum class EPingSource : uint8 { None, Pointer, Key, Trigger, Touch, Button };
++ EPingSource PingSource=EPingSource::None;
++ EBMStretchNative::FPointerDriver PingDriver;
++ TWeakObjectPtr<AEBMCharacter> PressedHero;
++ int32 PingFinger=INDEX_NONE;
++ FVector2D PingPoint=FVector2D::ZeroVector,PreviousCursor=FVector2D::ZeroVector;
++ FVector2D PingPressPoint=FVector2D::ZeroVector;
++ bool bWaitForRelease=false,bPingMousePress=false,bPingMouseSeen=false,bPingShortTapPending=false,bPingNeedsLesson=false;
++ double PingLaunchZ=0.;
++
+  static bool CompactTouchEnabled(); static bool CompactTouchMouse();
+  void TickCompactTouch(AEBMCharacter& Hero,float& Forward,float& Side);
+  void CompactTouchWorldClick(AEBMCharacter& Hero,float X,float Y,bool bUse);
+--- a/Source/ElasticBandManV2/EBMRoofPilot.cpp
++++ b/Source/ElasticBandManV2/EBMRoofPilot.cpp
+@@ -295,6 +295,14 @@
+         float RX=0,RY=0;if(GetMousePosition(RX,RY)&&Rail->PanelHit(RX,RY)){bZermattRailPanelHeld=true;Rail->PressPanel(RX,RY);return;}
+         if(Rail->HasRider()&&!IsMiniMapPointer(RX,RY))return;
+     }
++    if(UnifiedStretchEnabled()){
++        float X=0,Y=0;int32 W=0,H=0;GetViewportSize(W,H);
++        if(GetMousePosition(X,Y)&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&!IsMiniMapPointer(X,Y)&&
++           Y<=H-62&&!((X<100||X>W-100)&&Y>H-265)){
++            if(!bPingMousePress){bPingMousePress=true;bPingMouseSeen=false;PingPressPoint=FVector2D(X,Y);}
++            return;
++        }
++    }
+     bLeftHeld=true;bLeftOrbit=false;LeftAccum=FVector2D::ZeroVector;
+     float X=0,Y=0;GetMousePosition(X,Y);LeftStart=LeftPrev=FVector2D(X,Y);
+     int32 W=0,H=0;GetViewportSize(W,H);
+@@ -347,6 +355,11 @@
+ {
+     if(bZermattRailPanelHeld){bZermattRailPanelHeld=false;float X=0,Y=0;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&GetMousePosition(X,Y))Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;return;}
+     if(const auto* P=Cast<AEBMCharacter>(GetPawn());P&&P->bHeroPalettePicker){bLeftHeld=false;return;}
++    if(UnifiedStretchEnabled()&&bPingMousePress){
++        float X=0,Y=0;if(!bPingMouseSeen&&GetMousePosition(X,Y)&&FVector2D::Distance(PingPressPoint,FVector2D(X,Y))<8.0)
++            bPingShortTapPending=true;
++        bPingMousePress=false;bPingMouseSeen=false;return;
++    }
+     if(!bLeftHeld)return;
+     if(auto* Fallen=Cast<AEBMCharacter>(GetPawn()); Fallen&&Fallen->bWaitingAfterWorldFall)
+     {
+--- a/Source/ElasticBandManV2/EBMStartMenuBridge.inl
++++ b/Source/ElasticBandManV2/EBMStartMenuBridge.inl
+@@ -3,7 +3,7 @@
+ if (UEBMStartMenu::Enabled(GetWorld()))
+ {
+     auto* MenuHero = Cast<AEBMCharacter>(GetPawn());
+-    if (!MenuHero) return;
++    if (!MenuHero) {if(UnifiedStretchEnabled())CancelLocationPing();return;}
+     MenuHero->bHeroPalettePicker = false;
+     static const FEBMMenuHooks MenuBridge = []
+     {
+@@ -60,6 +60,7 @@
+     if (UEBMStartMenu::Route(*this, *MenuHero, MenuBridge))
+     {
+         // Drop a press or drag that began before the modal took input.
++        if(UnifiedStretchEnabled())CancelLocationPing();
+         bLeftHeld = bLeftOrbit = bLeftUI = bStreetInteractQueued = false;
+         WasMouse = WasSpace = bHeroPaletteTouchDown = false;
+         return;
