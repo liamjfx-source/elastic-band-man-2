@@ -138,9 +138,9 @@ FVector AEBMMeadowGolf::Anchor() const
 {
     return Round?Round->Ball+FVector(0.,0.,91.):GetActorLocation();
 }
-FString AEBMMeadowGolf::Verb() const
+const TCHAR* AEBMMeadowGolf::Verb() const
 {
-    if(!Round || Round->Index<0 || Round->Index>=3)return {};
+    if(!Round || Round->Index<0 || Round->Index>=3)return TEXT("Golf");
     if(Round->Stage==EBMMeadow::EPlay::Meter)return TEXT("Strike now");
     if(!Round->Easy)return TEXT("Set power");
     return Round->Putting()?TEXT("Putt"):TEXT("Swing");
@@ -179,6 +179,7 @@ void AEBMMeadowGolf::Tick(float Dt)
         Round->Easy=true;
     }
     if(!Round->Match(*H) || Dt<=0.f || !FMath::IsFinite(Dt))return;
+    if(Round->Stage==EBMMeadow::EPlay::Waiting && !Ball->IsVisible() && Round->Nearest(*H)==INDEX_NONE)return;
     Step(*H,Dt);
 }
 

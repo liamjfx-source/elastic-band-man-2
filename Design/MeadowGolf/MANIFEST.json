@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task": "V2-023J",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#176 Field Flight 4b319db56c1ae712c9e8dddd6a9edead192c445a",
+    "#114 building interaction anchors 60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "#104 original art helpers 3843b8a736fe376f4d3a74446e413ceb8fd020ef"
+  ],
+  "privateProducts": [
+    "Three local tee and cup pairs with real bunker references, one private actor",
+    "G01 four original mesh recipes and one opaque material",
+    "Private three-file host diff"
+  ],
+  "notes": [
+    "Uses the existing hand pose and interaction. Source only. No map, private actor data, native editor or game execution."
+  ],
+  "files": [
+    {
+      "path": "Design/MeadowGolf/DOT.md",
+      "sha256": "a30dc6cd05a9ce0e23cdb4484c5a8a9e537094324a42cbf385545bfcf50ebfa5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowBall.cpp",
+      "sha256": "6642344455f73f9ab75515a589fb06249fdf6ed05140eacf25da81826d43a0f1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowCard.cpp",
+      "sha256": "65901a39549475b54ca1b55bc7cc2e78bd7952f94851a217a23f83db27543c80"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowGolf.cpp",
+      "sha256": "1c1054cf3af3fbee394b6c85b5d2b2f55e790e154e006682771ee22c4001f4d4"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowGolf.h",
+      "sha256": "e6141b51a236f31369e85af4a02e7e1ee46e74969aebceaf0277396c5260ad4f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowRound.h",
+      "sha256": "8ec618041e0e697dd8ce87e24f14622b39328f3cc797dc0b7625fa8ad1508f69"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowSwing.cpp",
+      "sha256": "2773886883d21100956a4273fcfc597db178902fd261ec23766af494ad45aec9"
+    },
+    {
+      "path": "Tools/MeadowGolf/host.py",
+      "sha256": "4c3789ae8a93c5843bec57514cc2dd220c10d476e69a7e9c62864c1a311daeb9"
+    },
+    {
+      "path": "Tools/MeadowGolf/import_editor.py",
+      "sha256": "51b475ef1d24d110cbac88cd279bd179ce2ac2913cd1ce997665a86c2f19d841"
+    },
+    {
+      "path": "Tools/MeadowGolf/kit.py",
+      "sha256": "2cdf0bc928db285006cf1121b8d090a4b7df6639aa6ef60721e54ac10d72e5a9"
+    }
+  ]
+}

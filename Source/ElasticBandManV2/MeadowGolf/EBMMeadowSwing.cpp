@@ -104,7 +104,7 @@ static double Ease(double F)
 }
 bool FRound::Pose(AEBMCharacter& H,USkeletalMeshComponent& Body,EBMCoilReach::FFrame& Out)
 {
-    if(!Match(H) || SwingAt<0. || H.GetMesh()!=&Body || !Body.GetSkeletalMeshAsset() ||
+    if(SwingAt<0. || !Match(H) || H.GetMesh()!=&Body || !Body.GetSkeletalMeshAsset() ||
        !EBMBook::Ready(H) || FVector::DistSquared(Stand,H.GetActorLocation())>64.)return false;
     const double Now=H.GetWorld()->GetTimeSeconds();
     const bool Before=Stage==EPlay::Swing;

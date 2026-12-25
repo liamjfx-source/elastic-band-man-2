@@ -67,6 +67,6 @@ public:
     static bool Use(APlayerController& PC,AActor* Target=nullptr);
     static void Capture(USkeletalMeshComponent* Body,bool Free,EBMCoilReach::FFrame& Frame);
     FVector Anchor() const;
-    FString Verb() const;
+    const TCHAR* Verb() const;
     EBMMeadow::FRound* Card(AEBMCharacter& H) const;
 };

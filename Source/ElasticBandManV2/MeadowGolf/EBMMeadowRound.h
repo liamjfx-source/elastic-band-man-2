@@ -3,6 +3,7 @@
 #include "../EBMWorld.h"
 #include "../Storybook/EBMStorybook.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 
 namespace EBMMeadow
 {
