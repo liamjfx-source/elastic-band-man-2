@@ -22,7 +22,11 @@ py -3.12 Tools/Calderwick/prepare_native.py $Donor "$Work\Overlay"
 
 The public files already include the local plan. To re-author after altering layout, run `plan.py` and `depths.py` in that order, then `atlas.py` and `objects.py` from the same tool folder. Export the SVGs with Inkscape for PNG review. Neither map sheet is a fixed installation position.
 
-## 2. Fit the actual edge
+## 2. Native overlay and read-only survey
+
+Review `Overlay/controller.diff`. The existing Use handler retains priority for modal screens, other transport, active rides and the original B1 lift. The isolated overlay adds the class include and `AEBMCalderwick::TryCityUse(this)` at that dispatch. Copy the new Calderwick folder and reconcile only the two hook additions on the private integration branch. If the #37 anchor has changed, apply the same local call in the current equivalent handler. Keep all newer camera, menu, stretch, travel and save code. Cold-build the existing **ElasticBandManV2Editor / Win64 / Development** with the isolated editor closed.
+
+The standalone capture needs the new survey subsystem on this private copy. The existing project already depends on the Unreal JSON module. Keep all other startup settings, map arguments and runtime terrain flags from Dot’s connected build. Do not use the live launcher or a real save profile.
 
 Review the proposed placement in `request.json`. The origin is an adjustable local platform datum in centimetres. Yaw rotates the new district about it. The first cross-section must meet the real boulevard heading and asphalt exactly. Reroute via `wards.py` if needed. The last cross-section meets the new level platform. Preserve paths to the existing freight quarter. Review existing terrain and introduce fill at the perimeter where required.
 
@@ -35,9 +39,32 @@ os.environ["EBM_CALDERWICK_WORK"] = r"D:\EBM\CalderwickSurvey01"
 
 Inspect `survey.json`. It includes actor bounds, height probes, original map hash, old hostile markers, B1 lifts, civic sites, underground anchors, overhead clearance and the road profile. Unloaded cells and empty surface hits cannot establish clearance. Inspect Crown Fell through 640 m above datum, galleries through 124 m below and the outside banks to 36 m laterally. Retain adjacent air routes, Copper Dunes, Meridian and Zermatt.
 
+### Capture the live terrain on the copy
+
+The editor writes `site_editor.json` as a reference only. With the copied editor closed, use a new `Saved\CalderwickSurvey` directory in the disposable project for the actual runtime capture. Resolve the appropriate editor executable and the existing Zermatt flags from that build’s launch line first.
+
+```powershell
+$Capture = Join-Path $Donor 'Saved\CalderwickSurvey'
+if (Test-Path $Capture) { throw 'Archive earlier private survey before proceeding' }
+New-Item -ItemType Directory -Path $Capture
+Copy-Item "$Work\probe.json" "$Capture\probe.json"
+$SourceMap = (Get-Content -Raw "$Work\survey.json" | ConvertFrom-Json).source
+# $EditorExe and $ConnectedFlags must refer to this connected build.
+& $EditorExe "$Donor\ElasticBandManV2.uproject" $SourceMap -game @ConnectedFlags -EBMCalderwickSurvey -log
+```
+
+In the non-shipping standalone session let the combined terrain, #37 and road cells load. A one-shot timer at 25 game seconds records the topmost Pawn collision along each probe plus intersecting actor bounds. It never moves the player or exits the game. Confirm the relevant streamed content is loaded at capture time. If coverage is incomplete, correct the load state and repeat in a fresh folder. Close normally after the log confirms output.
+
+```powershell
+Copy-Item "$Capture\runtime.json" "$Work\runtime.json"
+py -3.12 Tools/Calderwick/runtime_fit.py $Work
+```
+
+Review `live_profile.json`, the actor bounds in both captures and all differences. Its surface heights are relative to the requested datum. The first row is 5 cm behind the old triangle edge. The outside shoulder probes sit 5 mm inboard. A missed first seam, wrong pavement tags, missing B1 console, stale package or changed probe will block the fit. Ground traces alone cannot clear underground rooms or aerial approaches. Confirm loaded road widths and actual material surfaces, rail and utility crossings, slope changes, the city footprint and runtime mountain limits before setting `runtime_reviewed`.
+
 In `site.json` enter the reviewed surveyor, exact verified old road label, clearance decisions and an unused revision such as C01. Fit the road and both verge heights in **local metres**. The first row carries the 11 measured elevations across original asphalt and shoulders. The final row is level, at road Z zero. Use a maximum 6.5% centreline grade. Resolve all missing levels with measured or explicitly engineered support. If the alignment or map changes, repeat the survey in a fresh directory.
 
-## 3. Build geometry and native source separately
+## 3. Bake the measured candidate
 
 ```powershell
 py -3.12 Tools/Calderwick/stage.py bake $Work --preview
@@ -45,11 +72,9 @@ py -3.12 Tools/Calderwick/stage.py bake $Work --preview
 
 The preview includes the streets, main approach rooms, all 12 civic sites and their gameplay spaces, all 16 lower floors, Crown Fell and the security machine. Secondary addresses off the high street use sealed street fronts. A detailed bake omits `--preview` and opens public ground floors. Residential doors remain private and upper floors have exterior treatment. For a lower-cost variant try `--compact`. Use a fresh site revision for every import.
 
-Review `Overlay/controller.diff`. The existing Use handler retains priority for modal screens, other transport, active rides and the original B1 lift. The isolated overlay adds the class include and `AEBMCalderwick::TryCityUse(this)` at that dispatch. Copy the new Calderwick folder and reconcile only the two hook additions on the private integration branch. If the #37 anchor has changed, apply the same local call in the current equivalent handler. Keep all newer camera, menu, stretch, travel and save code. Cold-build the existing **ElasticBandManV2Editor / Win64 / Development** with the isolated editor closed.
-
-To see geometry independently before the build, use a different project copy and set `os.environ["EBM_CALDERWICK_STATIC"]="1"` for that pass. Never rebuild loaded binaries.
-
 ## 4. Import and bind
+
+The geometry-only option sets `os.environ["EBM_CALDERWICK_STATIC"]="1"` on an independent copy after a complete survey if the gameplay integration is being revised. Never rebuild loaded binaries.
 
 Reopen the same saved donor after building and set the pack folder in the editor. Run `Tools/Calderwick/install_editor.py`.
 

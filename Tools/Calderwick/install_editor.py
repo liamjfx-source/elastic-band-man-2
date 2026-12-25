@@ -41,6 +41,8 @@ if W.get_game_world() or u.EditorLoadingAndSavingUtils.get_dirty_map_packages():
     fail('requires the saved private candidate open with no PIE')
 if level()!=src or digest(source_file)!=manifest['source_sha256']:fail('source changed since survey')
 if digest(pack/'atlas_cm.json')!=manifest['atlas_sha256']:fail('atlas mismatch')
+for name in ('probe','runtime','live_profile','request'):
+    if digest(work/(name+'.json'))!=manifest[name+'_sha256']:fail(name+' changed since staging')
 if digest(work/'survey.json')!=manifest['survey_sha256'] or digest(work/'site.json')!=manifest['fit_sha256']:
     fail('fit or survey changed since staging')
 if E.does_directory_exist(asset_root) or E.does_asset_exist(map_name):fail('choose a fresh candidate revision')

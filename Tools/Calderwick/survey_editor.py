@@ -14,8 +14,9 @@ work=Path(os.environ['EBM_CALDERWICK_WORK']).resolve()
 request=work/'request.json'
 req=json.loads(request.read_text(encoding='utf-8-sig'))
 out=work/'survey.json'
-draft=work/'site.json'
-if out.exists() or draft.exists():raise FileExistsError('Use a fresh survey folder')
+draft=work/'site_editor.json'
+probe=work/'probe.json'
+if any((work/name).exists() for name in ('site.json','runtime.json','live_profile.json')) or out.exists() or draft.exists() or probe.exists():raise FileExistsError('Use a fresh survey folder')
 editor=u.get_editor_subsystem(u.UnrealEditorSubsystem)
 actors=u.get_editor_subsystem(u.EditorActorSubsystem)
 if editor.get_game_world() or u.EditorLoadingAndSavingUtils.get_dirty_map_packages():
@@ -37,8 +38,10 @@ ox,oy,oz=req['origin_cm']
 def coords(x,y):
     return ox+(x*c-y*s)*100,oy+(x*s+y*c)*100
 
-def trace(x,y):
+probes=[]
+def trace(x,y,identity):
     a,b=coords(x,y)
+    probes.append([identity,a,b])
     for detail in (False,True):
         h=u.SystemLibrary.line_trace_single_by_profile(world,u.Vector(a,b,oz+70000),
             u.Vector(a,b,oz-18500),u.Name('Pawn'),detail,[],u.DrawDebugTrace.NONE,True)
@@ -64,10 +67,11 @@ for i,row in enumerate(req['approach']):
     observations={}
     for name,k in [('left',-verge),('lane_left',-width),('centre',0),
                    ('lane_right',width),('right',verge)]:
-        observations[name]=trace(x-k*math.sin(a),y+k*math.cos(a))
+        observations[name]=trace(x-k*math.sin(a),y+k*math.cos(a),f'road.{i}.{name}')
     if i==0:
-        for j,k in enumerate([-8.,-6.80,-5.50,-4.875,-4.25,0.,4.25,4.875,5.50,6.80,8.]):
-            observations['seam'+str(j)]=trace(x-k*math.sin(a),y+k*math.cos(a))
+        for j,k in enumerate([-7.995,-6.80,-5.50,-4.875,-4.25,0.,4.25,4.875,5.50,6.80,7.995]):
+            # Sample the two outside edges 5 mm inboard of a collision boundary.
+            observations['seam'+str(j)]=trace(x-k*math.sin(a),y+k*math.cos(a),f'road.0.seam{j}')
     samples.append(dict(**row,**observations))
     def height(key):
         return observations[key]['z'] if observations[key] is not None else None
@@ -97,12 +101,12 @@ for actor in all_actors:
 grid=[]
 for x in range(0,2641,60):
     for y in range(-1040,1041,60):
-        hit=trace(x,y)
+        hit=trace(x,y,f'grid.{x}.{y}')
         if hit:grid.append(dict(at=[x,y],hit=hit))
 anchors=[]
-for tag,point in req['anchors']:
+for index,(tag,point) in enumerate(req['anchors']):
     wx,wy=coords(*point[:2])
-    anchors.append(dict(label=tag,at_cm=[wx,wy,oz+100*point[2]],highest=trace(*point[:2])))
+    anchors.append(dict(label=tag,at_cm=[wx,wy,oz+100*point[2]],highest=trace(*point[:2],f'anchor.{index}')))
 # Surface blocking and existing underground geometry are distinct checks.
 # Manual review of actors and loaded cells is required even with no trace hits.
 owned=[str(t) for a in all_actors for t in a.get_editor_property('tags')
@@ -117,4 +121,8 @@ site=dict(schema=1,revision='C01',survey_sha256=digest(out),reviewed_by='',verif
           footprint_clear=False,corridor_reviewed=False,resort_clear=False,meridian_clear=False,
           underground_clear=False,airspace_clear=False,freight_retained=False,approach=profile)
 draft.write_text(json.dumps(site,indent=2,allow_nan=False),encoding='utf8')
-u.log('Calderwick survey written. Review old boulevard, B1, terrain, Zermatt, Meridian, galleries and eruption paths.')
+capture=dict(schema=1,source=src,source_sha256=record['source_sha256'],
+    request_sha256=record['request_sha256'],editor_sha256=digest(out),datum=oz,
+    bounds=[op(bounds[i],approach[i]) for i,op in enumerate((min,min,max,max))],probes=probes)
+probe.write_text(json.dumps(capture,indent=2,allow_nan=False),encoding='utf8')
+u.log('Calderwick editor survey written. Use probe.json for the separate runtime capture before fitting.')

@@ -18,6 +18,7 @@ from forms import PAINT,GLOW
 from watch import models
 import life
 from perimeter import edge
+from runtime_fit import native
 
 MATERIAL={
     'Structure':('Opaque',True),'Detail':('Opaque',False),'Glass':('Glass',True),
@@ -57,8 +58,14 @@ def aligned(data,work):
         raise ValueError('Site receipt does not describe the current local plan')
     if any(site.get(k) is not True for k in ('meridian_clear','underground_clear','airspace_clear','freight_retained')):
         raise ValueError('Review #37, Meridian, buried labs and aerial clearance with the native team')
-    if not survey.get('b1_lifts') or not survey.get('old_road_markers'):
-        raise ValueError('The surveyed source must retain Hostile Boulevard and the B1 lift')
+    live=native(work)
+    if (site.get('runtime_reviewed') is not True or site.get('live_profile_sha256')!=digest(work/'live_profile.json')
+        or read(work/'live_profile.json')!=live or
+        any(site.get(k)!=live[k] for k in ('runtime_sha256','probe_sha256'))):
+        raise ValueError('Inspect runtime actor bounds and differences. Fit the current captured profile.')
+    # Editor Pawn queries can miss native collision. Preserve survey.json
+    # intact and use the measured runtime rows for matching the actual seam.
+    survey={**survey,'samples':live['samples']}
     if proposal['approach']!=approach_rows(data) or proposal['outline']!=data['outline']:
         raise ValueError('Author any road change in wards.py, regenerate the layout and survey it')
     if (site.get('corridor_reviewed') is not True or site.get('resort_clear') is not True or
@@ -97,6 +104,8 @@ def bake(data,work,compact,preview):
     dst.mkdir(exist_ok=False)
     manifest=dict(schema=1,layout_sha256=digest(TARGET),survey_sha256=digest(work/'survey.json'),
                   fit_sha256=digest(work/'site.json'),source=survey['source'],
+                  probe_sha256=site['probe_sha256'],runtime_sha256=site['runtime_sha256'],
+                  live_profile_sha256=site['live_profile_sha256'],request_sha256=digest(work/'request.json'),
                   source_sha256=survey['source_sha256'],origin_cm=proposal['origin_cm'],
                   yaw=proposal['yaw'],revision=site['revision'],compact=compact,preview=preview,
                   palette=PAINT,light=GLOW,meshes=[],service={k:book[k] for k in ('schema','ports','tools','units','danger','areas')},
