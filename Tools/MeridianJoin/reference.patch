@@ -1,0 +1,235 @@
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
+@@ -1,5 +1,7 @@
+ #include "EBMMeridianCar.h"
+ #include "../EBMWorld.h"
++#include "EBMMeridianCity.h"
++#include "../MeridianTaxi/EBMSkyTaxi.h"
+ #include "Camera/CameraComponent.h"
+ #include "Components/BoxComponent.h"
+ #include "Components/CapsuleComponent.h"
+@@ -110,6 +112,13 @@
+ 
+ bool AEBMMeridianCar::Board(AEBMCharacter& Player,APlayerController& PC)
+ {
++    const auto* Site=Cast<AEBMMeridianCity>(GetOwner());
++    if(!IsValid(Site) || !Site->bSiteReleased || !Site->IsActorTickEnabled() ||
++       UEBMSkyTaxiService::Busy(PC) || Player.Swing.Active() ||
++       !AEBMController::CanFreeSwing(Player)) return false;
++    // A PostPhysics exit may precede this frame's controller tick. Do
++    // not interpret the F or Y exit edge as a fresh request to board.
++    if(GetWorld()->GetTimeSeconds()<BoardAfter) return false;
+     if(!Available()||!HasAuthority()||!PC.IsLocalController()||PC.GetPawn()!=&Player||
+        Player.GetAttachParentActor()||Player.Bands<=0||!Player.Aggro.IsEmpty()||
+        Player.bCharging||Player.bGrappling||!Player.GetCharacterMovement()->IsMovingOnGround()||
+@@ -122,6 +131,8 @@
+     FHitResult Wall;
+     if(GetWorld()->LineTraceSingleByChannel(Wall,Player.GetActorLocation(),GetActorLocation(),
+                                             ECC_Pawn,Q)) return false;
++    Player.CancelElasticPowers();
++    Player.BandShot.Clear();
+     EntryTransform=Player.GetActorTransform();
+     bCharacterTick=Player.IsActorTickEnabled();
+     Player.GetCharacterMovement()->StopMovementImmediately();
+@@ -146,12 +157,15 @@
+     Instruments->SetVisibility(true);
+     bFreshKeys=false;
+     SetActorTickEnabled(true);
+-    Note(bFlightKit?TEXT("Skylark   |   Space to rise   Ctrl to descend"):TEXT("Swift   |   W/S drive   A/D steer   Shift brake"));
++    Note(AEBMController::GTALayoutEnabled()?
++        (bFlightKit?TEXT("Skylark | RB/Space rise | LB/Ctrl descend"):TEXT("Swift | RT/LT or W/S drive | A/Shift brake")):
++        (bFlightKit?TEXT("Skylark   |   Space to rise   Ctrl to descend"):TEXT("Swift   |   W/S drive   A/D steer   Shift brake")));
+     return true;
+ }
+ 
+ void AEBMMeridianCar::Restore(const FTransform& Transform,APlayerController* PC)
+ {
++    BoardAfter=GetWorld()->GetTimeSeconds()+.25;
+     AEBMCharacter* Rider=Driver;
+     Driver=nullptr;
+     Pilot.Reset();
+@@ -296,7 +310,7 @@
+                     bFlying=false;
+                     Speed=Climb=0;
+                     LiftGlow->SetVisibility(false);
+-                    Note(TEXT("Landed   |   F to step out"),1.8);
++                    Note(AEBMController::GTALayoutEnabled()?TEXT("Landed | F/Y to step out"):TEXT("Landed   |   F to step out"),1.8);
+                 }
+                 return;
+             }
+@@ -504,9 +518,11 @@
+     const bool bActive=Route.IsValidIndex(Destination);
+     if(GetWorld()->GetTimeSeconds()<MessageUntil) Prompt=Message;
+     else if(Delta.Size2D()<MeridianDrive::ServiceRadius&&FMath::Abs(Delta.Z)<75&&!bFlying)
+-        Prompt=bActive?TEXT("Brake then E   |   Transfer cargo"):TEXT("E   |   Start a delivery   F   |   Exit");
++        Prompt=AEBMController::GTALayoutEnabled()?
++            (bActive?TEXT("Brake then E/X | Transfer cargo"):TEXT("E/X start delivery | F/Y exit")):
++            (bActive?TEXT("Brake then E   |   Transfer cargo"):TEXT("E   |   Start a delivery   F   |   Exit"));
+     else if(!bActive)
+-        Prompt=FString::Printf(TEXT("F exit   |   Relay Works %.0f m %s"),Metres,Direction);
++        Prompt=FString::Printf(AEBMController::GTALayoutEnabled()?TEXT("F/Y exit | Relay Works %.0f m %s"):TEXT("F exit   |   Relay Works %.0f m %s"),Metres,Direction);
+     else
+     {
+         const auto& Stop=Stops[Route[Destination]];
+@@ -533,14 +549,17 @@
+         Restore(EntryTransform,PC);
+         return;
+     }
+-    const bool bExit=PC->WasInputKeyJustPressed(EKeys::F)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
++    const bool bGTA=AEBMController::GTALayoutEnabled();
++    const FKey ExitKey=bGTA?EKeys::Gamepad_FaceButton_Top:EKeys::Gamepad_FaceButton_Right;
++    const bool bExit=PC->WasInputKeyJustPressed(EKeys::F)||PC->WasInputKeyJustPressed(ExitKey);
+     const bool bUse=PC->WasInputKeyJustPressed(EKeys::E)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
+     if(!bFreshKeys)
+-        bFreshKeys=!PC->IsInputKeyDown(EKeys::F)&&!PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right);
++        bFreshKeys=!PC->IsInputKeyDown(EKeys::F)&&!PC->IsInputKeyDown(ExitKey);
+     else if(bExit) { TryExit(*PC); return; }
+ 
+     const double Dt=FMath::Min(double(DeltaSeconds),.125);
+-    const double Throttle=MeridianDrive::Axis(*PC,EKeys::W,EKeys::S,EKeys::Gamepad_LeftY);
++    const double Throttle=bGTA?FMath::Clamp(double(PC->IsInputKeyDown(EKeys::W))-double(PC->IsInputKeyDown(EKeys::S))+
++        AEBMController::GTATriggerThrottle(*PC),-1.,1.):MeridianDrive::Axis(*PC,EKeys::W,EKeys::S,EKeys::Gamepad_LeftY);
+     const double Steer=MeridianDrive::Axis(*PC,EKeys::D,EKeys::A,EKeys::Gamepad_LeftX);
+     const double Lift=double(PC->IsInputKeyDown(EKeys::SpaceBar)||PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder))-
+                       double(PC->IsInputKeyDown(EKeys::LeftControl)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder));
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCar.h
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCar.h
+@@ -47,6 +47,7 @@
+     bool CanFly() const { return bFlightKit; }
+ 
+ private:
++    double BoardAfter=-1.;
+     UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Hull;
+     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
+     UPROPERTY(VisibleAnywhere) TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMMeridianCity.h"
+ #include "../EBMWorld.h"
++#include "../MeridianTaxi/EBMSkyTaxi.h"
+ #include "Components/BoxComponent.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/InstancedStaticMeshComponent.h"
+@@ -9,9 +10,11 @@
+ #include "Engine/World.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+ #include "GameFramework/PlayerController.h"
+-#include "InputCoreTypes.h"
++#include "EngineUtils.h"
+ #include "Serialization/JsonReader.h"
+ #include "Serialization/JsonSerializer.h"
++#include "../MeridianFlow/EBMMeridianFlow.h"
++#include "../Footfall/EBMFootfall.h"
+ 
+ namespace MeridianServices
+ {
+@@ -169,6 +172,9 @@
+     OpenLifts();
+     OpenGarage();
+     SetActorTickEnabled(true);
++    UEBMSkyTaxiService::Open(*this,ServicePlan,RotorMesh.Get(),AirTrafficScale);
++    if(StreetNetwork) UEBMMeridianFlow::Open(*this,Traffic.Get(),Stops,*StreetNetwork);
++    UEBMFootfall::Open(*this);
+ }
+ 
+ void AEBMMeridianCity::OpenGarage()
+@@ -263,14 +269,25 @@
+     }
+ }
+ 
+-void AEBMMeridianCity::OnFoot(AEBMCharacter& Hero,APlayerController& PC)
+-{
++bool AEBMMeridianCity::UseNearby(AEBMCharacter& Hero,APlayerController& PC)
++{
++    if(!Hero.GetWorld() || Hero.GetWorld()->IsPaused() || !PC.IsLocalController() ||
++       PC.GetPawn()!=&Hero || Hero.GetNetMode()!=NM_Standalone) return false;
++    for(TActorIterator<AEBMMeridianCity> It(Hero.GetWorld());It;++It)
++        if(It->bSiteReleased && It->IsActorTickEnabled() && It->OnFoot(Hero,PC,true))
++            return true;
++    return false;
++}
++
++bool AEBMMeridianCity::OnFoot(AEBMCharacter& Hero,APlayerController& PC,bool Use)
++{
++    if(!bSiteReleased || UEBMSkyTaxiService::Busy(PC) || Hero.Swing.Active() ||
++       !AEBMController::CanFreeSwing(Hero)) return false;
+     if(Hero.GetAttachParentActor()||Hero.bCharging||Hero.bGrappling||Hero.Bands<=0||
+        PC.IsMoveInputIgnored()||PC.IsLookInputIgnored()||!Hero.GetCharacterMovement()->IsMovingOnGround())
+-       return;
++       return false;
+ 
+     const FVector Feet=Hero.GetActorLocation()-FVector(0,0,Hero.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+-    const bool Use=PC.WasInputKeyJustPressed(EKeys::F)||PC.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
+     const double Now=GetWorld()->GetTimeSeconds();
+     const auto Hint=[&](const FString& Text)
+     {
+@@ -292,10 +309,10 @@
+     }
+     if(Nearby)
+     {
+-        Hint(Nearby->CanFly()?TEXT("F   |   Drive or fly the Skylark"):TEXT("F   |   Drive the Swift"));
++        Hint(Nearby->CanFly()?TEXT("F / Use   |   Drive or fly the Skylark"):TEXT("F / Use   |   Drive the Swift"));
+         if(Use&&!Nearby->Board(Hero,PC))
+             Hero.Notify(TEXT("Stand clear of the door and finish your current action."));
+-        return;
++        return true;
+     }
+     for(auto& Lift:Lifts)
+     {
+@@ -309,9 +326,9 @@
+         if(bHere&&!bRiding)
+         {
+             Hint(TEXT("Stand at the centre of the lift"));
+-            return;
+-        }
+-        Hint(!bHere?TEXT("F   |   Call lift"):(Roof?TEXT("F   |   Street level"):TEXT("F   |   Roof terrace")));
++            return true;
++        }
++        Hint(!bHere?TEXT("F / Use   |   Call lift"):(Roof?TEXT("F / Use   |   Street level"):TEXT("F / Use   |   Roof terrace")));
+         if(Use)
+         {
+             if(bRiding)
+@@ -324,9 +341,10 @@
+             Lift.Time=0;
+             Hero.Notify(bRiding?TEXT("Lift moving   |   Stand clear of the edge"):TEXT("Lift called"));
+         }
+-        return;
++        return true;
+     }
+     LastPrompt.Reset();
++    return false;
+ }
+ 
+ void AEBMMeridianCity::Tick(float DeltaSeconds)
+@@ -336,11 +354,12 @@
+     MoveLifts(DeltaSeconds);
+     auto* PC=GetWorld()->GetFirstPlayerController();
+     if(!PC||!PC->IsLocalController()||GetWorld()->IsPaused()) return;
+-    if(auto* Hero=Cast<AEBMCharacter>(PC->GetPawn())) OnFoot(*Hero,*PC);
++    if(auto* Hero=Cast<AEBMCharacter>(PC->GetPawn())) OnFoot(*Hero,*PC,false);
+ }
+ 
+ void AEBMMeridianCity::EndPlay(const EEndPlayReason::Type Reason)
+ {
++    UEBMSkyTaxiService::Close(*this);
+     if(Reason==EEndPlayReason::Destroyed||Reason==EEndPlayReason::RemovedFromWorld)
+         for(const auto& Car:Cars) if(IsValid(Car)) Car->Destroy();
+     Super::EndPlay(Reason);
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCity.h
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCity.h
+@@ -37,6 +37,7 @@
+     GENERATED_BODY()
+ public:
+     AEBMMeridianCity();
++    static bool UseNearby(AEBMCharacter& Hero,APlayerController& PC);
+     virtual void BeginPlay() override;
+     virtual void Tick(float DeltaSeconds) override;
+     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+@@ -69,5 +70,5 @@
+     void OpenLifts();
+     void MoveLifts(double Dt);
+     void MoveTraffic(double Now);
+-    void OnFoot(AEBMCharacter& Hero,APlayerController& PC);
++    bool OnFoot(AEBMCharacter& Hero,APlayerController& PC,bool Use);
+ };

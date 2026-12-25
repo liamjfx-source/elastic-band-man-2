@@ -1,0 +1,190 @@
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
+@@ -130,6 +130,21 @@
+ {
+     auto* T=Find(PC);
+     return T && PC.IsLocalController() && T->Input(PC,Action,bCanStart);
++}
++
++bool UEBMSkyTaxiService::Signal(const AEBMCharacter& H,FName Id,FTransform& Stand,FString& Label,bool& Beside)
++{
++    Beside=false;
++    const auto* PC=Cast<APlayerController>(H.GetController());
++    const auto* Taxi=PC && PC->IsLocalController() && PC->GetPawn()==&H ? Find(*PC) : nullptr;
++    if(!IsValid(Taxi) || !Taxi->IsActorTickEnabled() || !SkyCab::Released(Taxi->GetOwner()) ||
++       Taxi->GetWorld()!=H.GetWorld() || Taxi->Stops.Num()!=6) return false;
++    const int32 I=Taxi->Stops.IndexOfByPredicate([Id](const FSkyCabPort& S){return S.Key==Id;});
++    if(!Taxi->Stops.IsValidIndex(I) || Taxi->Stops[I].Stand.ContainsNaN()) return false;
++    Stand=Taxi->Stops[I].Stand;
++    Label=Taxi->Stops[I].Name;
++    Beside=Taxi->Trip==AEBMSkyTaxi::ETrip::Street && Taxi->Near(H)==I;
++    return true;
+ }
+ 
+ bool UEBMSkyTaxiService::Busy(const APlayerController& PC)
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
+@@ -3,6 +3,7 @@
+ #include "CoreMinimal.h"
+ #include "GameFramework/Actor.h"
+ #include "Subsystems/WorldSubsystem.h"
++#include "../MeridianJoin/EBMCityFare.h"
+ #include "EBMSkyTaxi.generated.h"
+ 
+ class AEBMCharacter;
+@@ -31,9 +32,12 @@
+     static bool Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor,float Density);
+     static void Close(AActor& Host);
+     static bool Route(APlayerController& PC,bool bCanStart,float Dt);
++    static bool Running(const APlayerController& PC){return Find(PC)!=nullptr;}
+     static bool Busy(const APlayerController& PC);
+     static bool Command(APlayerController& PC,ESkyCabAction Action,bool bCanStart);
+     static void Paint(AHUD& HUD,APlayerController& PC);
++    // Read the live, admitted stand during gameplay or a paused book.
++    static bool Signal(const AEBMCharacter& H,FName Id,FTransform& Stand,FString& Label,bool& Beside);
+     FEBMTaxiArrival OnArrived;
+     virtual void Deinitialize() override;
+ 
+@@ -119,6 +123,7 @@
+     bool bNeutral=false;
+     bool bOffer=false;
+     bool bReleaseGuard=false;
++    EBMVisit::FFare Quote;
+     bool bPaid=false;
+     bool bFast=false;
+ 
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
+@@ -50,10 +50,13 @@
+ 
+     static bool Released(APlayerController& PC)
+     {
+-        for(const FKey& K:{EKeys::T,EKeys::Enter,EKeys::BackSpace,EKeys::SpaceBar,
++        for(const FKey& K:{EKeys::F,EKeys::Gamepad_FaceButton_Top,EKeys::Enter,EKeys::BackSpace,EKeys::SpaceBar,
+                            EKeys::LeftMouseButton,EKeys::Touch1,EKeys::Gamepad_FaceButton_Bottom,
+                            EKeys::Gamepad_FaceButton_Right,EKeys::Gamepad_FaceButton_Left,
+-                           EKeys::Gamepad_DPad_Up})
++                           EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Right,
++                           EKeys::Gamepad_LeftShoulder,EKeys::Gamepad_RightShoulder,
++                           EKeys::Gamepad_RightTrigger,EKeys::Gamepad_LeftTrigger,
++                           EKeys::RightMouseButton,EKeys::Escape})
+             if(PC.IsInputKeyDown(K)) return false;
+         return true;
+     }
+@@ -122,7 +125,7 @@
+     if(Trip==ETrip::Street)
+     {
+         if(!bAllow || Near(*Hero)==INDEX_NONE || !Free(PC,*Hero)) return false;
+-        if(Pressed(EKeys::T) || Pressed(EKeys::Gamepad_DPad_Up) || (Pointer && View.Call().Inside(X,Y)))
++        if(Pointer && View.Call().Inside(X,Y))
+             return Input(PC,ESkyCabAction::Call,true);
+         return false;
+     }
+@@ -134,7 +137,7 @@
+         return true;
+     }
+     auto Fire=[&](ESkyCabAction Act){return Input(PC,Act,bAllow);};
+-    if(Pressed(EKeys::BackSpace) || Pressed(EKeys::Gamepad_FaceButton_Right) ||
++    if(Pressed(EKeys::Escape) || Pressed(EKeys::BackSpace) || Pressed(EKeys::Gamepad_FaceButton_Right) ||
+        (Pointer && View.Cancel().Inside(X,Y))) return Fire(ESkyCabAction::Cancel);
+     if(Pressed(EKeys::SpaceBar) || Pressed(EKeys::Gamepad_FaceButton_Left) ||
+        (Pointer && View.Skip().Inside(X,Y))) return Fire(ESkyCabAction::Skip);
+@@ -190,7 +193,7 @@
+     if(Trip==ETrip::Street)
+     {
+         if(bOffer && Near(*Hero)!=INDEX_NONE && Free(PC,*Hero))
+-            Button(View.Call(),TEXT("T   /   Call an air taxi     \u00a32"),true);
++            Button(View.Call(),TEXT("F or Use   /   Air taxi     \u00a32"),true);
+         return;
+     }
+     if(Customer.Get()!=&PC || !Stops.IsValidIndex(Goal)) return;
+@@ -210,7 +213,7 @@
+     {
+         Button(View.Previous(),TEXT("<"));
+         Button(View.Next(),TEXT(">"));
+-        Button(View.Confirm(),TEXT("Enter   Fly"),true);
++        Button(View.Confirm(),TEXT("Enter / A   Fly"),true);
+     }
+     else
+     {
+@@ -222,8 +225,8 @@
+     Label(View.Box(8,95,380,32),Line,17.f,bHint?Gold:Mist);
+     if(!bExit)
+     {
+-        Button(View.Skip(),TEXT("Space  Skip"));
+-        Button(View.Cancel(),bMenu?TEXT("Back"):TEXT("Return"));
+-    }
+-}
+-
++        Button(View.Skip(),TEXT("Space / X   Skip"));
++        Button(View.Cancel(),bMenu?TEXT("B   Back"):TEXT("B   Return"));
++    }
++}
++
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
+@@ -174,6 +174,13 @@
+ bool AEBMSkyTaxi::Board(APlayerController& PC,AEBMCharacter& Hero)
+ {
+     if(Trip!=ETrip::Choose || !Ready(PC,Hero)) return false;
++    if(!Quote.Begin(Hero,Price()))
++    {
++        Tell(TEXT("Open a writable adventure before flying."));
++        return false;
++    }
++    Hero.CancelElasticPowers();
++    Hero.BandShot.Clear();
+     FlightFrom=At;
+     FlightTo=Goal;
+     Start=Stops[At].Stand;
+@@ -265,7 +272,7 @@
+         RestoreRider(true);
+         return;
+     }
+-    if(!bReturn && Hero->Money<Price()){Abort();return;}
++    if(!bReturn && !Quote.Current(*Hero,Price())){Abort();return;}
+     if(Trip==ETrip::Hold)
+     {
+         if(GetWorld()->GetTimeSeconds()>=NextAttempt)
+@@ -407,24 +414,29 @@
+     }
+     if(Trip!=ETrip::Alight) {SetStage(ETrip::Alight);return;}
+     // Recheck at the last animation frame. A stale quote cannot spend money.
+-    if(!bReturn && (Hero->Money<Price() || bPaid)) {Abort();return;}
++    if(!bReturn && (!Quote.Current(*Hero,Price()) || bPaid)) {Abort();return;}
+     const bool Pay=!bReturn;
+     const FName From=Stops[FlightFrom].Key,To=Stops[FlightTo].Key;
+     const FString Label=Stops[Port].Name;
+     const int32 Fare=Price();
++    EBMVisit::FFare Receipt=Quote;
++    const FVector Exit=StandPoint;
++    TWeakObjectPtr<AEBMCharacter> Person=Rider;
++    TWeakObjectPtr<APlayerController> Controller=Customer;
+     RestoreRider(false);
++    Hero=Person.Get();
++    if(!Hero || !Controller.IsValid() || Controller->GetPawn()!=Hero) return;
+     if(!Pay)
+     {
+         Hero->Notify(TEXT("Back at the taxi stand. No fare charged."));
+         return;
+     }
+-    if(!Hero->GetActorLocation().Equals(StandPoint,1.) || Hero->GetAttachParentActor() ||
+-       !Hero->GetActorEnableCollision() || Hero->Money<Fare)
++    if(!Hero->GetActorLocation().Equals(Exit,1.) || Near(*Hero)!=Port ||
++       !Receipt.Settle(*Hero,Fare))
+     {
+         Hero->Notify(TEXT("The landing changed. No fare charged."));
+         return;
+     }
+-    Hero->Money-=Fare;
+     bPaid=true;
+     Hero->Notify(FString::Printf(TEXT("%s   |   Air taxi   \u00a3%d"),*Label,Fare));
+     if(auto* S=GetWorld()->GetSubsystem<UEBMSkyTaxiService>()) S->OnArrived.Broadcast(*Hero,From,To,Fare);
+@@ -444,6 +456,7 @@
+ {
+     auto* PC=Customer.Get();
+     auto* Hero=Rider.Get();
++    Quote.Forget();
+     Unlock();
+     if(bAttached && Hero)
+     {
