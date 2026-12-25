@@ -174,6 +174,16 @@ def beacon(f):
 
 def make(f):
     models = beacon(f)
+    # Shared camp award. Raised star on an enamel disk, facing forwards.
+    badge = Shape(f)
+    badge.oval((0,0,0),(.67,3.85,3.85),"ink",22)
+    badge.oval((.41,0,0),(.42,3.44,3.44),"sun",22)
+    pts = []
+    for i in range(11):
+        t, r = pi*.5 + i*pi/5, 1.39 if i%2 else 2.93
+        pts.append((.89,r*cos(t),r*sin(t)))
+    badge.line(pts,.315,"warm")
+    models["Star"] = badge.m
     for name, cat in (("Pip",False),("Mica",True)):
         for part, mesh in animal(f,cat).items():
             models[name+part] = mesh

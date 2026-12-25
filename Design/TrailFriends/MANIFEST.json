@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "task": "V2-026E",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#123 cdd54cb2e8330254c33ab49fda9c15a3e7b1216c containing #116 #119",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef Tools/Meridian forms.py db9b41e0551ab549a147d9e6b7942a281bca6a7a and materials_editor.py 6c3e83d5c1a323d34856c33fd4ee2d9e4bed5f3b",
+    "#109 6e2c477a152d8bce89bbf6c30072635d423118d1 original importer pattern",
+    "#135 b412ca4e11339e691195ebefce434a4baf7159ec passive service gate, no swing switch",
+    "Optional #125 40d2a970dce94debc4770c98bf94812158d0cb03"
+  ],
+  "privateProducts": [
+    "Future /Game/Generated/TrailFriends/P01, 14 original coloured static meshes and two materials. Not generated in cloud."
+  ],
+  "notes": [
+    "Local follower motion, no network service, no tests or import."
+  ],
+  "files": [
+    {
+      "path": "Design/TrailFriends/DOT.md",
+      "sha256": "c71d21eb527c65c598e284a57d640ab443c5b1aca5ce47a3e584afddac338693"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TrailFriends/EBMTrail.h",
+      "sha256": "e9b8eb28a48dfc7f70ce70a1267d94b49db0138de7745c09179b47ce76e0843d"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TrailFriends/EBMTrailBook.cpp",
+      "sha256": "fd4fe383f29f29bd4a534d169252bfea7785ca98bff52535e0b89689e1d15dfa"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.cpp",
+      "sha256": "a2143b1409d9bbf9c423330dda507e9f8763ce8f7913affb1aa5ce7eb790b639"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.h",
+      "sha256": "7535f41aca87f1c8f383f06003644034f0007c5b2cf3c31e0663fbbcba08b250"
+    },
+    {
+      "path": "Tools/TrailFriends/friends.py",
+      "sha256": "716b471559b6d546cbdc1c47a33b170cd7928d6285d2fe35081237dd5f4d356d"
+    },
+    {
+      "path": "Tools/TrailFriends/import_editor.py",
+      "sha256": "b56348172e426fec06e086ba865fac7e6604c82b491d4571ce4e76b7c52cb715"
+    },
+    {
+      "path": "Tools/TrailFriends/native.inc",
+      "sha256": "91739ba0b044a43f992d5fd5c73caf2b409959bee8c120565a1614fff1f5cfc7"
+    }
+  ]
+}
