@@ -1,0 +1,272 @@
+{
+  "schema": 1,
+  "source": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_E1",
+  "new_map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01",
+  "revision": "H01",
+  "origin_cm": [
+    135600,
+    -27800,
+    0
+  ],
+  "yaw": -90,
+  "p02_manifest": "fe981f019187794bd721e55fd56db8a4ab48e711b55667803d1a61411e6c20f2",
+  "f2": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_F2",
+  "f2_sha256": "8ca060050aff4c2869556a82aa58d613b1d4d15da988b934a1a6d7e1c601a62f",
+  "e1_manifest": "4040fc054a820ba14581802dfc2d35249c4e9f33a8dad075d06582ca7b1aabc8",
+  "sha256": {
+    "Art/Meridian/Meridian.json": "34b46c8bc6a7a4bc22c1130d5e1bf0c4dc2d60d9b40f9ccb138459422a7b696d",
+    "Tools/Meridian/forms.py": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103",
+    "Tools/Meridian/architecture.py": "b305f3bf6c6cb9fd34ffc8f2c8210b3cb90be7c428d3546d354a22bb3820f7df",
+    "Tools/MeridianFuture/skyline.py": "2b4b1190826bbe3cd3b0ae0e592b71899f9700d9d88c82523f23d202ae04ec19",
+    "Tools/MeridianFuture/bake.py": "f45b271146dca960dbcf298319abb496458b250ecd62b085899f653ac1344d62",
+    "Tools/Meridian/civil.py": "eec331d920603adbf69697a58505c3e9accd7cf097db63e1b92c84a9a46a4c2c"
+  },
+  "sites": [
+    {
+      "id": "DawnLoom",
+      "road": "Meridian Way",
+      "half_width": 3.7,
+      "origin": [
+        59.735,
+        0.6635,
+        0
+      ],
+      "e1_eye_xy": [
+        11.91,
+        7.2
+      ],
+      "supports": [
+        {
+          "address": "M0002",
+          "tier": 0,
+          "owner": "Tower_00_07_Structure",
+          "pigment": "brick",
+          "half_spacing": 7.4,
+          "contacts": [
+            {
+              "face_m": [
+                47.97,
+                -15.012,
+                4.118
+              ],
+              "ue_cm": [
+                134098.8,
+                -32597.0,
+                411.8
+              ]
+            },
+            {
+              "face_m": [
+                62.77,
+                -15.012,
+                4.118
+              ],
+              "ue_cm": [
+                134098.8,
+                -34077.0,
+                411.8
+              ]
+            }
+          ]
+        },
+        {
+          "address": "M0049",
+          "tier": 0,
+          "owner": "Tower_00_08_Structure",
+          "pigment": "brick",
+          "half_spacing": 7.4,
+          "contacts": [
+            {
+              "face_m": [
+                71.5,
+                16.339,
+                4.118
+              ],
+              "ue_cm": [
+                137233.9,
+                -34950.0,
+                411.8
+              ]
+            },
+            {
+              "face_m": [
+                56.7,
+                16.339,
+                4.118
+              ],
+              "ue_cm": [
+                137233.9,
+                -33470.0,
+                411.8
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CloudKoi",
+      "road": "Viaduct Street",
+      "half_width": 3.25,
+      "origin": [
+        661.8,
+        450.1,
+        0
+      ],
+      "e1_eye_xy": [
+        646.17,
+        443.12
+      ],
+      "supports": [
+        {
+          "address": "M0591",
+          "tier": 1,
+          "owner": "Tower_03_10_Structure",
+          "pigment": "porcelain",
+          "half_spacing": 8.4,
+          "contacts": [
+            {
+              "face_m": [
+                633.857845,
+                436.787222,
+                20.105
+              ],
+              "ue_cm": [
+                179278.722,
+                -91185.785,
+                2010.5
+              ]
+            },
+            {
+              "face_m": [
+                650.414939,
+                433.940706,
+                20.105
+              ],
+              "ue_cm": [
+                178994.071,
+                -92841.494,
+                2010.5
+              ]
+            }
+          ]
+        },
+        {
+          "address": "M0628",
+          "tier": 1,
+          "owner": "Tower_03_10_Structure",
+          "pigment": "porcelain",
+          "half_spacing": 4.25,
+          "contacts": [
+            {
+              "face_m": [
+                681.803502,
+                459.77286,
+                13.305
+              ],
+              "ue_cm": [
+                181577.286,
+                -95980.35,
+                1330.5
+              ]
+            },
+            {
+              "face_m": [
+                673.429105,
+                461.228704,
+                13.305
+              ],
+              "ue_cm": [
+                181722.87,
+                -95142.91,
+                1330.5
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PearlCascade",
+      "road": "Pearl Ring",
+      "half_width": 3.25,
+      "origin": [
+        1820.348,
+        28.479,
+        0
+      ],
+      "e1_eye_xy": [
+        1860.17,
+        19.14
+      ],
+      "supports": [
+        {
+          "address": "M0823",
+          "tier": 1,
+          "owner": "Tower_10_08_Structure",
+          "pigment": "porcelain",
+          "half_spacing": 4.19,
+          "contacts": [
+            {
+              "face_m": [
+                1831.664692,
+                37.276559,
+                27.573571
+              ],
+              "ue_cm": [
+                139327.656,
+                -210966.469,
+                2757.357
+              ]
+            },
+            {
+              "face_m": [
+                1834.649373,
+                29.446101,
+                27.573571
+              ],
+              "ue_cm": [
+                138544.61,
+                -211264.937,
+                2757.357
+              ]
+            }
+          ]
+        },
+        {
+          "address": "M0823",
+          "tier": 2,
+          "owner": "Tower_10_08_Structure",
+          "pigment": "porcelain",
+          "half_spacing": 4.19,
+          "contacts": [
+            {
+              "face_m": [
+                1831.162329,
+                37.085077,
+                51.262143
+              ],
+              "ue_cm": [
+                139308.508,
+                -210916.233,
+                5126.214
+              ]
+            },
+            {
+              "face_m": [
+                1834.14701,
+                29.254619,
+                51.262143
+              ],
+              "ue_cm": [
+                138525.462,
+                -211214.701,
+                5126.214
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
