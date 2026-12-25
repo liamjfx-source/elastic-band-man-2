@@ -21,7 +21,7 @@ static int32 Token(EPage Page,int32 Index)
 static FJump Work(const EBMWorkshop::FRecipe& Plan,int32 Index,const FBatch& Batch)
 {
     if(Batch.Units<1) return {};
-    const FString Word=Batch.bReady?TEXT("Ready"):TEXT("Parts");
+    const FString Word=Batch.bReady?TEXT("Can make"):TEXT("Parts");
     return {Token(EPage::Plan,Index),FString::Printf(TEXT("%s   /   %s"),*Word,Plan.Output)};
 }
 
@@ -164,7 +164,7 @@ FGuide Inspect(const AEBMCharacter& H,const FString& Name)
     {
         const auto& Item=Goods[I];
         if(Name!=Item.Name || Item.Sell<=0) continue;
-        G.Secondary={Paths::Token(EPage::Counter,I),FString::Printf(TEXT("Counter   /   \u00a3%d each"),Item.Sell)};
+        G.Secondary={Paths::Token(EPage::Counter,I),FString::Printf(TEXT("Sell price   /   \u00a3%d each"),Item.Sell)};
         break;
     }
     if(!G.Primary.Valid()) G.Primary=Paths::Suggest(H,Name,INDEX_NONE,G.Effect);

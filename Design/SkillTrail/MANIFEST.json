@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "task": "V2-014C",
+  "version": 1,
+  "base": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f backpack",
+    "#145 e73a3562116b29451de782217a69974252e81784 native Adventure Book",
+    "Optional #148 742c1e2884ebab307dbea6aa3d5d31beda456726 book.patch"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "Exactly one of after_145 or after_148.",
+    "Slate paths and badges only. No binary dependencies added. No XP, inventory or economy rebalance."
+  ],
+  "files": [
+    {
+      "path": "Design/SkillTrail/DOT.md",
+      "sha256": "0ef85e2d0113c296ce34331d5faf461c567ccd0f716f1a102a74a26935ee7a58"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.cpp",
+      "sha256": "309d7e1a822261cd6ea12c81e60434d63b214b694623dac77ccb37325c82244a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.h",
+      "sha256": "2c91bad1dfc8eea1281422d0354570cf12ba55189479d82bc63ef19eeebf1cc9"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkillTrail/EBMStackMarks.h",
+      "sha256": "270b78f1098f7515d2713b6a76bb0e6733f28d873092474ed7f96eac6242a455"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkillTrail/EBMWorkYield.cpp",
+      "sha256": "8ea460d666f11c8f846e3e727d18b615648c0112fa38b8ea7c77abc76b2f041e"
+    },
+    {
+      "path": "Tools/SkillTrail/HOST.json",
+      "sha256": "bc772e993887a88bb719e49386974646b4b52cd15bd557ef05068e03ecf41ed0"
+    },
+    {
+      "path": "Tools/SkillTrail/after_145.patch",
+      "sha256": "d5193a22e663242ff82fc5851cb816628a465f6dd0d009759bc036ee301e4b25"
+    },
+    {
+      "path": "Tools/SkillTrail/after_148.patch",
+      "sha256": "f30c50f5e974a9a93c334635de0bb9f7c3bcbf622cd58bbeff13c4e6383caa4a"
+    }
+  ]
+}
