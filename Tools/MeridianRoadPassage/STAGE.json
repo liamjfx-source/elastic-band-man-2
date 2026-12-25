@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "air": "ccf414c28176ec838d4d9ba6e9d6195ea0a7ad07",
+  "source": "87399dd2b506fe91e5456e042ac9e30a10506f5483bc752af3baec18856a18a4",
+  "map_sha256": "8a0c892cd995538ff08535fb45c638d1a685e6e0b1aa1ee9ee47b4bafbf8aa50",
+  "package": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01",
+  "manifest_sha256": "9f264e0f8ea13e0ef8f98c82768b0a9e5a1bf2532d605835ece1d968e999f93b",
+  "inputs": {
+    "Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h": "8ac9fa715724350f855a78db94401b8fcc7ac714ae255069d1dedcdb1bbd4a1d",
+    "Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp": "69d12beb30badec2020a8f55958fa95ece4beff4f4d7d20f322f913ac473ab1b",
+    "Source/ElasticBandManV2/CityBus/EBMBusCabin.cpp": "3af23a62c6568dfd9c454b4260dc7a0ca81edac220c1c0cc1c7914dbe4daa442",
+    "Source/ElasticBandManV2/CityBus/EBMCityBus.h": "f29429bcf24ff38398ae48b2df192d9780ad90c3694685f7baf7d8410b6a3faf",
+    "Source/ElasticBandManV2/MeridianPassage/H01Passage.cpp": "b1c62bff03745a833f86e4a955a018e47bf2ac96256dd23acec20cb4b9462a30"
+  },
+  "outputs": {
+    "Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h": "4c82d6f7527b97e23610ff297287225d9a7b30e595b4e9e9517965d65880a465",
+    "Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp": "d57254186ddcdb7c8e2ad64d94badb30d638fe4de7d53abba27e225234dfabe6",
+    "Source/ElasticBandManV2/CityBus/EBMBusCabin.cpp": "1a0f5822f060a7affd39514ae44353ac6339c364c7c3b56e21d3c638366133f2",
+    "Source/ElasticBandManV2/CityBus/EBMCityBus.h": "ea0710ee297ae4f1cc8dcf5704005d2d4e064077efd1c18965eafe09b7123447",
+    "Source/ElasticBandManV2/MeridianPassage/H01Passage.cpp": "167e70d790e11a0301009a309233bc110a959c897f01c1454ebf7094062f96b3"
+  },
+  "unchanged": {
+    "Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp": "1f6176c8cd015af098e58b2edce91c49fad7722d5f52cd976b163cea9d1701d0",
+    "Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp": "9c1b37edb4aa7a8d5c8bb42ea1800e6851f9d255ab92460a7ae189f6316fcdb2",
+    "Source/ElasticBandManV2/MeridianJoin/EBMCityFare.cpp": "925a82a1de3e5fbf0fb9960dd9c3c6be31238206df26ed5bdbf35c5c8e38347e",
+    "Source/ElasticBandManV2/MeridianJoin/EBMCityFare.h": "b9c964b53c9b5885cf304d57ee7bcb93c4b4c75f1928863ba5565f18a723a56f",
+    "Source/ElasticBandManV2/CityBus/EBMBusRoute.cpp": "36f664fb1559bcf68166462ef0629e6f63730e048aca9a6f307f70f8d319c2af",
+    "Source/ElasticBandManV2/SkyWays/EBMSkyWays.cpp": "af7650c38e78d832d0464ddb0361241553728b375085faffbd69ddaaee979580",
+    "Source/ElasticBandManV2/SkyWays/EBMSkyWays.h": "1480c19b9cde9512f68937802efaffc0ee3b2b6a414877c0bdb14bb81a657e6f",
+    "Source/ElasticBandManV2/MeridianPassage/H01Passage.h": "4e0550f032316513d44528e9757117d276f1df41d3d38acacf727832e670585b",
+    "Source/ElasticBandManV2/MeridianPassage/H01RoadNode.h": "d87e9c383e3f46d813cf22b9805dd673c0da9b70b06b3ba6f11e2ac4f80123b4"
+  }
+}

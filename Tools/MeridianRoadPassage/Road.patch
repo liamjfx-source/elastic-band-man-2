@@ -1,0 +1,167 @@
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
+@@ -8,7 +8,7 @@
+ 
+ class AEBMCharacter;
+ struct FMeridianRoadNode;
+-namespace EBMCoach { struct FLine; }
++namespace EBMCoach { struct FLine; struct FInspection; }
+ class AEBMSkyTaxi;
+ class AHUD;
+ class APlayerController;
+@@ -136,6 +136,10 @@
+     bool bFast=false;
+     bool bBus=false;
+     TSharedPtr<EBMCoach::FLine> Bus;
++    TSharedPtr<EBMCoach::FInspection> Inspection;
++    bool bSurveyOnly=false;
++    void StartRoad(AEBMCharacter& Hero);
++    void SurveyRoad();
+ 
+     bool Initialise(const FString& Plan,UStaticMesh* Rotor,float Density);
+     bool ReadPlan(const FString& Plan);
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
+@@ -117,7 +117,8 @@
+ {
+     auto* W=PC.GetWorld();
+     auto* Service=W?W->GetSubsystem<UEBMSkyTaxiService>():nullptr;
+-    return Service?Service->Network.Get():nullptr;
++    auto* Cab=Service?Service->Network.Get():nullptr;
++    return Cab && !Cab->bSurveyOnly?Cab:nullptr;
+ }
+ 
+ bool UEBMSkyTaxiService::Route(APlayerController& PC,bool bCanStart,float Dt)
+@@ -347,6 +348,7 @@
+         Destroy();
+         return;
+     }
++    if(bSurveyOnly){SurveyRoad();return;}
+     AirTraffic(GetWorld()->GetTimeSeconds());
+     if(Trip!=ETrip::Street && Trip!=ETrip::Choose) Journey(Dt);
+     else if(Trip==ETrip::Choose && (!Customer.IsValid() || !Rider.IsValid() ||
+--- a/Source/ElasticBandManV2/CityBus/EBMBusCabin.cpp
++++ b/Source/ElasticBandManV2/CityBus/EBMBusCabin.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMCityBus.h"
++#include "../MeridianRoadPassage/H01Road.h"
+ #include "../MeridianPassage/H01RoadNode.h"
+ #include "../MeridianTaxi/EBMSkyTaxi.h"
+ #include "../EBMWorld.h"
+@@ -17,7 +18,7 @@
+                    TSharedPtr<const TArray<FMeridianRoadNode>> Graph,const TArray<FSkyCabPort>& Stops)
+ {
+     auto* Host=Carrier.GetOwner();
+-    if(!IsValid(Host) || !IsValid(SwiftMesh) || Host->GetNetMode()!=NM_Standalone || !Host->IsActorTickEnabled() ||
++    if(!UEBMSkyTaxiService::Admitted(Host) || !IsValid(SwiftMesh) || Host->GetNetMode()!=NM_Standalone || !Host->IsActorTickEnabled() ||
+        !FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianBus"))) return {};
+     TSharedPtr<FLine> Bus=MakeShared<FLine>();
+     if(!Bus->Route.Read(Host->GetActorTransform(),Courts,MoveTemp(Graph),Stops)) return {};
+@@ -146,7 +147,7 @@
+     return true;
+ }
+ 
+-bool FLine::Surface(AEBMCharacter& Hero,const FTransform& Pose) const
++bool FLine::Surface(AEBMCharacter& Hero,const FTransform& Pose,FBlock* Hit) const
+ {
+     auto* W=Hero.GetWorld();
+     if(!W || !Vehicle.IsValid() || Pose.ContainsNaN()) return false;
+@@ -160,11 +161,13 @@
+     {
+         const auto P=Pose.TransformPosition(Point);
+         FHitResult Floor;
++        if(Hit) Hit->Sample(P,TEXT("tyre ground"));
+         if(!W->LineTraceSingleByChannel(Floor,P+FVector(0,0,31),P-FVector(0,0,18),ECC_Vehicle,Q) ||
+            !Floor.IsValidBlockingHit() || !Floor.GetComponent() || Floor.ImpactNormal.Z<.98 ||
+            Floor.GetComponent()->GetMobility()!=EComponentMobility::Static ||
+            FMath::Abs(P.Z-Floor.ImpactPoint.Z)>10.) return false;
+         const auto* A=Floor.GetActor();
++        if(Hit) Hit->Sample(P,TEXT("untagged surface"),A);
+         if(!A || A->IsHidden() || !A->ActorHasTag(TEXT("EBM_MERIDIAN_2526"))) return false;
+         if(A->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD"))) continue;
+         if(!A->ActorHasTag(TEXT("EBM_MERIDIAN_PAVING")) && !A->ActorHasTag(TEXT("EBM_MERIDIAN_CYCLE"))) return false;
+@@ -175,16 +178,30 @@
+             if(Local.X>=-4690. && Local.X<=-3480. && FMath::Abs(Local.Y)<1120.)
+                 {Entrance=true;break;}
+         }
+-        if(!Entrance) return false;
++        if(!Entrance)
++        {
++            if(Hit) Hit->Sample(P,TEXT("outside entrance"),A);
++            return false;
++        }
+     }
+     return true;
+ }
+ 
+ bool FLine::Clear(AEBMCharacter& Hero,const FTransform& A,const FTransform& B,bool OnlyStatic) const
+ {
+-    if(!Root.IsValid() || !Cell.IsValid() || !Vehicle.IsValid() || !Vehicle->GetOwner() ||
++    // The live trip still requires both of its actual components.
++    return Root.IsValid() && Cell.IsValid() && Passage(Hero,A,B,OnlyStatic,nullptr);
++}
++
++bool FLine::Passage(AEBMCharacter& Hero,const FTransform& A,const FTransform& B,
++                     bool OnlyStatic,FBlock* Hit) const
++{
++    if(Hit) Hit->Sample(B.GetLocation(),TEXT("owner or transform"));
++    if(!Vehicle.IsValid() || !UEBMSkyTaxiService::Admitted(Vehicle->GetOwner()) ||
+        !Vehicle->GetOwner()->GetActorTransform().Equals(Route.City,.001) || A.ContainsNaN() || B.ContainsNaN() ||
+-       Hero.GetWorld()!=Vehicle->GetWorld() || !Surface(Hero,B) || (!OnlyStatic && !Gap(B))) return false;
++       Hero.GetWorld()!=Vehicle->GetWorld() || !Surface(Hero,B,Hit)) return false;
++    if(Hit) Hit->Sample(B.GetLocation(),TEXT("traffic"));
++    if(!OnlyStatic && !Gap(B)) return false;
+     const FQuat Half=FQuat::Slerp(A.GetRotation(),B.GetRotation(),.5);
+     const double Angle=A.GetRotation().AngularDistance(B.GetRotation());
+     const double Margin=2.+614.*FMath::Sin(Angle*.25);
+@@ -197,7 +214,9 @@
+     auto* W=Hero.GetWorld();
+     for(const auto Channel:{ECC_Vehicle,ECC_Pawn})
+     {
++        if(Hit) Hit->Sample(B.GetLocation(),Channel==ECC_Vehicle?TEXT("vehicle overlap"):TEXT("pawn overlap"));
+         if(W->OverlapBlockingTestByChannel(B.GetLocation(),Half,Channel,Shape,Query)) return false;
++        if(Hit) Hit->Sample(B.GetLocation(),Channel==ECC_Vehicle?TEXT("vehicle sweep"):TEXT("pawn sweep"));
+         if(!A.GetLocation().Equals(B.GetLocation(),.01) &&
+            W->SweepTestByChannel(A.GetLocation(),B.GetLocation(),Half,Channel,Shape,Query)) return false;
+     }
+--- a/Source/ElasticBandManV2/CityBus/EBMCityBus.h
++++ b/Source/ElasticBandManV2/CityBus/EBMCityBus.h
+@@ -12,6 +12,8 @@
+ 
+ namespace EBMCoach
+ {
++struct FInspection;
++struct FBlock;
+ enum class EStep : uint8 { Progress, Arrived, Waiting };
+ 
+ struct FNode
+@@ -52,6 +54,7 @@
+     double Remaining() const {return FMath::Max(0.,Route.Length()-FMath::Max(Arc,Checked))*.01;}
+ 
+ private:
++    friend struct FInspection;
+     FRoute Route;
+     TWeakObjectPtr<AActor> Vehicle;
+     TWeakObjectPtr<UStaticMeshComponent> Root;
+@@ -60,7 +63,8 @@
+     TWeakObjectPtr<UBoxComponent> Cell;
+     double Arc=0.,Speed=0.,Checked=0.,Rotation=0.;
+     bool Clear(AEBMCharacter& Hero,const FTransform& A,const FTransform& B,bool OnlyStatic) const;
+-    bool Surface(AEBMCharacter& Hero,const FTransform& Pose) const;
++    bool Passage(AEBMCharacter& Hero,const FTransform& A,const FTransform& B,bool OnlyStatic,FBlock* Hit) const;
++    bool Surface(AEBMCharacter& Hero,const FTransform& Pose,FBlock* Hit) const;
+     bool Gap(const FTransform& Pose) const;
+     void WheelPose(double Steer);
+ };
+--- a/Source/ElasticBandManV2/MeridianPassage/H01Passage.cpp
++++ b/Source/ElasticBandManV2/MeridianPassage/H01Passage.cpp
+@@ -185,7 +185,8 @@
+         UE_LOG(LogTemp,Display,TEXT("H01 PASSAGE %s stand=%s callFoot=%s"),
+             *Port.Key.ToString(),*Port.Stand.GetLocation().ToString(),*Exit.ToString());
+     }
+-    UE_LOG(LogTemp,Display,TEXT("H01 PASSAGE air admitted map=%s bays=6 directions=%d altitude=%.0f Moonbus=closed"),
++    Cab->StartRoad(Hero);
++    UE_LOG(LogTemp,Display,TEXT("H01 PASSAGE map=%s bays=6 directions=%d altitude=%.0f"),
+         H01Plan::MapHash,Count,Cab->Altitude);
+ }
+ 
