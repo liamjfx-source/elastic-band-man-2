@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "task": "V2-024K",
+  "version": 1,
+  "base": "b47ac9500820758dde28fa75b072e2a166204443",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#191 a5dbcf12dd25ca4c2b7d8784da2834a11982f8fa",
+    "#195 93ec75d90b6be5835d888b3fa37baa29a59de89c",
+    "#196 b47ac9500820758dde28fa75b072e2a166204443",
+    "Optional native surface after the default E1 install only, #197 f4789e3ae8fa1fa860b24867fb0d202e5cdec99c"
+  ],
+  "privateProducts": [
+    "Original private P02 pack and installed receipt. Preserved P02, S1, C1, F2 levels and existing F2 content.",
+    "New private E1 pack, anchors.json, native_atlas.patch, survey.json, installed.json and optional surface.json.",
+    "Separate _P02_S1_E1 map and /Game/Generated/MeridianMarquee/E1 assets. No binary assets shipped."
+  ],
+  "notes": [
+    "No service activation, new runtime owner, map edits or native work by Astra.",
+    "Default 168 addresses. Use E1 preserve for Dot #197, or the separate mineral fallback. No dual road surface.",
+    "The 310-address city option is a fresh F2 sibling bake."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianMarquee/DOT.md",
+      "sha256": "8b061711b8117bf5bc3cea0fa773dc19c3ca003e62713fd66fdbfbce00639884"
+    },
+    {
+      "path": "Tools/MeridianMarquee/F2.json",
+      "sha256": "bdb21b86765cfdc215ab64c7e41e95d76df156752cc5bc26fe1e17ad11a58946"
+    },
+    {
+      "path": "Tools/MeridianMarquee/Frontages.json",
+      "sha256": "3344130e485dbeee47584d1aaf7ecab1f4da11612fdd42703c270522dda97737"
+    },
+    {
+      "path": "Tools/MeridianMarquee/bake.py",
+      "sha256": "eac3bb1bb01dbd4417800c6567a2ec574304edcfbb7655630598642cc5d46de2"
+    },
+    {
+      "path": "Tools/MeridianMarquee/festival.py",
+      "sha256": "9acdd0ccba1ebbd6c8d8f48f520c71bae7a014fb6999afb0c50ef9d07fe1f99b"
+    },
+    {
+      "path": "Tools/MeridianMarquee/frontages.py",
+      "sha256": "95d003df4c9da7271fa0363bccd3d5797d86a4774a55bdb711e4d3c10fe31920"
+    },
+    {
+      "path": "Tools/MeridianMarquee/install_editor.py",
+      "sha256": "4619c39a7afb8d21b1e1da6c813958a03add2fb01d54728b2b97e7c2ff749713"
+    },
+    {
+      "path": "Tools/MeridianMarquee/marquee_materials.py",
+      "sha256": "6e41d23a2e4606f49c29873921d0df01104f3f4ce67cdd14532d2d432ef498c6"
+    },
+    {
+      "path": "Tools/MeridianMarquee/prism.py",
+      "sha256": "4e93c7d68ff13b776ef9ee70d19572002ebe68b15ae7cd617977b3add5b0744c"
+    },
+    {
+      "path": "Tools/MeridianMarquee/streetscape.py",
+      "sha256": "df4e0a28a9796cc15b3e9ac3111569f65d241f69a520499110d31c719f91aaaa"
+    }
+  ]
+}
