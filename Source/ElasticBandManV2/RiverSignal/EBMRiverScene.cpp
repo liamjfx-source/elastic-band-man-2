@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 
 namespace EBMRiver
 {
@@ -15,12 +16,15 @@ static constexpr const TCHAR* Pieces[]={
 bool FScene::Create(AEBMCharacter& H,const FSite& Site)
 {
     Close();
+    constexpr auto Metal=TEXT("/Game/Generated/RiverSignal/R01/M_Meridian_Metal.M_Meridian_Metal");
+    auto* Finish=LoadObject<UMaterialInterface>(nullptr,Metal,nullptr,LOAD_NoWarn);
+    if(!IsValid(Finish) || Finish->GetPathName()!=Metal) return false;
     UStaticMesh* Art[UE_ARRAY_COUNT(Pieces)]{};
     for(int32 I=0;I<int32(UE_ARRAY_COUNT(Pieces));++I)
     {
         const auto Path=FString::Printf(TEXT("/Game/Generated/RiverSignal/R01/SM_%s.SM_%s"),Pieces[I],Pieces[I]);
         Art[I]=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
-        if(!IsValid(Art[I]) || Art[I]->GetPathName()!=Path) return false;
+        if(!IsValid(Art[I]) || Art[I]->GetPathName()!=Path || Art[I]->GetMaterial(0)!=Finish) return false;
     }
     FActorSpawnParameters Spawn;
     Spawn.ObjectFlags|=RF_Transient;

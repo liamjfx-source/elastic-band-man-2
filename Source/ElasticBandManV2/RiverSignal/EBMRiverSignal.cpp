@@ -38,6 +38,7 @@ void FWork::Earn(AEBMCharacter& H,UEBMJourney& Run,int32 I,double Now)
 {
     if(I<0 || I>=3 || !Current(H,Run) || !EBMBook::Ready(H) || !Place.Standing(H,I,61.) ||
        Run.Get(Page,Keys[I]) || !Run.Get(Page,TEXT("open"))) return;
+    if(!Scene.Parts[I==2?Fish:(TurnA+I)]->IsVisible()) return;
     if(I==2 && (!Run.Get(Page,Keys[0]) || !Run.Get(Page,Keys[1]) || !Place.OnSump(H))) return;
     EBMJourney::FChange T(H);
     T.Claim(Page,Keys[I]);
@@ -131,7 +132,7 @@ void FWork::Step(AEBMCharacter& H,UEBMJourney& Run,double Now,double Dt)
             // No catch-up hits during a hitch. Only one source is evaluated
             // here. Existing enemy and boss attacks retain their owners.
             const int32 Filtered=EBMWorkshop::FilteredDamage(H,Loss);
-            const int32 Hit=EBMKit::Worn(H).Protect(Filtered,EBMKit::EType::Chemical);
+            const int32 Hit=FMath::Min(H.Bands,EBMKit::Worn(H).Protect(Filtered,EBMKit::EType::Chemical));
             H.Bands=FMath::Max(0,H.Bands-Hit);
             if(H.Bands==0)
             {
