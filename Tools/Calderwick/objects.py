@@ -40,6 +40,14 @@ def obj(name,parts):
 
 if __name__=='__main__':
     from dungeons import chamber
+    from landmarks import landmark
+    import json
+    base=OUT.parent
+    scene=json.loads((base/'Calderwick.json').read_text(encoding='utf8'))
+    below=json.loads((base/'Below.json').read_text(encoding='utf8'))
+    core=next(r for r in below['levels'] if r['id']=='caldera2')
+    archive=next(r for r in core['rooms'] if r['role']=='archive')
     obj('Watch',kit())
-    obj('CoreLaboratory',chamber(dict(role='archive',size=20,
-        open=[[0,1],[0,-1],[-1,0]]),'lava','caldera2')[0])
+    obj('CoreLaboratory',chamber(archive,core['style'],core['id'])[0])
+    for key,title in [('tower','Directorate'),('clock','MunicipalClock'),('trams','ChapelCross')]:
+        obj(title,landmark(next(h for h in scene['hubs'] if h['id']==key)))
