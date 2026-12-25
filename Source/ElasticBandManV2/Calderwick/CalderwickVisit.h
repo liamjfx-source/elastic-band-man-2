@@ -110,7 +110,7 @@ public:
     void Close();
     void Step(double Now);
     bool Use(APlayerController* Controller);
-    float Exposure(FVector Position,float Existing) const;
+    const Calderwick::FInterior* RoomAt(FVector Position) const;
 private:
     AEBMCalderwick& Host;
     TMap<FString,UStaticMesh*> Models;

@@ -94,11 +94,26 @@ float AEBMCalderwick::InteriorExposure(AActor* Observer,float Existing)
 {
     if(!IsValid(Observer)||!Observer->GetWorld())return Existing;
     for(TActorIterator<AEBMCalderwick> It(Observer->GetWorld());It;++It)
-        if(It->Visit)return It->Visit->Exposure(Observer->GetActorLocation(),Existing);
+    {
+        if(!It->Visit)continue;
+        if(const auto* Room=It->Visit->RoomAt(Observer->GetActorLocation()))
+            return Room->bDeep ? -5.25f : -6.4f;
+    }
     return Existing;
 }
 
-float FCalderwickVisit::Exposure(FVector Position,float Existing) const
+bool AEBMCalderwick::InsideVault(AActor* Observer)
+{
+    if(!IsValid(Observer)||!Observer->GetWorld())return false;
+    for(TActorIterator<AEBMCalderwick> It(Observer->GetWorld());It;++It)
+    {
+        if(!It->Visit)continue;
+        if(const auto* Room=It->Visit->RoomAt(Observer->GetActorLocation()))return Room->bDeep;
+    }
+    return false;
+}
+
+const Calderwick::FInterior* FCalderwickVisit::RoomAt(FVector Position) const
 {
     const FVector P=Local(Position);
     const FIntPoint Cell(FMath::FloorToInt(P.X/64.),FMath::FloorToInt(P.Y/64.));
@@ -110,10 +125,10 @@ float FCalderwickVisit::Exposure(FVector Position,float Existing) const
             if(D.Z<-.08||D.Z>2.*Room.Half.Z)continue;
             const FVector V=D.RotateAngleAxis(-Room.Yaw,FVector::UpVector);
             if(FMath::Abs(V.X)<=Room.Half.X&&FMath::Abs(V.Y)<=Room.Half.Y)
-                return Room.bDeep ? -5.25f : -6.4f;
+                return &Room;
         }
     }
-    return Existing;
+    return nullptr;
 }
 
 bool FCalderwickVisit::Begin()

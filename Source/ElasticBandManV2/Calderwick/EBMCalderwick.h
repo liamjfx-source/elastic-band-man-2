@@ -29,6 +29,10 @@ public:
     // not own a post-process volume, a light source or the existing camera.
     static float InteriorExposure(AActor* Observer,float Existing);
 
+    // Available to an existing negative-height recovery guard only when
+    // the player is inside an authored subterranean room or corridor.
+    static bool InsideVault(AActor* Observer);
+
     UPROPERTY(EditInstanceOnly, Category="Calderwick")
     bool bDistrictEnabled = false;
     UPROPERTY(EditInstanceOnly, Category="Calderwick")
