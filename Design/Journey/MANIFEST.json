@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "task": "V2-018F",
+  "version": 1,
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f named profiles, #83/#84 and #93 accepted adjustments",
+    "Existing active Woodland menu bridge, original hero and private map"
+  ],
+  "privateProducts": [
+    "Only when opted in on the isolated native build, EBMV2_Journey_1_A to EBMV2_Journey_3_B. Never upload saves."
+  ],
+  "notes": [
+    "No personal profiles or private assets used. ProfileFormat 2 and book 1. Feature adapters register their own exact schemas."
+  ],
+  "files": [
+    {
+      "path": "Design/Journey/DOT.md",
+      "sha256": "65ca1fe31a5044c6fd222011272d908723043e74280b5ded142adc80e90eba65"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Journey/EBMJourney.cpp",
+      "sha256": "d326dab29d05a2770441c3cd1a7dd0ce2646def66d95a243f858677ff1e4f4d7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Journey/EBMJourney.h",
+      "sha256": "59fac3af69c15790aa05d8846f50f0600288febcdacf9c09eae9c16eb601dddd"
+    },
+    {
+      "path": "Tools/Journey/donor.json",
+      "sha256": "63812d5bc1052afaa074abbd66ae6083f3f895f50f231c9e16fb91c217e1b761"
+    },
+    {
+      "path": "Tools/Journey/named_profile.patch",
+      "sha256": "0603600c588b48c502d675dd564bdb87fd0c0519ff7f3605052ceee1d0f482dd"
+    }
+  ]
+}
