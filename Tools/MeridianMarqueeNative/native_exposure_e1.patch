@@ -1,0 +1,21 @@
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -15,3 +15,3 @@
+ float Sun(UWorld* W){float Lux=0;for(TActorIterator<ADirectionalLight> It(W);It;++It)if(auto* L=It->FindComponentByClass<UDirectionalLightComponent>())Lux=FMath::Max(Lux,L->Intensity);return FMath::Max(Lux,.1f);}
+-float Bias(UWorld* W,bool Inside){return FMath::Clamp(-9.5f+FMath::Log2(BaseSun/Sun(W))+(Inside?2.2f:0.f),-11.f,-3.5f);}
++float Bias(UWorld* W,bool Inside,bool Meridian=false){const bool Marquee=Meridian&&!Inside&&W&&W->GetPackage()->GetName().EndsWith(TEXT("_P02_S1_E1"));return FMath::Clamp(-9.5f+FMath::Log2(BaseSun/Sun(W))+(Inside?2.2f:0.f),-11.f,Marquee?-5.8f:-3.5f);}
+ void Modify(FPostProcessSettings& P,float B){P.bOverride_AutoExposureMethod=true;P.AutoExposureMethod=AEM_Manual;P.bOverride_AutoExposureApplyPhysicalCameraExposure=true;P.AutoExposureApplyPhysicalCameraExposure=false;P.bOverride_AutoExposureBias=true;P.AutoExposureBias=B;}
+@@ -26,5 +26,6 @@
+  FHitResult H;const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattLocalExposure),false,Hero);const bool Inside=W->LineTraceSingleByProfile(H,P+FVector(0,0,80.),P+FVector(0,0,450.),TEXT("Pawn"),Q)&&H.GetActor()&&(H.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_ART"))||(Meridian&&H.GetActor()->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"))));
+- Modify(CC->PostProcessSettings,Bias(W,Inside));CC->PostProcessBlendWeight=1.f;if(!Applied)UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_LOCAL_EXPOSURE sun=%.2f bias=%.2f"),BaseSun,Bias(W,Inside));Applied=true;Last=W->GetTimeSeconds();
++ Modify(CC->PostProcessSettings,Bias(W,Inside,Meridian));CC->PostProcessBlendWeight=1.f;if(!Applied)UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_LOCAL_EXPOSURE sun=%.2f bias=%.2f"),BaseSun,Bias(W,Inside));Applied=true;Last=W->GetTimeSeconds();
+ }
+ void ApplyRail(UWorld* W,FMinimalViewInfo& View,bool Inside){if(!Enabled(W))return;Modify(View.PostProcessSettings,Bias(W,Inside));View.PostProcessBlendWeight=1.f;}
++void ApplyMeridianOutdoor(UWorld* W,FMinimalViewInfo& View){if(!Enabled(W))return;Modify(View.PostProcessSettings,Bias(W,false,true));View.PostProcessBlendWeight=1.f;}
+ }
+--- a/Source/ElasticBandManV2/EBMZermattExposure.h
++++ b/Source/ElasticBandManV2/EBMZermattExposure.h
+@@ -4,2 +4,2 @@
+ struct FMinimalViewInfo;
+-namespace EBMZermattExposure { void Tick(AEBMController& PC); void ApplyRail(UWorld* World,FMinimalViewInfo& View,bool Inside); }
++namespace EBMZermattExposure { void Tick(AEBMController& PC); void ApplyRail(UWorld* World,FMinimalViewInfo& View,bool Inside); void ApplyMeridianOutdoor(UWorld* World,FMinimalViewInfo& View); }

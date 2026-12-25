@@ -1,0 +1,49 @@
+--- a/Source/ElasticBandManV2/EBMMeridianMapIndexOptimized.inl
++++ b/Source/ElasticBandManV2/EBMMeridianMapIndexOptimized.inl
+@@ -1,9 +1,45 @@
+ // Generated from the verified provisional native map receipt.
+ static void MeridianIndex(UWorld& World) {
+-const FString Package=World.GetPackage()->GetName(); const bool FixtureChild=Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_F2")||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_F1"); const bool StreetChild=FixtureChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_C1"); const bool ShopChild=StreetChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1"); const bool Dressed=ShopChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02"); if(Package!=TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02")&&!Dressed)return;
++const FString Package=World.GetPackage()->GetName(); const bool MarqueeChild=Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_E1"); const bool FixtureChild=MarqueeChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_F2")||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_F1"); const bool StreetChild=FixtureChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1_C1"); const bool ShopChild=StreetChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_S1"); const bool Dressed=ShopChild||Package==TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02"); if(Package!=TEXT("/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/TerrainTie/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02")&&!Dressed)return;
+ bool Ground=false,Road=false,Structures=false; int32 FutureActors=0,MakerActors=0,StreetActors=0,FixtureActors=0; TSet<FName> MakerIds;
+ for(TActorIterator<AActor> It(&World);It;++It){FutureActors+=It->ActorHasTag(TEXT("EBM_MERIDIAN_FUTURE")); StreetActors+=It->ActorHasTag(TEXT("EBM_INTERIOR_STREET"));FixtureActors+=It->ActorHasTag(TEXT("EBM_INTERIOR_FURNITURE")); if(It->ActorHasTag(TEXT("EBM_INTERIOR_MAKER"))){++MakerActors;for(const FName& Tag:It->Tags) if(Tag.ToString().StartsWith(TEXT("EBM_MAKER_M"))) MakerIds.Add(Tag);}Ground|=It->ActorHasTag(TEXT("EBM_MERIDIAN_GROUND"));Road|=It->ActorHasTag(TEXT("EBM_MERIDIAN_ROAD"));Structures|=It->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"));}
+ if(!Ground||!Road||!Structures||(Dressed&&FutureActors<963))return; if(ShopChild&& (FutureActors!=964||MakerActors!=6||MakerIds.Num()!=6||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0053")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0446")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0628")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M0823")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M1011")))||!MakerIds.Contains(FName(TEXT("EBM_MAKER_M1204")))))return;
+ if(StreetChild&&StreetActors!=138)return; if(FixtureChild&&FixtureActors!=1)return;
++if (MarqueeChild)
++{
++    TSet<FName> ExpectedMarqueeCells;
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_00_03")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_00_04")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_00_05")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_00_06")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_01_03")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_01_04")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_01_05")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_01_06")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_02_03")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_02_04")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_02_05")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_02_06")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_03_03")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_03_04")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_03_05")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_03_06")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_04_03")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_04_04")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_04_05")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_04_06")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_05_03")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_05_04")));
++    ExpectedMarqueeCells.Add(FName(TEXT("EBM_MARQUEE_CELL_Marquee_05_05")));
++    for (TActorIterator<AActor> Sign(&World); Sign; ++Sign)
++    {
++        if (!Sign->ActorHasTag(TEXT("EBM_MARQUEE"))) continue;
++        if (!Sign->ActorHasTag(TEXT("EBM_MARQUEE_E1"))) return;
++        int32 Matches=0;
++        for (const FName& Tag : Sign->Tags) Matches+=ExpectedMarqueeCells.Remove(Tag);
++        if (Matches!=1) return;
++    }
++    if (ExpectedMarqueeCells.Num()!=0) return;
++}
+ struct FMeridianRoadRow {FVector A,B; double Half; const TCHAR* Label;};
+ static const FMeridianRoadRow Roads[]={
