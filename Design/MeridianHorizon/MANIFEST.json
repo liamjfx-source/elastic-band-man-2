@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "task": "V2-024L",
+  "version": 1,
+  "base": "b47ac9500820758dde28fa75b072e2a166204443",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#191 a5dbcf12dd25ca4c2b7d8784da2834a11982f8fa",
+    "#196 b47ac9500820758dde28fa75b072e2a166204443",
+    "#197 f4789e3ae8fa1fa860b24867fb0d202e5cdec99c",
+    "#198 847b7aea2e3a9f76c494255e7c8721c4205d755f",
+    "#199 3371f58015cf0e9c1744b4795746f9e0a9ed5023"
+  ],
+  "privateProducts": [
+    "Original P02 structure pack, unchanged F2, fitted E1 pack and map from the 13:50 UTC register receipt. Exact pins in Sites.json.",
+    "Fresh H01 pack, contacts.json, survey.json, installed.json, _P02_H01 child, three original noncolliding meshes. No private binaries."
+  ],
+  "notes": [
+    "Three architectural works only. No new light or camera owner, gameplay, traffic or service. H01 retains the E1 Lantern material and map index.",
+    "Authoring resolves twelve mounting contacts against four original P02 structural payloads before import. Native results pending with Dot."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianHorizon/DOT.md",
+      "sha256": "41118b9254753fc37117695c61f0178c398cb746154c7821ce9a8b71c559054a"
+    },
+    {
+      "path": "Tools/MeridianHorizon/H01_exposure.patch",
+      "sha256": "aa4c5c97647af1a6b7b6629eaed305cd86ce89f59ff56ad2b11bc6baba08465d"
+    },
+    {
+      "path": "Tools/MeridianHorizon/H01_native.patch",
+      "sha256": "a269ce57c96eef02531bb4f8b0d23b7cb0f34b762da0201a13ab24178de662b8"
+    },
+    {
+      "path": "Tools/MeridianHorizon/Sites.json",
+      "sha256": "9931ca3be1ac4c679c05c2bdbee2cb518d544ecec53fa194cdf485f292246792"
+    },
+    {
+      "path": "Tools/MeridianHorizon/bake.py",
+      "sha256": "7c96a6b6a0e10e6384e8b7f76931a8125a215af76ded6c9e0aea48bbcac8f730"
+    },
+    {
+      "path": "Tools/MeridianHorizon/horizon.py",
+      "sha256": "6d822ddd7423ba3dcee106eb8522257c3c70b804716cb40cd9bb0018bfaa96ea"
+    },
+    {
+      "path": "Tools/MeridianHorizon/install_editor.py",
+      "sha256": "095a8dca24789d949393c759100408e1972cd731b6acc378d9a98f20f6ff5a61"
+    }
+  ]
+}
