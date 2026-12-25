@@ -4,8 +4,8 @@ Reliefs use the wall as the YZ plane. X is negative towards the visitor.
 The mobile components hang inside the central track, clear of the four
 existing P02 ceiling lights. No moving parts or extra light components.
 """
-from math import sin, cos, pi, tau, hypot
-from forms import Mesh, add, sub, mul
+from math import sin, cos, pi, tau
+from forms import Mesh, add, mul
 from lamp_street import ink
 from finish import ribbon
 from starling import model, pose, plaque, enamel, silk, crystal
@@ -125,9 +125,8 @@ def keel(m,p):
             prev=None
             for j in range(rows+1):
                 t=j/rows
-                point=lambda a,b:add(mul(a,1-t),mul(b,t))
-                a=point(*edges)
-                b=point(*corners)
+                a=add(mul(edges[0],1-t),mul(edges[1],t))
+                b=add(mul(corners[0],1-t),mul(corners[1],t))
                 mid=add(mul(add(a,b),.5),(-.115*t,0,0))
                 cur=(a,mid,b)
                 if prev:
@@ -164,7 +163,7 @@ def frieze(m,p):
 
 def cable(m,x,y,z,tone):
     m.tube((x,y,z),(x,y,3.935),.012,'graphite',5)
-    m.tube((x,y,3.899),(x,y,3.955),.075,tone,8,.1)
+    m.tube((x,y,3.899),(x,y,3.96),.075,tone,8,.1)
 
 
 def canopy(m,p,d,w):

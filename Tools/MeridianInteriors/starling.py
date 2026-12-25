@@ -5,10 +5,10 @@ Small pieces are modelled once at the origin and instanced into the static cell
 by pose(). There is no gameplay or service code here.
 """
 from functools import lru_cache
-from math import cos, sin, tau, pi, radians, hypot
+from math import cos, sin, tau, radians
 from typing import NamedTuple
 
-from forms import Mesh, add, sub, mul, circle, ring, norm, cross
+from forms import Mesh, add
 from finish import ribbon
 from lamp_street import ink
 

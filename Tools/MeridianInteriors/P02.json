@@ -1,0 +1,22 @@
+{
+  "source": "19aae29b32a0816bf6d51b4f74361dabc6a6326e",
+  "encoding": "UTF-8 LF",
+  "sha256": {
+    "Art/Meridian/Meridian.json": "34b46c8bc6a7a4bc22c1130d5e1bf0c4dc2d60d9b40f9ccb138459422a7b696d",
+    "Tools/Meridian/Native/Atlas/native_preview_review.json": "992da76c8cc45c665463dcbaa97f59dfe75b69bd1a9adc43692a28489536cb1a",
+    "Tools/Meridian/forms.py": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103",
+    "Tools/Meridian/plan.py": "65080644c7d3f1c46b9cf290d1db9c8717fb62f422dde9b1962e1f68fe2e6dc2",
+    "Tools/Meridian/streets.py": "2ac7d2fac413c79b2f326320159ae9e0a9ecf1471b192407b041f3fb21163d7d",
+    "Tools/Meridian/architecture.py": "b305f3bf6c6cb9fd34ffc8f2c8210b3cb90be7c428d3546d354a22bb3820f7df",
+    "Tools/MeridianFuture/wards.py": "272b715f28dbf0e1a1ec1563dc7b3ceb53f45241bbde6bf852b86ff3a27f04a8",
+    "Tools/MeridianFuture/finish.py": "15c58d1116b6923fca5cb6c3fa98538a6e5a0a7a0ccd89f48dadd58315916a11",
+    "Tools/MeridianFuture/lamp_street.py": "ee01cc075d112c4a61ab72dfa88d35ba118e5151bc1571a0e79f935101a08670",
+    "Tools/MeridianFuture/materials.py": "1d4b81d1d42c0e9bc77e13e8a66f7002f98fccf21a69e2534200c02b02668f75",
+    "Tools/MeridianFuture/skyline.py": "2b4b1190826bbe3cd3b0ae0e592b71899f9700d9d88c82523f23d202ae04ec19",
+    "Tools/MeridianFuture/bake.py": "f45b271146dca960dbcf298319abb496458b250ecd62b085899f653ac1344d62",
+    "Tools/MeridianFuture/install_editor.py": "f7dad288fc4d81d4157fd24056b86b74200fb7619761201cb731de8eb56fb609"
+  },
+  "base_package": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02",
+  "base_sha256": "95fc9fb18916e72cb8ef7ee96a0b428dc397307cb84ac101ba0d11ec67a5c102",
+  "pack_sha256": "fe981f019187794bd721e55fd56db8a4ab48e711b55667803d1a61411e6c20f2"
+}
