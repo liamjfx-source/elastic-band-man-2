@@ -1,0 +1,144 @@
+--- a/Tools/MeridianFuture/bake.py
++++ b/Tools/MeridianFuture/bake.py
+@@ -85,7 +85,7 @@
+                                       faces=len(mesh.faces),sha256=sha(path)))
+ 
+ 
+-def bake(upstream,source,dst,revision,reduced,cloud=False):
++def bake(upstream,source,dst,revision,reduced,cloud=False,pulse_stops=False):
+     pin(upstream)
+     from finish import PALETTE,MASK,place,WARDS
+     from wards import legend
+@@ -150,7 +150,15 @@
+     spire,guide,protect=generate(data,lights,reduced,walk)
+     emit(dst,manifest,'ClockGarden',(*CENTRE,0.),spire)
+     del spire
+-    neighbourhoods,counts=dress(data,lights,protect,reduced)
++    pulse=None
++    columns=[]
++    if pulse_stops:
++        import pulse_columns as pulse
++        if Path(pulse.__file__).resolve()!=HERE/'pulse_columns.py':
++            raise ValueError('Use the supplied local pulse_columns.py')
++        for tag,art in pulse.instruments():
++            emit(dst,manifest,tag,(0.,0.,0.),art)
++    neighbourhoods,counts=dress(data,lights,protect,reduced,pulse,columns)
+     for name,origin,parts in neighbourhoods:
+         emit(dst,manifest,name,origin,parts)
+     # Separate guide and footprint. Never feed overlapping helix laps into
+@@ -164,6 +172,10 @@
+     if route:
+         atlas['cloud_walk']=route
+         manifest['cloud_walk']=True
++    if pulse_stops:
++        if not 1<=len(columns)<=4096:raise ValueError('No usable Pulse inventory')
++        manifest['pulse_count']=len(columns)
++        atlas['pulse']=columns
+     save(dst/'guide.json',atlas)
+     save(dst/'lamps.json',lights.rows)
+     manifest['guide_sha256']=sha(dst/'guide.json')
+@@ -183,6 +195,8 @@
+     cli.add_argument('revision')
+     cli.add_argument('--reduced',action='store_true',help='lower street and foliage density')
+     cli.add_argument('--cloud-walk',action='store_true',help='Join the pedestrian climb and garden crossing')
++    cli.add_argument('--pulse-stops',action='store_true',
++                     help='Opt in to lit street columns, no change to service status')
+     p=cli.parse_args()
+-    bake(p.upstream.resolve(),p.original.resolve(),p.out.resolve(),p.revision,p.reduced,p.cloud_walk)
+-
++    bake(p.upstream.resolve(),p.original.resolve(),p.out.resolve(),p.revision,p.reduced,p.cloud_walk,p.pulse_stops)
++
+--- a/Tools/MeridianFuture/install_editor.py
++++ b/Tools/MeridianFuture/install_editor.py
+@@ -174,6 +174,22 @@
+              m['solid']==(m['layer'] in ('Structure','Glass','Facade','Spiral','SkyLanding')) and
+              sha(PACK/(key+'.json.gz'))==m['sha256'],'bad mesh record '+key)
+         keys.add(key)
++    prototypes={}
++    pulse=meta.get('pulse_count',0)
++    pair={'PulseBearing_Detail','PulseBundle_Detail'}
++    if pulse:
++        need(sha(HERE/'pulse_columns.py')==meta['authoring']['pulse_columns.py'],'changed column source')
++        index=u.load_class(None,'/Script/ElasticBandManV2.EBMPulseStops')
++        need(index and pair<=keys,'build Pulse Stops before opening the child')
++        columns=read(PACK/'guide.json')['pulse']
++        need(len(columns)==pulse and 0<pulse<=4096,'bad column count')
++        need(len({tuple(c['at']) for c in columns})==pulse,'repeated column')
++        for c in columns:
++            need(len(c['at'])==3 and c['at'][2]==.085 and c['cell'] in keys and
++                 c['cell'].startswith('Walk_') and c['cell'].endswith('_Structure') and
++                 0<len(c['road'])<=60,'unknown pavement or street')
++    else:
++        need(not pair.intersection(keys),'unclaimed Pulse prototypes')
+     spec=spec_from_file_location('ebm_meridian_future_materials',HERE/'materials.py')
+     materials=module_from_spec(spec)
+     spec.loader.exec_module(materials)
+@@ -186,6 +202,11 @@
+     for i,m in enumerate(meta['meshes']):
+         k=m['layer']
+         mesh=create_mesh(m,parents[k])
++        if pulse and m['id'] in pair:
++            need(k=='Detail' and not m['solid'],'nonvisual prototype')
++            prototypes[m['id']]=mesh
++            installed[m['id']]=mesh.get_path_name()
++            continue
+         tags=['EBM_FUTURE_'+k.upper()]
+         if k=='Structure':tags.append('EBM_MERIDIAN_STRUCTURE')
+         if k=='Spiral':tags.append('EBM_HELIX_ROAD')
+@@ -209,6 +230,14 @@
+     beams.set_editor_property('reduced',meta['reduced'])
+     beams.set_editor_property('beam_budget',4 if meta['reduced'] else 12)
+     beams.set_editor_property('enable_beams',True)
++    if pulse:
++        rack=spawn(index,'Street supplies',(0.,0.,0.),['EBM_PULSE_COLUMNS'])
++        rack.set_editor_property('columns',[V(*(100*v for v in c['at'])) for c in columns])
++        rack.set_editor_property('angles',[c['angle'] for c in columns])
++        rack.set_editor_property('streets',[c['road'] for c in columns])
++        rack.set_editor_property('cells',['SM_'+c['cell'] for c in columns])
++        rack.set_editor_property('pointer_art',prototypes['PulseBearing_Detail'])
++        rack.set_editor_property('parcel_art',prototypes['PulseBundle_Detail'])
+     # Retain the old actors, meshes, references and tags for reversible
+     # recovery. Retire only their visibility and collision on this child.
+     for key,(actor,part) in prior.items():
+--- a/Tools/MeridianFuture/avenues.py
++++ b/Tools/MeridianFuture/avenues.py
+@@ -13,7 +13,7 @@
+     return (f'Walk_{i:02}_{j+8:02}',((i+.5)*size,(j+.5)*size,0))
+ 
+ 
+-def furniture(style, colour, plant, kind, reduced, ward):
++def furniture(style, colour, plant, kind, reduced, ward, pulse=None):
+     kit=Parts()
+     s,m=kit['Structure'],kit['Detail']
+     # x increases away from the road. All feet and obstructions fit the
+@@ -78,6 +78,9 @@
+         # Pillar of layered optical glass with a miniature star chart.
+         s.slab((0,0,.496),(.7,1.53,.992),.21,'titanium',2)
+         m.slab((0,0,1.023),(.73,1.6,.126),.255,'porcelain',2)
++        if pulse:
++            pulse.cabinet(kit,ward,reduced)
++            return kit
+         for j in range(3):
+             a=j*tau/3
+             m.hoop((0,0,1.257+j*.185),.39-j*.085,.366-j*.085,.038,colour,19)
+@@ -121,7 +124,7 @@
+             all_areas.append(('Garden_'+str(j),(*g.centroid.coords[0],0.),parts))
+ 
+ 
+-def dress(city, lights, protected, reduced):
++def dress(city, lights, protected, reduced, pulse=None, columns=None):
+     from collections import defaultdict
+     land,areas,posts,gardens,street=rule_bank(city)
+     # The banks originate in #101, including all dropped kerbs, bicycle
+@@ -177,7 +180,10 @@
+                 colour,plant=WARDS[ward][2],WARDS[ward][4]
+                 key=(style,ward,n%4)
+                 if key not in art:
+-                    art[key]=furniture(style,colour,plant,n,reduced,ward)
++                    art[key]=furniture(style,colour,plant,n,reduced,ward,pulse)
++                if pulse and style==5:
++                    columns.append(dict(at=[*at,.085],angle=a,road=r['name'],ward=ward,
++                                        cell=cell_id(at)[0]+'_Structure'))
+                 place(bins[cell_id(at)],art[key],(*at,.085),a)
+                 if style==4:
+                     lights.add(step_frame(at,a)(-1.416,0,2.96),'door',f'shade{j}_{sign}_{n}',colour)

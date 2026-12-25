@@ -65,7 +65,7 @@ void AEBMPulseStops::BeginPlay()
         if(City.IsValid()) return;
         City=*It;
     }
-    if(!City.IsValid()) return;
+    if(!City.IsValid() || !City->bSiteReleased) return;
     Pointer->SetStaticMesh(PointerArt.Get());
     Parcel->SetStaticMesh(ParcelArt.Get());
     Valid=Pointer->GetStaticMesh()==PointerArt.Get() && Parcel->GetStaticMesh()==ParcelArt.Get();
@@ -104,7 +104,8 @@ bool AEBMPulseStops::Built(AEBMCharacter& H,int32 I) const
 {
     if(!Columns.IsValidIndex(I) || !Live(H)) return false;
     const auto X=Frame(I);
-    const auto Top=X.TransformPosition(FVector(0.,0.,108.6));
+    // #108's porcelain cap is Detail. Probe the titanium Structure below it.
+    const auto Top=X.TransformPosition(FVector(0.,0.,99.2));
     FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMPulseDeck),true,&H);
     FHitResult Hit;
     if(!GetWorld()->LineTraceSingleByChannel(Hit,Top+EBMPulse::Up*34.,Top-EBMPulse::Up*20.,
@@ -117,7 +118,11 @@ bool AEBMPulseStops::Built(AEBMCharacter& H,int32 I) const
        !A || A->IsHidden() || !A->ActorHasTag(TEXT("EBM_MERIDIAN_FUTURE")) ||
        !A->ActorHasTag(TEXT("EBM_FUTURE_STRUCTURE")) ||
        S->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block) return false;
-    // Front plate proves the hand side and yaw, not just a similarly high surface.
+    const int32 CellX=FMath::FloorToInt(Columns[I].X/18000.);
+    const int32 CellY=FMath::FloorToInt(Columns[I].Y/18000.);
+    const FTransform Cell=FTransform(FVector((CellX+.5)*18000.,(CellY+.5)*18000.,0.))*GetActorTransform();
+    if(!A->GetActorTransform().Equals(Cell,.12)) return false;
+    // Confirm the cabinet side and yaw at the panel height.
     const FVector Start=X.TransformPosition(FVector(-81.,0.,76.));
     const FVector End=X.TransformPosition(FVector(-23.,0.,76.));
     if(!GetWorld()->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Q) ||
@@ -191,7 +196,12 @@ void AEBMPulseStops::Tick(float DeltaSeconds)
     auto* W=GetWorld();
     if(!W) return;
     const double Now=W->GetTimeSeconds();
-    if(!Pending() && Now<Scan) return;
+    if(!Pending() && Now<Scan)
+    {
+        if(Pointer->IsVisible() && (!City.IsValid() || !City->bSiteReleased ||
+            !City->IsActorTickEnabled())) Pointer->SetVisibility(false);
+        return;
+    }
     auto* PC=W->GetFirstPlayerController();
     auto* H=PC?Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
     auto* Run=H && Live(*H)?UEBMJourney::Find(*H):nullptr;

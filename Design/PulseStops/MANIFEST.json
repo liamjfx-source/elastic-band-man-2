@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "task": "V2-024G",
+  "version": 1,
+  "base": "8cb36e53dbed4f54972ab1bc01e689e6e5a63b02",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b",
+    "#139 fc395811196de3ba6670560fafe12ca4290962c6 via #141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c",
+    "#145 e73a3562 and #155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d",
+    "Optional #160 af8f63f7483e6599905d79681845d9ae6f37db9c then #163 219f2b826ba4b1790313f6763292d57d44b0bca2"
+  ],
+  "privateProducts": [
+    "Distinct geometry variant, manifest, columns in guide.json, directory, two prototypes and installed receipt in a private candidate"
+  ],
+  "notes": [
+    "M02 provisional stays closed. Only the separate optional geometry is independent of service release.",
+    "Use exactly one source variant and add pulse_columns.py. Store inventory through #145."
+  ],
+  "files": [
+    {
+      "path": "Design/PulseStops/DOT.md",
+      "sha256": "6da59c307c8879598d42e9a52300127d9391f44ff9040f68c13f2290f6171062"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PulseStops/EBMPulseBook.cpp",
+      "sha256": "725447f812131d67ea2325355044174a179e80dfda504d9db429ba54e4ba4be5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PulseStops/EBMPulseStops.cpp",
+      "sha256": "6f763f30c1e2ecc4be827b94209c6e65d5d22a67be9aea720c49af135c94da2c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PulseStops/EBMPulseStops.h",
+      "sha256": "279e17cf36af67003196d466b451c21bc97101c8699c60f1c59913e164892a2d"
+    },
+    {
+      "path": "Tools/PulseStops/HOOKS.json",
+      "sha256": "f52b4a7dd37e74e153321f58a01decae0b92ac504e62a609023ca6b1172ebf61"
+    },
+    {
+      "path": "Tools/PulseStops/after_108.patch",
+      "sha256": "7c463a9c0979463bcd6f16509d26beda486666358aa2ad1ebbf7f143368e3014"
+    },
+    {
+      "path": "Tools/PulseStops/after_108_163.patch",
+      "sha256": "2952a2b4692726b245e3d3799ad4468a5233e7a89d9d0d158082d64e10d914d4"
+    },
+    {
+      "path": "Tools/PulseStops/after_160.patch",
+      "sha256": "89bdded0121cb5b5f446ff9e01ebe16b32008855ab60510b2e4097b0b4580f96"
+    },
+    {
+      "path": "Tools/PulseStops/after_160_163.patch",
+      "sha256": "9bf5b5ac97ba396905aa884efba48aa21513a5b4974e58639874363a95494374"
+    },
+    {
+      "path": "Tools/PulseStops/pulse_columns.py",
+      "sha256": "ebdb1449180f41dea1a8506d4e520241c8120a18110e5b849393edb22b90e24c"
+    },
+    {
+      "path": "Tools/PulseStops/shelf.patch",
+      "sha256": "51c8f442011c9cfcc8db306634f8431a016621e543ff8b0b8ade587a6125ad84"
+    }
+  ]
+}
