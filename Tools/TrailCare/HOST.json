@@ -1,0 +1,9 @@
+{
+  "Journey/EBMJourney.h": "345bc56ac89538dd1a2e026724f114a43e0a7e2c067decb69976707d30a4dcb7",
+  "AdventureJoin/EBMAdventureHooks.h": "a1040c2b51598d1c416afcacd2fc0fbe1a4e9e381e0d93e1335c75464f5bef20",
+  "FieldBook/EBMFieldBook.cpp": "a751f03017b84838e5c1f9653b51e9f4dc0f075c25a1c1a67ff1dbf10fa732ff",
+  "FieldBook/EBMFieldBook.h": "83a8c0442b5ee6afe89c9ead07b5748a61c9234aac2dac265001b57817ffc572",
+  "Workshop/EBMWorkshopPages.cpp": "75e1929435bf3b7e600231bab084910e503ab1061417b8637e320a43fc685e2e",
+  "VillageJoin/EBMShelves.h": "4e60be288ef783e6351658ced4cf1236dfe4e58758cb2582fa7b03ee85d26e7a",
+  "VillageJoin/EBMShelves.cpp": "cc01c7a0d8ffc15eae562c334964e1ddc776fd0a023789bed1870bb607d9bbe8"
+}
