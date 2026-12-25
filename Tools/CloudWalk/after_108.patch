@@ -1,0 +1,156 @@
+--- a/Tools/MeridianFuture/bake.py
++++ b/Tools/MeridianFuture/bake.py
+@@ -85,7 +85,7 @@
+                                       faces=len(mesh.faces),sha256=sha(path)))
+ 
+ 
+-def bake(upstream,source,dst,revision,reduced):
++def bake(upstream,source,dst,revision,reduced,cloud=False):
+     pin(upstream)
+     from finish import PALETTE,MASK,place,WARDS
+     from wards import legend
+@@ -138,7 +138,16 @@
+         parts=Parts()
+         place(parts,hub_trim(h,lights),(*h['centre'],0),h['yaw'])
+         emit(dst,manifest,'Portal_'+h['id'],(*h['centre'],0),parts)
+-    spire,guide,protect=generate(data,lights,reduced)
++    walk=None
++    route=None
++    if cloud:
++        import cloud_walk as walk
++        if Path(walk.__file__).resolve()!=HERE/'cloud_walk.py':
++            raise ValueError('Expected local Cloud Walk source')
++        parts,route=walk.build(data,lights,reduced)
++        emit(dst,manifest,'CloudWalk',(*CENTRE,300.),parts)
++        del parts
++    spire,guide,protect=generate(data,lights,reduced,walk)
+     emit(dst,manifest,'ClockGarden',(*CENTRE,0.),spire)
+     del spire
+     neighbourhoods,counts=dress(data,lights,protect,reduced)
+@@ -152,6 +161,9 @@
+                ward_signs=legend(PALETTE,WARDS),
+                markets=[{'id':b['id'],'door':b['door'],'yaw':b['yaw'],'width':b['width'],
+                          'depth':b['depth'],'ward':b['ward'],'variant':b['variant']} for b in data['buildings']])
++    if route:
++        atlas['cloud_walk']=route
++        manifest['cloud_walk']=True
+     save(dst/'guide.json',atlas)
+     save(dst/'lamps.json',lights.rows)
+     manifest['guide_sha256']=sha(dst/'guide.json')
+@@ -170,6 +182,7 @@
+     cli.add_argument('out',type=Path)
+     cli.add_argument('revision')
+     cli.add_argument('--reduced',action='store_true',help='lower street and foliage density')
++    cli.add_argument('--cloud-walk',action='store_true',help='Join the pedestrian climb and garden crossing')
+     p=cli.parse_args()
+-    bake(p.upstream.resolve(),p.original.resolve(),p.out.resolve(),p.revision,p.reduced)
++    bake(p.upstream.resolve(),p.original.resolve(),p.out.resolve(),p.revision,p.reduced,p.cloud_walk)
+ 
+--- a/Tools/MeridianFuture/clock_garden.py
++++ b/Tools/MeridianFuture/clock_garden.py
+@@ -70,7 +70,7 @@
+         yield CENTRE[0]+30.3*cos(a),CENTRE[1]+30.3*sin(a),TOP,cos(a),sin(a),True,True
+ 
+ 
+-def road(parts,lights):
++def road(parts,lights,walk=None):
+     surface=parts['Spiral']
+     white=parts['Structure']
+     paint=parts['Marking']
+@@ -132,8 +132,11 @@
+             white.tube(a,row(4.5,-.77),.7,'satin',8,.31)
+             white.tube((a[0],a[1],z-.75),row(3,-.73),.41,'porcelain',6)
+         last,last_edge=row,edge
+-    white.face([last(-5),last(5),last(5,1.32),last(-5,1.32)],'titanium')
+-    trim.tube(last(-5,1.34),last(5,1.34),.075,'honey',6)
++    if walk:
++        walk.turnout(white,trim,last)
++    else:
++        white.face([last(-5),last(5),last(5,1.32),last(-5,1.32)],'titanium')
++        trim.tube(last(-5,1.34),last(5,1.34),.075,'honey',6)
+     return [[round(x,3),round(y,3),round(z,3)] for x,y,z,*_ in path]
+ 
+ 
+@@ -187,7 +190,7 @@
+                    .24,'titanium',9,.135)
+ 
+ 
+-def halo(parts,lights,city,reduced):
++def halo(parts,lights,city,reduced,walk=None):
+     """Garden in the sky. Above even the Helios traffic, below taxi cruise.
+     Cables, loads and attachment points are visual architecture, not a model
+     for constructing a building. All walk and landing surfaces are solid.
+@@ -215,8 +218,12 @@
+         trim.hoop((x,y,z-1.65),r+dr+.19,r+dr-.19,1.03,'cold',240)
+         trim.hoop((x,y,z-2.32),r+dr+.21,r+dr-.21,.22,'skybeam',240)
+         trim.hoop((x,y,z-3.88),r+dr+.22,r+dr-.22,.19,'aqua',240)
+-        shell.hoop((x,y,z+.64),r+dr+.09,r+dr-.09,1.28,'satin',240)
+-        trim.hoop((x,y,z+1.29),r+dr+.15,r+dr-.15,.095,'snow',240)
++        if walk and dr<0:
++            walk.inner_rail(shell,(x,y,z+.64),r+dr+.09,r+dr-.09,1.28,'satin')
++            walk.inner_rail(trim,(x,y,z+1.29),r+dr+.15,r+dr-.15,.095,'snow')
++        else:
++            shell.hoop((x,y,z+.64),r+dr+.09,r+dr-.09,1.28,'satin',240)
++            trim.hoop((x,y,z+1.29),r+dr+.15,r+dr-.15,.095,'snow',240)
+     # Six supported radial spokes carry the ring back to Clock Garden. The
+     # structure begins above the highest 352 m transit corridor.
+     for j in range(6):
+@@ -236,13 +243,15 @@
+     for j in range(180):
+         a=tau*j/180
+         for sign in (-1,1):
++            if walk and sign<0 and j in (18,19,20):
++                continue
+             q=r+sign*7.7
+             shell.tube(at(q,a,z-.08),at(q,a,z+.89),2.12,'porcelain',10,2.47)
+             trim.tube(at(q,a,z+.8),at(q,a,z+1.04),2.37,'juniper',10)
+             if not reduced or j%2==0:
+                 crown(trim,at(q,a,z+.89),1.4+(j%3)*.26,
+                       ('spring','tea','petal','spruce')[j%4],j)
+-        if j%3==0:
++        if j%3==0 and not (walk and j==18):
+             shell.tube(at(r-5,a,z),at(r-5,a,z+4.7),.1,'satin',6)
+             trim.tube(at(r-5,a,z+4.7),at(r-3,a,z+4.7),.11,'daylamp',6)
+             lights.add(at(r-3.66,a,z+4.48),'street','skywalk','snow')
+@@ -255,7 +264,7 @@
+                 raise ValueError('Resolve sky garden and lift clearance at '+h['id'])
+ 
+ 
+-def generate(city,lights,reduced):
++def generate(city,lights,reduced,walk=None):
+     parts=Parts()
+     centre=Point(CENTRE)
+     grounds=centre.buffer(46)
+@@ -274,7 +283,7 @@
+         if rect(offset(h['entrance'],h['yaw'],34),h['yaw'],72,59).intersects(footprint):
+             raise ValueError('Reconcile service court '+h['id'])
+     spire(parts)
+-    guide=road(parts,lights)
+-    halo(parts,lights,city,reduced)
++    guide=road(parts,lights,walk)
++    halo(parts,lights,city,reduced,walk)
+     return parts,guide,footprint
+ 
+--- a/Tools/MeridianFuture/install_editor.py
++++ b/Tools/MeridianFuture/install_editor.py
+@@ -174,6 +174,12 @@
+              m['solid']==(m['layer'] in ('Structure','Glass','Facade','Spiral','SkyLanding')) and
+              sha(PACK/(key+'.json.gz'))==m['sha256'],'bad mesh record '+key)
+         keys.add(key)
++    walk_keys={k for k in keys if k.startswith('CloudWalk_')}
++    if meta.get('cloud_walk'):
++        need(walk_keys=={'CloudWalk_'+k for k in ('Glass','Structure','Detail','Marking')}
++             and 'cloud_walk' in read(PACK/'guide.json'),'incomplete Cloud Walk surfaces')
++    else:
++        need(not walk_keys,'unexpected pedestrian geometry')
+     spec=spec_from_file_location('ebm_meridian_future_materials',HERE/'materials.py')
+     materials=module_from_spec(spec)
+     spec.loader.exec_module(materials)
+@@ -188,6 +194,7 @@
+         mesh=create_mesh(m,parents[k])
+         tags=['EBM_FUTURE_'+k.upper()]
+         if k=='Structure':tags.append('EBM_MERIDIAN_STRUCTURE')
++        if m['id'].startswith('CloudWalk_'):tags.append('EBM_CLOUD_WALK')
+         if k=='Spiral':tags.append('EBM_HELIX_ROAD')
+         if k=='SkyLanding':tags.append('Meridian_Landable')
+         actor=spawn(u.StaticMeshActor,m['id'],m['origin'],tags)
