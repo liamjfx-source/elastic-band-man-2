@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "task": "V2-023F",
+  "version": 1,
+  "base": "e73a3562116b29451de782217a69974252e81784",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c joined #104, #109, #114, #135, #137, #140 and #115 seated clips",
+    "#145 e73a3562116b29451de782217a69974252e81784 named journey",
+    "Optional #147 df1d91e5cc4877cbc0735ee39ec50024b4b6a126 hooks and #148 742c1e2884ebab307dbea6aa3d5d31beda456726 homes + police compatibility"
+  ],
+  "privateProducts": [
+    "/Game/Generated/CityBus/B01 five original geometry products and two materials, Dot only"
+  ],
+  "notes": [
+    "M02 remains closed. Requires admitted -EBMMeridianTaxis host plus -EBMMeridianBus and real road collision.",
+    "Select exactly one after_141 alternative. Carry with_148 only on that combined tree."
+  ],
+  "files": [
+    {
+      "path": "Design/CityBus/DOT.md",
+      "sha256": "5680214860072b5435dda4a438dd1f1b27cd0b41a90cabbaf505e4e0682df645"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CityBus/EBMBusCabin.cpp",
+      "sha256": "863d22c67ad4cb40ada1271c0b680e0fe95cea6d0920159037e91e11ae625742"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CityBus/EBMBusRoute.cpp",
+      "sha256": "89015d981de50efedf00eaeca1b10f9064c0eacf9462248e5a99ea74ad2356c7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CityBus/EBMCityBus.h",
+      "sha256": "f29429bcf24ff38398ae48b2df192d9780ad90c3694685f7baf7d8410b6a3faf"
+    },
+    {
+      "path": "Tools/CityBus/HOST.json",
+      "sha256": "371c736815d541d2e8d95383cab1a80945b10ee479782feff2b2e94d0271dd1c"
+    },
+    {
+      "path": "Tools/CityBus/after_141.patch",
+      "sha256": "ebc6332caebbe57fb94188e4837bd7a62070c0bd334892281d213fb1c4a34e27"
+    },
+    {
+      "path": "Tools/CityBus/after_141_and_147.patch",
+      "sha256": "cec2b724c42822b64f997029efdc114b167aa628314f6192ad1bafe6a979b63b"
+    },
+    {
+      "path": "Tools/CityBus/import_editor.py",
+      "sha256": "f42e5de7babc2f8056627c1924271c89f62751c5bf142ccd93230f146315b1be"
+    },
+    {
+      "path": "Tools/CityBus/moonbus.py",
+      "sha256": "d4235986fd724832514b0d91e9505e677cf9402bca5b199610056164547c1942"
+    },
+    {
+      "path": "Tools/CityBus/with_148.patch",
+      "sha256": "9522360441660015176416d0dd2753c6b57cd4b2100d43c44d0da45bb6a518f2"
+    }
+  ]
+}
