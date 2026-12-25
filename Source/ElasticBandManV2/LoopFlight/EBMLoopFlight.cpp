@@ -81,21 +81,30 @@ bool UEBMLoopFlight::Accepted(AEBMCharacter& H,const EBMCombat::Strike& Result,E
     auto Shot=MakeShared<EBMLoopFlight::FShot>();
     if(!Shot->Begin(H,Result,Style)) return false;
 
-    const FString Path=FString::Printf(TEXT("/Game/Generated/LoopFlight/L01/SM_%s.SM_%s"),
-        Shot->Model(),Shot->Model());
-    auto* Model=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
-    auto* Rubber=IsValid(Model)?Model->GetMaterial(0):nullptr;
-    if(!IsValid(Rubber) || Model->GetPathName()!=Path ||
-       Rubber->GetPathName()!=TEXT("/Game/Generated/LoopFlight/L01/M_Meridian_Opaque.M_Meridian_Opaque"))
-        return false;
     if(!C)
     {
         C=NewObject<UEBMLoopFlight>(&H,NAME_None,RF_Transient);
         H.AddInstanceComponent(C);
         C->RegisterComponent();
         if(!C->IsRegistered()){C->DestroyComponent();return false;}
+        C->AddTickPrerequisiteComponent(H.GetMesh());
     }
-    C->AddTickPrerequisiteComponent(H.GetMesh());
+    // Resolve only the chosen strip and only once per pawn. A missing
+    // package in a cook cannot cause a sync load on every automatic shot.
+    const FName Key(Shot->Model());
+    if(!C->Strips.Contains(Key))
+    {
+        const FString Path=FString::Printf(TEXT("/Game/Generated/LoopFlight/L01/SM_%s.SM_%s"),
+            Shot->Model(),Shot->Model());
+        auto* Found=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
+        auto* Rubber=IsValid(Found)?Found->GetMaterial(0):nullptr;
+        if(!IsValid(Rubber) || Found->GetPathName()!=Path ||
+           Rubber->GetPathName()!=TEXT("/Game/Generated/LoopFlight/L01/M_Meridian_Opaque.M_Meridian_Opaque"))
+            Found=nullptr;
+        C->Strips.Add(Key,Found);
+    }
+    UStaticMesh* Model=C->Strips.FindRef(Key).Get();
+    if(!IsValid(Model)) return false;
     const int32 Count=!Shot->bSimple && (Shot->bSpecial || Shot->bCritical)?8:4;
     if(!C->Prepare(H,Model,Count)) return false;
     C->Drawing=Shot;
@@ -127,6 +136,7 @@ void UEBMLoopFlight::EndPlay(const EEndPlayReason::Type Why)
     if(Why!=EEndPlayReason::Destroyed && Why!=EEndPlayReason::Quit)
         for(auto& S:Pieces) if(IsValid(S.Get())) S->DestroyComponent();
     Pieces.Reset();
+    Strips.Reset();
     Super::EndPlay(Why);
 }
 #if defined(EBM_FLIGHT_HOST)

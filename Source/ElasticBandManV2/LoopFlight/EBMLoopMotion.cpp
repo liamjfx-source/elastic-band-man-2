@@ -26,7 +26,8 @@ static bool Free(AEBMCharacter& H)
     const auto* M=H.GetCharacterMovement();
     return M && M->IsMovingOnGround() && !H.bIsCrouched && !M->bWantsToCrouch &&
         H.Bands>0 && !H.IsHidden() && H.IsActorTickEnabled() && H.GetActorEnableCollision() &&
-        !H.bGrappling && !H.bCharging && !H.GetAttachParentActor() && H.IsLocallyControlled() &&
+        !H.bGrappling && !H.bCharging && !H.Swing.Active() && !H.IsPlayingRootMotion() &&
+        !H.GetAttachParentActor() && H.IsLocallyControlled() &&
         H.HasAuthority() && H.GetNetMode()==NM_Standalone && AEBMController::CanFreeSwing(H);
 }
 
@@ -143,6 +144,13 @@ bool FShot::Palms(AEBMCharacter& H,double Age,FRing& R) const
     if(Top.IsNearlyZero()) return false;
     R.Wide=FMath::Clamp(FVector::Dist(Left,B)*.5,8.,185.);
     R.Centre=B-Across*R.Wide;
+    if(Join>.1)
+    {
+        FHitResult Block;
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMLoopHands),false,&H);
+        if(H.GetWorld()->LineTraceSingleByChannel(Block,B,Left,ECC_Visibility,Q) &&
+           !Motion::Same(Block.GetActor(),Target.Get())) return false;
+    }
     R.Tall=FMath::Clamp((bSpecial?325.:222.)/R.Wide,4.,bSpecial?18.:13.);
     R.Turn=FRotationMatrix::MakeFromXY(Across,Top).ToQuat();
     R.Thickness=FMath::Clamp(FMath::Sqrt(21./R.Wide),.46,1.18)*(bSpecial?1.35:1.);

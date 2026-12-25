@@ -17,6 +17,7 @@ class ELASTICBANDMANV2_API UEBMLoopFlight final : public UActorComponent
     GENERATED_BODY()
 
     UPROPERTY(Transient) TArray<TObjectPtr<USplineMeshComponent>> Pieces;
+    UPROPERTY(Transient) TMap<FName,TObjectPtr<UStaticMesh>> Strips;
     TSharedPtr<EBMLoopFlight::FShot> Drawing;
     bool Prepare(AEBMCharacter& Hero,UStaticMesh* Mesh,int32 Count);
     void Clear();
