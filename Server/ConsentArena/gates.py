@@ -9,7 +9,7 @@ SIZE = {"duel": 2, "ranked": 2, "pairs": 4, "cup": 4}
 
 
 def allow(mode, style):
-    require(mode in SIZE and style in ("equal", "open"), "unknown_rules")
+    require(type(mode) is str and mode in SIZE and style in ("equal", "open"), "unknown_rules")
     require(mode != "ranked" or style == "equal", "equal_only")
     return "duel" if mode == "duel" else "arena"
 
@@ -49,6 +49,8 @@ def validate(u, row, seats):
         require(not blocked(u, a["player"], b["player"]), "roster_changed")
         if mode == "duel":
             require(friend(u, a["player"], b["player"]), "friends_only")
+        if mode == "ranked":
+            require(not friend(u, a["player"], b["player"]), "friends_cannot_rank_together")
 
 
 def get_bout(u, pid, bout, state):

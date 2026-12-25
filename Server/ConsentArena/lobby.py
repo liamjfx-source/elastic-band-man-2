@@ -33,7 +33,7 @@ class Lobby:
                                  apply, "duel", "friends", "coop")
 
     def queue(self, token, event, version, mode, style="equal"):
-        require(mode != "duel")
+        require(type(mode) is str and mode != "duel")
         allow(mode, style)
 
         def apply(u, h):
