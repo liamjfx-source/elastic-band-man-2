@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 
+class AActor;
 class AEBMCharacter;
 class AEBMNode;
 class UEBMJourney;
