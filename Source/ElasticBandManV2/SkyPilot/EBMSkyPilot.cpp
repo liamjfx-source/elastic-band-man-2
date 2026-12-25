@@ -4,6 +4,7 @@
 #include "../Meridian/EBMMeridianCity.h"
 #include "../EBMWorld.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/MorphTarget.h"
 #include "Components/SkeletalMeshComponent.h"
