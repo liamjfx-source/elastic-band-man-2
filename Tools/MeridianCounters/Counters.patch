@@ -1,0 +1,434 @@
+--- a/Source/ElasticBandManV2/KitePost/EBMKitePost.h
++++ b/Source/ElasticBandManV2/KitePost/EBMKitePost.h
+@@ -14,6 +14,8 @@
+ public:
+     UEBMKitePost();
+     static void Install(AEBMCharacter& Hero);
++    // Returns a desk id only after the existing proximity and line checks.
++    static FString Counter(AEBMCharacter& Hero);
+     bool Address(int32 Index,FTransform& Door,FTransform& Counter) const;
+     bool AtDesk(int32 Index) const;
+     void TickComponent(float Dt,ELevelTick Group,FActorComponentTickFunction* Tick) override;
+--- a/Source/ElasticBandManV2/KitePost/EBMKiteOrders.cpp
++++ b/Source/ElasticBandManV2/KitePost/EBMKiteOrders.cpp
+@@ -1,6 +1,7 @@
+-#if __has_include("../Meridian/EBMMeridianCity.h") && __has_include("../Workshop/EBMWorkshop.h") && __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMKiteAddresses.h"
+ 
++// Keep the existing domain policy linked even when the H01 actor is off.
++// A named adventure containing an order must never lose its saved page.
+ namespace EBMPost::Orders
+ {
+ using namespace EBMBook;
+@@ -33,7 +34,7 @@
+     const double Angle=FMath::UnwindDegrees(D.Rotation().Yaw-C.Hero.GetActorRotation().Yaw);
+     return FString::Printf(TEXT("%s   /   %.0f m %s. %s"),Sites[I].Number,D.Size2D()*.01,
+         FMath::Abs(Angle)<27.?TEXT("ahead"):FMath::Abs(Angle)>145.?TEXT("behind"):Angle<0.?TEXT("left"):TEXT("right"),
+-        Inside?TEXT("Stand in front of the bird at the desk."):TEXT("Look for the illuminated name above the open door."));
++        Inside?TEXT("Stop at the bird and press F or Y."):TEXT("Look for the lit name above the door."));
+ }
+ 
+ static void Show(const FContext& C,const FString& Topic,FView& V)
+@@ -44,7 +45,11 @@
+     const int32 Held=Bag(C.Session),Done=Sent(C.Session),K=Branch(Topic);
+     const int32 To=Held>=0?Destination(Held):INDEX_NONE;
+     FTransform Door,Desk;
+-    if(!Post || !Post->Address(0,Door,Desk))
++    bool Present=false;
++    if(Post)
++        for(int32 I=0;I<Count;++I)
++            if(Post->Address(I,Door,Desk)){Present=true;break;}
++    if(!Present)
+     {
+         V.Heading=TEXT("Kite Post");
+         V.Text=TEXT("Visit Meridian's street shops when the district opens. Your route and stamps stay in this adventure.");
+@@ -52,6 +57,12 @@
+     }
+     if(K!=INDEX_NONE)
+     {
++        if(!Post->Address(K,Door,Desk))
++        {
++            V.Heading=Sites[K].Name;
++            V.Text=TEXT("This counter is unavailable. Your parcel and stamps are safe.");
++            return;
++        }
+         const auto& B=Sites[K];
+         const bool Here=Post->AtDesk(K),Working=Open(B,Time);
+         V.Heading=FString(B.Name)+TEXT("   /   ")+B.Station;
+@@ -60,7 +71,7 @@
+         if(K==To)
+         {
+             V.Text=FString::Printf(TEXT("Bring the %s to this counter. The slot can receive it even after hours. Earn \u00a3%d."),
+-                Sites[Held].Parcel,Sites[Held].Pay);
++                Sites[Held].Parcel,Sites[Held].Pay+((Done|(1<<Held))==Full?12:0));
+             if(Here) V.Offer(TEXT("drop"),TEXT("Post the parcel"));
+         }
+         else if(Held==K)
+@@ -107,13 +118,14 @@
+     else
+     {
+         V.Text=TEXT("Six shops want to fly a kite together. Visit an open counter, collect a parcel and take it to the next shop. Start anywhere.");
+-        V.Detail=TEXT("Walk or ride. Delivery is free. Save to keep your parcel. All six stamps earn an extra \u00a312.");
++        V.Detail=TEXT("No purchase needed. Save to keep your parcel. All six stamps earn an extra \u00a312.");
+     }
+     V.Hint=Time.Face()+TEXT("   /   Shops offer useful supplies too.");
+     auto Link=[&](int32 I)
+     {
+         const auto& B=Sites[I];
+         FString State=To==I?TEXT("Deliver"):Held==I?TEXT("Carrying"):Done&(1<<I)?TEXT("Stamp"):Open(B,Time)?TEXT("Open"):TEXT("Closed");
++        if(!Post->Address(I,Door,Desk)) State=TEXT("Unavailable");
+         V.Link(B.Number,FString(I==Here?TEXT("Here  "):TEXT(""))+B.Name+TEXT("   /   ")+State);
+     };
+     if(Here!=INDEX_NONE) Link(Here);
+@@ -125,7 +137,8 @@
+ {
+     const int32 I=Branch(Topic);
+     auto* Post=C.Hero.FindComponentByClass<UEBMKitePost>();
+-    if(!Ready(C.Hero) || !Post || I==INDEX_NONE || !Post->AtDesk(I))
++    if(UEBMJourney::Find(C.Hero)!=&C.Session || !C.Session.Writable() ||
++       !Ready(C.Hero) || !Post || I==INDEX_NONE || !Post->AtDesk(I))
+         return TEXT("Stand at the front of the shop counter.");
+     const int32 Held=Bag(C.Session),Done=Sent(C.Session);
+     const auto& B=Sites[I];
+@@ -167,4 +180,3 @@
+ static FRegistration Policy({Page,1,&Check,nullptr,nullptr});
+ static FRegister Chapter({Page,TEXT("Meridian   /   Kite Post"),102,&Show,&Use});
+ }
+-#endif
+--- a/Source/ElasticBandManV2/KitePost/EBMKitePost.cpp
++++ b/Source/ElasticBandManV2/KitePost/EBMKitePost.cpp
+@@ -3,10 +3,15 @@
+ #include "Misc/CommandLine.h"
+ #include "Misc/Parse.h"
+ 
+-#if __has_include("../Meridian/EBMMeridianCity.h") && __has_include("../Workshop/EBMWorkshop.h") && __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+-#define EBM_KITE_STREET 1
+ #include "EBMKiteAddresses.h"
+-#include "../Meridian/EBMMeridianCity.h"
++#include "../MeridianFuture/EBMMeridianLighting.h"
++#include "HAL/FileManager.h"
++#include "Misc/Paths.h"
++#include "UObject/Package.h"
++#include "H01Makers.inl"
++#if __has_include("../MeridianPassage/H01Passage.h")
++#include "../MeridianPassage/H01Passage.h"
++#endif
+ #include "GameFramework/CharacterMovementComponent.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/SkeletalMeshComponent.h"
+@@ -20,16 +25,62 @@
+ 
+ namespace EBMPost
+ {
+-static bool Released(AEBMMeridianCity* City)
+-{
+-    return IsValid(City) && City->bSiteReleased && City->IsActorTickEnabled() &&
+-        City->GetNetMode()==NM_Standalone && !City->IsHidden() &&
+-        City->ActorHasTag(TEXT("EBM_MERIDIAN_2526")) &&
+-        City->GetActorScale3D().Equals(FVector::OneVector,.0001) &&
+-        FMath::Abs(City->GetActorRotation().Roll)<.01 && FMath::Abs(City->GetActorRotation().Pitch)<.01;
+-}
+-
+-static bool Frames(AEBMMeridianCity* City,int32 I,FTransform& Door,FTransform& Desk)
++static bool H01(UWorld* World)
++{
++    if(!World || World->GetNetMode()!=NM_Standalone || !World->IsGameWorld() ||
++       !World->GetPackage()->GetName().Equals(H01Makers::Package,ESearchCase::CaseSensitive)) return false;
++    const TCHAR* Args=FCommandLine::Get();
++    FString Ticket;
++    if(!FParse::Param(Args,TEXT("EBMKitePost")) || FParse::Param(Args,TEXT("EBMH01RoadSurvey")) ||
++       !FParse::Value(Args,TEXT("EBMH01Shops="),Ticket) ||
++       !Ticket.Equals(H01Makers::Hash,ESearchCase::CaseSensitive)) return false;
++    const FString File=FPaths::ProjectContentDir() / (FString(H01Makers::Package).Mid(6)+TEXT(".umap"));
++    return IFileManager::Get().FileSize(*File)==H01Makers::Bytes;
++}
++
++static bool Released(AEBMMeridianLighting* City)
++{
++    static const FTransform Datum(FRotator(0.,-90.,0.),FVector(135600.,-27800.,0.));
++    return IsValid(City) && City->ActorHasTag(TEXT("EBM_FUTURE_BEAMS")) &&
++        City->MountsCm.Num()==8082 && City->Channels.Num()==8082 &&
++        City->GetNetMode()==NM_Standalone && City->GetActorTransform().Equals(Datum,.01) &&
++        City->GetActorScale3D().Equals(FVector::OneVector,.0001);
++}
++
++// S1 model geometry is already rotated into the local building frame at
++// bake time. Its placed actor retains the city yaw, not the shop door yaw.
++static bool FittedShop(AActor* A,const AEBMMeridianLighting& City,int32 I)
++{
++    if(!IsValid(A) || A->GetWorld()!=City.GetWorld() || A->IsHidden() ||
++       A->GetActorEnableCollision() || !A->ActorHasTag(TEXT("EBM_INTERIOR_MAKER")) ||
++       I<0 || I>=Count) return false;
++    const auto& B=Sites[I];
++    if(!A->ActorHasTag(FName(*FString::Printf(TEXT("EBM_MAKER_%s"),B.Number)))) return false;
++    const auto* Part=A->FindComponentByClass<UStaticMeshComponent>();
++    if(!Part || !Part->IsRegistered() || !Part->IsVisible() || !Part->GetStaticMesh() ||
++       Part->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) return false;
++    const FString Path=FString::Printf(TEXT("/Game/Generated/MeridianInteriors/S1/Detail/SM_Maker_%s_Detail.SM_Maker_%s_Detail"),B.Number,B.Number);
++    const FTransform Target=FTransform(FVector(B.X*100.,B.Y*100.,0.))*City.GetActorTransform();
++    const auto& Actual=Part->GetComponentTransform();
++    return Part->GetStaticMesh()->GetPathName()==Path &&
++        Actual.GetLocation().Equals(Target.GetLocation(),.55) &&
++        Actual.GetRotation().Equals(Target.GetRotation(),.0001) &&
++        Actual.GetScale3D().Equals(FVector::OneVector,.0001);
++}
++
++static bool AtRest(AEBMCharacter& H)
++{
++    auto* PC=Cast<AEBMController>(H.GetController());
++    if(!PC || PC->GetPawn()!=&H || !PC->IsLocalController() || !H.IsActorTickEnabled() ||
++       H.Swing.Active() || H.bIsCrouched || H.IsPlayingRootMotion() || !EBMBook::Ready(H) ||
++       !AEBMController::CanFreeSwing(H)) return false;
++#if __has_include("../MeridianPassage/H01Passage.h")
++    if(EBMPassage::Captured(*PC)) return false;
++#endif
++    return true;
++}
++
++static bool Frames(AEBMMeridianLighting* City,int32 I,FTransform& Door,FTransform& Desk)
+ {
+     if(!Released(City) || I<0 || I>=Count) return false;
+     const auto& B=Sites[I];
+@@ -55,7 +106,8 @@
+        !A->ActorHasTag(TEXT("EBM_MERIDIAN_FUTURE")) || !A->ActorHasTag(TEXT("EBM_FUTURE_STRUCTURE")) ||
+        Part->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block) return nullptr;
+     const FString Expected=FString::Printf(TEXT("SM_Tower_%s_Structure"),Sites[I].Building);
+-    return Part->GetStaticMesh()->GetName()==Expected?Part:nullptr;
++    const FString Original=FString::Printf(TEXT("/Game/Generated/MeridianFuture/P02/Structure/%s.%s"),*Expected,*Expected);
++    return Part->GetStaticMesh()->GetPathName()==Original?Part:nullptr;
+ }
+ 
+ static bool Built(AEBMCharacter& H,int32 I,const FTransform& Door,const FTransform& Desk)
+@@ -94,7 +146,8 @@
+ 
+ struct FStreet
+ {
+-    TWeakObjectPtr<AEBMMeridianCity> City;
++    TWeakObjectPtr<AEBMMeridianLighting> City;
++    TWeakObjectPtr<AActor> Makers[Count];
+     TStrongObjectPtr<UStaticMesh> Assets[ArtCount+1];
+     TWeakObjectPtr<UStaticMeshComponent> Parcel;
+     TWeakObjectPtr<USkeletalMesh> Fitted;
+@@ -131,23 +184,71 @@
+         Parcel.Reset();
+         Fitted.Reset();
+         City.Reset();
++        for(auto& Maker:Makers) Maker.Reset();
++    }
++
++
++    bool Bound(int32 I) const
++    {
++        return I>=0 && I<Count && Released(City.Get()) &&
++            FittedShop(Makers[I].Get(),*City.Get(),I);
+     }
+ 
+     bool Block(AEBMCharacter& H,double Now)
+     {
+-        if(Released(City.Get()) && City->GetWorld()==H.GetWorld()) return true;
++        if(Released(City.Get()) && City->GetWorld()==H.GetWorld())
++        {
++            bool Complete=true;
++            for(int32 I=0;I<Count;++I) Complete=Complete && Makers[I].IsValid();
++            if(Complete) return true;
++        }
+         if(City.IsStale() || City.IsValid()) Close();
+-        if(Now<Seek) return false;
+-        Seek=Now+2.;
+-        AEBMMeridianCity* Found=nullptr;
+-        for(TActorIterator<AEBMMeridianCity> It(H.GetWorld());It;++It)
+-        {
+-            if(!Released(*It)) continue;
+-            if(Found) return false;
+-            Found=*It;
+-        }
++        if(Now<Seek || bMissing) return false;
++        Seek=Now+3.;
++        if(!H01(H.GetWorld())) return false;
++        AEBMMeridianLighting* Found=nullptr;
++        AActor* Shops[Count]={};
++        TSet<FName> Art;
++        Art.Add(FName(TEXT("EBM_HORIZON_DawnLoom")));
++        Art.Add(FName(TEXT("EBM_HORIZON_CloudKoi")));
++        Art.Add(FName(TEXT("EBM_HORIZON_PearlCascade")));
++        int32 Cells=0,Rooms=0,Fixtures=0;
++        for(TActorIterator<AActor> It(H.GetWorld());It;++It)
++        {
++            if(It->ActorHasTag(TEXT("EBM_FUTURE_BEAMS")))
++            {
++                if(Found) return false;
++                Found=Cast<AEBMMeridianLighting>(*It);
++                if(!Released(Found)) return false;
++            }
++            if(It->ActorHasTag(TEXT("EBM_HORIZON_H01")))
++            {
++                int32 Matches=0;
++                for(const FName& Tag:It->Tags) Matches+=Art.Remove(Tag);
++                if(Matches!=1 || It->GetActorEnableCollision()) return false;
++            }
++            Rooms+=It->ActorHasTag(TEXT("EBM_INTERIOR_STREET"));
++            Cells+=It->ActorHasTag(TEXT("EBM_MARQUEE_E1"));
++            Fixtures+=It->ActorHasTag(TEXT("EBM_INTERIOR_FURNITURE"));
++            if(!It->ActorHasTag(TEXT("EBM_INTERIOR_MAKER"))) continue;
++            int32 Matches=0;
++            for(int32 I=0;I<Count;++I)
++            {
++                if(!It->ActorHasTag(FName(*FString::Printf(TEXT("EBM_MAKER_%s"),Sites[I].Number)))) continue;
++                if(Shops[I]) return false;
++                Shops[I]=*It;
++                ++Matches;
++            }
++            if(Matches!=1) return false;
++        }
++        if(!Found || !Art.IsEmpty() || Cells!=23 || Rooms!=138 || Fixtures!=1) return false;
++        for(int32 I=0;I<Count;++I)
++            if(!FittedShop(Shops[I],*Found,I)) return false;
++        if(!Load()) return false;
+         City=Found;
+-        return Found!=nullptr;
++        for(int32 I=0;I<Count;++I) Makers[I]=Shops[I];
++        UE_LOG(LogTemp,Display,TEXT("H01 SHOPS bound six original S1 owners. Desk contact checked on approach."));
++        return true;
+     }
+ 
+     bool Build(AEBMCharacter& H,int32 I,const FTransform& Door,const FTransform& Desk)
+@@ -183,7 +284,9 @@
+             M->SetCastShadow(J==Letterbox);
+             M->RegisterComponent();
+         }
+-        D.Parts[Letterbox]->SetRelativeLocation(FVector(0.,-54.,.45));
++        // S1's last product is at Y=-56.2 cm and P02's terminal starts
++        // at Y=18.8 cm. The 34 x 50 cm box fits forward of both.
++        D.Parts[Letterbox]->SetRelativeLocation(FVector(-33.,-9.,.45));
+         D.Parts[Left]->SetRelativeLocation(FVector(0.,-10.8,2.1));
+         D.Parts[Right]->SetRelativeLocation(FVector(0.,10.8,2.1));
+         auto* Label=NewObject<UTextRenderComponent>(Frame,NAME_None,RF_Transient);
+@@ -194,12 +297,14 @@
+         Label->SetCastShadow(false);
+         Label->SetHorizontalAlignment(EHTA_Center);
+         Label->SetVerticalAlignment(EVRTA_TextCenter);
+-        Label->SetWorldSize(27.f);
++        Label->SetWorldSize(12.f);
+         Label->RegisterComponent();
+         Label->SetWorldTransform(FTransform(FRotator(0.,Door.Rotator().Yaw+180.,0.),
+-            Door.TransformPosition(FVector(-47.,0.,265.))));
++            Desk.TransformPosition(FVector(-35.,0.,141.))));
+         if(!D.Complete()){D.Close();return false;}
+         D.bBuilt=true;
++        UE_LOG(LogTemp,Display,TEXT("H01 SHOPS counter=%s desk=%s callFoot=%s"),
++            Sites[I].Number,*Desk.GetLocation().ToString(),*Desk.TransformPosition(FVector(-144.,0.,-103.55)).ToString());
+         D.bDay=!Open(Sites[I],EBMLocalTime::Read(H.GetWorld()));
+         return true;
+     }
+@@ -267,7 +372,7 @@
+         {
+             auto& D=Display[I];
+             FTransform Door,Desk;
+-            if(!Frames(City.Get(),I,Door,Desk) || FVector::DistSquared(H.GetActorLocation(),Door.GetLocation())>
++            if(!Bound(I) || !Frames(City.Get(),I,Door,Desk) || FVector::DistSquared(H.GetActorLocation(),Door.GetLocation())>
+                FMath::Square(D.Frame.IsValid()?16200.:13700.))
+             {
+                 if(D.Frame.IsValid() || D.bBuilt) D.Close();
+@@ -294,15 +399,15 @@
+             if(Day!=D.bDay)
+             {
+                 D.bDay=Day;
+-                D.Banner->SetText(FText::FromString(FString::Printf(TEXT("%s   %s   /   %s"),Shop.Number,Shop.Name,
+-                                      Day?TEXT("OPEN"):TEXT("POST"))));
++                D.Banner->SetText(FText::FromString(FString::Printf(TEXT("%s   /   %s   /   F or Y"),Shop.Number,
++                                      Day?TEXT("OPEN"):TEXT("POST ONLY"))));
+                 D.Banner->SetTextRenderColor(Day?Shop.Tint:FColor(162,194,244));
+             }
+             const bool Near=FVector::DistSquared(Desk.GetLocation(),H.GetActorLocation())<630.*630.;
+             const double Beat=Now*(Now<Celebration?11.:Near?6.8:4.7)+I;
+             const double Bob=FMath::Sin(Now*2.3+I);
+             auto* M=D.Parts[Bird].Get();
+-            M->SetRelativeLocation(FVector(-6.,-54.,Day?62.+4.*Bob:38.));
++            M->SetRelativeLocation(FVector(-33.,-9.,Day?79.+4.*Bob:39.));
+             const FVector To=Desk.InverseTransformPosition(H.GetActorLocation())-M->GetRelativeLocation();
+             const double Yaw=Near && Day?FMath::Clamp(FMath::UnwindDegrees(To.Rotation().Yaw-180.),-48.,48.):0.;
+             M->SetRelativeRotation(FRotator(Day?Bob*4.:-12.,Yaw,Day?Bob*3.:0.));
+@@ -319,7 +424,6 @@
+     }
+ };
+ }
+-#endif
+ 
+ UEBMKitePost::UEBMKitePost()
+ {
+@@ -330,31 +434,33 @@
+ 
+ void UEBMKitePost::Install(AEBMCharacter& H)
+ {
+-#if defined(EBM_KITE_STREET)
+-    if(!EBMJourney::Enabled() || !FParse::Param(FCommandLine::Get(),TEXT("EBMKitePost")) ||
++    if(!EBMJourney::Enabled() || !EBMPost::H01(H.GetWorld()) ||
+        !H.HasAuthority() || H.GetNetMode()!=NM_Standalone || H.FindComponentByClass<UEBMKitePost>()) return;
+     auto* C=NewObject<UEBMKitePost>(&H,NAME_None,RF_Transient);
+     H.AddInstanceComponent(C);
+     C->Street=MakeShared<EBMPost::FStreet>();
+     C->RegisterComponent();
+-#endif
++}
++
++FString UEBMKitePost::Counter(AEBMCharacter& Hero)
++{
++    const auto* Component=Hero.FindComponentByClass<UEBMKitePost>();
++    if(Component)
++        for(int32 I=0;I<EBMPost::Count;++I)
++            if(Component->AtDesk(I)) return EBMPost::Sites[I].Number;
++    return {};
+ }
+ 
+ bool UEBMKitePost::Address(int32 I,FTransform& Door,FTransform& Desk) const
+ {
+-#if defined(EBM_KITE_STREET)
+-    return Street && !Street->bMissing && EBMPost::Frames(Street->City.Get(),I,Door,Desk);
+-#else
+-    return false;
+-#endif
++    return Street && !Street->bMissing && Street->Bound(I) && EBMPost::Frames(Street->City.Get(),I,Door,Desk);
+ }
+ 
+ bool UEBMKitePost::AtDesk(int32 I) const
+ {
+-#if defined(EBM_KITE_STREET)
+     auto* H=Cast<AEBMCharacter>(GetOwner());
+     FTransform Door,Desk;
+-    if(!H || !H->GetCapsuleComponent() || !Address(I,Door,Desk) || !EBMBook::Ready(*H)) return false;
++    if(!H || !H->GetCapsuleComponent() || !Address(I,Door,Desk) || !EBMPost::AtRest(*H)) return false;
+     const auto& D=Street->Display[I];
+     if(!D.bBuilt || !D.Complete() ||
+        !D.Frame->GetActorTransform().Equals(Desk,.15)) return false;
+@@ -367,16 +473,12 @@
+     if(!EBMPost::Surface(*H,I,Floor,54.,22.)) return false;
+     FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMPostTalk),true,H);
+     return !H->GetWorld()->LineTraceTestByChannel(Feet+FVector(0,0,140.),
+-        Desk.TransformPosition(FVector(-27.,-37.,32.)),ECC_Visibility,Q);
+-#else
+-    return false;
+-#endif
++        Desk.TransformPosition(FVector(-49.,-9.,24.)),ECC_Visibility,Q);
+ }
+ 
+ void UEBMKitePost::TickComponent(float Dt,ELevelTick Group,FActorComponentTickFunction* Tick)
+ {
+     Super::TickComponent(Dt,Group,Tick);
+-#if defined(EBM_KITE_STREET)
+     if(auto* H=Cast<AEBMCharacter>(GetOwner());H && Street)
+     {
+         Street->Tick(*H,H->GetWorld()->GetTimeSeconds());
+@@ -385,13 +487,10 @@
+         const float Interval=Near?1.f/30.f:.25f;
+         if(PrimaryComponentTick.TickInterval!=Interval) SetComponentTickInterval(Interval);
+     }
+-#endif
+ }
+ void UEBMKitePost::EndPlay(const EEndPlayReason::Type Reason)
+ {
+-#if defined(EBM_KITE_STREET)
+     if(Street) Street->Close();
+     Street.Reset();
+-#endif
+     Super::EndPlay(Reason);
+ }
