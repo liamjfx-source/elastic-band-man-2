@@ -317,6 +317,10 @@ public:
             Hand(1,Shoulder+Reach.GetClampedToMaxSize(218.),WindWeight);
             LastPress=0.;
         }
+        // Cap twist velocity at the signed yaw seam when aiming behind
+        // the hero. The target can pass north without snapping the spine.
+        const double PreviousTurn=Pose.Active?Pose.Turn:0.;
+        Out.Turn=PreviousTurn+FMath::Clamp(Out.Turn-PreviousTurn,-Dt*6.8,Dt*6.8);
         bLaunched=bFlight;
         Pose=Out;
     }

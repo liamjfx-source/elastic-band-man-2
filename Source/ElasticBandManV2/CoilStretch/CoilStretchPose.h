@@ -203,17 +203,8 @@ struct FDeform
         const double Rise=FMath::Sqrt(FMath::Max(0.,L1*L1-Along*Along));
         const FVector Elbow=Base+Axis*Along+Pole*Rise;
         const FVector Target=Base+Axis*D;
-        FTransform NewA=Upper,NewB=Lower,NewC=End;
         const FQuat AimA=FQuat::FindBetweenVectors(OldA,Elbow-Base);
         const FQuat AimB=FQuat::FindBetweenVectors(OldB,Target-Elbow);
-        NewA.SetRotation((AimA*Upper.GetRotation()).GetNormalized());
-        NewA.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Scale));
-        NewB.SetRotation((AimB*Lower.GetRotation()).GetNormalized());
-        NewB.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Scale));
-        NewB.SetLocation(Elbow);
-        NewC.SetRotation((AimB*End.GetRotation()).GetNormalized());
-        NewC.SetLocation(Target);
-
         // Rotate paths instead of cross-fading ends straight through the
         // shoulder when the artist's backswing faces away from the target.
         const FQuat MixA=FQuat::Slerp(FQuat::Identity,AimA,Weight).GetNormalized();
@@ -222,13 +213,12 @@ struct FDeform
                                FMath::Lerp(OldA.Size(),L1,Weight);
         const FVector SegmentB=MixB.RotateVector(OldB.GetSafeNormal())*
                                FMath::Lerp(OldB.Size(),L2,Weight);
-        const float Mix=static_cast<float>(FMath::Clamp(Weight,0.,1.));
-        Upper.BlendWith(NewA,Mix);
-        Lower.BlendWith(NewB,Mix);
-        End.BlendWith(NewC,Mix);
-        Upper.NormalizeRotation();
-        Lower.NormalizeRotation();
-        End.NormalizeRotation();
+        Upper.SetRotation((MixA*Upper.GetRotation()).GetNormalized());
+        Lower.SetRotation((MixB*Lower.GetRotation()).GetNormalized());
+        End.SetRotation((MixB*End.GetRotation()).GetNormalized());
+        const double Ratio=FMath::Lerp(1.,Scale,Weight);
+        Upper.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Ratio));
+        Lower.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Ratio));
         Lower.SetLocation(Base+SegmentA);
         End.SetLocation(Base+SegmentA+SegmentB);
         return Usable(Upper) && Usable(Lower) && Usable(End);
