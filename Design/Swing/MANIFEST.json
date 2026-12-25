@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "task": "V2-012J",
+  "version": 1,
+  "base": "4eab686dfe6c0051ff592fa7473aa848ee251b55",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#11 eb5eb28a4ca0c49f2c99f42f99f086ceabcd91d3 rules reused verbatim",
+    "#103 a11f4d6a5f9c0482c7ef705c3f155723a48514c0",
+    "#110 105204899f64773958305c7383e1b4b44a4ab2df with approved native grip adaptation",
+    "#114 StartGrab context 60bfd4b9222574c4fde83a1bf20267780e156b08"
+  ],
+  "privateProducts": [
+    "/Engine/BasicShapes/Cylinder.Cylinder",
+    "/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial",
+    "Classic Coil private rig via existing owner"
+  ],
+  "notes": [
+    "Static surfaces, standalone only. No native side effects until connected."
+  ],
+  "files": [
+    {
+      "path": "Design/Swing/DOT.md",
+      "sha256": "1b42d3fd5331141e7e27d8fa4487b452ef8cf5098fe0bfd5483e7a0b6f640ecb"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Swing/EBMElasticRules.h",
+      "sha256": "676c5ab99324e034345e649d956c34cadb8063c2b11fa39c97729235182d9c9b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Swing/EBMSwing.cpp",
+      "sha256": "4da8a8f33e57757dd57737da0bc452c6f7bebe615a46bc3ce6aea1c36ffa8f6e"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Swing/EBMSwing.h",
+      "sha256": "0b6baed2a76e45f323e49f8f2ef1910bb452627c64cf03c59b148a73c56642b0"
+    },
+    {
+      "path": "Tools/Swing/native_grab.inl",
+      "sha256": "5063122b9897d9c22f2decd33d3fd3a7717956534b4113baefa0745ccd3f5f58"
+    },
+    {
+      "path": "Tools/Swing/public_reference.patch",
+      "sha256": "c1a6c48b62f5dc66225c3a508a38ec4f37c4bb20358282c6647693de215a8456"
+    },
+    {
+      "path": "Tools/Swing/second_hand.patch",
+      "sha256": "bab2a3d7c31421f69428907d4020863ea450e112f147ade8c7d9e1463d28351d"
+    }
+  ]
+}
