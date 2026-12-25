@@ -46,6 +46,9 @@ bool FStand::Make(AEBMCharacter& H,UStaticMesh* const* Meshes)
         B->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
         B->SetCollisionResponseToAllChannels(ECR_Ignore);
         B->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+        // The click path can still hit the solid lintel behind the floating
+        // knob when the camera is level and there is only sky beyond it.
+        B->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
         B->CanCharacterStepUpOn=ECB_No;
         B->RegisterComponent();
         Barriers[I]=B;
@@ -118,7 +121,7 @@ void FStand::Observe(AEBMCharacter& H,double Now)
     }
     const double Dt=Now-Since;
     const bool Fold=M && H.CoilRoll.Busy() && H.bIsCrouched &&
-        FMath::IsNearlyEqual(Cap->GetScaledCapsuleRadius(),38.,1.) &&
+        FMath::IsNearlyEqual(double(Cap->GetScaledCapsuleRadius()),38.,1.) &&
         Cap->GetScaledCapsuleHalfHeight()<=44.;
     if(Since<0. || Dt<0. || Dt>.22 || FVector::Dist2D(P,Prev)>FMath::Min(108.,12.+1120.*Dt) ||
        (FMath::Abs(P.X)<94. && (!Fold || FMath::Abs(P.Y)>77.))) Step=0;

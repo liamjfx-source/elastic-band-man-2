@@ -88,8 +88,8 @@ struct FStand
         Ground=Centre.GetComponent();
         // Require a clear footprint, both runways and the actual folded sweep.
         // Nothing on the course replaces, moves or cuts into the floor.
-        const auto Box=FCollisionShape::MakeBox(FVector(420.,168.,124.));
-        const auto Volume=At(FVector(-62.,0.,149.));
+        const auto Box=FCollisionShape::MakeBox(FVector(420.,168.,150.));
+        const auto Volume=At(FVector(-62.,0.,175.));
         if(W.OverlapBlockingTestByChannel(Volume,Basis.GetRotation(),Channel,Box,Q,R) ||
            W.OverlapBlockingTestByChannel(Volume,Basis.GetRotation(),ECC_Visibility,Box,Q) ||
            W.OverlapAnyTestByObjectType(Volume,Basis.GetRotation(),
