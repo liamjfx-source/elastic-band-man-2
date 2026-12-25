@@ -1,0 +1,347 @@
+--- a/Source/ElasticBandManV2/EBMInteractionKeyMarkers.cpp
++++ b/Source/ElasticBandManV2/EBMInteractionKeyMarkers.cpp
+@@ -102,7 +102,7 @@
+     if(!PC->InteractionKeyMarkersEnabled()||Hero.RoofPhase!=AEBMCharacter::ERoofPhase::None||Hero.bGrappling)return;
+     FVector Anchor=FVector::ZeroVector;
+     const TCHAR* Verb=nullptr;
+-    const TCHAR* Key=PC->bUsingGamepad?TEXT("X"):TEXT("Click");
++    const TCHAR* Key=PC->bUsingGamepad?(AEBMController::GTALayoutEnabled()?TEXT("Y"):TEXT("X")):TEXT("Click");
+     AActor* Target=nullptr;
+     const bool bWorldButton=PC->FindUsableWorldKeyMarker(Anchor,Verb,&Target);
+     if(!bWorldButton){
+@@ -122,7 +122,7 @@
+         if(To.SizeSquared2D()>FMath::Square(280.)||FMath::Abs(To.Z)>185.)return;
+         Verb=NodeVerb(Node->Kind);
+         if(!Verb)return;
+-        Key=PC->bUsingGamepad?TEXT("X"):TEXT("Click");
++        Key=PC->bUsingGamepad?(AEBMController::GTALayoutEnabled()?TEXT("Y"):TEXT("X")):TEXT("Click");
+         Anchor=Hit.ImpactPoint+FVector(0,0,32);
+     }
+     if(!Verb)return;
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
+@@ -146,7 +146,9 @@
+     Instruments->SetVisibility(true);
+     bFreshKeys=false;
+     SetActorTickEnabled(true);
+-    Note(bFlightKit?TEXT("Skylark   |   Space to rise   Ctrl to descend"):TEXT("Swift   |   W/S drive   A/D steer   Shift brake"));
++    Note(AEBMController::GTALayoutEnabled()?
++        (bFlightKit?TEXT("Skylark | RB/Space rise | LB/Ctrl descend"):TEXT("Swift | RT/LT or W/S drive | A/Shift brake")):
++        (bFlightKit?TEXT("Skylark   |   Space to rise   Ctrl to descend"):TEXT("Swift   |   W/S drive   A/D steer   Shift brake")));
+     return true;
+ }
+ 
+@@ -296,7 +298,7 @@
+                     bFlying=false;
+                     Speed=Climb=0;
+                     LiftGlow->SetVisibility(false);
+-                    Note(TEXT("Landed   |   F to step out"),1.8);
++                    Note(AEBMController::GTALayoutEnabled()?TEXT("Landed | F/Y to step out"):TEXT("Landed   |   F to step out"),1.8);
+                 }
+                 return;
+             }
+@@ -504,9 +506,11 @@
+     const bool bActive=Route.IsValidIndex(Destination);
+     if(GetWorld()->GetTimeSeconds()<MessageUntil) Prompt=Message;
+     else if(Delta.Size2D()<MeridianDrive::ServiceRadius&&FMath::Abs(Delta.Z)<75&&!bFlying)
+-        Prompt=bActive?TEXT("Brake then E   |   Transfer cargo"):TEXT("E   |   Start a delivery   F   |   Exit");
++        Prompt=AEBMController::GTALayoutEnabled()?
++            (bActive?TEXT("Brake then E/X | Transfer cargo"):TEXT("E/X start delivery | F/Y exit")):
++            (bActive?TEXT("Brake then E   |   Transfer cargo"):TEXT("E   |   Start a delivery   F   |   Exit"));
+     else if(!bActive)
+-        Prompt=FString::Printf(TEXT("F exit   |   Relay Works %.0f m %s"),Metres,Direction);
++        Prompt=FString::Printf(AEBMController::GTALayoutEnabled()?TEXT("F/Y exit | Relay Works %.0f m %s"):TEXT("F exit   |   Relay Works %.0f m %s"),Metres,Direction);
+     else
+     {
+         const auto& Stop=Stops[Route[Destination]];
+@@ -533,14 +537,17 @@
+         Restore(EntryTransform,PC);
+         return;
+     }
+-    const bool bExit=PC->WasInputKeyJustPressed(EKeys::F)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
++    const bool bGTA=AEBMController::GTALayoutEnabled();
++    const FKey ExitKey=bGTA?EKeys::Gamepad_FaceButton_Top:EKeys::Gamepad_FaceButton_Right;
++    const bool bExit=PC->WasInputKeyJustPressed(EKeys::F)||PC->WasInputKeyJustPressed(ExitKey);
+     const bool bUse=PC->WasInputKeyJustPressed(EKeys::E)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
+     if(!bFreshKeys)
+-        bFreshKeys=!PC->IsInputKeyDown(EKeys::F)&&!PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right);
++        bFreshKeys=!PC->IsInputKeyDown(EKeys::F)&&!PC->IsInputKeyDown(ExitKey);
+     else if(bExit) { TryExit(*PC); return; }
+ 
+     const double Dt=FMath::Min(double(DeltaSeconds),.125);
+-    const double Throttle=MeridianDrive::Axis(*PC,EKeys::W,EKeys::S,EKeys::Gamepad_LeftY);
++    const double Throttle=bGTA?FMath::Clamp(double(PC->IsInputKeyDown(EKeys::W))-double(PC->IsInputKeyDown(EKeys::S))+
++        AEBMController::GTATriggerThrottle(*PC),-1.,1.):MeridianDrive::Axis(*PC,EKeys::W,EKeys::S,EKeys::Gamepad_LeftY);
+     const double Steer=MeridianDrive::Axis(*PC,EKeys::D,EKeys::A,EKeys::Gamepad_LeftX);
+     const double Lift=double(PC->IsInputKeyDown(EKeys::SpaceBar)||PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder))-
+                       double(PC->IsInputKeyDown(EKeys::LeftControl)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder));
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -547,6 +547,9 @@
+     SetupBuildingInput();
+     for(const FKey& Axis : {EKeys::Gamepad_LeftX,EKeys::Gamepad_LeftY,EKeys::Gamepad_RightX,EKeys::Gamepad_RightY})
+         InputComponent->BindAxisKey(Axis).bConsumeInput=false;
++    if(GTALayoutEnabled())
++        for(const FKey& Axis : {EKeys::Gamepad_LeftTriggerAxis,EKeys::Gamepad_RightTriggerAxis})
++            InputComponent->BindAxisKey(Axis).bConsumeInput=false;
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))
+         for(const FKey& Axis : {EKeys::MouseX,EKeys::MouseY}) InputComponent->BindAxisKey(Axis).bConsumeInput=false;
+     if(!PlayerHUDEnabled())InputComponent->BindKey(EKeys::K,IE_Pressed,this,&AEBMController::ToggleKeyMarkerSettings);
+@@ -689,6 +692,39 @@
+ void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
+ void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickPlayerHUD(X,Y)||TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){if(Rail->PanelHit(X,Y)){if(GetWorld()->GetTimeSeconds()>=ZermattRailClickUntil){Rail->PressPanel(X,Y);Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;}return;}if(Rail->HasRider())return;}if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(!PlayerHUDEnabled()){if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
+ void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FHitResult Hit;if(TraceGrabSurface(X,Y,Hit)&&!P->TryRoofGrip(Hit))P->BeginGrapple(Hit.ImpactPoint);}
++bool AEBMController::GTALayoutEnabled()
++{
++    static const bool On=FParse::Param(FCommandLine::Get(),TEXT("EBMGTALayout"));
++    return On;
++}
++double AEBMController::GTATriggerThrottle(const APlayerController& PC)
++{
++    auto Trigger=[&PC](const FKey& Axis,const FKey& Button){
++        const double Raw=FMath::Clamp(double(PC.GetInputAnalogKeyState(Axis)),0.,1.);
++        // Some controllers expose only the digital trigger. Do not replace
++        // a genuine partial analog press with a full-power digital threshold.
++        return Raw>.08?FMath::Clamp((Raw-.08)/.92,0.,1.):(PC.IsInputKeyDown(Button)&&Raw<.001?1.:0.);
++    };
++    return Trigger(EKeys::Gamepad_RightTriggerAxis,EKeys::Gamepad_RightTrigger)-
++        Trigger(EKeys::Gamepad_LeftTriggerAxis,EKeys::Gamepad_LeftTrigger);
++}
++void AEBMController::GTASelectEnemy(AEBMCharacter& Hero,float AimX,float AimY)
++{
++    if(!Hero.HasAuthority()||Hero.Bands<=0||Hero.bGrappling||Hero.bCharging||
++       Hero.RoofPhase!=AEBMCharacter::ERoofPhase::None||Hero.GetAttachParentActor())return;
++    FVector Start,Direction;
++    FHitResult Hit;
++    FCollisionQueryParams Query(SCENE_QUERY_STAT(EBMGTAEnemy),false,&Hero);
++    if(!DeprojectScreenPositionToWorld(AimX,AimY,Start,Direction)||
++       !GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Direction*15000.,ECC_Visibility,Query))return;
++    auto* Node=Cast<AEBMNode>(Hit.GetActor());
++    if(!IsValid(Node)||Node->Kind!=EEBMKind::Enemy||Node->bDepleted||Node->HP<=0)return;
++    if(FVector::Dist(Hero.GetActorLocation(),Node->GetActorLocation())>EBMProgression::AttackRangeCm(Hero.Level(EEBMSkill::Elasticity))){
++        Hero.Notify(TEXT("Move closer to attack"));return;
++    }
++    CancelMiniMapTravel();
++    Hero.Select(Node); // The existing auto-attack, cooldown and LOS rules are unchanged.
++}
+ FVector2D AEBMController::ReadGamepadStick(FKey X,FKey Y) const
+ {
+     const FVector2D Raw(GetInputAnalogKeyState(X),GetInputAnalogKeyState(Y));
+@@ -710,6 +746,10 @@
+     FCollisionQueryParams Query(SCENE_QUERY_STAT(EBMGamepadInteract),false,&Hero);
+     if(DeprojectScreenPositionToWorld(AimX,AimY,Start,Direction)&&
+        GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Direction*15000.,ECC_Visibility,Query)){
++        if(GTALayoutEnabled())if(auto* Car=Cast<AEBMMeridianCar>(Hit.GetActor())){
++            if(!Car->Board(Hero,*this))Hero.Notify(TEXT("Move closer and stand safely beside the car"));
++            return;
++        }
+         if(TryClickWorldActor(Hit.GetActor()))return;
+         if(auto* Node=Cast<AEBMNode>(Hit.GetActor())){
+             const FVector Offset=Node->GetActorLocation()-Hero.GetActorLocation();
+@@ -761,16 +801,16 @@
+     }
+     if(Phase==3&&Now>=Until){
+         Launched=!P->bCharging&&P->GetVelocity().Z>50.;
+-        Button(EKeys::Gamepad_FaceButton_Right,true);
++        Button(AEBMController::GTALayoutEnabled()?EKeys::Gamepad_Special_Left:EKeys::Gamepad_FaceButton_Right,true);
+         Until=Now+.15;Phase=4;return;
+     }
+     if(Phase==4&&Now>=Until){
+         MapOpen=PC.bMiniMapExpanded;
+-        Button(EKeys::Gamepad_FaceButton_Right,false);
++        Button(AEBMController::GTALayoutEnabled()?EKeys::Gamepad_Special_Left:EKeys::Gamepad_FaceButton_Right,false);
+         Until=Now+.15;Phase=5;return;
+     }
+     if(Phase==5&&Now>=Until){
+-        Button(EKeys::Gamepad_FaceButton_Right,true);
++        Button(AEBMController::GTALayoutEnabled()?EKeys::Gamepad_Special_Left:EKeys::Gamepad_FaceButton_Right,true);
+         Until=Now+.15;Phase=6;return;
+     }
+     if((Phase==6&&Now>=Until)||(Phase<7&&Now>13.)){
+@@ -807,7 +847,7 @@
+ if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->HasRider()&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen)
+ {
+     if(UnifiedStretchEnabled())CancelLocationPing();
+-    if(WasInputKeyJustPressed(EKeys::M)||WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)){bMiniMapExpanded=true;ResetUnifiedAtlas();return;}
++    if(WasInputKeyJustPressed(EKeys::M)||WasInputKeyJustPressed(GTALayoutEnabled()?EKeys::Gamepad_Special_Left:EKeys::Gamepad_FaceButton_Right)){bMiniMapExpanded=true;ResetUnifiedAtlas();return;}
+     if(WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left))Rail->Command(ER48Command::Use);
+     if(WasInputKeyJustPressed(EKeys::C)||WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))Rail->Command(ER48Command::Camera);
+     if(WasInputKeyJustPressed(EKeys::K))Rail->Command(ER48Command::Skip);
+@@ -822,18 +862,26 @@
+ if(EBMZermatt::TickGondola(*this,Dt)){if(UnifiedStretchEnabled())CancelLocationPing();float MX=0,MY=0;if(IsInputKeyDown(EKeys::LeftMouseButton)||IsInputKeyDown(EKeys::RightMouseButton))GetInputMouseDelta(MX,MY);const FVector2D Stick=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);ApplyLook(MX+Stick.X*Dt*120.f,MY+Stick.Y*Dt*120.f);return;}
+ if(EBMArcade::Tick(*this)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
+ TickGamepadSmoke(*this,Dt);
+-const bool PadUse=WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
+-const bool PadMap=WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
++const bool bGTA=GTALayoutEnabled();
++const bool PadBack=bGTA&&WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right);
++const bool bSkiChord=bGTA&&IsInputKeyDown(EKeys::Gamepad_LeftTrigger)&&WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top);
++const bool PadUse=WasInputKeyJustPressed(bGTA?EKeys::Gamepad_FaceButton_Top:EKeys::Gamepad_FaceButton_Left)&&!bSkiChord;
++const bool PadMap=WasInputKeyJustPressed(bGTA?EKeys::Gamepad_Special_Left:EKeys::Gamepad_FaceButton_Right)||(PadBack&&bMiniMapExpanded);
++const bool PadAttack=bGTA&&WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
++const bool PadPower=bGTA&&WasInputKeyJustPressed(EKeys::Gamepad_RightShoulder);
++const bool PadHeal=bGTA&&WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left);
++const bool PadPack=bGTA&&WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right);
++const bool PadCentre=bGTA&&WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick);
+ const bool PadJump=IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
+ const bool PadGrapple=IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
+-const bool PadSki=WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top);
++const bool PadSki=bGTA?bSkiChord:WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top);
+ const bool PadStretch=IsInputKeyDown(EKeys::Gamepad_RightTrigger);
+ const bool PadRun=IsInputKeyDown(EKeys::Gamepad_LeftThumbstick);
+ const bool PadNear=IsInputKeyDown(EKeys::Gamepad_DPad_Up),PadFar=IsInputKeyDown(EKeys::Gamepad_DPad_Down);
+ const FVector2D PadMove=ReadGamepadStick(EKeys::Gamepad_LeftX,EKeys::Gamepad_LeftY);
+ const FVector2D PadLook=ReadGamepadStick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY);
+ float MX=0,MY=0;const bool MouseValid=GetMousePosition(MX,MY);
+-if(PadUse||PadMap||PadJump||PadGrapple||PadSki||PadStretch||PadRun||PadNear||PadFar||
++if(PadUse||PadMap||PadJump||PadGrapple||PadSki||PadStretch||PadRun||PadNear||PadFar||PadBack||PadAttack||PadPower||PadHeal||PadPack||PadCentre||
+    !PadMove.IsNearlyZero()||!PadLook.IsNearlyZero())bUsingGamepad=true;
+ else if((MouseValid&&bGamepadCursorKnown&&FVector2D::DistSquared(GamepadLastMouse,FVector2D(MX,MY))>4.)||
+         IsInputKeyDown(EKeys::W)||IsInputKeyDown(EKeys::A)||IsInputKeyDown(EKeys::S)||IsInputKeyDown(EKeys::D)||
+@@ -856,6 +904,8 @@
+     return;
+ }
+ HospitalLiftTick(Dt);FriendlyNpcTick(Dt);
++if(PadBack&&!bMiniMapExpanded&&bKeyMarkerSettingsOpen){bKeyMarkerSettingsOpen=false;return;}
++if(PadBack&&!bMiniMapExpanded&&(bPlayerSkillsOpen||bPlayerInventoryOpen)){bPlayerSkillsOpen=false;bPlayerInventoryOpen=false;return;}
+ if(PadMap||WasInputKeyJustPressed(EKeys::M)){
+     if(bKeyMarkerSettingsOpen)bKeyMarkerSettingsOpen=false;
+     else{
+@@ -935,6 +985,24 @@
+ }
+ if(WasInputKeyJustPressed(EKeys::T)||(PadSki&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen))EBMAlpineSkiGear::Toggle(*P,*this);
+ int32 W=0,H=0;GetViewportSize(W,H);
++if(bGTA&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen&&!EBMAlpineSkiGear::Mounted(*P)&&
++    !P->GetAttachParentActor()&&!P->bWaitingAfterWorldFall)
++{
++    const bool bBusy=P->bCharging||P->bGrappling||P->RoofPhase!=AEBMCharacter::ERoofPhase::None||
++        StretchOwner.IsValid()||StretchFlightOwner.IsValid();
++    if(PadBack){P->Target=nullptr;P->PendingSpecial.Reset();if(UnifiedStretchEnabled())CancelLocationPing();}
++    else if(!bBusy&&!PadUse&&!PadJump&&!PadGrapple&&!PadStretch){
++        if(PadAttack)GTASelectEnemy(*P,W*.5f,H*.5f);
++        if(PadPower)P->Ping(true);
++        if(PadHeal)P->Heal();
++        if(PadCentre)ResetCameraView();
++        if(PadPack&&PlayerHUDEnabled()){
++            bPlayerSkillsOpen=false;
++            if(!UEBMStartMenu::RequestHudBackpack(*this)){bPlayerInventoryOpen=!bPlayerInventoryOpen;PlayerInventoryPage=0;}
++            if(GetWorld()->IsPaused())return;
++        }
++    }
++}
+ if(PadUse&&!bMiniMapExpanded&&!bKeyMarkerSettingsOpen){
+     if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Use);else GamepadInteract(*P,W*.5f,H*.5f);
+     if(EBMIsRidgePassenger(*P)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
+@@ -976,7 +1044,7 @@
+ if(UnifiedStretchEnabled()){
+     bool AnyTouch=false;for(bool Down:TouchDown)AnyTouch|=Down;
+     const bool PointerMouse=Mouse&&!CompactTouchMouse()&&(!CompactTouchEnabled()||!AnyTouch)&&!bLeftHeld&&!bZermattRailPanelHeld;
+-    const bool Other=Right||Space||PadUse||bKeyMarkerSettingsOpen||EBMAlpineSkiGear::Mounted(*P)||P->RoofPhase!=AEBMCharacter::ERoofPhase::None||IsInputKeyDown(EKeys::E)||IsInputKeyDown(EKeys::F)||P->GetAttachParentActor()!=nullptr||RivercrestRider.IsValid()||RivercrestCoasterRiding();
++    const bool Other=Right||Space||PadUse||PadSki||PadAttack||PadPower||PadHeal||PadPack||PadBack||bKeyMarkerSettingsOpen||EBMAlpineSkiGear::Mounted(*P)||P->RoofPhase!=AEBMCharacter::ERoofPhase::None||IsInputKeyDown(EKeys::E)||IsInputKeyDown(EKeys::F)||P->GetAttachParentActor()!=nullptr||RivercrestRider.IsValid()||RivercrestCoasterRiding();
+     if(bLeftHeld||bZermattRailPanelHeld||bKeyMarkerSettingsOpen)CancelLocationPing();
+     else { const bool TestAim=FParse::Param(FCommandLine::Get(),TEXT("EBMUnifiedStretchNativeSmoke"))&&StretchVisualAim.X>=0; ReadLocationPing(*P,Dt,TestAim||MouseValid,TestAim?FVector2D(StretchVisualAim.X,StretchVisualAim.Y):FVector2D(MX,MY),PointerMouse,Other,W,H); }
+     WasMouse=Mouse;
+@@ -1009,7 +1077,7 @@
+     Centre(TEXT("You fell off the map"),H*.43f,2.f,FLinearColor::White);
+     DrawRect(FLinearColor(.08f,.54f,.46f,1.f),W*.5f-124,H*.53f,248,44);
+     const auto* FallPC=Cast<AEBMController>(GetOwningPlayerController());
+-    Centre(FallPC&&FallPC->bUsingGamepad?TEXT("Return to solid ground  [X]"):TEXT("Return to solid ground  [F8]"),H*.53f+12.f,1.28f,FLinearColor::White);
++    Centre(FallPC&&FallPC->bUsingGamepad?(AEBMController::GTALayoutEnabled()?TEXT("Return to solid ground  [Y]"):TEXT("Return to solid ground  [X]")):TEXT("Return to solid ground  [F8]"),H*.53f+12.f,1.28f,FLinearColor::White);
+     if (P->NoticeUntil>GetWorld()->GetTimeSeconds()) Centre(P->Notice,H*.63f,1.f,FLinearColor::White);
+     return;
+ }
+@@ -1095,8 +1163,8 @@
+     const auto* SkiPC=Cast<AEBMController>(GetOwningPlayerController());
+     const bool bPad=SkiPC&&SkiPC->bUsingGamepad;
+     DrawText(EBMAlpineSkiGear::Mounted(*P)?
+-        (bPad?TEXT("Skis on | Left stick steer | A brake | Y take off"):TEXT("Skis on | WASD steer | Space brake | T take off")):
+-        (bPad?TEXT("Carrying skis and boots | Y to equip outside"):TEXT("Carrying skis and boots | T to equip outside")),FLinearColor(.72f,1.f,.94f),23,H-298,Font,.94f);
++        (bPad?(AEBMController::GTALayoutEnabled()?TEXT("Skis | Left stick steer | A brake | LT+Y take off"):TEXT("Skis on | Left stick steer | A brake | Y take off")):TEXT("Skis on | WASD steer | Space brake | T take off")):
++        (bPad?(AEBMController::GTALayoutEnabled()?TEXT("Carrying skis and boots | LT+Y to equip"):TEXT("Carrying skis and boots | Y to equip outside")):TEXT("Carrying skis and boots | T to equip outside")),FLinearColor(.72f,1.f,.94f),23,H-298,Font,.94f);
+ }
+ if(const auto* PC=Cast<AEBMController>(GetOwningPlayerController());PC&&AEBMController::CompactTouchEnabled()&&!PC->bKeyMarkerSettingsOpen)DrawCompactTouch(*PC);
+ if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&(Rail->HasRider()||Rail->AtUsablePlatform()))Rail->DrawPanel(Canvas,this);}
+--- a/Source/ElasticBandManV2/EBMWorld.h
++++ b/Source/ElasticBandManV2/EBMWorld.h
+@@ -200,6 +200,9 @@
+  const TCHAR* WorldPromptVerb=nullptr;
+  bool GetUsableLiftKeyMarker(FVector& Anchor,const TCHAR*& Verb) const;
+  void HandleCameraWheel(float Steps); void SetupBuildingInput(); void BuildingInteractPressed();
++ static bool GTALayoutEnabled();
++ static double GTATriggerThrottle(const APlayerController& PC);
++ void GTASelectEnemy(AEBMCharacter& Hero,float AimX,float AimY);
+  FVector2D ReadGamepadStick(FKey X,FKey Y) const;
+  void GamepadInteract(AEBMCharacter& Hero,float AimX,float AimY);
+  void CacheRivercrestCoaster();
+--- a/Source/ElasticBandManV2/StreetCar.inl
++++ b/Source/ElasticBandManV2/StreetCar.inl
+@@ -333,7 +333,8 @@
+         if(!Body.IsValid()) return false;
+         const bool Alt=FParse::Param(FCommandLine::Get(),TEXT("EBMBuildingInteractions"));
+         bool Pressed=PC.bStreetInteractQueued; PC.bStreetInteractQueued=false; if(Pressed)UE_LOG(LogTemp,Display,TEXT("StreetCar interact input"));
+-        const TCHAR* Key=PC.bUsingGamepad?TEXT("X"):(Alt?TEXT("F"):TEXT("E"));
++        const bool bGTA=AEBMController::GTALayoutEnabled();
++        const TCHAR* Key=PC.bUsingGamepad?(bGTA?TEXT("Y"):TEXT("X")):(Alt?TEXT("F"):TEXT("E"));
+         FCollisionQueryParams Q;
+         Q.AddIgnoredActor(Body.Get());
+         Q.AddIgnoredActor(P);
+@@ -404,7 +405,7 @@
+             if(bTest){TestPhase=2;TestFuel=Fuel;TestBoardTime=W.GetTimeSeconds();}
+             return true;
+         }
+-        if(bSouth&&(PC.WasInputKeyJustPressed(EKeys::R)||PC.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top)))Refuel();
++        if(bSouth&&(PC.WasInputKeyJustPressed(EKeys::R)||PC.WasInputKeyJustPressed(bGTA?EKeys::Gamepad_FaceButton_Left:EKeys::Gamepad_FaceButton_Top)))Refuel();
+         if(bTest&&TestPhase==3&&FMath::Abs(State.speed)<8.){
+             if(bDriveOut){
+                 if(!OnThroughRoad(W,Q)){TestFail(TEXT("pickup left apron but stopped off the through road"));return true;}
+@@ -449,7 +450,10 @@
+             const int Keys=int(PC.IsInputKeyDown(Plus))-int(PC.IsInputKeyDown(Minus));
+             return Keys?Keys:Controller>.22?1:Controller<-.22?-1:0;
+         };
+-        const int Throttle=Axis(EKeys::W,EKeys::S,Stick.Y);
++        const double AnalogThrottle=bGTA?
++            FMath::Clamp(double(PC.IsInputKeyDown(EKeys::W))-double(PC.IsInputKeyDown(EKeys::S))+
++                AEBMController::GTATriggerThrottle(PC),-1.,1.):double(Axis(EKeys::W,EKeys::S,Stick.Y));
++        const int Throttle=AnalogThrottle>.08?1:AnalogThrottle<-.08?-1:0;
+         const int Steering=Axis(EKeys::D,EKeys::A,Stick.X);
+         const bool BrakeDown=PC.IsInputKeyDown(EKeys::SpaceBar)||PC.IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
+         if(bSouth){
+@@ -465,7 +469,7 @@
+                     TestPhase=3;
+                 }
+             }
+-            const int Gas=Fuel>0.?(bTest?(TestPhase==2?1:0):Throttle):0;
++            const double Gas=Fuel>0.?(bTest?(TestPhase==2?1.:0.):AnalogThrottle):0.;
+             int Steer=bTest?0:Steering;
+             if(bDriveOut&&TestPhase==2){
+                 const FVector2D Waypoint=State.x>25250.?FVector2D(25150.,13170.):FVector2D(24450.,13170.);
+@@ -475,7 +479,7 @@
+             const bool Brake=(bTest&&TestPhase==3)||BrakeDown;
+             for(int32 I=0;I<N;++I){
+                 auto To=State;
+-                const double Target=Brake?0.:(Gas>0?990.:Gas<0?-300.:0.);
++                const double Target=Brake?0.:Gas*(Gas>=0.?990.:300.);
+                 To.speed=StreetDrive::approach(State.speed,Target,T*(Brake?1250.:Gas?425.:260.));
+                 To.yaw+=Steer*FMath::Clamp(To.speed/400.,-1.,1.)*T*.90;
+                 To.x+=To.speed*T*FMath::Cos(To.yaw);To.y+=To.speed*T*FMath::Sin(To.yaw);
+@@ -521,9 +525,9 @@
+                 Body->SetActorLocationAndRotation(Next.Origin,Next.Rotation);
+             }
+             Camera(W,Q);
+-            const TCHAR* DriverControls=PC.bUsingGamepad?TEXT("Left stick drive  A brake"):TEXT("W/S drive  A/D steer  Space brake");
++            const TCHAR* DriverControls=PC.bUsingGamepad?(bGTA?TEXT("RT/LT drive  Left stick steer  A brake"):TEXT("Left stick drive  A brake")):TEXT("W/S drive  A/D steer  Space brake");
+             Prompt(FString::Printf(TEXT("Fuel %.0f%% | %s  %s exit%s"),Fuel,DriverControls,Key,
+-                NearPump()&&FMath::Abs(State.speed)<8.?(PC.bUsingGamepad?TEXT("  Y refuel"):TEXT("  R refuel")):TEXT("")));
++                NearPump()&&FMath::Abs(State.speed)<8.?(PC.bUsingGamepad?(bGTA?TEXT("  X refuel"):TEXT("  Y refuel")):TEXT("  R refuel")):TEXT("")));
+             return true;
+         }
+         StreetDrive::advance(State,Dt,Throttle,Steering,BrakeDown,
+@@ -537,7 +541,7 @@
+                 return true;
+             });
+         Camera(W,Q);
+-        const TCHAR* DriverControls=PC.bUsingGamepad?TEXT("Left stick drive | A brake"):TEXT("W/S forward/reverse | A/D steer | Space brake");
++        const TCHAR* DriverControls=PC.bUsingGamepad?(bGTA?TEXT("RT/LT drive | Left stick steer | A brake"):TEXT("Left stick drive | A brake")):TEXT("W/S forward/reverse | A/D steer | Space brake");
+         Prompt(FString::Printf(TEXT("%s | %s exit when stopped | %.0f mph"),DriverControls,Key,FMath::Abs(State.speed)*.0223694));
+         return true;
+     }
