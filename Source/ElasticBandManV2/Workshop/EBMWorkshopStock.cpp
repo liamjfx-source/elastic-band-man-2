@@ -79,7 +79,7 @@ static bool Check(const FEBMProgressPage& P,const EBMJourney::FInventory& Bag)
         }
         else if(V.Key==TEXT("wood") || V.Key==TEXT("stone") ||
                 V.Key==TEXT("scrap") || V.Key==TEXT("parts") || V.Key==TEXT("glass") ||
-                V.Key==TEXT("craft") || V.Key==TEXT("build"))
+                V.Key==TEXT("craft") || V.Key==TEXT("build") || V.Key==TEXT("sort"))
         {
             if(V.Value>=10000) return false;
         }

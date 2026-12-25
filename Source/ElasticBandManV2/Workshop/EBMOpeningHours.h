@@ -35,7 +35,7 @@ inline FReading Read(UWorld* W)
     }
     const double H=Found?Found->GetHour():EBMDayNight::Clock(12.,W->GetRealTimeSeconds());
     if(!FMath::IsFinite(H)) return {};
-    return {FMath::Clamp(FMath::FloorToInt(EBMDayNight::Wrap(H)*60.),0,1439),true,Found!=nullptr};
+    return {FMath::Clamp(int32(EBMDayNight::Wrap(H)*60.),0,1439),true,Found!=nullptr};
 }
 }
 

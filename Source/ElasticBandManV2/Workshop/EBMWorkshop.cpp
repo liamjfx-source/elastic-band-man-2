@@ -62,7 +62,8 @@ FString Make(AEBMCharacter& H,const FRecipe& Plan,int32 Batches)
     FChange Tx(H);
     for(const auto& Material:Plan.Inputs)
         if(Material.Name) Tx.Use(Material.Name,Material.Units*Batches);
-    const TCHAR* Track=Plan.Skill==EEBMSkill::Construction?TEXT("build"):TEXT("craft");
+    const TCHAR* Track=Plan.Skill==EEBMSkill::Construction?TEXT("build"):
+                        Plan.Skill==EEBMSkill::Salvaging?TEXT("sort"):TEXT("craft");
     const int32 Spare=Detail::Extra(Tx,Track,Detail::Benefit(H,Plan.Skill)/4,Batches);
     const int32 Units=Batches*Plan.Amount+Spare;
     Tx.Give(Plan.Output,Units);
@@ -89,7 +90,7 @@ FString Trade(AEBMCharacter& H,const FStock& Good,int32 Units,bool Buy)
     }
     else
     {
-        if(Good.Name==FString(Lamp) && Tx.Get(Page,TEXT("light")) && Tx.Items(Lamp)==Units)
+        if(FString(Good.Name)==Lamp && Tx.Get(Page,TEXT("light")) && Tx.Items(Lamp)==Units)
             return TEXT("Switch off your lantern before selling the last one.");
         Tx.Use(Good.Name,Units);
         Tx.Pay(Total);
@@ -158,7 +159,7 @@ FString ToggleLight(AEBMCharacter& H)
 int32 FilteredDamage(const AEBMCharacter& H,int32 N)
 {
     if(N<=1 || !UEBMJourney::Find(H) || H.Inventory.FindRef(Collar)<=0) return N;
-    return N-N/3;
+    return FMath::Max(1,int32((int64(N)*2+1)/3));
 }
 
 float NextInterval(const AEBMCharacter& H,const AEBMNode* Node,float Previous)
@@ -183,6 +184,7 @@ void Gathered(AEBMCharacter& H,const AEBMNode& Node)
     const TCHAR* Base=Scrap?TEXT("Scrap metal"):Rock?TEXT("Stone"):TEXT("Logs");
     const TCHAR* Key=Scrap?TEXT("scrap"):Rock?TEXT("stone"):TEXT("wood");
     FChange Tx(H);
+    if(!Tx.Ready()) return;
     const int32 Rank=Detail::Benefit(H,Scrap?EEBMSkill::Salvaging:EEBMSkill::Gathering);
     const int32 Extra=Detail::Extra(Tx,Key,Rank);
     const TCHAR* Found=nullptr;

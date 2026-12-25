@@ -1,0 +1,51 @@
+--- a/Source/ElasticBandManV2/EBMProfileStore.cpp
++++ b/Source/ElasticBandManV2/EBMProfileStore.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMProfileStore.h"
++#include "Workshop/EBMWorkshop.h"
+ 
+ #include "EBMSaveInternal.h"
+ #include "EBMWorld.h"
+@@ -217,6 +218,7 @@
+         if (bCreating)
+             Session->Start(Player, Card.Number, Card.AdventureId, Card.Sequence, Card.Writable(), Data->Journey);
+         else Session->Stored(Card.AdventureId, Card.Sequence);
++        if (bCreating) EBMWorkshop::RefreshLight(Player);
+     }
+     return true;
+ }
+@@ -301,6 +303,7 @@
+     EBMLocalSave::Restore(Player, Snapshot, Settings);
+     if (EBMJourney::Enabled())
+         Session->Start(Player, Card.Number, Card.AdventureId, Card.Sequence, Card.Writable(), Incoming);
++    EBMWorkshop::RefreshLight(Player);
+     return true;
+ }
+ }
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -6,6 +6,7 @@
+ #include "EBMCombat.h"
+ #include "EBMRecovery.h"
+ #include "EBMInventory.h"
++#include "Workshop/EBMWorkshop.h"
+ #include "Camera/CameraComponent.h"
+ #include "GameFramework/SpringArmComponent.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+@@ -119,6 +120,7 @@
+         if (!AddItem(Item, 1)) { Notify(TEXT("Item count cannot be increased safely")); Target = nullptr; break; }
+         Award(Scrap ? EEBMSkill::Salvaging : EEBMSkill::Gathering, 12);
+         Notify(Tree ? TEXT("+1 log") : Scrap ? TEXT("+1 scrap metal") : TEXT("+1 stone"));
++        EBMWorkshop::Gathered(*this,*Target);
+         if (--Target->HP <= 0)
+         {
+             Target->bDepleted = true;
+@@ -270,7 +272,7 @@
+     }
+     else Ping(false);
+ }
+-else if (IsValid(Target) && Now >= NextAction) { NextAction = Now + 1.f; Act(); }
++else if (IsValid(Target) && Now >= NextAction) { NextAction = Now + EBMWorkshop::NextInterval(*this,Target.Get(),1.f); Act(); }
+ for (int32 I = Aggro.Num() - 1; I >= 0; --I)
+ {
+     auto* N = Aggro[I].Get();

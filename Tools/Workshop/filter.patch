@@ -1,0 +1,21 @@
+--- a/Source/ElasticBandManV2/Calderwick/CalderwickCombat.cpp
++++ b/Source/ElasticBandManV2/Calderwick/CalderwickCombat.cpp
+@@ -1,4 +1,5 @@
+ #include "CalderwickVisit.h"
++#include "../Workshop/EBMWorkshop.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Engine/World.h"
+ #include "Engine/StaticMesh.h"
+@@ -278,7 +279,8 @@
+              Pool.At+FVector(0,0,.029),FVector(2.*R.X,2.*R.Y,.042),Pool.Yaw);
+         if(!Cold&&D.Z>-.15&&D.Z<.36&&FMath::Abs(D.X)<R.X&&FMath::Abs(D.Y)<R.Y)
+         {
+-            if(Hurt(H,Pool.Damage,Pool.bHot?TEXT("Steam vent"):TEXT("Chemical spill"),Now))return;
+-        }
+-    }
+-}
++            const int32 Hit=Pool.bHot?Pool.Damage:EBMWorkshop::FilteredDamage(H,Pool.Damage);
++            if(Hurt(H,Hit,Pool.bHot?TEXT("Steam vent"):TEXT("Chemical spill"),Now))return;
++        }
++    }
++}
