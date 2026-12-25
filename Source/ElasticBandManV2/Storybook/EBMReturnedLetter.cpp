@@ -1,6 +1,7 @@
 #if __has_include("../Journey/EBMJourney.h")
 #include "EBMStorybook.h"
 #include "../EBMWorld.h"
+#include "../EBMAdventureRules.h"
 
 // The returned letter. The three clues are independent and every action is
 // performed at its live station. No tutorial bit, synthetic tag or map point.
@@ -52,7 +53,9 @@ void Show(const FContext& C,const FString& Topic,FView& V)
         V.Heading=End==1?TEXT("Letters to the editor"):TEXT("Post for a traveller");
         V.Text=End==1?TEXT("June printed your reply. Children are sending paper birds to the newspaper. Each one has a different name.")
                      :TEXT("There is a new reply in the tent. Someone drew two birds flying out of a letter box. The second one looks just like you.");
-        V.Hint=TEXT("You earned \u00a312. Visit the Evening Press in Calderwick whenever you want to follow the trail.");
+        V.Hint=C.Session.Get(TEXT("press"),TEXT("printed"))
+            ? TEXT("You earned \u00a312. The whole town now knows your story.")
+            : TEXT("You earned \u00a312. Look for June at the Evening Press when you reach Calderwick.");
         V.Detail=Read(TEXT("radio"))==2?TEXT("Your repaired radio still works."):TEXT("You returned the borrowed radio.");
         return;
     }
@@ -78,6 +81,8 @@ void Show(const FContext& C,const FString& Topic,FView& V)
     {
         V.Heading=TEXT("Put the bird back together");
         V.Text=TEXT("The beak points to a radio on the workbench. Borrow one for free, or fix the old one to practise crafting.");
+        if((C.Lessons & EBMAdventure::Bit(EBMAdventure::Lesson::Craft))!=0)
+            V.Text=TEXT("You already made an axe. Can you fix a radio too? You can also borrow the village set for free.");
         V.Hint=C.Route(EStation::Bench);
         V.Detail=FString::Printf(TEXT("Your bag holds %d timber and %d scrap metal."),C.Hero.Inventory.FindRef(TEXT("Timber")),
                                  C.Hero.Inventory.FindRef(TEXT("Scrap metal")));

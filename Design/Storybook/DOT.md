@@ -1,0 +1,23 @@
+# One adventure, two stories
+
+This extends the named adventure with optional play. All place names, dialogue, skill awards and prices are proposals for Liam. It leaves the thirteen starter milestones, map and boss access unchanged. There is no automatic award for opening a menu or passing a marker.
+
+## Bring into the expanded Windows candidate
+
+1. Work on a duplicate of the actual game and retain the previous candidate. Use the integrated #90 named menu, tutorial and backpack at da977b8debe2331e1c04ea22229fd4a8b4dae52f or its native successor. Add #111 Journey at da456a885a5d928a168ef0cce2845fdf1773dbbe including Tools/Journey/named_profile.patch first. Use its separate Journey slots. Keep the original save pairs and old launcher.
+2. Copy Source/ElasticBandManV2/Storybook intact. Reconcile Tools/Storybook/menu.patch on the resulting EBMStartMenu.h, EBMStartMenu.cpp and EBMStartMenuView.cpp. Preserve any newer HUD, settings and input sites. Append the Stories page and Stories and StoryPick actions to private enums. The existing modal owns navigation, stale click generation, controller focus, touch, pause and resume. No extra input binding, additional HUD or tick.
+3. Keep the candidate's existing expanded world, menu gate and unique EBM_BOUND station.tent, station.shop, station.sawmill, station.workbench and station.clinic AEBMNodes from the real Woodland binding layer. Keep the non-combat menu bridge and actual lesson view. Enable -EBMStartMenu -EBMJourneys alongside normal arguments. If a private mode lacks these nodes, bind the real existing service nodes by identity. Do not fall back to the prototype map. The pages decline missing, duplicate or wrong-type stations. Route distances come from the current hero and actual runtime actors.
+4. Optional #102 at 916e4c1115219b8494a95d89da43a303cddfdf8d. When using Calderwick reconcile Tools/Storybook/calderwick.patch in the two listed source files after preparing that district. No second city import or coordinate changes. The chapter appears when the Calderwick header is present. Include the patch with it. It records only accepted valve, evidence, editor and publishing interactions. The same pawn loading a different session refreshes visit state before Use or Step. Without Journeys the original per-visit behaviour remains. No save on opening the press or clicking through an archive.
+5. Build in UE 5.9 on the private candidate and use Pause, Stories and local jobs. Complete a choice and use Pause, Save progress to persist it. Reload restores the named adventure at camp. A closed or read-only session cannot award money. The source was not compiled or exercised by Astra. Dot owns all native acceptance.
+
+## Play routes
+
+**The returned letter** starts at the tent. Unfold the paper bird. Count the wheel at the mill, the pulse at the clinic and the bell at the shop in any order. Select a missing clue for directions. At the workbench borrow a radio for free or spend one timber and one scrap metal to fix it and earn 18 Crafting XP. Nothing requires spending starter supplies. Two taps, one tap, three taps opens the call. Mistakes restart the sequence for free. Return to the tent. Print your name or leave an escape map. The ending and the single £12 award commit together.
+
+**The Evening Press** can be completed first. Talk to June or start directly at any of the original sites. Recover the two records in each of eight complexes plus the Directorate call. Shut off any of the 16 vent circuits independently. The press terminal retains its own file count and patrol checks. Publication changes the original city responses. Open the parcel back at the tent for a £22 reporting fee and a permanent signed edition in the archive. With the files collected, old clues are readable by area. Evidence, vents and events have distinct keys.
+
+## Extension and rollback
+
+Further content may register one FSection per short, unique, stable id and its own FDomain validator. Show is read only. Link navigates to a topic. Offer can require confirmation. Use rechecks the actual station, context and cost, then stages one FChange. Id, caption and flags must still match on confirmation. No user strings are executed. Every edit invalidates old tickets. Save and reload stay with the native profile menu. The two page domains are letter and press, version 1. Unknown fields, unavailable chapters with unknown schemas or impossible combinations cannot be silently dropped.
+
+Restore the preserved candidate to roll back. Do not open a newer Journey with missing modules to try to rewrite it. No private content, save data, generated levels or third-party assets are included.

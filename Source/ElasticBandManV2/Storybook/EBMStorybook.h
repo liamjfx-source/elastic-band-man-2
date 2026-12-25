@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "../Journey/EBMJourney.h"
 
+class AActor;
 class AEBMNode;
 class AEBMCharacter;
 
