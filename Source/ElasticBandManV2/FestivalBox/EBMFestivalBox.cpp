@@ -136,8 +136,7 @@ struct FScene
             Part->SetGenerateOverlapEvents(false);
             Part->SetCanEverAffectNavigation(false);
             A->SetActorEnableCollision(false);
-            Part->SetStaticMesh(&Mesh);
-            if(!Part->IsRegistered() || Part->GetStaticMesh()!=&Mesh) {A->Destroy();return;}
+            if(!Part->SetStaticMesh(&Mesh) || !Part->IsRegistered() || Part->GetStaticMesh()!=&Mesh) {A->Destroy();return;}
             A->Tags.AddUnique(TEXT("EBM_FESTIVAL_PROP"));
             S.Decoration=A;
             S.Told=false;
@@ -167,7 +166,7 @@ void UEBMFestivalBox::Install(AEBMCharacter& H)
 #if defined(EBM_FESTIVAL_BOOK)
     if(!FParse::Param(FCommandLine::Get(),TEXT("EBMFestivalBox")) || !EBMJourney::Enabled() ||
        H.GetNetMode()!=NM_Standalone || !H.HasAuthority() || H.FindComponentByClass<UEBMFestivalBox>()) return;
-    auto* C=NewObject<UEBMFestivalBox>(&H,NAME_None,RF_Transient);
+    TArray<TObjectPtr<UStaticMesh>> Loaded;
     for(const auto* Key:EBMFeast::Asset)
     {
         const FString Path=FString::Printf(TEXT("/Game/Generated/FestivalBox/F01/SM_%s.SM_%s"),Key,Key);
@@ -177,8 +176,10 @@ void UEBMFestivalBox::Install(AEBMCharacter& H)
             UE_LOG(LogTemp,Warning,TEXT("The festival box is closed. Missing F01 asset %s"),Key);
             return;
         }
-        C->Models.Add(Model);
+        Loaded.Add(Model);
     }
+    auto* C=NewObject<UEBMFestivalBox>(&H,NAME_None,RF_Transient);
+    C->Models=MoveTemp(Loaded);
     C->Scene=MakeShared<EBMFeast::FScene>();
     H.AddInstanceComponent(C);
     C->RegisterComponent();

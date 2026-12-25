@@ -59,8 +59,10 @@ inline bool Needed(const UEBMJourney& State,int32 Model)
 {
     if(Model<0 || Model>=Total) return false;
     const int32 Active=Read(State,TEXT("active"));
+    if(Active<0 || Active>3) return false;
     if(!Active) return Model>=SpringBasket && Read(State,TEXT("show"))==Model-SpringBasket+1;
     const int32 Score=Read(State,Keys[Active]);
+    if(Score<0 || Score>End[Active]) return false;
     if(Active==1) return Model<=Leaf && !(Score&(1<<Model));
     if(Active==2)
     {

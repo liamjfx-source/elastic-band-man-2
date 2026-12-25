@@ -59,7 +59,7 @@ static void Shelf(const FContext& C,FView& V)
     const int32 Current=Read(C.Session,TEXT("active")),Month=Featured(FDateTime::UtcNow());
     V.Heading=TEXT("The festival box");
     V.Text=TEXT("Nell found a box of unfinished decorations. Open a story by the tent. Switch stories there whenever you like. Each keeps its place.");
-    V.Detail=Current?FString(TEXT("Working on   /   "))+Titles[Current]:C.Route(EStation::Tent);
+    V.Detail=Current>=1 && Current<=3?FString(TEXT("Working on   /   "))+Titles[Current]:C.Route(EStation::Tent);
     V.Hint=TEXT("All year round. Each finished story pays \u00a310 once.");
     auto Link=[&](int32 I)
     {
@@ -67,7 +67,7 @@ static void Shelf(const FContext& C,FView& V)
                           I==Month?TEXT("In season"):TEXT("Choose");
         V.Link(Keys[I],FString(Titles[I])+TEXT("   /   ")+Mark);
     };
-    if(Current) Link(Current);
+    if(Current>=1 && Current<=3) Link(Current);
     if(Month && Month!=Current) Link(Month);
     for(int I=1;I<=3;++I) if(I!=Current && I!=Month) Link(I);
 }
@@ -195,7 +195,7 @@ static FString Use(const FContext& C,const FString& Topic,const FString& Action)
         Tx.Set(Domain,TEXT("active"),0);
         Tx.Set(Domain,TEXT("won"),Read(Tx,TEXT("won"))|(1<<(I-1)));
         Tx.Set(Domain,TEXT("show"),I);
-        Tx.Pay(Pay);
+        Tx.Pay(EBMFeast::Pay);
         Tx.Emit(TEXT("Mission"),Titles[I]);
         return Commit(TEXT("You earned \u00a310 and a decoration. Save your adventure to keep them."));
     }
