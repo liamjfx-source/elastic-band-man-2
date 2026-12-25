@@ -1,0 +1,206 @@
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMWorkshop.h"
++#include "../HomeKeys/EBMHomeKeys.h"
+ #include "EBMOpeningHours.h"
+ #include "../EBMProgression.h"
+ #include "Components/PointLightComponent.h"
+@@ -57,7 +58,8 @@
+ 
+ FString Make(AEBMCharacter& H,const FRecipe& Plan,int32 Batches)
+ {
+-    if(Recipe(Plan.Id)!=&Plan || (Batches!=1 && Batches!=5) || !Detail::At(H,EStation::Bench))
++    if(Recipe(Plan.Id)!=&Plan || (Batches!=1 && Batches!=5) ||
++       (!Detail::At(H,EStation::Bench) && !UEBMHomeKeys::AtBench(H)))
+         return TEXT("Use this recipe at the workbench.");
+     FChange Tx(H);
+     for(const auto& Material:Plan.Inputs)
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMWorkshop.h"
++#include "../HomeKeys/EBMHomeKeys.h"
+ #include "EBMOpeningHours.h"
+ 
+ namespace EBMWorkshop::Pages
+@@ -21,7 +22,7 @@
+     {
+         V.Heading=TEXT("What would you like to make?");
+         V.Text=TEXT("Use the sawmill for timber. Choose a recipe here and take the parts to the workbench.");
+-        V.Hint=C.Route(EStation::Bench);
++        V.Hint=UEBMHomeKeys::AtBench(C.Hero)?FString(TEXT("Using your own bench.")):C.Route(EStation::Bench);
+         V.Detail=TEXT("To make your first axe, use the workbench as usual with 2 timber and 3 scrap metal.");
+         if(C.Hero.Inventory.FindRef(Lamp)>0)
+             V.Offer(TEXT("light"),C.Session.Get(Page,TEXT("light"))?TEXT("Turn lantern off"):TEXT("Turn lantern on"));
+@@ -43,9 +44,9 @@
+     if(!Plan || !G){V.Heading=TEXT("Choose a recipe");return;}
+     V.Heading=FString::Printf(TEXT("%s     x%d"),Plan->Output,Plan->Amount);
+     V.Text=G->Help?G->Help:TEXT("Use a healing bundle from your backpack when you lose bands.");
+-    V.Hint=C.Route(EStation::Bench);
++    V.Hint=UEBMHomeKeys::AtBench(C.Hero)?FString(TEXT("Using your own bench.")):C.Route(EStation::Bench);
+     V.Detail=FString::Printf(TEXT("%s\nIn your bag / needed for one batch\n%s"),*NameOf(Plan->Skill),*Cost(*Plan,C.Hero));
+-    if(C.At(EStation::Bench))
++    if(C.At(EStation::Bench) || UEBMHomeKeys::AtBench(C.Hero))
+     {
+         V.Offer(TEXT("make"),FString::Printf(TEXT("Make %d %s"),Plan->Amount,Plan->Output),true);
+         bool HasFive=true;
+--- a/Source/ElasticBandManV2/CombatKit/EBMCombatKit.cpp
++++ b/Source/ElasticBandManV2/CombatKit/EBMCombatKit.cpp
+@@ -2,6 +2,7 @@
+ #include "../EBMWorld.h"
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h") && __has_include("../Workshop/EBMWorkshop.h")
+ #include "../Workshop/EBMWorkshop.h"
++#include "../HomeKeys/EBMHomeKeys.h"
+ #define EBM_WEARABLES 1
+ #endif
+ 
+@@ -196,7 +197,7 @@
+             (Body>=0?List[Body].Name:TEXT("No wrap"));
+         V.Text=TEXT("Wear one loop and one wrap. You can use them at any level. They never wear out.");
+         V.Hint=TEXT("Compare the bonus you have now with the new bonus. Up is better. Guard and resistance are percentages.");
+-        V.Detail=C.Route(EStation::Bench);
++        V.Detail=UEBMHomeKeys::AtBench(C.Hero)?FString(TEXT("Using your own bench.")):C.Route(EStation::Bench);
+         for(int32 K=0;K<N;++K)
+             V.Link(List[K].Id,FString(List[K].Name)+
+                   ((K==Main || K==Body)?TEXT("   /   Worn"):H.Inventory.FindRef(List[K].Name)?TEXT("   /   In bag"):TEXT("   /   Recipe")));
+@@ -212,7 +213,7 @@
+     if(!H.Inventory.FindRef(E.Name))
+     {
+         V.Hint=Cost(H,E);
+-        if(C.At(EStation::Bench)) V.Offer(TEXT("make"),TEXT("Make one at the bench"),true);
++        if(C.At(EStation::Bench) || UEBMHomeKeys::AtBench(C.Hero)) V.Offer(TEXT("make"),TEXT("Make one at the bench"),true);
+         else V.Hint+=TEXT("\n")+C.Route(EStation::Bench);
+     }
+     else if(Old==I) V.Offer(TEXT("off"),TEXT("Take off and keep in bag"));
+@@ -227,7 +228,7 @@
+     FChange T(C.Hero);
+     if(Action==TEXT("make"))
+     {
+-        if(!C.At(EStation::Bench) || T.Items(E.Name) || T.Get(Page,E.Id))
++        if((!C.At(EStation::Bench) && !UEBMHomeKeys::AtBench(C.Hero)) || T.Items(E.Name) || T.Get(Page,E.Id))
+             return TEXT("Make each piece once at the workbench.");
+         for(const auto& Need:E.Need)
+             if(Need.Name && T.Items(Need.Name)<Need.Units) return TEXT("Collect the missing materials first.");
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
+@@ -1,6 +1,7 @@
+ #if __has_include("../Journey/EBMJourney.h")
+ #include "EBMStorybook.h"
+ #include "../EBMWorld.h"
++#include "../VillageJoin/EBMShelves.h"
+ #include "Engine/World.h"
+ #include "EngineUtils.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+@@ -127,10 +128,15 @@
+ 
+ bool FPanel::Back()
+ {
+-    Offset=0;
+     if(!Question.Id.IsEmpty()){Question={};return true;}
+-    if(!Topic.IsEmpty()){Topic.Reset();return true;}
+-    if(!Category.IsEmpty()){Category.Reset();return !bDirect;}
++    if(!Topic.IsEmpty()){Topic.Reset();Offset=ChapterOffset;return true;}
++    if(!Category.IsEmpty())
++    {
++        Category.Reset();
++        Offset=ShelfOffset;
++        return !bDirect;
++    }
++    if(!Shelf.IsEmpty()){Shelf.Reset();Offset=0;return true;}
+     return false;
+ }
+ 
+@@ -138,21 +144,40 @@
+ {
+     if(!Category.IsEmpty())
+     {
+-        if(const auto* P=Detail::Provider(Category)) P->Show(C,Topic,Out);
++        const auto* P=Detail::Provider(Category);
++        if(P && EBMVillage::Available(C,Category)) P->Show(C,Topic,Out);
+         else Out.Heading=TEXT("This activity is unavailable");
+         return;
+     }
+     Out.Tag=TEXT("YOUR ADVENTURE");
+-    Out.Heading=TEXT("Adventure book");
+-    Out.Text=TEXT("Follow a lead or go exploring. You can come back to these pages whenever you like.");
++    const auto* Row=EBMVillage::FindShelf(Shelf);
++    Out.Heading=Row?Row->Label:TEXT("Adventure book");
++    if(Row) Out.Text=Row->Description;
++    else Out.Detail=EBMVillage::Unfinished(C);
+     Out.Hint=C.Session.Writable()?TEXT("Visit a place to use its tools or talk to someone there.")
+                                  :TEXT("This adventure is read only. Your files are safe.");
+     auto List=Detail::Sections();
++    List.RemoveAll([&](const FSection* P)
++    {
++        return !P || !P->Id || Detail::Provider(P->Id)!=P || !EBMVillage::Available(C,P->Id);
++    });
++    if(!Row)
++    {
++        for(const auto& Section:EBMVillage::Shelves)
++        {
++            int32 Number=0;
++            for(const auto* P:List) if(&EBMVillage::ShelfFor(P->Id)==&Section) ++Number;
++            if(Number>0) Out.Link(Section.Key,FString::Printf(TEXT("%s   /   %d"),Section.Label,Number));
++        }
++        return;
++    }
+     List.Sort([](const FSection& A,const FSection& B){
+         if(A.Order!=B.Order) return A.Order<B.Order;
+         return FCString::Strcmp(A.Id,B.Id)<0;
+     });
+-    for(const auto* P:List) if(Detail::Provider(P->Id)==P) Out.Link(P->Id,P->Label);
++    for(const auto* P:List)
++        if(&EBMVillage::ShelfFor(P->Id)==Row) Out.Link(P->Id,P->Label);
++    if(Out.Choices.IsEmpty()) Out.Hint=TEXT("No activities are open here. Go back and choose another.");
+ }
+ 
+ const FView& FPanel::Display(AEBMCharacter& Hero,uint32 Lessons)
+@@ -208,8 +233,22 @@
+     if(Pick.Id.IsEmpty() || Matches!=1) return TEXT("That choice changed. Read the page again.");
+     if(Pick.bLink)
+     {
+-        if(Category.IsEmpty()) Category=Pick.Id;
+-        else Topic=Pick.Id;
++        if(Category.IsEmpty() && Shelf.IsEmpty())
++        {
++            if(!EBMVillage::FindShelf(Pick.Id)) return TEXT("Choose a section again.");
++            Shelf=Pick.Id;
++        }
++        else if(Category.IsEmpty())
++        {
++            ShelfOffset=Offset;
++            Category=Pick.Id;
++            ChapterOffset=0;
++        }
++        else
++        {
++            if(Topic.IsEmpty()) ChapterOffset=Offset;
++            Topic=Pick.Id;
++        }
+         Offset=0;
+         return {};
+     }
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.h
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.h
+@@ -71,7 +71,8 @@
+ 
+ class FPanel
+ {
+-    FString Category,Topic;
++    FString Shelf,Category,Topic;
++    int32 ShelfOffset=0,ChapterOffset=0;
+     FChoice Question;
+     EBMJourney::FStamp Stamp;
+     FView Shown;
+@@ -81,7 +82,7 @@
+ 
+ public:
+     bool OpenSection(const FString& Id);
+-    bool Home() const {return Category.IsEmpty();}
++    bool Home() const {return Category.IsEmpty() && Shelf.IsEmpty();}
+     bool Back();
+     const FView& Display(AEBMCharacter& Hero,uint32 Lessons);
+     FString Choose(AEBMCharacter& Hero,uint32 Lessons,int32 Index);
