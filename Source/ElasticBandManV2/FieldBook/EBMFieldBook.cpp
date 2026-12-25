@@ -80,8 +80,8 @@ bool Check(const FEBMProgressPage& P,const FInventory& Bag)
         const int64 Kept=Read(Key(TEXT("kept"),E));
         const int64 Wait=Read(Key(TEXT("wait"),E));
         if(Wins>Left || Finds>Wins || Loose>Finds || Kept>Finds-Loose ||
-           Loose>MAX_int32 || Kept>MAX_int32 || Wait>7 || Wait>Wins-Finds ||
-           (!Finds && Wait!=Wins) || (Wins-Wait)/8>Finds ||
+           Loose>MAX_int32 || Kept>MAX_int32-Loose || Wait>7 || Wait>Wins-Finds ||
+           (!Finds && Wait!=Wins) || (Wins-Wait)/8+((Wins-Wait)%8!=0)>Finds ||
            Kept!=Bag.FindRef(E.Find)) return false;
         Left-=Wins;
     }

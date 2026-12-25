@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "task": "V2-016D",
+  "version": 1,
+  "base": "4eab686dfe6c0051ff592fa7473aa848ee251b55",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+    "#111 da456a885a5d928a168ef0cce2845fdf1773dbbe",
+    "#112 c23b8a163f34a1e6f8333456d05ea5fedf117317",
+    "#102 916e4c1115219b8494a95d89da43a303cddfdf8d optional",
+    "freight population hook per faf430d41a9d1222bc6cbefbf959d5f6b869dfa3 optional"
+  ],
+  "privateProducts": [
+    "/Engine/BasicShapes/Cylinder.Cylinder",
+    "/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"
+  ],
+  "notes": [
+    "Named local standalone only. No private game or real-money action."
+  ],
+  "files": [
+    {
+      "path": "Design/FieldBook/DOT.md",
+      "sha256": "3bab49c2079c2c323e3d2712f4f606d22abc0e6201b26097fd5f053a878083bd"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldBook/EBMFieldBook.cpp",
+      "sha256": "a751f03017b84838e5c1f9653b51e9f4dc0f075c25a1c1a67ff1dbf10fa732ff"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldBook/EBMFieldBook.h",
+      "sha256": "83a8c0442b5ee6afe89c9ead07b5748a61c9234aac2dac265001b57817ffc572"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldBook/EBMLooseBand.cpp",
+      "sha256": "b4d13bf776492aea3790ecd5016da1fc2e793589d463158f7f045f4ce8b1776a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FieldBook/EBMLooseBand.h",
+      "sha256": "de37e0dba623c78c01a3d738c911d498b054af1421cec6e7397398671e97a98e"
+    },
+    {
+      "path": "Tools/FieldBook/freight.inc",
+      "sha256": "8a5c5d31f27a4200614bbfaa6c59772d21a439d9d9da30c97b61980f51e166ca"
+    },
+    {
+      "path": "Tools/FieldBook/journey.patch",
+      "sha256": "7a0448273c0e8f66a77198d1c68cab96062a6e0cc0be68339c21c140502d8f05"
+    },
+    {
+      "path": "Tools/FieldBook/native.patch",
+      "sha256": "0199d2c63202f41c189012f7703ae7ac87d4b04a1445ec33da73e64f54229fb2"
+    }
+  ]
+}
