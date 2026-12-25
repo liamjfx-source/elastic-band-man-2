@@ -1,0 +1,10 @@
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
+@@ -510,6 +510,6 @@
+             (bActive?TEXT("Brake then E/X | Transfer cargo"):TEXT("E/X start delivery | F/Y exit")):
+             (bActive?TEXT("Brake then E   |   Transfer cargo"):TEXT("E   |   Start a delivery   F   |   Exit"));
+     else if(!bActive)
+-        Prompt=FString::Printf(AEBMController::GTALayoutEnabled()?TEXT("F/Y exit | Relay Works %.0f m %s"):TEXT("F exit   |   Relay Works %.0f m %s"),Metres,Direction);
++        Prompt=AEBMController::GTALayoutEnabled()?FString::Printf(TEXT("F/Y exit | Relay Works %.0f m %s"),Metres,Direction):FString::Printf(TEXT("F exit   |   Relay Works %.0f m %s"),Metres,Direction);
+     else
+     {
