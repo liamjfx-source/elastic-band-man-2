@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "base": "88e0ed60ba863838ff4a3c159b6343bc530ef5c6",
+  "package": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01",
+  "map_sha256": "8a0c892cd995538ff08535fb45c638d1a685e6e0b1aa1ee9ee47b4bafbf8aa50",
+  "inputs": {
+    "Source/ElasticBandManV2/KitePost/EBMKiteAddresses.h": {
+      "head": "fc395811196de3ba6670560fafe12ca4290962c6",
+      "sha256": "b1aaed2746ba7371e12d8a7c09d01b9aed2655b9ec5e01465b112d4035d711e1"
+    },
+    "Source/ElasticBandManV2/KitePost/EBMKitePost.h": {
+      "head": "fc395811196de3ba6670560fafe12ca4290962c6",
+      "sha256": "726414c2d0c244aa46bbf796b59b9c66eec899e99ea9839b759cb6db23f91e9c"
+    },
+    "Source/ElasticBandManV2/KitePost/EBMKiteOrders.cpp": {
+      "head": "fc395811196de3ba6670560fafe12ca4290962c6",
+      "sha256": "12f92b5ef236257911fe9147f63222c0092f28964b95f446dc19ccb7320c638a"
+    },
+    "Source/ElasticBandManV2/KitePost/EBMKitePost.cpp": {
+      "head": "fc395811196de3ba6670560fafe12ca4290962c6",
+      "sha256": "1404dab0e282b153d1a3057b0ebd57e2f93773ae0b1494a8604d28e31e9cec5d"
+    },
+    "Tools/KitePost/birds.py": {
+      "head": "fc395811196de3ba6670560fafe12ca4290962c6",
+      "sha256": "9875719c6d4d9d15fac5f8e8323ac8c7123a37ebbe2122e60adbd99fa7179eff"
+    },
+    "Tools/KitePost/create_editor.py": {
+      "head": "fc395811196de3ba6670560fafe12ca4290962c6",
+      "sha256": "992e2cb8b95a84223af2e95c5b0c7f06c9772eb682cc52c6b2867e0ff364b8e2"
+    },
+    "Tools/Meridian/forms.py": {
+      "head": "3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+      "sha256": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103"
+    },
+    "Tools/Meridian/materials_editor.py": {
+      "head": "3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+      "sha256": "db6fd61a88674ee528c658e76071b896f64654b805b8f1c5f551d5d737499768"
+    }
+  },
+  "outputs": {
+    "Source/ElasticBandManV2/KitePost/EBMKiteAddresses.h": "b1aaed2746ba7371e12d8a7c09d01b9aed2655b9ec5e01465b112d4035d711e1",
+    "Source/ElasticBandManV2/KitePost/EBMKitePost.h": "20025b16b5be67693e4b96c9bfab4bea84a5314593e9f1f7caa6576ce9296c23",
+    "Source/ElasticBandManV2/KitePost/EBMKiteOrders.cpp": "ff1d96976c09ecc03ced69ab5a862511fb6c9c889bf18f5654c1a16323755b32",
+    "Source/ElasticBandManV2/KitePost/EBMKitePost.cpp": "cbaa0a61d3a11e3285dceea516bc27812fc32ced101fd6eccb4741f74340c994"
+  }
+}

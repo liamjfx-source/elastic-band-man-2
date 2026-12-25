@@ -1,0 +1,88 @@
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.h
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.h
+@@ -82,6 +82,12 @@
+ 
+ public:
+     bool OpenSection(const FString& Id);
++    bool OpenKiteCounter(const FString& Address)
++    {
++        if(Address.IsEmpty() || !OpenSection(TEXT("kitepost"))) return false;
++        Topic=Address;
++        return true;
++    }
+     bool OpenFromPack(int32 Token);
+     bool Home() const {return Category.IsEmpty() && Shelf.IsEmpty();}
+     bool Back();
+--- a/Source/ElasticBandManV2/EBMStartMenu.h
++++ b/Source/ElasticBandManV2/EBMStartMenu.h
+@@ -49,6 +49,7 @@
+     static bool RequestHudBackpack(AEBMController& Controller);
+     static const EBMWoodlandGuide::FView* HudGuide(const AEBMCharacter& Player);
+     static bool OpenHudGuide(AEBMController& Controller);
++    static bool OpenH01Shop(AEBMController& Controller);
+     static bool HasTutorial(const AEBMCharacter& Player);
+     static bool AwaitLaunch(AEBMCharacter& Player);
+     static bool Route(AEBMController& Controller, AEBMCharacter& Player,
+--- a/Source/ElasticBandManV2/EBMStartMenuGuide.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuGuide.cpp
+@@ -46,6 +46,7 @@
+     return Menu->Page==EPage::Backpack;
+ }
+ 
++#include "KitePost/OpenCounter.inl"
+ bool UEBMStartMenu::AwaitLaunch(AEBMCharacter& Player)
+ {
+     auto* Menu = TutorialOwner(Player);
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -9,6 +9,7 @@
+ #include "Meridian/EBMMeridianCar.h"
+ #include "EBMStartMenu.h"
+ #include "MeridianPassage/H01Passage.h"
++#include "KitePost/EBMKitePost.h"
+ #include "Engine/GameViewportClient.h"
+ #include "UnrealClient.h"
+ #include "EBMCoilAnim.h"
+@@ -75,6 +76,7 @@
+ void AEBMCharacter::BeginPlay(){Super::BeginPlay();UEBMNeighbours::Install(*this);Tint(Proxy,FLinearColor(1,.7,.05));if(RoofPilotEnabled())AddRoofWindowLights();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRoofSmoke")))StartRoofSmoke();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRidgeSmoke")))StartRidgeSmoke();
+     InstallBuildingInteractor();
+     EBMVillage::Install(*this);
++    UEBMKitePost::Install(*this);
+     if (FParse::Param(FCommandLine::Get(),TEXT("EBMWorldFallSmoke"))) StartWorldFallSmoke();
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMFriendlyRouteSmoke")))StartFriendlyRouteSmoke();
+     if (GetWorld()->GetAuthGameMode<AEBMWoodlandGameMode>())
+@@ -874,6 +876,7 @@
+         }
+     }
+     if(!bLeftHeld && !bZermattRailPanelHeld && EBMPassage::Use(*this,Hero)) return;
++    if(!bLeftHeld && !bZermattRailPanelHeld && !IsMoveInputIgnored() && !IsLookInputIgnored() && UEBMStartMenu::OpenH01Shop(*this)) return;
+     BuildingInteractPressed();
+ }
+ 
+@@ -994,6 +997,12 @@
+         WasMouse=IsInputKeyDown(EKeys::LeftMouseButton);
+         WasRight=IsInputKeyDown(EKeys::RightMouseButton);
+         WasSpace=IsInputKeyDown(EKeys::SpaceBar);
++        return;
++    }
++    if(MayOffer && WasInputKeyJustPressed(EKeys::F) && UEBMStartMenu::OpenH01Shop(*this))
++    {
++        CancelMiniMapTravel();
++        bStreetInteractQueued=false;
+         return;
+     }
+ }
+@@ -1154,6 +1163,12 @@
+     return;
+ }
+ 
++    if(GetWorld()->IsPaused())
++    {
++        CancelMiniMapTravel();
++        bStreetInteractQueued=false;
++        return;
++    }
+     if(EBMIsRidgePassenger(*P)){if(UnifiedStretchEnabled())CancelLocationPing();return;}
+ }
+ const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton)||PadGrapple,Space=IsInputKeyDown(EKeys::SpaceBar)||(PadJump&&!bKeyMarkerSettingsOpen),Run=IsInputKeyDown(EKeys::LeftShift)||PadRun;if(!CompactTouchMouse()){if(P->RoofPilotEnabled()||UnifiedStretchEnabled()){if((FParse::Param(FCommandLine::Get(),TEXT("EBMRailShowcase"))||FParse::Param(FCommandLine::Get(),TEXT("EBMStartMenu")))&&Mouse&&!bLeftHeld&&!WasMouse)RoofMouseDown();if(bLeftHeld&&Mouse)RoofMouseDrag();if(bLeftHeld&&!Mouse&&WasMouse)RoofMouseUp();}else if(Mouse&&!WasMouse)ClickAt(MX,MY);}if(bMiniMapExpanded){
+

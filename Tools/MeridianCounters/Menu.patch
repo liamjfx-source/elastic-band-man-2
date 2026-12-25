@@ -1,0 +1,34 @@
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.h
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.h
+@@ -82,6 +82,12 @@
+ public:
+     bool OpenSection(const FString& Id);
++    bool OpenKiteCounter(const FString& Address)
++    {
++        if(Address.IsEmpty() || !OpenSection(TEXT("kitepost"))) return false;
++        Topic=Address;
++        return true;
++    }
+     bool Home() const {return Category.IsEmpty() && Shelf.IsEmpty();}
+     bool Back();
+     const FView& Display(AEBMCharacter& Hero,uint32 Lessons);
+     FString Choose(AEBMCharacter& Hero,uint32 Lessons,int32 Index);
+--- a/Source/ElasticBandManV2/EBMStartMenu.h
++++ b/Source/ElasticBandManV2/EBMStartMenu.h
+@@ -48,6 +48,7 @@
+     static bool RequestHudPause(AEBMController& Controller);
+     static bool RequestHudBackpack(AEBMController& Controller);
+     static const EBMWoodlandGuide::FView* HudGuide(const AEBMCharacter& Player);
+     static bool OpenHudGuide(AEBMController& Controller);
++    static bool OpenH01Shop(AEBMController& Controller);
+     static bool HasTutorial(const AEBMCharacter& Player);
+     static bool AwaitLaunch(AEBMCharacter& Player);
+--- a/Source/ElasticBandManV2/EBMStartMenuGuide.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuGuide.cpp
+@@ -45,4 +45,5 @@
+     return Menu->Page==EPage::Backpack;
+ }
+ 
++#include "KitePost/OpenCounter.inl"
+ bool UEBMStartMenu::AwaitLaunch(AEBMCharacter& Player)
+
