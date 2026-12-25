@@ -1,0 +1,1144 @@
+--- a/Source/ElasticBandManV2/EBMWorld.h
++++ b/Source/ElasticBandManV2/EBMWorld.h
+@@ -8,6 +8,8 @@
+ #include "EBMAdventureRules.h"
+ #include "StretchTargeting/EBMStretchTargetNative.h"
+ #include "BandShot/EBMBandShot.h"
++#include "Swing/EBMSwing.h"
++#include "WallSpring/EBMWallSpring.h"
+ #include "EBMWorld.generated.h"
+ 
+ class UInputMappingContext;
+@@ -42,6 +44,9 @@
+ public:
+  AEBMCharacter(const FObjectInitializer& ObjectInitializer=FObjectInitializer::Get());
+  EBMBandShot::FCue BandShot;
++ EBMSwing::FWeb Swing;
++ EBMWallSpring::FSpring WallSpring;
++ void CancelElasticPowers(){Swing.Cancel(*this);WallSpring.Clear();}
+  virtual void FellOutOfWorld(const class UDamageType& DamageType) override;
+  virtual void OutsideWorldBounds() override;
+  void HoldAfterWorldFall();
+@@ -101,7 +106,7 @@
+  EBMAdventure::Journal StarterJournal;
+  bool bStarterAxe=false,bStarterGuide=true;
+  void RecordStarter(EBMAdventure::Lesson L);
+- void Notify(const FString& Text); void Select(AEBMNode* Node); void Act(); void Ping(bool bSpecial); void Heal(); void BeginGrapple(const FVector& Point); void EndGrapple(); void ReleaseJump(); void Recover();
++ void Notify(const FString& Text); void Select(AEBMNode* Node); void Act(); void Ping(bool bSpecial); void Heal(); void BeginGrapple(const FVector& Point); void EndGrapple(bool bVoluntary=false); void ReleaseJump(); void Recover();
+ };
+ UCLASS()
+ class ELASTICBANDMANV2_API AEBMController : public APlayerController {
+@@ -203,6 +208,7 @@
+  bool GetUsableLiftKeyMarker(FVector& Anchor,const TCHAR*& Verb) const;
+  void HandleCameraWheel(float Steps); void SetupBuildingInput(); void BuildingInteractPressed();
+  static bool GTALayoutEnabled();
++ static bool CanFreeSwing(AEBMCharacter& H);
+  static double GTATriggerThrottle(const APlayerController& PC);
+  void GTASelectEnemy(AEBMCharacter& Hero,float AimX,float AimY);
+  FVector2D ReadGamepadStick(FKey X,FKey Y) const;
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -330,12 +330,13 @@
+     Notify(TEXT("Healing bundle used"));
+ }
+ void AEBMCharacter::BeginGrapple(const FVector& P){if(FVector::Dist(P,GetActorLocation())>EBMProgression::GrappleRangeCm(Level(EEBMSkill::Elasticity)))return;Anchor=P;bGrappling=true;}
+-void AEBMCharacter::EndGrapple(){if(RoofPhase==ERoofPhase::Approach||RoofPhase==ERoofPhase::Hang){RoofDrop();Notify(TEXT("Grip released"));return;}if(!bGrappling)return;bGrappling=false;FVector Dir=(Anchor-GetActorLocation()).GetSafeNormal();LaunchCharacter(Dir*(650+FMath::Min(1800,Level(EEBMSkill::Elasticity)*3))+FVector(0,0,180),true,true);Award(EEBMSkill::Elasticity,5);}
++void AEBMCharacter::EndGrapple(bool bVoluntary){if(Swing.Active()){if(bVoluntary)Swing.Release(*this,AEBMController::CanFreeSwing(*this));else Swing.Cancel(*this);return;}if(RoofPhase==ERoofPhase::Approach||RoofPhase==ERoofPhase::Hang){RoofDrop();Notify(TEXT("Grip released"));return;}if(!bGrappling)return;bGrappling=false;FVector Dir=(Anchor-GetActorLocation()).GetSafeNormal();LaunchCharacter(Dir*(650+FMath::Min(1800,Level(EEBMSkill::Elasticity)*3))+FVector(0,0,180),true,true);Award(EEBMSkill::Elasticity,5);}
+ void AEBMCharacter::ReleaseJump(){if(RoofPhase!=ERoofPhase::None){bCharging=false;Charge=0;RoofClimb();return;}if(bCharging){bCharging=false;if(GetCharacterMovement()->IsMovingOnGround()){if(Charge>.4f || !UEBMStartMenu::HasTutorial(*this)){RecordStarter(EBMAdventure::Lesson::Launch);}LaunchCharacter(FVector(0,0,480+Charge*380+FMath::Min(1000,Level(EEBMSkill::Elasticity)*2)),false,true);if(Charge>.4)Award(EEBMSkill::Elasticity,2);}Charge=0;}}
+ void AEBMCharacter::Recover()
+ {
+     if (!HasAuthority() || bWaitingAfterWorldFall || Bands > 0) return;
+     BandShot.Clear();
++    CancelElasticPowers();
+     const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
+     Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
+     for (const auto& Enemy:Aggro) if (IsValid(Enemy.Get())) Enemy->ReturnHome();
+@@ -361,7 +362,8 @@
+ void EBMRidgeLiftTick(AEBMCharacter&);
+ void EBMPowderTrailTick(AEBMCharacter& Hero);
+ void AEBMCharacter::Tick(float D){Super::Tick(D);
+-    if (bWaitingAfterWorldFall) return;
++    if (bWaitingAfterWorldFall){CancelElasticPowers();return;}
++    if(GetCharacterMovement()->IsMovingOnGround())WallSpring.Clear();
+     const double NowGround = GetWorld()->GetTimeSeconds();
+     if (HasAuthority() && GetActorLocation().Z < -42000. && GetCharacterMovement()->IsFalling())
+     {
+@@ -407,7 +409,7 @@
+     }
+ 
+ if(auto* Coil=UEBMCoilAnim::Find(*this))Coil->Drive(*this,D,EBMAlpineSkiGear::Mounted(*this));
+-else if(EBMAlpineSkiGear::Mounted(*this))EBMAlpineSkiGear::HoldSkiPose(*this);else if(WalkClip){float Speed=GetVelocity().Size2D();UAnimSequence* Clip=Speed>500&&RunClip?RunClip.Get():WalkClip.Get();auto* Instance=GetMesh()->GetSingleNodeInstance();if(!Instance||Instance->GetCurrentAsset()!=Clip){GetMesh()->PlayAnimation(Clip,true);Instance=GetMesh()->GetSingleNodeInstance();}if(Instance)Instance->SetPlayRate(Speed<10?0.f:FMath::Clamp(Speed/(Clip==RunClip.Get()?720.f:420.f),.2f,2.f));}float Now=GetWorld()->GetTimeSeconds();Special=EBMCombat::Recharge(Special,D);if(bCharging)Charge=FMath::Min(1.f,Charge+D);if(bGrappling){FVector Delta=Anchor-GetActorLocation();DrawDebugLine(GetWorld(),GetActorLocation()+FVector(0,0,35),Anchor,FColor::Yellow,false,0,0,6);if(Delta.Size()>140)GetCharacterMovement()->AddForce(Delta.GetSafeNormal()*GetCharacterMovement()->Mass*1400);}
++else if(EBMAlpineSkiGear::Mounted(*this))EBMAlpineSkiGear::HoldSkiPose(*this);else if(WalkClip){float Speed=GetVelocity().Size2D();UAnimSequence* Clip=Speed>500&&RunClip?RunClip.Get():WalkClip.Get();auto* Instance=GetMesh()->GetSingleNodeInstance();if(!Instance||Instance->GetCurrentAsset()!=Clip){GetMesh()->PlayAnimation(Clip,true);Instance=GetMesh()->GetSingleNodeInstance();}if(Instance)Instance->SetPlayRate(Speed<10?0.f:FMath::Clamp(Speed/(Clip==RunClip.Get()?720.f:420.f),.2f,2.f));}float Now=GetWorld()->GetTimeSeconds();Special=EBMCombat::Recharge(Special,D);if(bCharging)Charge=FMath::Min(1.f,Charge+D);const bool bSwingTick=Swing.Active()&&Swing.Update(*this,D,AEBMController::CanFreeSwing(*this));if(!bSwingTick&&bGrappling){FVector Delta=Anchor-GetActorLocation();DrawDebugLine(GetWorld(),GetActorLocation()+FVector(0,0,35),Anchor,FColor::Yellow,false,0,0,6);if(Delta.Size()>140)GetCharacterMovement()->AddForce(Delta.GetSafeNormal()*GetCharacterMovement()->Mass*1400);}
+ if (!HasAuthority()) return;
+ if (PendingSpecial.IsValid() && PendingSpecial.Get() != Target.Get()) PendingSpecial.Reset();
+ if (IsValid(Target) && Target->Kind == EEBMKind::Enemy)
+@@ -530,6 +532,7 @@
+ }
+ 
+ 
++#include "PowersNativeSmoke.inl"
+ if(FParse::Param(FCommandLine::Get(),TEXT("EBMCombatVideoSmoke"))&&GetWorld()->GetNetMode()==NM_Standalone){
+     FTimerHandle ClipSetup;GetWorldTimerManager().SetTimer(ClipSetup,FTimerDelegate::CreateWeakLambda(this,[this](){
+         auto* Hero=Cast<AEBMCharacter>(GetPawn());if(!Hero)return;
+@@ -735,7 +738,39 @@
+ 
+ void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
+ void AEBMController::ClickAt(float X,float Y){if(EBMArcade::Active(*this))return;if(bMiniMapExpanded){TryClickMiniMap(X,Y);return;}if(TryClickPlayerHUD(X,Y)||TryClickKeyMarkerSettings(X,Y))return;if(TryClickMiniMap(X,Y))return;if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&!bKeyMarkerSettingsOpen&&(Rail->HasRider()||Rail->AtUsablePlatform())){if(Rail->PanelHit(X,Y)){if(GetWorld()->GetTimeSeconds()>=ZermattRailClickUntil){Rail->PressPanel(X,Y);Rail->ReleasePanel(X,Y);ZermattRailClickUntil=GetWorld()->GetTimeSeconds()+.12;}return;}if(Rail->HasRider())return;}if(TryClickWorldPrompt(X,Y))return;CancelMiniMapTravel();auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(!PlayerHUDEnabled()){if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);if(TryClickWorldActor(Hit.GetActor()))return;P->Select(Cast<AEBMNode>(Hit.GetActor()));}
+-void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FHitResult Hit;if(TraceGrabSurface(X,Y,Hit)&&!P->TryRoofGrip(Hit))P->BeginGrapple(Hit.ImpactPoint);}
++bool AEBMController::CanFreeSwing(AEBMCharacter& H)
++{
++    auto* P=Cast<AEBMController>(H.GetController());
++    auto* M=Cast<UEBMPingMovement>(H.GetCharacterMovement());
++    return P && M && P->GetPawn()==&H && !M->InPing() &&
++        H.RoofPhase==AEBMCharacter::ERoofPhase::None && !H.bWaitingAfterWorldFall &&
++        !H.bHeroPalettePicker && !P->bMiniMapExpanded && !P->bKeyMarkerSettingsOpen &&
++        !P->StretchOwner.IsValid() && !P->StretchFlightOwner.IsValid() &&
++        !EBMAlpineSkiGear::Mounted(H) && !EBMIsRidgePassenger(H) &&
++        !P->bPlayerSkillsOpen && !P->bPlayerInventoryOpen &&
++        !P->RivercrestRider.IsValid() && !P->RivercrestCoasterRiding() &&
++        !(P->StreetCar && P->StreetCar->Driver.IsValid()) && !AEBMMeridianCar::Drives(*P) &&
++        !EBMArcade::Active(*P) && !H.GetAttachParentActor() &&
++        !(AEBMGornergratRail::IntegratedRail(H.GetWorld()) && AEBMGornergratRail::IntegratedRail(H.GetWorld())->HasRider());
++}
++void AEBMController::StartGrab(float X,float Y)
++{
++    auto* P=Cast<AEBMCharacter>(GetPawn());
++    if(!P || P->Swing.Active()) return;
++    FHitResult Hit;
++    const bool Pick=TraceGrabSurface(X,Y,Hit);
++    if(Pick && P->TryRoofGrip(Hit)){ P->WallSpring.Clear(); return; }
++    if(EBMSwing::FWeb::Enabled())
++    {
++        FVector Eye,Direction;
++        if(!DeprojectScreenPositionToWorld(X,Y,Eye,Direction)) return;
++        P->Swing.Press(*P,Pick?&Hit:nullptr,Direction,CanFreeSwing(*P));
++        return;
++    }
++    if(Pick) P->BeginGrapple(Hit.ImpactPoint);
++}
++
++
+ bool AEBMController::GTALayoutEnabled()
+ {
+     static const bool On=FParse::Param(FCommandLine::Get(),TEXT("EBMGTALayout"));
+@@ -1034,7 +1069,7 @@
+ {
+     const bool bBusy=P->bCharging||P->bGrappling||P->RoofPhase!=AEBMCharacter::ERoofPhase::None||
+         StretchOwner.IsValid()||StretchFlightOwner.IsValid();
+-    if(PadBack){P->Target=nullptr;P->PendingSpecial.Reset();if(UnifiedStretchEnabled())CancelLocationPing();}
++    if(PadBack){P->Swing.Cancel(*P);P->WallSpring.Update(*P,false,false);P->Target=nullptr;P->PendingSpecial.Reset();if(UnifiedStretchEnabled())CancelLocationPing();}
+     else if(!bBusy&&!PadUse&&!PadJump&&!PadGrapple&&!PadStretch){
+         if(PadAttack)GTASelectEnemy(*P,W*.5f,H*.5f);
+         if(PadPower)P->Ping(true);
+@@ -1078,10 +1113,29 @@
+     }
+     WasMouse=Mouse;WasRight=Right;WasSpace=Space;
+     return;
+-}if(Right&&!WasRight&&(PadGrapple||MouseValid)&&!bKeyMarkerSettingsOpen){bTouchRoofInput=false;StartGrab(PadGrapple?W*.5f:MX,PadGrapple?H*.5f:MY);}if(!Right&&WasRight)P->EndGrapple();if(!EBMAlpineSkiGear::Mounted(*P)){if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();}if(IsInputKeyDown(EKeys::MiddleMouseButton)&&!bLeftOrbit){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial){if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Wait);else P->Ping(true); }WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);if(!UnifiedStretchEnabled())WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
++}if(Right&&!WasRight&&(PadGrapple||MouseValid)&&!bKeyMarkerSettingsOpen){bTouchRoofInput=false;StartGrab(PadGrapple?W*.5f:MX,PadGrapple?H*.5f:MY);}if(!Right&&WasRight)P->EndGrapple(true);
++const bool bOnSkis=EBMAlpineSkiGear::Mounted(*P);
++const bool bSpringFree=EBMWallSpring::FSpring::Enabled() && !bOnSkis && !Right && !PadUse && !PadSki && !PadStretch &&
++    !bKeyMarkerSettingsOpen && !bMiniMapExpanded && !bPlayerSkillsOpen &&
++    !bPlayerInventoryOpen && !P->bWaitingAfterWorldFall && !P->bHeroPalettePicker &&
++    P->RoofPhase==AEBMCharacter::ERoofPhase::None && !StretchOwner.IsValid() &&
++    !StretchFlightOwner.IsValid() && !EBMIsRidgePassenger(*P) &&
++    !RivercrestRider.IsValid() && !RivercrestCoasterRiding() &&
++    !WasInputKeyJustPressed(EKeys::Escape) && !IsInputKeyDown(EKeys::E) &&
++    !IsInputKeyDown(EKeys::F) && !IsInputKeyDown(EKeys::Q) &&
++    !(bGTA && (PadAttack || PadPower || PadHeal || PadPack || PadBack));
++const bool bJumpEdge=Space && !WasSpace;
++const bool bWallPress=P->WallSpring.Update(*P,bJumpEdge,bSpringFree);
++if(!bOnSkis)
++{
++    if(bJumpEdge && !bWallPress) P->bCharging=true;
++    if(!Space && WasSpace) P->ReleaseJump();
++}
++
++if(IsInputKeyDown(EKeys::MiddleMouseButton)&&!bLeftOrbit){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial){if(auto* Rail=AEBMGornergratRail::IntegratedRail(GetWorld());Rail&&Rail->AtUsablePlatform())Rail->Command(ER48Command::Wait);else P->Ping(true); }WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);if(!UnifiedStretchEnabled())WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
+ float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);
+ if(!bKeyMarkerSettingsOpen){if(F==0.f)F=float(PadMove.Y);if(R==0.f)R=float(PadMove.X);}if(CompactTouchEnabled()){TickCompactTouch(*P,F,R);}else{TArray<FVector2D> LookTouches;for(int32 I=0;I<10;++I){float X,Y;bool Down;GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);FVector2D V(X,Y);if(Down&&!TouchDown[I]){bTouchRoofInput=true;TouchStart[I]=TouchPrev[I]=V;TouchRole[I]=IsMiniMapPointer(X,Y)?6:Y>H-62?4:(X>W-100&&Y>H-265&&Y<H-213)?5:(X<100&&Y>H-263&&Y<H-215)?4:(X<W*.43f&&Y>H*.62f)?1:(X>W-100&&Y>H-105)?3:(X>W-100&&Y>H-210)?4:2;if(TouchRole[I]==3)P->bCharging=true;if(TouchRole[I]==5)StartGrab(W*.5f,H*.5f);if(TouchRole[I]==4)ClickAt(X,Y);}
+-if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==6&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchStart[I].X,TouchStart[I].Y);if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
++if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==6&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchStart[I].X,TouchStart[I].Y);if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple(true);}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
+ if(LookTouches.Num()==2){float Dist=FVector2D::Distance(LookTouches[0],LookTouches[1]);if(PinchDistance>0)NudgeCameraZoom((PinchDistance-Dist)*1.45f);PinchDistance=Dist;}else PinchDistance=0;}
+ const bool TouchAim=CompactTouchEnabled()&&!bCompactGrapple&&(bCompactHeld||bCompactReleased);
+ const bool GamepadStretchAim=PadStretch||WasInputKeyJustReleased(EKeys::Gamepad_RightTrigger);
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -205,6 +205,12 @@
+             PC->PingDriver.State()==EBMStretchTarget::Phase::Charging;
+         if(!bFlight && !bHook && !bAiming)
+         {
++            if(!bGround && Hero->WallSpring.Sample(*Hero,*Mesh,Pose))
++            {
++                Wind=LastPress=Recovery=Relax=TimeInAir=0.;
++                bHeading=bLaunched=bPostFlight=false;
++                return;
++            }
+             Wind=0.;
+             LastPress=0.;
+             if(bLaunched) {bPostFlight=true;bLaunched=false;TimeInAir=0.;}
+@@ -285,7 +291,8 @@
+         }
+         else
+         {
+-            Desired=Hero->Anchor-Shoulder;
++            FVector LeftPin;
++            Desired=Hero->Swing.Twin(LeftPin)?(Hero->Anchor+LeftPin)*.5-Shoulder:Hero->Anchor-Shoulder;
+             Power=Unit(Desired.Size()/520.);
+         }
+         if(Desired.ContainsNaN()) {Reset();return;}
+@@ -351,7 +358,17 @@
+             // #44's right palm grips. Its existing tether owns the actual
+             // anchor and gameplay distance once beyond the visual arm limit.
+             const FVector Reach=Hero->Anchor-Shoulder;
+-            Hand(1,Shoulder+Reach.GetClampedToMaxSize(218.),WindWeight);
++            FVector LeftGrip;
++            if(Hero->Swing.Twin(LeftGrip))
++            {
++                const double Taut=Ease(Hero->Swing.DrawFraction());
++                const double ArmLength=124.+94.*Taut;
++                Hand(1,Shoulder+Reach.GetClampedToMaxSize(ArmLength),WindWeight);
++                Hand(0,Shoulder+(LeftGrip-Shoulder).GetClampedToMaxSize(ArmLength),WindWeight);
++                Out.Lean=-(.04+.18*Taut)*WindWeight;
++                Out.Length=1.+(.04+.16*Taut)*WindWeight;
++            }
++            else Hand(1,Shoulder+Reach.GetClampedToMaxSize(218.),WindWeight);
+             LastPress=0.;
+         }
+         // Cap twist velocity at the signed yaw seam when aiming behind
+--- a/Source/ElasticBandManV2/EBMCompactTouch.cpp
++++ b/Source/ElasticBandManV2/EBMCompactTouch.cpp
+@@ -91,7 +91,7 @@
+         }else if(!Down&&TouchDown[I]){
+             if(FingerRole==Jump)Hero.ReleaseJump();
+             else if(FingerRole==Elastic){
+-                if(bCompactGrapple)Hero.EndGrapple();
++                if(bCompactGrapple)Hero.EndGrapple(true);
+                 else bCompactReleased=true;
+                 bCompactGrapple=false;bCompactHeld=false;
+             }else if(FingerRole==Use&&FVector2D::DistSquared(TouchPrev[I],L.Bubble[2])<=FMath::Square(L.Radius+8.f))
+--- a/Source/ElasticBandManV2/EBMWorldFall.inl
++++ b/Source/ElasticBandManV2/EBMWorldFall.inl
+@@ -12,6 +12,7 @@
+ void AEBMCharacter::HoldAfterWorldFall()
+ {
+     if (bWaitingAfterWorldFall) return;
++    CancelElasticPowers();
+     bWaitingAfterWorldFall = true;
+     bGrappling = bCharging = false;
+     Charge = 0;
+--- a/Source/ElasticBandManV2/EBMSaveGame.cpp
++++ b/Source/ElasticBandManV2/EBMSaveGame.cpp
+@@ -225,6 +225,7 @@
+ void Restore(AEBMCharacter& Player, const UEBMSaveGame& Data, FPreferences& OutState)
+ {
+     // No mutation before the complete snapshot has passed validation.
++    Player.CancelElasticPowers();
+     Player.XP = Data.XP;
+     Player.Inventory = Data.Inventory;
+     Player.Bands = Data.Bands;
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingControls.cpp
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingControls.cpp
+@@ -48,6 +48,7 @@
+ void AEBMController::FlushPressedKeys()
+ {
+     // Focus loss often synthesises key-up events. They must never launch.
++    if(auto* Hero=Cast<AEBMCharacter>(GetPawn())){Hero->Swing.Cancel(*Hero);Hero->WallSpring.Update(*Hero,false,false);}
+     if(UnifiedStretchEnabled())CancelLocationPing();
+     Super::FlushPressedKeys();
+ }
+@@ -55,8 +56,8 @@
+ void AEBMController::OnUnPossess()
+ {
+     if(UnifiedStretchEnabled())CancelLocationPing();
+-    if(auto* Hero=Cast<AEBMCharacter>(GetPawn()))
+-        if(auto* Move=Cast<UEBMPingMovement>(Hero->GetCharacterMovement())) Move->InterruptPing();
++    if(auto* Hero=Cast<AEBMCharacter>(GetPawn())){Hero->CancelElasticPowers();
++        if(auto* Move=Cast<UEBMPingMovement>(Hero->GetCharacterMovement())) Move->InterruptPing();}
+     StretchFlightOwner.Reset();
+     Super::OnUnPossess();
+ }
+--- a/Source/ElasticBandManV2/EBMStartMenuBridge.inl
++++ b/Source/ElasticBandManV2/EBMStartMenuBridge.inl
+@@ -60,6 +60,7 @@
+     if (UEBMStartMenu::Route(*this, *MenuHero, MenuBridge))
+     {
+         // Drop a press or drag that began before the modal took input.
++        MenuHero->Swing.Cancel(*MenuHero);MenuHero->WallSpring.Update(*MenuHero,false,false);
+         if(UnifiedStretchEnabled())CancelLocationPing();
+         bLeftHeld = bLeftOrbit = bLeftUI = bStreetInteractQueued = false;
+         WasMouse = WasSpace = bHeroPaletteTouchDown = false;
+--- a/Source/ElasticBandManV2/EBMDevAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMDevAtlas.cpp
+@@ -61,6 +61,7 @@
+         const FVector2D Requested=DevAtlasTarget.GetValue();bool Safe=FindTravelFloor(*Hero,Sheet,Requested,Landing);
+         if(!Safe&&FEBMDevAtlas::Enabled(GetWorld()))for(double Radius:{100.,200.,300.}){if(Safe)break;for(int I=0;I<8&&!Safe;++I){const double Angle=I*PI/4.;Safe=FindTravelFloor(*Hero,Sheet,Requested+Radius*FVector2D(FMath::Cos(Angle),FMath::Sin(Angle)),Landing);}}
+         if(!Safe){DevAtlasNotice=TEXT("No clear ground there. Try a nearby road or open patch.");return;}
++        Hero->CancelElasticPowers();
+         if(!Hero->TeleportTo(Landing,Hero->GetActorRotation(),false,false)){
+             DevAtlasNotice=TEXT("That spot is blocked. Choose another point.");return;
+         }
+--- a/Source/ElasticBandManV2/SnowRide/EBMSnowRide.cpp
++++ b/Source/ElasticBandManV2/SnowRide/EBMSnowRide.cpp
+@@ -27,6 +27,7 @@
+ 
+ void Stow(AEBMCharacter& Hero)
+ {
++    Hero.CancelElasticPowers();
+ #if __has_include("../BandShot/EBMBandShot.h")
+     Hero.BandShot.Clear();
+ #endif
+--- a/Source/ElasticBandManV2/StreetCar.inl
++++ b/Source/ElasticBandManV2/StreetCar.inl
+@@ -394,6 +394,7 @@
+                 Cam->PostProcessSettings.bOverride_AutoExposureBias,Cam->PostProcessSettings.AutoExposureBias,
+                 Cam->PostProcessBlendWeight);
+             PreviousView=PC.GetViewTarget();
++            P->CancelElasticPowers();
+             Driver=P;
+             P->GetCharacterMovement()->StopMovementImmediately();
+             P->GetCharacterMovement()->DisableMovement();
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
+@@ -122,6 +122,7 @@
+     FHitResult Wall;
+     if(GetWorld()->LineTraceSingleByChannel(Wall,Player.GetActorLocation(),GetActorLocation(),
+                                             ECC_Pawn,Q)) return false;
++    Player.CancelElasticPowers();
+     EntryTransform=Player.GetActorTransform();
+     bCharacterTick=Player.IsActorTickEnabled();
+     Player.GetCharacterMovement()->StopMovementImmediately();
+--- a/Source/ElasticBandManV2/EBMRivercrestCoaster.cpp
++++ b/Source/ElasticBandManV2/EBMRivercrestCoaster.cpp
+@@ -371,7 +371,7 @@
+     CancelMiniMapTravel();
+     StretchOwner.Reset();StretchFlightOwner.Reset();
+     bShowStretchMarker=false;bRoofHintReachable=false;
+-    Hero->Target=nullptr;Hero->bCharging=false;Hero->Charge=0.;
++    Hero->CancelElasticPowers();Hero->Target=nullptr;Hero->bCharging=false;Hero->Charge=0.;
+     Hero->GetCharacterMovement()->StopMovementImmediately();
+     Hero->GetCharacterMovement()->DisableMovement();
+     Hero->Notify(TEXT("Rivercrest Skyway | Enjoy the ride!"));
+--- a/Source/ElasticBandManV2/EBMRivercrestDryRides.cpp
++++ b/Source/ElasticBandManV2/EBMRivercrestDryRides.cpp
+@@ -317,7 +317,7 @@
+             for(auto* C:Components){Part.Collision.Emplace(C,C->GetCollisionEnabled());C->SetCollisionEnabled(ECollisionEnabled::NoCollision);}
+         }
+         CancelMiniMapTravel();StretchOwner.Reset();StretchFlightOwner.Reset();bShowStretchMarker=false;bRoofHintReachable=false;
+-        H->Target=nullptr;H->bCharging=false;H->Charge=0.;
++        H->CancelElasticPowers();H->Target=nullptr;H->bCharging=false;H->Charge=0.;
+         H->GetCharacterMovement()->StopMovementImmediately();H->GetCharacterMovement()->DisableMovement();
+         H->Notify(R.Name+TEXT(" | Enjoy the ride"));
+         return true;
+--- a/Source/ElasticBandManV2/EBMRivercrestSlides.cpp
++++ b/Source/ElasticBandManV2/EBMRivercrestSlides.cpp
+@@ -107,7 +107,7 @@
+     bMiniMapExpanded=false;
+     CancelMiniMapTravel();
+     StretchOwner.Reset(); StretchFlightOwner.Reset(); bShowStretchMarker=false; bRoofHintReachable=false;
+-    Hero->Target=nullptr;Hero->bCharging=false;Hero->Charge=0.;
++    Hero->CancelElasticPowers();Hero->Target=nullptr;Hero->bCharging=false;Hero->Charge=0.;
+     Hero->GetCharacterMovement()->StopMovementImmediately();
+     Hero->GetCharacterMovement()->DisableMovement();
+     Hero->Notify(FString::Printf(TEXT("%s | Hold on!"),*Name));
+--- a/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
++++ b/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
+@@ -283,7 +283,7 @@
+     if(!CreateVisuals(Hero,*S)){Hero.Notify(TEXT("Could not fit the ski gear"));return true;}
+     S->MaxSpeed=M->MaxWalkSpeed;S->Friction=M->GroundFriction;
+     S->BrakeDecel=M->BrakingDecelerationWalking;S->BrakeFactor=M->BrakingFrictionFactor;
+-    S->bOrient=M->bOrientRotationToMovement;S->Heading=FMath::DegreesToRadians(PC.GetControlRotation().Yaw);S->bMounted=true;
++    Hero.CancelElasticPowers();S->bOrient=M->bOrientRotationToMovement;S->Heading=FMath::DegreesToRadians(PC.GetControlRotation().Yaw);S->bMounted=true;
+     M->MaxWalkSpeed=2100.f;M->GroundFriction=.36f;M->BrakingDecelerationWalking=0.f;
+     M->BrakingFrictionFactor=0.f; // Ski tick owns coasting/braking, so avoid CMC snapping each startup impulse to zero.
+ M->bOrientRotationToMovement=false;
+--- a/Source/ElasticBandManV2/EBMRoofPilot.cpp
++++ b/Source/ElasticBandManV2/EBMRoofPilot.cpp
+@@ -77,6 +77,7 @@
+     if(RoofPhase!=ERoofPhase::None)return true;
+     FRoofGripSolution Grip;
+     if(!FindRoofGrip(Surface,Grip))return false;
++    CancelElasticPowers();
+     // A reachable ledge can still be held if the roof path is blocked. Recheck on climb.
+     RoofHang=Grip.Hang;RoofAbove=Grip.Above;RoofLand=Grip.Land;RoofWall=Grip.Wall;Anchor=Grip.Edge;
+     RoofPhase=ERoofPhase::Approach;bRoofClimbQueued=false;bGrappling=false;
+--- /dev/null
++++ b/Source/ElasticBandManV2/PowersNativeSmoke.inl
+@@ -0,0 +1,99 @@
++// Test-only native witness. No map actors are saved or created except camera.
++if(FParse::Param(FCommandLine::Get(),TEXT("EBMWallSpringNativeSmoke"))||FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))
++{
++    const bool bWall=FParse::Param(FCommandLine::Get(),TEXT("EBMWallSpringNativeSmoke"));
++    FTimerHandle PowersSetup;
++    GetWorldTimerManager().SetTimer(PowersSetup,FTimerDelegate::CreateWeakLambda(this,[this,bWall]()
++    {
++        auto* Hero=Cast<AEBMCharacter>(GetPawn());if(!Hero){FPlatformMisc::RequestExitWithStatus(false,130);return;}
++        if(Hero->bHeroPalettePicker)Hero->ApplyHeroPalette(0,false);
++        auto* W=GetWorld();auto* M=Hero->GetCharacterMovement();const auto* Cap=Hero->GetCapsuleComponent();
++        const double R=Cap->GetScaledCapsuleRadius(),HH=Cap->GetScaledCapsuleHalfHeight();
++        const auto Shape=FCollisionShape::MakeCapsule(R,HH);
++        FCollisionQueryParams Q(SCENE_QUERY_STAT(ElasticPowersNative),false,Hero);
++        const FCollisionResponseParams Responses(Cap->GetCollisionResponseToChannels());
++        FVector Start,Pin,Normal;bool Found=false;
++        const FVector2D Centers[]={{17780.,922.5},{19630.,-2100.},{10550.,-1494.5}};
++        for(const auto& C:Centers)for(int I=0;I<4&&!Found;++I)for(double Offset:{0.,200.,-200.,420.,-420.})
++        {
++            const FVector N=FRotator(0,90.*I,0).Vector(),T=FVector::CrossProduct(FVector::UpVector,N);
++            const FVector Outside=FVector(C,220.)+N*1300.+T*Offset;
++            FHitResult Ground,Face;
++            if(!W->LineTraceSingleByProfile(Ground,Outside+FVector(0,0,1000.),Outside-FVector(0,0,1600.),TEXT("Pawn"),Q)||!M->IsWalkable(Ground))continue;
++            const FVector Eye=FVector(Outside.X,Outside.Y,Ground.ImpactPoint.Z+HH+145.);
++            if(!W->LineTraceSingleByChannel(Face,Eye,Eye-N*1750.,ECC_Visibility,Q)||!Face.GetComponent()||Face.GetComponent()->Mobility!=EComponentMobility::Static||
++               Face.GetComponent()->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block||FMath::Abs(Face.ImpactNormal.Z)>.14||FVector::DotProduct(Face.ImpactNormal,N)<.9)continue;
++            const FVector Out=Face.ImpactNormal.GetSafeNormal2D();
++            FVector A=Face.ImpactPoint+Out*(bWall?R+10.:600.);
++            A.Z=Face.ImpactPoint.Z+(bWall?0.:20.);
++            if(W->OverlapBlockingTestByChannel(A,FQuat::Identity,Cap->GetCollisionObjectType(),Shape,Q,Responses))continue;
++            if(bWall)
++            {
++                bool Both=true;
++                for(double Side:{-17.,17.}){FHitResult Hand;const FVector Base=A+T*Side+FVector(0,0,35.);
++                    Both&=W->LineTraceSingleByChannel(Hand,Base,Base-Out*(R+41.),ECC_Visibility,Q)&&Hand.GetComponent()==Face.GetComponent();}
++                if(!Both)continue;
++                if(W->SweepTestByChannel(A,A+Out*70.+FVector(0,0,84.),FQuat::Identity,Cap->GetCollisionObjectType(),Shape,Q,Responses))continue;
++            }
++            else
++            {
++                FHitResult Grip;if(!W->LineTraceSingleByChannel(Grip,A+FVector(0,0,32),Face.ImpactPoint-Out*6.,ECC_Visibility,Q)||Grip.GetComponent()!=Face.GetComponent())continue;
++                M->StopMovementImmediately();Hero->SetActorLocation(A,false,nullptr,ETeleportType::TeleportPhysics);M->SetMovementMode(MOVE_Falling);
++                AEBMCharacter::FRoofGripSolution Roof;if(Hero->FindRoofGrip(Face,Roof))continue;
++            }
++            Start=A;Pin=Face.ImpactPoint;Normal=Out;Found=true;break;
++        }
++        if(!Found){UE_LOG(LogTemp,Error,TEXT("EBM_POWERS_NATIVE no actual eligible wall"));FPlatformMisc::RequestExitWithStatus(false,131);return;}
++        Hero->CancelElasticPowers();M->StopMovementImmediately();Hero->SetActorLocation(Start,false,nullptr,ETeleportType::TeleportPhysics);M->SetMovementMode(MOVE_Falling);
++        Hero->SetActorRotation((-Normal).Rotation());SetControlRotation((-Normal).Rotation());
++        const FVector Side=FVector::CrossProduct(FVector::UpVector,Normal);
++        auto* Cam=W->SpawnActor<ACameraActor>();if(!Cam){FPlatformMisc::RequestExitWithStatus(false,132);return;}
++        auto* CC=Cam->GetCameraComponent();CC->SetFieldOfView(58.f);CC->PostProcessBlendWeight=1.f;
++        auto& PP=CC->PostProcessSettings;PP.bOverride_AutoExposureMethod=true;PP.AutoExposureMethod=AEM_Manual;PP.bOverride_AutoExposureApplyPhysicalCameraExposure=true;PP.AutoExposureApplyPhysicalCameraExposure=false;PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=-9.5f;
++        if(bWall)
++        {
++            const FVector Focus=Start+FVector(0,0,45);const FVector Eye=Focus+Normal*360.+Side*560.+FVector(0,0,120);
++            Cam->SetActorLocationAndRotation(Eye,(Focus-Eye).Rotation());SetViewTarget(Cam);
++            if(auto* HUD=GetHUD())HUD->bShowHUD=false;
++            M->Velocity=-Normal*140.;Hero->AddMovementInput(-Normal,1.f);WasSpace=false;
++            InputKey(FInputKeyParams(EKeys::SpaceBar,IE_Pressed,1.));
++            FTimerHandle Witness;GetWorldTimerManager().SetTimer(Witness,FTimerDelegate::CreateWeakLambda(this,[this,Hero,Normal]()
++            {
++                const FVector V=Hero->GetVelocity();const bool Ok=V.Z>400.&&FVector::DotProduct(V,Normal)>220.;
++                UE_LOG(LogTemp,Display,TEXT("EBM_WALL_SPRING_NATIVE pass=%d vertical=%.1f outward=%.1f"),Ok?1:0,V.Z,FVector::DotProduct(V,Normal));
++                FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeWallSpring.png")),false,false);
++                InputKey(FInputKeyParams(EKeys::SpaceBar,IE_Released,0.));FTimerHandle Exit;GetWorldTimerManager().SetTimer(Exit,FTimerDelegate::CreateWeakLambda(this,[Ok](){FPlatformMisc::RequestExitWithStatus(false,Ok?0:133);}),.7f,false);
++            }),.11f,false);
++        }
++        else
++        {
++            // Aim the real shared StartGrab pointer ray using a test camera; no fake HitResult.
++            Cam->SetActorLocationAndRotation(Start+FVector(0,0,32),(Pin-Start-FVector(0,0,32)).Rotation());SetViewTarget(Cam);
++            if(auto* HUD=GetHUD())HUD->bShowHUD=false;
++            // Keep ground contact available while the renderer updates the aim, and start the actual spring in free fall.
++            M->Velocity=Normal*55.+FVector(0,0,450.);
++            FTimerHandle GripTimer;GetWorldTimerManager().SetTimer(GripTimer,FTimerDelegate::CreateWeakLambda(this,[this,Hero,Cam,Start,Pin,Normal,Side]()
++            {
++                int32 W=0,H=0;GetViewportSize(W,H);StartGrab(W*.5f,H*.5f);
++                if(!Hero->Swing.Active()||Hero->RoofPhase!=AEBMCharacter::ERoofPhase::None){UE_LOG(LogTemp,Error,TEXT("EBM_SWING_NATIVE free grip did not form"));FPlatformMisc::RequestExitWithStatus(false,134);return;}
++                const FVector Focus=(Hero->GetActorLocation()+Pin)*.5;
++                const FVector Eye=Focus+Normal*550.+Side*850.+FVector(0,0,160);Cam->SetActorLocationAndRotation(Eye,(Focus-Eye).Rotation());SetViewTarget(Cam);
++                FTimerHandle Release;GetWorldTimerManager().SetTimer(Release,FTimerDelegate::CreateWeakLambda(this,[this,Hero,Normal,Start]()
++                {
++                    const bool Held=Hero->Swing.Active()&&Hero->bGrappling;const auto Before=Hero->GetVelocity();
++                    FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeFreeSwing.png")),false,false);
++                    FTimerHandle Go;GetWorldTimerManager().SetTimer(Go,FTimerDelegate::CreateWeakLambda(this,[this,Hero,Held,Before,Start]()
++                    {
++                        Hero->EndGrapple(true);FTimerHandle Check;GetWorldTimerManager().SetTimer(Check,FTimerDelegate::CreateWeakLambda(this,[Hero,Held,Before,Start]()
++                        {
++                            const auto After=Hero->GetVelocity();const double Motion=FVector::Dist(Start,Hero->GetActorLocation());
++                            const bool Ok=Held&&!Hero->Swing.Active()&&!Hero->bGrappling&&Motion>10.&&After.Size()>50.;
++                            UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE pass=%d grip=%d clear=%d movement_cm=%.1f speed_before=%.1f speed_after=%.1f"),Ok?1:0,Held?1:0,!Hero->Swing.Active()?1:0,Motion,Before.Size(),After.Size());
++                            FPlatformMisc::RequestExitWithStatus(false,Ok?0:135);
++                        }),.16f,false);
++                    }),.12f,false);
++                }),.22f,false);
++            }),.12f,false);
++        }
++    }),9.f,false);
++}
+--- /dev/null
++++ b/Source/ElasticBandManV2/Swing/EBMElasticRules.h
+@@ -0,0 +1,33 @@
++#pragma once
++#include "../EBMProgression.h"
++#include <algorithm>
++#include <cmath>
++
++namespace EBMElastic {
++inline constexpr double MinRope=160.0;
++inline constexpr double MaxAcceleration=3400.0;
++inline constexpr double MaxReleaseSpeed=2600.0;
++inline double RestLength(double distance) {
++    if (!std::isfinite(distance) || distance<MinRope) return 0;
++    return (std::max)(MinRope,distance*0.72);
++}
++inline double Tension(double distance,double rest) {
++    if (!std::isfinite(distance)||!std::isfinite(rest)||rest<MinRope||distance<=rest) return 0;
++    return (std::min)(distance-rest,2000.0);
++}
++inline double Pull(double distance,double rest,double inwardSpeed,int level) {
++    const double t=Tension(distance,rest);
++    if(t<=0||!std::isfinite(inwardSpeed)) return 0;
++    const double k=8.0+0.004*EBMProgression::ClampLevel(level);
++    return std::clamp(t*k-3.6*inwardSpeed,0.0,MaxAcceleration);
++}
++inline double ReleaseBoost(double distance,double rest,int level) {
++    const double t=Tension(distance,rest);
++    return std::clamp(t*(0.70+0.0003*EBMProgression::ClampLevel(level)),0.0,1350.0);
++}
++inline double BounceSpeed(double charge,int level) {
++    if(!std::isfinite(charge)) return 0;
++    return 480.0+380.0*std::clamp(charge,0.0,1.0)
++        + (std::min)(1000.0,2.0*EBMProgression::ClampLevel(level));
++}
++}
+--- /dev/null
++++ b/Source/ElasticBandManV2/Swing/EBMSwing.cpp
+@@ -0,0 +1,345 @@
++#include "EBMSwing.h"
++#include "../EBMWorld.h"
++#if __has_include("../EBMElasticRules.h")
++#include "../EBMElasticRules.h"
++#else
++#include "EBMElasticRules.h"
++#endif
++#include "Components/CapsuleComponent.h"
++#include "Components/SkeletalMeshComponent.h"
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "Engine/World.h"
++#include "GameFramework/CharacterMovementComponent.h"
++#include "GameFramework/PlayerController.h"
++#include "Materials/MaterialInstanceDynamic.h"
++#include "Materials/MaterialInterface.h"
++#include "Misc/CommandLine.h"
++#include "Misc/Parse.h"
++
++namespace EBMSwing
++{
++namespace Detail
++{
++int32 Level(const AEBMCharacter& H) {return EBMProgression::ClampLevel(H.Level(EEBMSkill::Elasticity));}
++double Range(const AEBMCharacter& H) {return EBMProgression::GrappleRangeCm(Level(H));}
++FVector Chest(const AEBMCharacter& H) {return H.GetActorLocation()+FVector(0,0,32);}
++bool Free(const AEBMCharacter& H)
++{
++    auto* W=H.GetWorld();
++    auto* M=H.GetCharacterMovement();
++    auto* C=Cast<APlayerController>(H.GetController());
++    return W && W->GetNetMode()==NM_Standalone && !W->IsPaused() && H.HasAuthority() &&
++        C && C->IsLocalController() && C->GetPawn()==&H && !C->IsMoveInputIgnored() &&
++        !C->IsLookInputIgnored() && !H.IsHidden() && H.Bands>0 && !H.bCharging &&
++        !H.GetAttachParentActor() && H.GetActorEnableCollision() && H.GetCapsuleComponent() &&
++        M && (M->IsFalling() || M->IsMovingOnGround()) &&
++        !H.GetActorLocation().ContainsNaN() && !H.GetVelocity().ContainsNaN();
++}
++
++bool Passage(const AEBMCharacter& H,const FVector& A,const FVector& B)
++{
++    auto* Cap=H.GetCapsuleComponent();
++    if(!Cap || A.ContainsNaN() || B.ContainsNaN()) return false;
++    FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMSwingClear),false,&H);
++    const auto Body=FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius(),Cap->GetScaledCapsuleHalfHeight());
++    return !H.GetWorld()->SweepTestByChannel(A,B,FQuat::Identity,Cap->GetCollisionObjectType(),Body,Q,
++                                             FCollisionResponseParams(Cap->GetCollisionResponseToChannels()));
++}
++
++bool Fixed(const UPrimitiveComponent* S)
++{
++    if(!IsValid(S) || !S->IsRegistered() || S->GetMobility()!=EComponentMobility::Static ||
++       S->IsSimulatingPhysics() || !S->IsQueryCollisionEnabled() ||
++       S->GetCollisionResponseToChannel(ECC_Visibility)!=ECR_Block ||
++       S->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block) return false;
++    const AActor* Actor=S->GetOwner();
++    if(!IsValid(Actor) || Actor->IsHidden() || Actor->IsA<APawn>() ||
++       Actor->ActorHasTag(TEXT("EBM_NO_GRIP")) || S->ComponentHasTag(TEXT("EBM_NO_GRIP"))) return false;
++    const auto* N=Cast<AEBMNode>(Actor);
++    return !N || N->Kind==EEBMKind::Scenery;
++}
++}
++
++bool FPin::Check(const AEBMCharacter& H,double Slack) const
++{
++    auto* S=Support.Get();
++    if(!Detail::Fixed(S) || S->GetWorld()!=H.GetWorld() || World.ContainsNaN() || Local.ContainsNaN() ||
++       !S->GetComponentTransform().TransformPosition(Local).Equals(World,1.)) return false;
++    const FVector O=Detail::Chest(H),D=World-O;
++    if(D.Size()<52. || D.Size()>Detail::Range(H)*Slack) return false;
++    FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMSwingLine),false,&H);
++    FHitResult First;
++    return H.GetWorld()->LineTraceSingleByChannel(First,O,World+D.GetSafeNormal()*7.,ECC_Visibility,Q) &&
++           First.GetComponent()==S && !First.bStartPenetrating && First.ImpactPoint.Equals(World,7.);
++}
++
++bool FPin::Set(const AEBMCharacter& H,const FHitResult& Hit)
++{
++    auto* S=Hit.GetComponent();
++    if(!Hit.IsValidBlockingHit() || !Detail::Fixed(S) || Hit.ImpactPoint.ContainsNaN()) return false;
++    Support=S;
++    World=Hit.ImpactPoint;
++    Local=S->GetComponentTransform().InverseTransformPosition(World);
++    Length=FVector::Dist(Detail::Chest(H),World);
++    return Length>=EBMElastic::MinRope && Check(H);
++}
++
++bool FWeb::Enabled()
++{
++    static const bool On=FParse::Param(FCommandLine::Get(),TEXT("EBMFreeSwing"));
++    return On;
++}
++
++bool FWeb::Gap(AEBMCharacter& H,const FVector& Ray)
++{
++    // Aim into the open air between two facing, solid walls. Each side
++    // needs a separate contact visible from the chest. A single continuous
++    // static mesh can legitimately form both sides of an arch.
++    if(Ray.ContainsNaN() || Ray.Z<-.24 || Ray.Z>.76) return false;
++    Forward=Ray.GetSafeNormal2D();
++    if(Forward.IsNearlyZero()) return false;
++    const FVector Side=FVector::CrossProduct(FVector::UpVector,Forward);
++    const FVector O=Detail::Chest(H);
++    FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMSwingArch),false,&H);
++    const double Bonus=FMath::Min(1.,(Detail::Level(H)-1.)/450.);
++    for(const double Depth:{430.,690.,950.,1350.,1850.})
++    {
++        if(Depth+100.>Detail::Range(H)) break;
++        const double Height=FMath::Clamp(210.+Depth*Ray.Z,130.,560.);
++        const FVector Gate=O+Forward*Depth+FVector(0,0,Height);
++        FHitResult A,B;
++        const FVector Wing=Side*(680.+Bonus*550.);
++        if(!H.GetWorld()->LineTraceSingleByChannel(A,Gate,Gate+Wing,ECC_Visibility,Q) ||
++           !H.GetWorld()->LineTraceSingleByChannel(B,Gate,Gate-Wing,ECC_Visibility,Q) ||
++           A.Distance<140. || B.Distance<140. || FMath::Abs(A.Distance-B.Distance)>220. ||
++           FVector::DotProduct(A.ImpactNormal,Side)>-.62 ||
++           FVector::DotProduct(B.ImpactNormal,Side)<.62) continue;
++        FPin Right,Left;
++        if(!Right.Set(H,A) || !Left.Set(H,B)) continue;
++        const FVector Through=(A.ImpactPoint+B.ImpactPoint)*.5+Forward*145.-FVector(0,0,52);
++        if(!Detail::Passage(H,H.GetActorLocation(),Through)) continue;
++        Pin[0]=Right;
++        Pin[1]=Left;
++        Count=2;
++        return true;
++    }
++    return false;
++}
++
++bool FWeb::Bind(AEBMCharacter& H,int32 I)
++{
++    if(auto* Existing=Cord[I].Get()) return Existing->IsRegistered() && Existing->GetOwner()==&H;
++    auto* Unit=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
++    auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
++    if(!Unit || !Base) return false;
++    auto* Part=NewObject<UStaticMeshComponent>(&H,NAME_None,RF_Transient);
++    H.AddInstanceComponent(Part);
++    Part->SetupAttachment(H.GetRootComponent());
++    Part->SetAbsolute(true,true,true);
++    Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
++    Part->SetGenerateOverlapEvents(false);
++    Part->SetCanEverAffectNavigation(false);
++    Part->SetCastShadow(false);
++    Part->SetStaticMesh(Unit);
++    Part->SetVisibility(false);
++    auto* Tint=Part->CreateDynamicMaterialInstance(0,Base);
++    if(!Tint){Part->DestroyComponent();return false;}
++    Tint->SetVectorParameterValue(TEXT("Color"),I?FLinearColor(.08f,.59f,1.f):FLinearColor(1.f,.64f,.025f));
++    Part->RegisterComponent();
++    if(!Part->IsRegistered()){Part->DestroyComponent();return false;}
++    Cord[I]=Part;
++    return true;
++}
++
++void FWeb::Draw(AEBMCharacter& H,int32 I)
++{
++    auto* Part=Cord[I].Get();
++    if(!Part) return;
++    auto* Skin=H.GetMesh();
++    const FName Socket(I?TEXT("hand_l"):TEXT("hand_r"));
++    const FVector Hand=Skin && Skin->DoesSocketExist(Socket)?Skin->GetSocketLocation(Socket):Detail::Chest(H);
++    const FVector Span=Pin[I].World-Hand;
++    if(Span.ContainsNaN() || Span.Size()<6.) {Part->SetVisibility(false);return;}
++    const double Width=FMath::Clamp(3.6*Rest(I)/FMath::Max(1.,Span.Size()),1.9,4.2);
++    Part->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Span).ToQuat(),
++                             Hand+Span*.5,FVector(Width,Width,Span.Size())*.01));
++    Part->SetVisibility(true);
++}
++
++bool FWeb::Press(AEBMCharacter& H,const FHitResult* Pick,const FVector& Ray,bool Allowed)
++{
++    if(!Enabled()) return false;
++    if(!Allowed || Active() || H.bGrappling || !Detail::Free(H)) return true;
++    const bool Reachable=Pick && Pick->IsValidBlockingHit() &&
++        (Pick->ImpactPoint-Detail::Chest(H)).Size()<=Detail::Range(H);
++    if(Reachable)
++    {
++        if(!Pin[0].Set(H,*Pick)){H.Notify(TEXT("Aim for a clear, solid surface."));return true;}
++        Count=1;
++    }
++    else if(!Gap(H,Ray))
++    {
++        H.Notify(TEXT("Aim at a wall or between two facing walls."));
++        return true;
++    }
++    for(int32 I=0;I<Count;++I) if(!Bind(H,I))
++    {
++        Cancel(H);
++        H.Notify(TEXT("The grip could not form."));
++        return true;
++    }
++    Start=Last=H.GetActorLocation();
++    Seconds=0.;
++    H.Target=nullptr;
++    H.PendingSpecial.Reset();
++    H.Anchor=Pin[0].World;
++    H.bGrappling=true;
++    for(int32 I=0;I<Count;++I) Draw(H,I);
++    H.Notify(Count==2?TEXT("Two grips! Hold to stretch. Release to fly."):
++                       TEXT("Swing with movement. Release to spring away."));
++    return true;
++}
++
++double FWeb::Rest(int32 I) const
++{
++    const double L=Pin[I].Length;
++    if(Count==1) return EBMElastic::RestLength(L);
++    const double Drawn=DrawFraction();
++    const double Bottom=FMath::Max(EBMElastic::MinRope,EBMElastic::RestLength(L)*.62);
++    return FMath::Lerp(L,Bottom,Drawn*Drawn*(3.-2.*Drawn));
++}
++
++bool FWeb::Live(const AEBMCharacter& H,bool Allowed) const
++{
++    if(!Allowed || !Detail::Free(H) || !H.bGrappling || !H.Anchor.Equals(Pin[0].World,1.) ||
++       (H.GetActorLocation()-Last).Size()>800.) return false;
++    for(int32 I=0;I<Count;++I)
++        if(!Cord[I].IsValid() || !Pin[I].Check(H,1.15)) return false;
++    if(Count==2 && FVector::DotProduct((Pin[0].World+Pin[1].World)*.5-Detail::Chest(H),Forward)<90.)
++        return false;
++    return true;
++}
++
++bool FWeb::Update(AEBMCharacter& H,float Dt,bool Allowed)
++{
++    if(!Active()) return false;
++    if(!Live(H,Allowed) || !FMath::IsFinite(Dt) || Dt<0.f || Dt>.25f){Cancel(H);return true;}
++    Last=H.GetActorLocation();
++    Seconds=FMath::Min(60.,Seconds+double(Dt));
++    auto* Move=H.GetCharacterMovement();
++    const FVector V=H.GetVelocity(),Input=Move->GetLastInputVector().GetClampedToMaxSize(1.);
++    FVector Accel=FVector::ZeroVector;
++    for(int32 I=0;I<Count;++I)
++    {
++        Draw(H,I);
++        const FVector D=Pin[I].World-Detail::Chest(H);
++        const FVector Unit=D.GetSafeNormal();
++        const double In=FVector::DotProduct(V,Unit);
++        const double Force=EBMElastic::Pull(D.Size(),Rest(I),In,Detail::Level(H));
++        Accel+=Unit*Force;
++        if(Count==1)
++        {
++            // Pump along the tangent. Gravity and collisions remain the
++            // stock movement component's responsibility. A slack line
++            // never pushes the player away from the anchor.
++            // Take up the last slack over a short high grip where ordinary
++            // spring tension alone would never overcome floor gravity.
++            if(Move->IsMovingOnGround() && Seconds<.24 && Unit.Z>.55 && Force>0.)
++                Accel+=Unit*FMath::Max(0.,(.86*Move->JumpZVelocity-Move->GetGravityZ())/Unit.Z-Force);
++            const FVector Tangent=FVector::VectorPlaneProject(Input,Unit);
++            if(Move->IsFalling() && Force>0. && FVector::DotProduct(V,Tangent)<1450.)
++                Accel+=Tangent*720.;
++        }
++    }
++    if(Count==2 && Move->IsMovingOnGround())
++    {
++        // Feet brace against the pull. Moving backwards draws more length.
++        // Release is the only impulse, with no artificial backwards warp.
++        return true;
++    }
++    Accel=Accel.GetClampedToMaxSize(EBMElastic::MaxAcceleration);
++    const double Brake=FMath::Max(0.,V.Size()-EBMElastic::MaxReleaseSpeed);
++    if(Brake>0.) Accel=(Accel-V.GetSafeNormal()*Brake*5.).GetClampedToMaxSize(EBMElastic::MaxAcceleration);
++    if(Dt>0.f && !Accel.ContainsNaN()) Move->AddForce(Accel*Move->Mass);
++    return true;
++}
++
++bool FWeb::Release(AEBMCharacter& H,bool Allowed)
++{
++    if(!Active()) return false;
++    if(!Live(H,Allowed)){if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_RELEASE rejected live=%d allowed=%d"),Live(H,Allowed)?1:0,Allowed?1:0);Cancel(H);return true;}
++    const bool Pair=Count==2;
++    FVector Boost=FVector::ZeroVector;
++    for(int32 I=0;I<Count;++I)
++    {
++        const FVector D=Pin[I].World-Detail::Chest(H);
++        const double Kick=EBMElastic::ReleaseBoost(D.Size(),Rest(I),Detail::Level(H));
++        Boost+=D.GetSafeNormal()*Kick;
++    }
++    if(Pair)
++    {
++        if(Seconds<.14 || Boost.Size()<45.){Cancel(H);return true;}
++        const double Speed=FMath::Min(2360.,Boost.Size()*4.05);
++        Boost=(Boost.GetSafeNormal()+FVector(0,0,.16)).GetSafeNormal()*Speed;
++    }
++    const FVector Velocity=(H.GetVelocity()*(Pair?.35:1.)+Boost).GetClampedToMaxSize(EBMElastic::MaxReleaseSpeed);
++    const double Now=H.GetWorld()->GetTimeSeconds();
++    const bool Train=Boost.Size()>80. && FVector::Dist(Start,H.GetActorLocation())>300. && Now>=NextAward;
++    const FVector Origin=H.GetActorLocation();
++    const FVector Centre=Pair?(Pin[0].World+Pin[1].World)*.5:Origin;
++    const FVector Through=Forward;
++    Cancel(H);
++    if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_RELEASE speed=%.1f boost=%.1f origin=%s"),Velocity.Size(),Boost.Size(),*Origin.ToString());
++    if(Boost.IsNearlyZero() || Velocity.ContainsNaN()) return true;
++    // Check the launch corridor again with the actual capsule and gravity.
++    // Unlike a location ping, this is a momentum action with no destination.
++    const double VThrough=FVector::DotProduct(Velocity,Through);
++    const double Exit=FVector::DotProduct(Centre-Origin,Through)+80.;
++    if(Pair && (VThrough<100. || VThrough*1.45<Exit))
++    {
++        H.Notify(TEXT("Hold a little longer to reach the gap."));
++        return true;
++    }
++    const double Until=Pair?Exit/VThrough:.13;
++    const int32 Steps=FMath::Clamp(FMath::CeilToInt(Until/.045),3,36);
++    const double G=H.GetCharacterMovement()->GetGravityZ();
++    FVector A=Origin;
++    for(int32 I=1;I<=Steps;++I)
++    {
++        const double T=Until*I/Steps;
++        const FVector B=Origin+Velocity*T+FVector(0,0,.5*G*T*T);
++        if(!Detail::Passage(H,A,B))
++        {
++            if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_RELEASE corridor blocked"));
++            H.Notify(TEXT("Something is in the way. Try another angle."));
++            return true;
++        }
++        A=B;
++    }
++    if(FParse::Param(FCommandLine::Get(),TEXT("EBMSwingNativeSmoke")))UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE_LAUNCH speed=%.1f boost=%.1f"),Velocity.Size(),Boost.Size());
++    H.LaunchCharacter(Velocity,true,true);
++    if(Train)
++    {
++        H.Award(EEBMSkill::Elasticity,5);
++        NextAward=Now+2.;
++    }
++    return true;
++}
++
++void FWeb::Cancel(AEBMCharacter& H)
++{
++    if(!Active()) return;
++    for(auto& Part:Cord) if(auto* C=Part.Get()) C->SetVisibility(false);
++    if(H.bGrappling && H.Anchor.Equals(Pin[0].World,1.))
++    {
++        H.bGrappling=false;
++        H.Anchor=FVector::ZeroVector;
++    }
++    Count=0;
++    Pin[0]=FPin{};
++    Pin[1]=FPin{};
++    Seconds=0.;
++}
++}
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/Swing/EBMSwing.h
+@@ -0,0 +1,52 @@
++#pragma once
++#include "CoreMinimal.h"
++
++class AEBMCharacter;
++class UPrimitiveComponent;
++class UStaticMeshComponent;
++
++namespace EBMSwing
++{
++struct FPin
++{
++    TWeakObjectPtr<UPrimitiveComponent> Support;
++    FVector World=FVector::ZeroVector;
++    FVector Local=FVector::ZeroVector;
++    double Length=0.;
++    bool Set(const AEBMCharacter& Hero,const FHitResult& Contact);
++    bool Check(const AEBMCharacter& Hero,double Slack=1.) const;
++};
++
++// One value member of the actual hero. Never a second movement component.
++// Hero.Anchor is always the right hand contact while we own a free grip.
++class ELASTICBANDMANV2_API FWeb
++{
++    FPin Pin[2];
++    TWeakObjectPtr<UStaticMeshComponent> Cord[2];
++    FVector Start=FVector::ZeroVector,Last=FVector::ZeroVector,Forward=FVector::ZeroVector;
++    double Seconds=0.,NextAward=0.;
++    int32 Count=0;
++    bool Gap(AEBMCharacter& Hero,const FVector& Ray);
++    bool Live(const AEBMCharacter& Hero,bool Allowed) const;
++    bool Bind(AEBMCharacter& Hero,int32 Hand);
++    void Draw(AEBMCharacter& Hero,int32 Hand);
++    double Rest(int32 Hand) const;
++public:
++    static bool Enabled();
++    bool Active() const {return Count!=0;}
++    double DrawFraction() const {return Count==2?FMath::Clamp(Seconds/.84,0.,1.):0.;}
++    bool Twin(FVector& Left) const
++    {
++        if(Count!=2) return false;
++        Left=Pin[1].World;
++        return true;
++    }
++    // Returns true when the action was consumed, including a blocked grip.
++    // Only invoke after the existing rooftop owner has declined the hit.
++    bool Press(AEBMCharacter& Hero,const FHitResult* Pick,const FVector& Ray,bool Allowed);
++    bool Update(AEBMCharacter& Hero,float Dt,bool Allowed);
++    bool Release(AEBMCharacter& Hero,bool Allowed);
++    void Cancel(AEBMCharacter& Hero);
++};
++}
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/WallSpring/EBMWallSpring.cpp
+@@ -0,0 +1,195 @@
++#include "EBMWallSpring.h"
++#include "../EBMWorld.h"
++#include "../EBMProgression.h"
++#include "../CoilStretch/CoilStretchPose.h"
++#include "../StretchTargeting/EBMPingMovement.h"
++#include "Components/CapsuleComponent.h"
++#include "Components/SkeletalMeshComponent.h"
++#include "Engine/World.h"
++#include "GameFramework/PlayerController.h"
++#include "Misc/CommandLine.h"
++#include "Misc/Parse.h"
++
++namespace EBMWallSpring
++{
++namespace
++{
++bool FallingFree(AEBMCharacter& P)
++{
++    auto* W=P.GetWorld();
++    auto* C=Cast<APlayerController>(P.GetController());
++    auto* M=Cast<UEBMPingMovement>(P.GetCharacterMovement());
++    auto* B=P.GetCapsuleComponent();
++    return W && W->GetNetMode()==NM_Standalone && !W->IsPaused() && P.HasAuthority() &&
++        C && C->IsLocalController() && C->GetPawn()==&P && !C->IsMoveInputIgnored() &&
++        !C->IsLookInputIgnored() && !P.IsHidden() && P.Bands>0 && !P.GetAttachParentActor() &&
++        !P.bCharging && !P.bGrappling && B && P.GetActorEnableCollision() && B->IsQueryCollisionEnabled() &&
++        M && M->IsFalling() && !M->InPing() && !P.IsPlayingRootMotion() &&
++        !P.GetActorLocation().ContainsNaN() && !P.GetVelocity().ContainsNaN();
++}
++
++bool Wall(const UPrimitiveComponent* Surface)
++{
++    if(!IsValid(Surface) || !Surface->IsRegistered() || !Surface->IsQueryCollisionEnabled() ||
++       Surface->GetMobility()!=EComponentMobility::Static || Surface->IsSimulatingPhysics() ||
++       Surface->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block ||
++       Surface->GetCollisionResponseToChannel(ECC_Visibility)!=ECR_Block ||
++       Surface->ComponentHasTag(TEXT("EBM_NO_GRIP"))) return false;
++    const AActor* A=Surface->GetOwner();
++    if(!IsValid(A) || A->IsHidden() || A->ActorHasTag(TEXT("EBM_NO_GRIP")) || A->IsA<APawn>()) return false;
++    auto* Node=Cast<AEBMNode>(A);
++    return !Node || Node->Kind==EEBMKind::Scenery;
++}
++double Ease(double T){T=FMath::Clamp(T,0.,1.);return T*T*(3.-2.*T);}
++}
++
++bool FSpring::Enabled()
++{
++    static const bool On=FParse::Param(FCommandLine::Get(),TEXT("EBMWallSpring"));
++    return On;
++}
++
++bool FSpring::Update(AEBMCharacter& P,bool Fresh,bool Free)
++{
++    if(!Enabled()) return false;
++    if(!Free || !FallingFree(P))
++    {
++        if(P.GetCharacterMovement() && P.GetCharacterMovement()->IsFalling())
++        {
++            // Opening a panel is not a landing and cannot recharge this face.
++            bBuffered=false;
++            Support.Reset();
++        }
++        else Clear();
++        return false;
++    }
++    const double Time=P.GetWorld()->GetTimeSeconds();
++    if(!FMath::IsFinite(Time) || Time<Start || Time<Pressed) {Clear();return false;}
++    if(Fresh && (Start<0. || Time-Start>.2))
++    {
++        // Give younger players a small early-press window when flying at
++        // a wall. A jump without a surface keeps the old hold-to-charge path.
++        const FVector Move=P.GetLastMovementInputVector().GetSafeNormal2D();
++        const FVector In=P.GetVelocity().GetSafeNormal2D();
++        Intent=Move.IsNearlyZero()?In:Move;
++        if(Intent.IsNearlyZero()) Intent=P.GetActorForwardVector().GetSafeNormal2D();
++        if(Intent.ContainsNaN() || Intent.IsNearlyZero()) return false;
++        if(Push(P,Time)) return true;
++        const double Approach=FVector::DotProduct(P.GetVelocity(),Intent);
++        if(Approach<100.) return false;
++        const FVector O=P.GetActorLocation();
++        const double Depth=P.GetCapsuleComponent()->GetScaledCapsuleRadius()+
++            FMath::Min(120.,.15*Approach)+18.;
++        FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMSpringEarly),false,&P);
++        FHitResult Hit;
++        if(!P.GetWorld()->LineTraceSingleByChannel(Hit,O,O+Intent*Depth,ECC_Visibility,Q) ||
++           !Hit.IsValidBlockingHit() || !Wall(Hit.GetComponent()) ||
++           FMath::Abs(Hit.ImpactNormal.Z)>.14 || FVector::DotProduct(Intent,Hit.ImpactNormal)>-.5)
++            return false;
++        bBuffered=true;
++        Pressed=Time;
++        return true;
++    }
++
++    if(bBuffered)
++    {
++        if(Time-Pressed>.16 || FVector::DotProduct(P.GetVelocity(),Intent)<-50.) bBuffered=false;
++        else if(Push(P,Time)) bBuffered=false;
++    }
++    return false;
++}
++
++bool FSpring::Push(AEBMCharacter& P,double Time)
++{
++    UCapsuleComponent* Body=P.GetCapsuleComponent();
++    const double Radius=Body->GetScaledCapsuleRadius();
++    const double Half=Body->GetScaledCapsuleHalfHeight();
++    if(Radius<12. || Half<Radius) return false;
++    const FVector O=P.GetActorLocation(),Z=FVector::UpVector;
++    const FVector V=P.GetVelocity();
++    FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMWallSpring),false,&P);
++    const FCollisionResponseParams R(Body->GetCollisionResponseToChannels());
++    const auto Channel=Body->GetCollisionObjectType();
++    FHitResult Hit;
++    const auto Waist=FCollisionShape::MakeSphere(float(Radius-2.));
++    if(!P.GetWorld()->SweepSingleByChannel(Hit,O,O+Intent*30.,FQuat::Identity,Channel,Waist,Q,R) ||
++       !Hit.IsValidBlockingHit() || !Wall(Hit.GetComponent()) || Hit.ImpactNormal.ContainsNaN() ||
++       FMath::Abs(Hit.ImpactNormal.Z)>.14) return false;
++    const FVector N=Hit.ImpactNormal.GetSafeNormal2D();
++    if(FVector::DotProduct(Intent,N)>-.5 || FVector::DotProduct(V,N)>75.) return false;
++    // Adjacent modular panels are still one wall. Alternating faces work
++    // without refuelling on a single vertical plane.
++    if(Start>=0. && FVector::DotProduct(N,Normal)>.65) return false;
++    const FVector Side=FVector::CrossProduct(Z,-N);
++    FVector Hands[2];
++    for(int32 I=0;I<2;++I)
++    {
++        const FVector Base=O+Side*(I?17.:-17.)+Z*(I?31.:39.);
++        FHitResult Palm;
++        if(!P.GetWorld()->LineTraceSingleByChannel(Palm,Base,Base-N*(Radius+41.),ECC_Visibility,Q) ||
++           !Palm.IsValidBlockingHit() || Palm.GetComponent()!=Hit.GetComponent() ||
++           FVector::DotProduct(Palm.ImpactNormal,N)<.96) return false;
++        Hands[I]=Palm.ImpactPoint+N*4.;
++    }
++    const double Tier=(EBMProgression::ClampLevel(P.Level(EEBMSkill::Elasticity))-1.)/999.;
++    const double Along=FMath::Clamp(FVector::DotProduct(V,Side)*.72,-430.,430.);
++    const double Out=585.+Tier*350.+FMath::Clamp(-FVector::DotProduct(V,N)*.17,0.,185.);
++    const FVector Kick=N*Out+Side*Along+Z*(885.+Tier*510.);
++    // Check the initial escape at full size. Everything beyond that still
++    // belongs to CharacterMovement including ceiling, slide and floor.
++    const auto Capsule=FCollisionShape::MakeCapsule(float(Radius),float(Half));
++    if(P.GetWorld()->SweepTestByChannel(O,O+Kick*.095,FQuat::Identity,Channel,Capsule,Q,R))
++        return false;
++    Centre=O;
++    Support=Hit.GetComponent();
++    Normal=N;
++    Contact[0]=Hands[0];
++    Contact[1]=Hands[1];
++    Start=Time;
++    bBuffered=false;
++    P.LaunchCharacter(Kick,true,true);
++    return true;
++}
++
++bool FSpring::Sample(AEBMCharacter& P,USkeletalMeshComponent& Mesh,EBMCoilReach::FFrame& Out) const
++{
++    if(!Enabled() || Start<0. || !Wall(Support.Get()) || !FallingFree(P) ||
++       P.GetMesh()!=&Mesh) return false;
++    const double T=P.GetWorld()->GetTimeSeconds()-Start;
++    const FVector O=P.GetActorLocation(),Z=FVector::UpVector;
++    const FTransform X=Mesh.GetComponentTransform();
++    if(!FMath::IsFinite(T) || T<0. || T>.31 || X.ContainsNaN() ||
++       X.GetScale3D().GetMin()<=0. || FVector::DistSquared(O,Centre)>550.*550.) return false;
++    const FVector Side=FVector::CrossProduct(Z,-Normal);
++    const double Press=1.-Ease(T/.09),Release=Ease(T/.14)*(1.-Ease((T-.14)/.17));
++    EBMCoilReach::FFrame Pose;
++    Pose.Up=X.InverseTransformVectorNoScale(Z);
++    Pose.Ahead=X.InverseTransformVectorNoScale(-Normal);
++    Pose.Side=X.InverseTransformVectorNoScale(Side);
++    Pose.Aim=Pose.Ahead;
++    Pose.Lean=.28*Press-.21*Release;
++    Pose.Length=1.-.24*Press+.25*Release;
++    Pose.Trail=.57*Release;
++    Pose.Stride=.49*Release;
++    const double Grip=1.-Ease((T-.046)/.102);
++    for(int32 I=0;I<2;++I)
++    {
++        const FVector A=O+Z*34.+Side*(I?17.:-17.);
++        FVector B=Contact[I];
++        if(Grip>0.)
++        {
++            FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMSpringPalm),false,&P);
++            FHitResult Block;
++            if(P.GetWorld()->LineTraceSingleByChannel(Block,A,B,ECC_Visibility,Q))
++                B=Block.bStartPenetrating?A:Block.ImpactPoint+Block.ImpactNormal*3.;
++        }
++        Pose.Wrist[I]=X.InverseTransformPosition(FMath::Lerp(A,B,Grip));
++        Pose.Grip[I]=Grip;
++    }
++    Pose.Active=true;
++    Out=Pose;
++    if(FParse::Param(FCommandLine::Get(),TEXT("EBMWallSpringNativeSmoke"))){static bool Reported=false;if(!Reported){Reported=true;UE_LOG(LogTemp,Display,TEXT("EBM_WALL_SPRING_NATIVE_POSE two palms bound"));}}
++    return true;
++}
++}
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/WallSpring/EBMWallSpring.h
+@@ -0,0 +1,37 @@
++#pragma once
++#include "CoreMinimal.h"
++
++class AEBMCharacter;
++class UPrimitiveComponent;
++class USkeletalMeshComponent;
++namespace EBMCoilReach {struct FFrame;}
++
++namespace EBMWallSpring
++{
++// Transient value on the pawn. No input component, actor, tick or save data.
++class FSpring
++{
++    FVector Normal=FVector::ZeroVector;
++    FVector Centre=FVector::ZeroVector;
++    FVector Contact[2]{FVector::ZeroVector,FVector::ZeroVector};
++    TWeakObjectPtr<UPrimitiveComponent> Support;
++    double Start=-1.;
++    bool bBuffered=false;
++    double Pressed=-1.;
++    FVector Intent=FVector::ZeroVector;
++    bool Push(AEBMCharacter& Hero,double Time);
++
++public:
++    static bool Enabled();
++    void Clear(){*this=FSpring{};}
++
++    // Call with the current service gate each frame on foot, even if no
++    // button is down. Only a true result on the press edge replaces charge.
++    bool Update(AEBMCharacter& Hero,bool bFreshJump,bool bFree);
++
++    // Game-thread capture only. No world pointers enter the pose evaluator.
++    bool Sample(AEBMCharacter& Hero,USkeletalMeshComponent& Mesh,
++                EBMCoilReach::FFrame& Out) const;
++};
++}
++
+
