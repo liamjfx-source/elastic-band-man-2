@@ -47,7 +47,7 @@ FString Award(AEBMCharacter& Hero,UEBMJourney& Run,bool Flight,double Seconds)
         return TEXT("Delivery complete. No payment. Open your adventure again.");
     const auto& M=Model(Flight);
     EBMJourney::FChange T(Hero);
-    const int64 Time=FMath::Max(1,FMath::RoundToInt(Seconds*10.));
+    const int64 Time=FMath::Max<int64>(1,FMath::RoundToInt64(Seconds*10.));
     const int64 Best=T.Get(Page,M.Best);
     T.Increase(Page,M.Count,1);
     T.Set(Page,M.Best,Best?FMath::Min(Best,Time):Time);

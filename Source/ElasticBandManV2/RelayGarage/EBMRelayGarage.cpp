@@ -80,6 +80,8 @@ bool UEBMRelayGarage::Beside(AEBMCharacter& H) const
 bool UEBMRelayGarage::CanPaint(int32 Id) const
 {
     if(!Finish.IsValid() || !IsValid(Stock.Get())) return false;
+    const auto* Known=Style && Parked.IsValidIndex(Style-1)?Parked[Style-1].Get():Stock.Get();
+    if(Finish->GetStaticMesh()!=Known) return false;
     if(!Id) return true;
     return Id>0 && Id<EBMRelay::Colours && Parked.IsValidIndex(Id-1) && Cabin.IsValidIndex(Id-1) &&
         IsValid(Parked[Id-1].Get()) && IsValid(Cabin[Id-1].Get());
@@ -90,9 +92,6 @@ bool UEBMRelayGarage::Paint(int32 Id)
     if(!CanPaint(Id)) return false;
     auto* M=Finish.Get();
     auto* Desired=Id?Parked[Id-1].Get():Stock.Get();
-    // Never modify a separate skin system's replacement or any asset.
-    auto* Known=Style && Parked.IsValidIndex(Style-1)?Parked[Style-1].Get():Stock.Get();
-    if(M->GetStaticMesh()!=Known && M->GetStaticMesh()!=Desired) return false;
     if(M->GetStaticMesh()!=Desired) M->SetStaticMesh(Desired);
     if(M->GetStaticMesh()!=Desired) return false;
     Style=Id;

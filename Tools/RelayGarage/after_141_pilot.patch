@@ -1,0 +1,91 @@
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp
+@@ -10,4 +10,5 @@
+ #include "Components/StaticMeshComponent.h"
+ #include "Components/TextRenderComponent.h"
++#include "../RelayGarage/EBMRelayGarage.h"
+ #include "Engine/StaticMesh.h"
+ #include "Engine/World.h"
+@@ -110,4 +111,6 @@
+         if(!bCanFly||Stops[I].bHasRoof) Route.Add(I);
+     if(!Route.IsEmpty()) Route.Add(0);
++    if(Stops.Num()==6 && Route.Num()==(bFlightKit?5:6))
++        UEBMRelayGarage::Join(*this,*Body.Get());
+ }
+ 
+@@ -156,4 +159,5 @@
+     bInputHeld=true;
+     PC.SetViewTarget(this);
++    UEBMRelayGarage::Seat(*this,Player,Deliveries,PersonalBest);
+     UEBMSkyPilot::Seat(*this,Player,*Body.Get());
+     Instruments->SetVisibility(true);
+@@ -170,4 +174,5 @@
+     UEBMSkyPilot::Leave(*this);
+     BoardAfter=GetWorld()->GetTimeSeconds()+.25;
++    UEBMRelayGarage::End(*this);
+     AEBMCharacter* Rider=Driver;
+     Driver=nullptr;
+@@ -468,5 +473,5 @@
+         {
+             bChargingHere=true;
+-            Charge=FMath::Min(100.,Charge+Dt*14.);
++            Charge=FMath::Min(100.,Charge+Dt*UEBMRelayGarage::Rate(*this));
+             break;
+         }
+@@ -479,8 +484,20 @@
+     }
+     const double Now=GetWorld()->GetTimeSeconds();
++    FString Receipt;
++    if(FindComponentByClass<UEBMRelayGarage>())
++    {
++        const int32 Hub=Route.IsValidIndex(Destination)?Route[Destination]:0;
++        const bool Roof=bFlightKit && Stops.IsValidIndex(Hub) && Stops[Hub].bHasRoof;
++        double Ground=0.;
++        const bool Level=Support(GetActorLocation(),GetActorRotation(),Ride+48.,Roof,Ground) &&
++            FMath::Abs(Ground-Feet.Z)<=(Roof?18.:48.);
++        Receipt=UEBMRelayGarage::Transfer(*this,Destination,Hub,Destination==Route.Num()-1,
++                                         Goal(),Now,Level);
++    }
+     if(Destination==INDEX_NONE)
+     {
+         Destination=0;
+         DispatchTime=Now;
++        if(!Receipt.IsEmpty()){Note(Receipt,4.);return;}
+         Note(bFlightKit?TEXT("Medical relay   |   Land at the four marked roofs"):
+                         TEXT("Local delivery   |   Follow the street stops"));
+@@ -490,4 +507,5 @@
+     if(Route.IsValidIndex(Destination))
+     {
++        if(!Receipt.IsEmpty()){Note(Receipt,4.);return;}
+         Note(FString::Printf(TEXT("Delivered   |   Next stop %s"),*Stops[Route[Destination]].Name));
+         return;
+@@ -495,7 +513,8 @@
+     const double Seconds=Now-DispatchTime;
+     if(PersonalBest<=0||Seconds<PersonalBest) PersonalBest=Seconds;
+-    ++Deliveries;
++    if(Deliveries<MAX_int32) ++Deliveries;
+     Charge=100;
+     Destination=INDEX_NONE;
++    if(!Receipt.IsEmpty()){Note(Receipt,6.);return;}
+     Note(FString::Printf(TEXT("Run %d delivered   %.1f s   |   Best %.1f s"),Deliveries,Seconds,PersonalBest),6);
+ }
+@@ -570,4 +589,5 @@
+     const int32 Steps=FMath::Max(1,FMath::CeilToInt(Dt*90.));
+     for(int32 I=0;I<Steps;++I) Step(Dt/Steps,Throttle,Steer,Lift,bBrake);
++    UEBMRelayGarage::Sample(*this,Dt,bFlying);
+     UpdateCourier(Dt,bUse);
+ 
+--- a/Source/ElasticBandManV2/SkyPilot/EBMSkyPilot.cpp
++++ b/Source/ElasticBandManV2/SkyPilot/EBMSkyPilot.cpp
+@@ -4,4 +4,5 @@
+ #include "../Meridian/EBMMeridianCity.h"
+ #include "../EBMWorld.h"
++#include "../RelayGarage/EBMRelayGarage.h"
+ #include "Animation/AnimSequence.h"
+ #include "Animation/Skeleton.h"
+@@ -99,4 +100,5 @@
+     auto* Stop=Asset(TEXT("Brake"));
+     if(!Shell || !Panel || !Stick || !Gauge || !Stop) return false;
++    Shell=UEBMRelayGarage::Interior(Car,Shell);
+     Tub=Place(Car,*Car.GetRootComponent(),Shell);
+     if(!Tub) return false;
