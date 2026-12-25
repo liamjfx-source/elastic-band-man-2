@@ -187,16 +187,18 @@ class SharedBoss:
             if remaining:
                 return result
             players = u.db.execute("""
-                SELECT c.player,p.player IS NOT NULL AS here FROM ebm.contribution c
-                LEFT JOIN ebm.present p ON p.player=c.player AND p.room=%s
+                SELECT c.player, a.player IS NOT NULL AS available FROM ebm.contribution c
+                LEFT JOIN ebm.account a ON a.player=c.player AND 'cloud'=ANY(a.caps)
+                    AND a.until_at>clock_timestamp()
                 WHERE c.life=%s ORDER BY c.player
-            """, (contact.room, contact.life)).fetchall()
+            """, (contact.life,)).fetchall()
             for p in players:
                 _record(u, p["player"], contact.life, row["boss"])
-                # Private results for disconnected contributors remain
-                # pending until the host's mandatory admission drain.
-                if p["here"]:
-                    drops = _deposit(u, u.load(p["player"], "coop"))
+                # Leaving before the last blow is never a way to bank
+                # unprotected loot. Deliver to an approved profile even
+                # after disconnect. Hold a revoked account's entitlement.
+                if p["available"]:
+                    drops = _deposit(u, u.load(p["player"]))
                     if p["player"] == h.player:
                         result["personal"] = drops
             return result

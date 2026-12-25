@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "task": "V2-031B",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#129 39e849677954dbc024de6caf078d56ce0df22355",
+    "#130 d470f67cd16348f0e611e11e53bc372c1a30123d",
+    "#118 25794c7fc518a80b44b361475d805366ea6504ed roster, #102 916e4c1115219b8494a95d89da43a303cddfdf8d sites",
+    "EBMCombat, EBMWorld and EBMProgression at 150930a3"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "No authoritative host, live service, database or native changes. Requires operator review and commissioned sites."
+  ],
+  "files": [
+    {
+      "path": "Design/SharedBoss/DOT.md",
+      "sha256": "b669825a2aec3272ed509c25d58ccaed9371db26971fcf41df86fc19517d8ab8"
+    },
+    {
+      "path": "Server/SharedBoss/003_raid.sql",
+      "sha256": "48eeaad0f1d2757ef894336b209402bb979d80904044aee6646587056d1eae9c"
+    },
+    {
+      "path": "Server/SharedBoss/__init__.py",
+      "sha256": "91ec2eb4996d5fad26c9c39c6a8f192fac47f6031a121f3656c16e212a9d258c"
+    },
+    {
+      "path": "Server/SharedBoss/encounters.py",
+      "sha256": "88873b5543d2b7b20b8b6b29c51b6c2e2f4177d00f1cfeddb63c627516b2e3bc"
+    },
+    {
+      "path": "Tools/SharedBoss/access.sql",
+      "sha256": "cbf77397c8589c5c8d31596edc9b69bff70bc6cace23692a7856eac6c2179f89"
+    }
+  ]
+}
