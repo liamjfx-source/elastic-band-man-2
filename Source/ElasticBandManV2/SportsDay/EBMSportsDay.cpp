@@ -1,4 +1,7 @@
 #include "EBMSportsDay.h"
+// The public archive keeps native Journey and game hosts as patches.
+// Only the complete candidate owns Sports Day registration and dispatch.
+#if __has_include("../Journey/EBMJourney.h") && __has_include("../CopperMX/EBMCopperMX.h") && __has_include("../MeadowGolf/EBMMeadowGolf.h")
 #include "../EBMWorld.h"
 #include "../Journey/EBMJourney.h"
 #include "../Storybook/EBMStorybook.h"
@@ -246,3 +249,4 @@ static FString Use(const FContext& C,const FString& Topic,const FString& Action)
 
 static EBMBook::FRegister SportsSection({Desk,TEXT("Sports Day   /   Clubs and scorecard"),136,&Show,&Use});
 }
+#endif

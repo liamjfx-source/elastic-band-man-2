@@ -232,8 +232,8 @@
      List.RemoveAll([&](const FSection* P)
      {
 -        return !P || !P->Id || Detail::Provider(P->Id)!=P || !EBMVillage::Available(C,P->Id);
-+        return !P || !P->Id || Detail::Provider(P->Id)!=P || !EBMVillage::Available(C,P->Id) ||
-+               (EBMSportsDay::Enabled() && EBMSportsDay::Member(P->Id));
++        return !P || !P->Id || Detail::Provider(P->Id)!=P ||
++               (EBMSportsDay::Enabled() && EBMSportsDay::Member(P->Id)) || !EBMVillage::Available(C,P->Id);
      });
      if(!Row)
 @@ -234,5 +245,14 @@
