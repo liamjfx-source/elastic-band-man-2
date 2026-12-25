@@ -1,0 +1,375 @@
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
+@@ -175,6 +175,7 @@
+     SetActorTickEnabled(true);
+     UEBMSkyTaxiService::Open(*this,ServicePlan,RotorMesh.Get(),AirTrafficScale);
+     if(StreetNetwork) UEBMMeridianFlow::Open(*this,Traffic.Get(),Stops,*StreetNetwork);
++    if(StreetNetwork) UEBMSkyTaxiService::Road(*this,Sites,StreetNetwork,SwiftMesh.Get());
+     UEBMFootfall::Open(*this);
+     UEBMGoodTurn::Open(*this,Sites,[](const AActor& CivicHost)
+     {
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
+@@ -1,4 +1,6 @@
+ #include "EBMSkyTaxi.h"
++#include "../CityBus/EBMCityBus.h"
++#include "../Meridian/EBMMeridianCar.h"
+ 
+ #include "../EBMWorld.h"
+ #include "Animation/AnimSequence.h"
+@@ -94,6 +96,17 @@
+     }
+     Service->Network=Taxi;
+     return true;
++}
++
++void UEBMSkyTaxiService::Road(AActor& Host,const TArray<FTransform>& Sites,
++              TSharedPtr<const TArray<FMeridianRoadNode>> Graph,UStaticMesh* Swift)
++{
++    if(!Graph || !SkyCab::Released(&Host) || !Host.GetWorld()) return;
++    auto* Service=Host.GetWorld()->GetSubsystem<UEBMSkyTaxiService>();
++    auto* Cab=Service?Service->Network.Get():nullptr;
++    if(!Cab || Cab->GetOwner()!=&Host || Cab->Bus || !Cab->Hull || !Cab->Door) return;
++    Cab->Bus=EBMCoach::FLine::Bind(*Cab,*Cab->Hull.Get(),*Cab->Door.Get(),Swift,
++                                   Sites,MoveTemp(Graph),Cab->Stops);
+ }
+ 
+ void UEBMSkyTaxiService::Close(AActor& Host)
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
+@@ -7,6 +7,8 @@
+ #include "EBMSkyTaxi.generated.h"
+ 
+ class AEBMCharacter;
++struct FMeridianRoadNode;
++namespace EBMCoach { struct FLine; }
+ class AEBMSkyTaxi;
+ class AHUD;
+ class APlayerController;
+@@ -18,7 +20,7 @@
+ class UStaticMesh;
+ class UStaticMeshComponent;
+ 
+-enum class ESkyCabAction : uint8 { Call, Previous, Next, Fly, Skip, Cancel };
++enum class ESkyCabAction : uint8 { Call, Previous, Next, Fly, Skip, Cancel, Service };
+ DECLARE_MULTICAST_DELEGATE_FourParams(FEBMTaxiArrival,AEBMCharacter&,FName,FName,int32);
+ 
+ // Registered by the admitted Meridian host, never by proximity to a map name.
+@@ -30,6 +32,8 @@
+ 
+ public:
+     static bool Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor,float Density);
++    static void Road(AActor& Host,const TArray<FTransform>& Sites,
++                     TSharedPtr<const TArray<FMeridianRoadNode>> Graph,UStaticMesh* Swift);
+     static void Close(AActor& Host);
+     static bool Route(APlayerController& PC,bool bCanStart,float Dt);
+     static bool Running(const APlayerController& PC){return Find(PC)!=nullptr;}
+@@ -73,7 +77,7 @@
+     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+ 
+ private:
+-    enum class ETrip : uint8 { Street, Choose, Boarding, Rise, Cross, Lower, Alight, Hold };
++    enum class ETrip : uint8 { Street, Choose, Boarding, Rise, Cross, Lower, Alight, Hold, Road };
+     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Depot;
+     UPROPERTY(VisibleAnywhere) TObjectPtr<UInstancedStaticMeshComponent> Pads;
+     UPROPERTY(VisibleAnywhere) TObjectPtr<UInstancedStaticMeshComponent> Fleet;
+@@ -126,6 +130,8 @@
+     EBMVisit::FFare Quote;
+     bool bPaid=false;
+     bool bFast=false;
++    bool bBus=false;
++    TSharedPtr<EBMCoach::FLine> Bus;
+ 
+     bool Initialise(const FString& Plan,UStaticMesh* Rotor,float Density);
+     bool ReadPlan(const FString& Plan);
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
+@@ -1,4 +1,6 @@
+ #include "EBMSkyTaxi.h"
++#include "../CityBus/EBMCityBus.h"
++#include "../Meridian/EBMMeridianCar.h"
+ #include "../EBMWorld.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Engine/Engine.h"
+@@ -32,6 +34,7 @@
+         FBox Call() const {return Box(46,125,304,57);}
+         FBox Previous() const {return Box(13,39,51,53);}
+         FBox Next() const {return Box(332,39,51,53);}
++        FBox Service() const {return Box(13,94,370,35);}
+         FBox Confirm() const {return Box(13,132,124,54);}
+         FBox Skip() const {return Box(144,132,111,54);}
+         FBox Cancel() const {return Box(262,132,121,54);}
+@@ -56,7 +59,7 @@
+                            EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Right,
+                            EKeys::Gamepad_LeftShoulder,EKeys::Gamepad_RightShoulder,
+                            EKeys::Gamepad_RightTrigger,EKeys::Gamepad_LeftTrigger,
+-                           EKeys::RightMouseButton,EKeys::Escape})
++                           EKeys::RightMouseButton,EKeys::Tab,EKeys::Escape})
+             if(PC.IsInputKeyDown(K)) return false;
+         return true;
+     }
+@@ -94,6 +97,14 @@
+     if(Trip==ETrip::Choose)
+     {
+         if(!bAllow){RestoreRider(false);return true;}
++        if(Action==ESkyCabAction::Service && Bus)
++        {
++            bBus=!bBus;
++            bNeutral=false;
++            bFast=false;
++            ReasonText.Reset();
++            return true;
++        }
+         if(Action==ESkyCabAction::Next) Choose(1);
+         if(Action==ESkyCabAction::Previous) Choose(-1);
+         if(Action==ESkyCabAction::Fly || Action==ESkyCabAction::Skip)
+@@ -143,6 +154,8 @@
+        (Pointer && View.Skip().Inside(X,Y))) return Fire(ESkyCabAction::Skip);
+     if(Trip==ETrip::Choose)
+     {
++        if(Bus && (Pressed(EKeys::Tab) || Pressed(EKeys::Gamepad_LeftShoulder) ||
++           (Pointer && View.Service().Inside(X,Y)))) return Fire(ESkyCabAction::Service);
+         if(Pressed(EKeys::Left) || Pressed(EKeys::Gamepad_DPad_Left) ||
+            (Pointer && View.Previous().Inside(X,Y))) return Fire(ESkyCabAction::Previous);
+         if(Pressed(EKeys::Right) || Pressed(EKeys::Gamepad_DPad_Right) ||
+@@ -193,7 +206,7 @@
+     if(Trip==ETrip::Street)
+     {
+         if(bOffer && Near(*Hero)!=INDEX_NONE && Free(PC,*Hero))
+-            Button(View.Call(),TEXT("F or Use   /   Air taxi     \u00a32"),true);
++            Button(View.Call(),Bus?TEXT("F / Y    Bus  \u00a31    /    Air taxi  \u00a32"):TEXT("F or Use   /   Air taxi     \u00a32"),true);
+         return;
+     }
+     if(Customer.Get()!=&PC || !Stops.IsValidIndex(Goal)) return;
+@@ -203,17 +216,22 @@
+     const bool bExit=Trip==ETrip::Alight || bReturn;
+     const double Now=GetWorld()->GetTimeSeconds();
+     const bool bHint=!ReasonText.IsEmpty() && (Now<HintUntil || Trip==ETrip::Hold);
+-    const FString Heading=bMenu
++    const FString Heading=bBus && Bus
++        ? (bMenu?FString::Printf(TEXT("MOONBUS    /    \u00a3%d on arrival    /    You have \u00a3%d"),Price(),Hero->Money)
++                :FString::Printf(TEXT("MOONBUS   /   %s   /   %.0f m left"),
++                   bReturn?TEXT("Free return"):(bFast?TEXT("Checking road"):TEXT("Street ride")),bReturn?0.:Bus->Remaining()))
++        : bMenu
+         ? FString::Printf(TEXT("AIR TAXI    /    \u00a3%d on arrival    /    You have \u00a3%d"),Price(),Hero->Money)
+         : FString::Printf(TEXT("AIR TAXI    /    %s    /    %.0f m"),bReturn?TEXT("Free return"):TEXT("Flight"),
+                          (Hull->GetComponentLocation().Z-GetActorLocation().Z-151.)*.01);
+-    Label(View.Box(8,6,380,29),Heading,16.f,Mist);
++    if(Bus && bHint && bMenu) Label(View.Box(8,6,380,29),ReasonText,16.f,Gold);
++    else Label(View.Box(8,6,380,29),Heading,16.f,Mist);
+     Label(View.Box(67,36,262,57),Stops[bReturn?At:Goal].Name,25.f,Paper);
+     if(bMenu)
+     {
+         Button(View.Previous(),TEXT("<"));
+         Button(View.Next(),TEXT(">"));
+-        Button(View.Confirm(),TEXT("Enter / A   Fly"),true);
++        Button(View.Confirm(),bBus?TEXT("Enter / A   Ride"):TEXT("Enter / A   Fly"),true);
+     }
+     else
+     {
+@@ -222,7 +240,8 @@
+     }
+     const FString Line=bHint?ReasonText:(bMenu?TEXT("Choose a stop. Fly or skip for the same fare.") :
+         (bExit?TEXT("Wait for the door."):TEXT("Drag with the right button or use the right stick.")));
+-    Label(View.Box(8,95,380,32),Line,17.f,bHint?Gold:Mist);
++    if(bMenu && Bus) Button(View.Service(),bBus?TEXT("Tab / LB    Switch to air taxi  \u00a32"):TEXT("Tab / LB    Switch to Moonbus  \u00a31"));
++    else Label(View.Box(8,95,380,32),Line,17.f,bHint?Gold:Mist);
+     if(!bExit)
+     {
+         Button(View.Skip(),TEXT("Space / X   Skip"));
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
+@@ -1,4 +1,6 @@
+ #include "EBMSkyTaxi.h"
++#include "../CityBus/EBMCityBus.h"
++#include "../Meridian/EBMMeridianCar.h"
+ #include "../EBMWorld.h"
+ #include "Animation/AnimSequence.h"
+ #include "Components/CapsuleComponent.h"
+@@ -32,7 +34,7 @@
+ 
+ int32 AEBMSkyTaxi::Price() const
+ {
+-    return 2; // Provisional pounds for this city, no charge on refusal or return.
++    return bBus?1:2; // Provisional pounds for this city, no charge on refusal or return.
+ }
+ 
+ int32 AEBMSkyTaxi::Near(const AEBMCharacter& Hero) const
+@@ -160,13 +162,15 @@
+        !Stops.IsValidIndex(Goal) || Goal==At || Customer.Get()!=&PC || Rider.Get()!=&Hero)
+         {Tell(TEXT("Stand still beside the taxi sign to board."));return false;}
+     if(Hero.Money<Price())
+-        {Tell(TEXT("Earn two pounds first. You can still walk there."));return false;}
++        {Tell(bBus?TEXT("Earn one pound for a bus ride."):TEXT("Earn two pounds first. You can still walk there."));return false;}
++    FVector Checked;
+     FCollisionQueryParams Q(SCENE_QUERY_STAT(SkyCabBoard),false,this);
+     Q.AddIgnoredActor(&Hero);
+     if(GetWorld()->LineTraceTestByChannel(Hero.GetActorLocation(),Stops[At].Stand.GetLocation(),ECC_Pawn,Q) ||
+-       !Corridor(Hero,At,Goal))
++       !(bBus?(Bus && Platform(Hero,At,Checked) && Platform(Hero,Goal,Checked) && Bus->Plan(Hero,At,Goal))
++              :Corridor(Hero,At,Goal)))
+         {Tell(TEXT("This route is blocked. Pick another stop."));return false;}
+-    if(!Fit(Hero))
++    if(!Fit(Hero) || (bBus && !bCabinSet))
+         {Tell(TEXT("The passenger seat is unavailable."));return false;}
+     return true;
+ }
+@@ -176,7 +180,7 @@
+     if(Trip!=ETrip::Choose || !Ready(PC,Hero)) return false;
+     if(!Quote.Begin(Hero,Price()))
+     {
+-        Tell(TEXT("Open a writable adventure before flying."));
++        Tell(TEXT("Open a writable adventure before travelling."));
+         return false;
+     }
+     Hero.CancelElasticPowers();
+@@ -191,6 +195,15 @@
+     bTravellerTick=Hero.IsActorTickEnabled();
+     Hull->SetWorldTransform(Start);
+     Hull->SetVisibility(true,true);
++    if(Bus) Bus->Show(bBus);
++    if(bBus)
++    {
++        // Keep the cabin pivot, its camera, rider and sliding gate alive.
++        Hull->SetVisibility(false,false);
++        Window->SetVisibility(false,false);
++        Door->SetVisibility(false,false);
++        for(auto& D:Ducts) D->SetVisibility(false,false);
++    }
+     Door->SetRelativeLocation(FVector(-128,0,0));
+     auto* Movement=Hero.GetCharacterMovement();
+     Movement->StopMovementImmediately();
+@@ -204,7 +217,7 @@
+     if(!Hero.AttachToComponent(Hull,FAttachmentTransformRules::SnapToTargetNotIncludingScale))
+     {
+         RestoreRider(true);
+-        Hero.Notify(TEXT("The taxi could not take you. No fare charged."));
++        Hero.Notify(TEXT("Boarding failed. No fare charged."));
+         return false;
+     }
+     PC.SetIgnoreMoveInput(true);
+@@ -230,6 +243,10 @@
+     case ETrip::Boarding:
+         Duration=bCabinSet?1.1:.8;
+         Seat->PlayAnimation(bCabinSet?BoardClip.Get():LiftClip.Get(),!bCabinSet);
++        break;
++    case ETrip::Road:
++        Duration=1.;
++        Seat->PlayAnimation(SitClip.Get(),true);
+         break;
+     case ETrip::Rise:
+         Duration=21.;
+@@ -292,6 +309,15 @@
+         }
+         return;
+     }
++    if(Trip==ETrip::Road)
++    {
++        if(!bBus || !Bus){Abort();return;}
++        const auto Step=Bus->Drive(*Hero,Dt,bFast);
++        if(Step==EBMCoach::EStep::Waiting)
++            Blocked(bFast?TEXT("Road blocked. Wait or return free."):TEXT("Street busy. Wait, skip or return free."));
++        else if(Step==EBMCoach::EStep::Arrived) TryAlight();
++        return;
++    }
+     Time+=FMath::Clamp(Dt,0.,.12);
+     const double T=FMath::Clamp(Time/Duration,0.,1.);
+     const double U=SkyCabTrip::Ease(T);
+@@ -307,7 +333,7 @@
+         if(T>=1.)
+         {
+             ReasonText.Reset();
+-            SetStage(ETrip::Rise);
++            SetStage(bBus?ETrip::Road:ETrip::Rise);
+             if(bFast) Express();
+         }
+         return;
+@@ -367,7 +393,13 @@
+     auto* Hero=Rider.Get();
+     if(!Hero || !bAttached || bReturn || Trip==ETrip::Alight) return;
+     bFast=true;
+-    if(Trip==ETrip::Boarding){bFast=true;return;}
++    if(Trip==ETrip::Boarding) return;
++    if(bBus)
++    {
++        if(Trip==ETrip::Hold && Interrupted==ETrip::Alight){TryAlight();return;}
++        if(Trip!=ETrip::Road) SetStage(ETrip::Road);
++        return;
++    }
+     const FVector P=Hull->GetComponentLocation();
+     const FVector Top(P.X,P.Y,Altitude), Arrival=SkyCabTrip::Up(End,Altitude);
+     FVector Out;
+@@ -385,6 +417,20 @@
+ {
+     if(!bAttached || !Rider.IsValid()) {RestoreRider(false);return;}
+     bReturn=true;
++    if(bBus)
++    {
++        // Cancel uses the origin as a single rescue destination. Never climb
++        // into the air or assume the platform from boarding is still free.
++        FVector Checked;
++        if(!Bus || !Bus->Dock(*Rider.Get(),Start) || !Platform(*Rider.Get(),FlightFrom,Checked))
++        {
++            Blocked(TEXT("Waiting for a safe place at the first stop."));
++            return;
++        }
++        Hull->SetWorldTransform(Start,false,nullptr,ETeleportType::TeleportPhysics);
++        TryAlight();
++        return;
++    }
+     const FVector P=Hull->GetComponentLocation();
+     const FVector Top(P.X,P.Y,Altitude), Back=SkyCabTrip::Up(Start,Altitude);
+     FVector Out;
+@@ -406,7 +452,9 @@
+     auto* Hero=Rider.Get();
+     const int32 Port=bReturn?FlightFrom:FlightTo;
+     if(!Hero || !Stops.IsValidIndex(Port)){RestoreRider(true);return;}
+-    if(!Clear(Hull->GetComponentLocation(),Stops[Port].Stand.GetLocation(),*Hero) ||
++    const FTransform& Destination=Stops[Port].Stand;
++    if((bBus?(!Bus || !Hull->GetComponentTransform().Equals(Destination,.05) || !Bus->Dock(*Hero,Destination))
++            :!Clear(Hull->GetComponentLocation(),Destination.GetLocation(),*Hero)) ||
+        !Platform(*Hero,Port,StandPoint))
+     {
+         Blocked(TEXT("Please wait for the door to clear."));
+@@ -415,7 +463,7 @@
+     if(Trip!=ETrip::Alight) {SetStage(ETrip::Alight);return;}
+     // Recheck at the last animation frame. A stale quote cannot spend money.
+     if(!bReturn && (!Quote.Current(*Hero,Price()) || bPaid)) {Abort();return;}
+-    const bool Pay=!bReturn;
++    const bool Pay=!bReturn,TookBus=bBus;
+     const FName From=Stops[FlightFrom].Key,To=Stops[FlightTo].Key;
+     const FString Label=Stops[Port].Name;
+     const int32 Fare=Price();
+@@ -428,16 +476,21 @@
+     if(!Hero || !Controller.IsValid() || Controller->GetPawn()!=Hero) return;
+     if(!Pay)
+     {
+-        Hero->Notify(TEXT("Back at the taxi stand. No fare charged."));
++        Hero->Notify(TEXT("Back at the stand. No fare charged."));
+         return;
+     }
+     if(!Hero->GetActorLocation().Equals(Exit,1.) || Near(*Hero)!=Port ||
+        !Receipt.Settle(*Hero,Fare))
+     {
+-        Hero->Notify(TEXT("The landing changed. No fare charged."));
++        Hero->Notify(TEXT("The stop changed. No fare charged."));
+         return;
+     }
+     bPaid=true;
++    if(TookBus)
++    {
++        Hero->Notify(FString::Printf(TEXT("%s   |   Moonbus   \u00a3%d"),*Label,Fare));
++        return; // Only a paid flight is an air stamp.
++    }
+     Hero->Notify(FString::Printf(TEXT("%s   |   Air taxi   \u00a3%d"),*Label,Fare));
+     if(auto* S=GetWorld()->GetSubsystem<UEBMSkyTaxiService>()) S->OnArrived.Broadcast(*Hero,From,To,Fare);
+ }
+@@ -487,6 +540,8 @@
+     if(Seat->GetSkeletalMeshAsset()) Seat->Stop();
+     Seat->SetVisibility(false);
+     Seat->SetSkeletalMesh(nullptr);
++    if(Bus) Bus->Show(false);
++    bBus=bOffer=false;
+     Hull->SetVisibility(false,true);
+     Door->SetRelativeLocation(FVector::ZeroVector);
+     Trip=ETrip::Street;

@@ -1,0 +1,47 @@
+--- a/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
+@@ -79,15 +79,22 @@
+         {
+             const auto& B=Work[I];
+             if(!Run.Get(Page,Key(B.Id,TEXT("owner")))){Time[I]=0.;continue;}
+-            if(!Clock.Open(B.Start,B.End)) continue;
+-            // Only accumulated game time in this session. Never infer
+-            // profits from a wall clock, save timestamp or a date change.
+-            Time[I]=FMath::Min(61.,Time[I]+FMath::Min(1.,double(Dt)));
+-            if(Time[I]<60.) continue;
+             const FString Due=Key(B.Id,TEXT("due"));
+-            if(Run.Get(Page,Due)>MAX_int32-B.Rate) continue;
++            const int64 Owed=Run.Get(Page,Due);
++            if(Owed<0 || Owed>MAX_int32 || B.Rate<=0) continue;
++            const int32 RoomLeft=int32((MAX_int32-Owed)/B.Rate);
++            // Accumulate only open gameplay seconds in this session. A paid
++            // ride holds a Journey revision. Keep the clock ticking but defer
++            // the mutation until the existing passenger owner has released.
++            if(Clock.Open(B.Start,B.End))
++                Time[I]=FMath::Min(60.*RoomLeft+59.999,Time[I]+FMath::Min(1.,double(Dt)));
++            if(Time[I]<60. || H.GetAttachParentActor() || H.IsHidden() ||
++               !H.IsActorTickEnabled() || !H.GetActorEnableCollision()) continue;
++            const int32 Minutes=FMath::Min(RoomLeft,FMath::FloorToInt(Time[I]/60.));
++            if(Minutes<=0) continue;
+             FChange T(H);
+-            if(T.Increase(Page,Due,B.Rate) && T.Commit()) Time[I]-=60.;
++            if(T.Increase(Page,Due,int64(Minutes)*B.Rate) && T.Commit())
++                Time[I]-=60.*Minutes;
+         }
+     }
+ 
+--- a/Source/ElasticBandManV2/GoodTurn/EBMCivicScene.cpp
++++ b/Source/ElasticBandManV2/GoodTurn/EBMCivicScene.cpp
+@@ -49,8 +49,11 @@
+         // The #104 centre is 46 m inwards from its road. Stay on the
+         // forecourt margins outside both garage bays and crossing strips.
+         const double Side=(K%2?1.:-1.)*(1910.+170.*((K/2)%2));
++        // Preserve both candidate passenger bays and the taxi signs.
++        // Keep the entry clear even when a sign has no collision proxy.
++        const double PostX=K<4?-3370.:(K<8?-3490.:-1940.);
+         const FVector Point=City?
+-            Frame.TransformPosition(FVector(-3140.+K/4*300.,Side,0.)):
++            Frame.TransformPosition(FVector(PostX,Side,0.)):
+             Origin+FRotator(0,Frame.Rotator().Yaw+(15.*K),0).Vector()*773.;
+         FHitResult Floor;
+         if(!W->LineTraceSingleByChannel(Floor,Point+FVector(0,0,169),Point-FVector(0,0,191),
