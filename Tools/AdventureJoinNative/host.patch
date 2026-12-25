@@ -1,0 +1,755 @@
+--- a/Source/ElasticBandManV2/EBMBackpackView.cpp
++++ b/Source/ElasticBandManV2/EBMBackpackView.cpp
+@@ -1,6 +1,8 @@
+ #include "EBMStartMenu.h"
++#include "AdventureJoin/EBMAdventureHooks.h"
+ 
+ #include "EBMBackpack.h"
++#include "Journey/EBMJourney.h"
+ #include "EBMWoodlandGuide.h"
+ #include "EBMWorld.h"
+ #include "Brushes/SlateRoundedBoxBrush.h"
+@@ -52,6 +54,8 @@
+     if (Key == TEXT("Healing bundle")) return TEXT("A secured bundle. Heal in Gear when you are hurt. Loose bundles go first.");
+     if (Key == TEXT("Rental ski kit")) return TEXT("Hired skis, boots and poles. Your refundable deposit remains held until you return the kit.");
+     if (Key == TEXT("Owned ski kit")) return TEXT("Your purchased skis, boots and poles. They stay in this adventure\'s inventory.");
++    if (EBMJourney::Enabled())
++        if (const TCHAR* Help = EBMJourney::Description(Key)) return Help;
+     return TEXT("Extra item. The Woodland save cannot store this item yet.");
+ }
+ 
+@@ -313,7 +317,9 @@
+             const ETab Next = Item == TEXT("Healing bundle") || Item == TEXT("Basic axe") ||
+                 Item == TEXT("Rental ski kit") || Item == TEXT("Owned ski kit") ? ETab::Gear :
+                 Item == TEXT("Stone") ? ETab::Skills : ETab::Recipes;
+-            if (EBMSaveRules::KnownItem(*Item, Item.Len()))
++            if (EBMJourney::Product(Item) && UEBMJourney::Find(*Hero) && PackSource != EPage::Drills)
++                Row(Key(TEXT("Open adventure book"), EAction::Stories));
++            else if (EBMSaveRules::KnownItem(*Item, Item.Len()))
+                 Row(Key(FString(TEXT("Open ")) + TabName(Next), EAction::PackTab, static_cast<int32>(Next)));
+         }
+         if (Stock.Bag.AtRisk) Note(TEXT("Loose rewards are in Loot. The shop can secure them."), Gold);
+@@ -321,6 +327,10 @@
+     }
+     case ETab::Gear:
+     {
++        if (UEBMJourney::Find(*Hero) && PackSource != EPage::Drills)
++        {
++            Row(Key(TEXT("Battle loops and wraps"), EAction::Stories, int32(EBMJoined::EBook::Equipment)));
++        }
+         const bool Equipped = View.bAxeEquipped;
+         const bool Owned = Stock.Bag.Axes > 0;
+         const int32 Level = Hero->Level(EEBMSkill::Gathering);
+@@ -354,6 +364,11 @@
+     }
+     case ETab::Recipes:
+     {
++        if (UEBMJourney::Find(*Hero) && PackSource != EPage::Drills)
++        {
++            Row(Key(TEXT("Workshop recipes"), EAction::Stories, int32(EBMJoined::EBook::Recipes)));
++            Row(Key(TEXT("Paid orders"), EAction::Stories, int32(EBMJoined::EBook::Orders)));
++        }
+         const auto& Bag = Stock.Bag;
+         const auto Mill = Stock.Mill();
+         const bool TimberPin = Training.Tracking == EPin::Timber;
+@@ -406,6 +421,13 @@
+     }
+     case ETab::Loot:
+     {
++        if (UEBMJourney::Find(*Hero) && PackSource != EPage::Drills)
++        {
++            const FString Warning = EBMJoined::Risk(*Hero);
++            if (!Warning.IsEmpty()) Note(Warning, Gold);
++            Row(Key(TEXT("Field collection"), EAction::Stories, int32(EBMJoined::EBook::Finds)));
++            Row(Key(TEXT("Visit the counter"), EAction::Stories, int32(EBMJoined::EBook::Shop)));
++        }
+         Row(Copy(TEXT("Secured"), 18, Mint));
+         Note(FString::Printf(TEXT("Wallet   £%d     Bundles   %d"), Stock.Wallet, Stock.Safe));
+         Row(Copy(TEXT("At risk"), 18, Gold));
+--- a/Source/ElasticBandManV2/EBMHostileFreightCombat.cpp
++++ b/Source/ElasticBandManV2/EBMHostileFreightCombat.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMHostileFreightCombat.h"
++#include "AdventureJoin/EBMAdventureHooks.h"
+ #include "EBMWorld.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Components/InstancedStaticMeshComponent.h"
+@@ -78,6 +79,7 @@
+             }
+             Ring->SetHiddenInGame(true);BossRing=Ring;
+         }
++        EBMJoined::Freight(*N,Name);
+         Units.Add(N);
+     }
+     UE_LOG(LogTemp,Display,TEXT("EBM_HOSTILE_FREIGHT markers=%d spawned=%d"),Markers.Num(),Units.Num());
+--- a/Source/ElasticBandManV2/EBMProfileStore.cpp
++++ b/Source/ElasticBandManV2/EBMProfileStore.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMProfileStore.h"
++#include "Workshop/EBMWorkshop.h"
+ 
+ #include "EBMSaveInternal.h"
+ #include "EBMWorld.h"
+@@ -19,7 +20,9 @@
+ 
+ bool UEBMProfileSave::ValidProfile() const
+ {
+-    return ProfileFormat == EBMProfiles::Format && Schema == EBMSaveRules::Version &&
++    const bool Known = (ProfileFormat == EBMProfiles::Format && Journey.EmptyLegacy()) ||
++        (ProfileFormat == EBMJourney::Format && EBMJourney::Enabled() && Journey.Accepts(Inventory));
++    return Known && Schema == EBMSaveRules::Version &&
+         EBMProfiles::ValidNumber(ProfileNumber) && EBMProfiles::ValidColour(HeroPaletteIndex) &&
+         (DisplayName.IsEmpty() || DisplayName == EBMProfiles::NormaliseDisplayName(DisplayName, ProfileNumber)) &&
+         AdventureId.IsValid() && SavedUtcTicks > 0 && SavedUtcTicks <= FDateTime::MaxValue().GetTicks();
+@@ -28,7 +31,8 @@
+ bool UEBMProfileSave::SameProfile(const UEBMProfileSave& Other) const
+ {
+     return ProfileFormat == Other.ProfileFormat && ProfileNumber == Other.ProfileNumber &&
+-        AdventureId == Other.AdventureId && SavedUtcTicks == Other.SavedUtcTicks && DisplayName == Other.DisplayName && Matches(Other);
++        AdventureId == Other.AdventureId && SavedUtcTicks == Other.SavedUtcTicks && DisplayName == Other.DisplayName &&
++        Journey.Same(Other.Journey) && Matches(Other);
+ }
+ 
+ namespace EBMProfiles
+@@ -39,8 +43,10 @@
+ using EBMSaveRules::Status;
+ using EBMLocalSave::FHistory;
+ 
+-FString NameFor(int32 Number, int32 Side)
+-{
++FString NameFor(int32 Number, int32 Side, bool bExtended)
++{
++    if (bExtended)
++        return FString::Printf(TEXT("EBMV2_Journey_%d_%s"), Number + 1, Side == 0 ? TEXT("A") : TEXT("B"));
+     return FString::Printf(TEXT("EBMV2_Adventure_%d_%s"), Number + 1, Side == 0 ? TEXT("A") : TEXT("B"));
+ }
+ 
+@@ -57,14 +63,20 @@
+     if (!ValidNumber(Number)) return Result;
+     Card.Number = Number;
+     auto& Files = Result.Files;
++    // Any evidence of a Journey copy precludes silently loading an older
++    // adventure. This includes damaged, read-only and unsupported copies.
++    const bool bExtended = EBMJourney::Enabled() &&
++        (UGameplayStatics::DoesSaveGameExist(NameFor(Number, 0, true), 0) ||
++         UGameplayStatics::DoesSaveGameExist(NameFor(Number, 1, true), 0));
+     const UEBMProfileSave* Profiles[2] = {};
+     for (int32 Side = 0; Side < 2; ++Side)
+     {
+         auto& Copy = Files.Copies[Side];
+-        Copy = EBMLocalSave::Read(*NameFor(Number, Side), false, true);
++        Copy = EBMLocalSave::Read(*NameFor(Number, Side, bExtended), false, true);
+         if (!Copy.Data) continue;
+         Profiles[Side] = CastChecked<UEBMProfileSave>(Copy.Data.Get());
+-        if (Profiles[Side]->ProfileNumber != Number)
++        if (Profiles[Side]->ProfileNumber != Number ||
++            Profiles[Side]->ProfileFormat != (bExtended ? EBMJourney::Format : Format))
+         {
+             Card.Issue = Issue::Conflict;
+             return Result;
+@@ -73,7 +85,13 @@
+ 
+     // Slot one can continue a pre-menu adventure. Do not rename, update
+     // or remove a single byte of the old files, even on first migration.
+-    if (Number == 0 && Files.Copies[0].Info.State == Status::Missing &&
++    if (bExtended && Files.Copies[0].Info.State == Status::Missing &&
++        Files.Copies[1].Info.State == Status::Missing)
++    {
++        Card.Issue = Issue::Recovery;
++        return Result;
++    }
++    if (!bExtended && Number == 0 && Files.Copies[0].Info.State == Status::Missing &&
+         Files.Copies[1].Info.State == Status::Missing)
+     {
+         Files = EBMLocalSave::History();
+@@ -84,7 +102,8 @@
+     {
+         const bool Both = Profiles[0] && Profiles[1];
+         if (Both && (Profiles[0]->AdventureId != Profiles[1]->AdventureId ||
+-                     Profiles[0]->HeroPaletteIndex != Profiles[1]->HeroPaletteIndex))
++                     Profiles[0]->HeroPaletteIndex != Profiles[1]->HeroPaletteIndex ||
++                     (bExtended && Profiles[0]->DisplayName != Profiles[1]->DisplayName)))
+         {
+             Card.Issue = Issue::Conflict;
+             return Result;
+@@ -104,6 +123,7 @@
+     const auto& Progress = *Source.Data;
+     Card.Colour = Progress.HeroPaletteIndex < 0 ? 0 : Progress.HeroPaletteIndex;
+     Card.DisplayName = NormaliseDisplayName(Card.bOlder ? FString() : Profiles[Best]->DisplayName, Number);
++    Card.bCopyOnSave = EBMJourney::Enabled() && !bExtended;
+     Card.Sequence = Progress.Sequence;
+     Card.Pounds = Progress.Money;
+     for (int64 XP : Progress.XP) Card.TotalLevel += EBMProgression::LevelForXp(XP);
+@@ -141,13 +161,24 @@
+     if (bCreating && (!Fresh(Player) || Settings.bAxeEquipped || Settings.TutorialMilestones))
+         return Refuse(Error, TEXT("New adventures need a fresh start at the tent. Your progress is safe."));
+ 
++    const bool UsingBook = EBMJourney::Enabled();
++    auto* Session = UEBMJourney::WorldOf(Player);
++    if (UsingBook && (!Session || (bCreating ? UEBMJourney::Find(Player) != nullptr :
++        (!Session->Writable() || !Session->Owns(Player, Card.Number, Card.AdventureId, Card.Sequence)))))
++        return Refuse(Error, TEXT("Choose the same adventure again. Your files are safe."));
++
+     const auto Current = Open(Card.Number);
+     if (!Card.SameRevision(Current.Card) || Current.Files.Choice.WriteIndex < 0)
+         return Refuse(Error, TEXT("This save has changed. Reopen the game before saving."));
+     TStrongObjectPtr<UEBMProfileSave> Data(NewObject<UEBMProfileSave>());
+     Data->Schema = EBMSaveRules::Version;
+     Data->Sequence = Current.Files.Choice.NextSequence;
+-    Data->ProfileFormat = Format;
++    Data->ProfileFormat = UsingBook ? EBMJourney::Format : Format;
++    if (UsingBook)
++    {
++        if (bCreating) Data->Journey.Version = EBMJourney::Revision;
++        else Data->Journey = Session->Book();
++    }
+     Data->ProfileNumber = Card.Number;
+     Data->DisplayName = NormaliseDisplayName(bCreating ? Name : Card.DisplayName, Card.Number);
+     Data->HeroPaletteIndex = Colour;
+@@ -158,8 +189,16 @@
+     if (!EBMSaveCodec::Encode(*Data, Bytes))
+         return Refuse(Error, TEXT("This progress cannot be saved safely. Your files are unchanged."));
+ 
+-    const int32 Side = Card.bOlder ? 0 : Current.Files.Choice.WriteIndex;
+-    const FString Path = NameFor(Card.Number, Side);
++    const bool Import = Card.bOlder || Card.bCopyOnSave;
++    const int32 Side = Import ? 0 : Current.Files.Choice.WriteIndex;
++    const FString Path = NameFor(Card.Number, Side, UsingBook);
++    // Also re-open after serialisation. A late migration or externally
++    // changed file must not become the destination of a stale menu action.
++    if (!Card.SameRevision(Open(Card.Number).Card) ||
++        (UsingBook && (Import || bCreating) &&
++         (UGameplayStatics::DoesSaveGameExist(NameFor(Card.Number, 0, true), 0) ||
++          UGameplayStatics::DoesSaveGameExist(NameFor(Card.Number, 1, true), 0))))
++        return Refuse(Error, TEXT("Another copy appeared. Reopen the adventure list."));
+     if (!UGameplayStatics::SaveDataToSlot(Bytes, Path, 0))
+         return Refuse(Error, TEXT("Could not write the save. Check storage and keep the game open."));
+ 
+@@ -167,13 +206,20 @@
+     const auto ReadBack = Open(Card.Number);
+     // A successful write must also leave the retained side alone. Migration
+     // writes to a different pair, where the second side must still be empty.
+-    const auto Retained = Card.bOlder ? FCopyRevision{} : Card.Copies[1 - Side];
+-    if (ReadBack.Card.bOlder || ReadBack.Files.Choice.LoadIndex != Side ||
++    const auto Retained = Import ? FCopyRevision{} : Card.Copies[1 - Side];
++    if (ReadBack.Card.bOlder || ReadBack.Card.bCopyOnSave || ReadBack.Files.Choice.LoadIndex != Side ||
+         !Retained.Matches(ReadBack.Card.Copies[1 - Side]) ||
+         !ReadBack.Files.Copies[Side].Data ||
+         !Data->SameProfile(*CastChecked<UEBMProfileSave>(ReadBack.Files.Copies[Side].Data.Get())))
+         return Refuse(Error, TEXT("Could not verify the new copy. Keep the game open."));
+     Card = ReadBack.Card;
++    if (UsingBook)
++    {
++        if (bCreating)
++            Session->Start(Player, Card.Number, Card.AdventureId, Card.Sequence, Card.Writable(), Data->Journey);
++        else Session->Stored(Card.AdventureId, Card.Sequence);
++        if (bCreating) EBMWorkshop::RefreshLight(Player);
++    }
+     return true;
+ }
+ }
+@@ -182,7 +228,8 @@
+ {
+     return Number == Other.Number && Sequence == Other.Sequence && AdventureId == Other.AdventureId &&
+         Copies[0].Matches(Other.Copies[0]) && Copies[1].Matches(Other.Copies[1]) &&
+-        Colour == Other.Colour && DisplayName == Other.DisplayName && Issue == Other.Issue && bOlder == Other.bOlder;
++        Colour == Other.Colour && DisplayName == Other.DisplayName && Issue == Other.Issue && bOlder == Other.bOlder &&
++        bCopyOnSave == Other.bCopyOnSave;
+ }
+ 
+ FCard Inspect(int32 Number) { return Open(Number).Card; }
+@@ -206,7 +253,7 @@
+     if (Player.GetAttachParentActor())
+         return Refuse(Error, TEXT("Leave your ride and stand on the ground first."));
+     for (const auto& Item : Player.Inventory)
+-        if (!EBMSaveRules::KnownItem(*Item.Key, Item.Key.Len()))
++        if (!EBMJourney::CanCarry(Item.Key))
+             return Refuse(Error, TEXT("This version cannot store all the items in your pack. Your files are unchanged."));
+     if (EBMLocalSave::CheckPlayer(Player, bRequireCamp)) return true;
+     Error = Player.Notice;
+@@ -234,7 +281,29 @@
+     const int32 Side = Current.Files.Choice.LoadIndex;
+     if (Side < 0 || !Card.SameRevision(Current.Card))
+         return Refuse(Error, TEXT("This save has changed. Review the adventure list again."));
+-    EBMLocalSave::Restore(Player, *Current.Files.Copies[Side].Data, Settings);
++    auto* Session = UEBMJourney::WorldOf(Player);
++    const auto& Snapshot = *Current.Files.Copies[Side].Data;
++    FEBMProgressBook Incoming;
++    if (EBMJourney::Enabled())
++    {
++        if (!Session || (UEBMJourney::Find(Player) &&
++            !Session->Owns(Player, Card.Number, Card.AdventureId, Card.Sequence)))
++            return Refuse(Error, TEXT("This adventure is for a different session."));
++        if (Card.bCopyOnSave) Incoming.Version = EBMJourney::Revision;
++        else
++        {
++            const auto* Profile = Cast<UEBMProfileSave>(&Snapshot);
++            if (!Profile || Profile->ProfileFormat != EBMJourney::Format)
++                return Refuse(Error, TEXT("This adventure needs its matching version."));
++            Incoming = Profile->Journey;
++        }
++        if (!Incoming.Accepts(Snapshot.Inventory))
++            return Refuse(Error, TEXT("Your activities could not be restored. Nothing was changed."));
++    }
++    EBMLocalSave::Restore(Player, Snapshot, Settings);
++    if (EBMJourney::Enabled())
++        Session->Start(Player, Card.Number, Card.AdventureId, Card.Sequence, Card.Writable(), Incoming);
++    EBMWorkshop::RefreshLight(Player);
+     return true;
+ }
+ }
+--- a/Source/ElasticBandManV2/EBMProfileStore.h
++++ b/Source/ElasticBandManV2/EBMProfileStore.h
+@@ -3,6 +3,7 @@
+ #include "CoreMinimal.h"
+ #include "EBMSaveGame.h"
+ #include "EBMSaveRules.h"
++#include "Journey/EBMJourney.h"
+ #include "EBMProfileStore.generated.h"
+ 
+ // The v3 player payload stays compatible with the existing two-slot reader.
+@@ -17,6 +18,8 @@
+     UPROPERTY(SaveGame) FGuid AdventureId;
+     UPROPERTY(SaveGame) int64 SavedUtcTicks = 0;
+     UPROPERTY(SaveGame) FString DisplayName;
++
++    UPROPERTY(SaveGame) FEBMProgressBook Journey;
+ 
+     bool ValidProfile() const;
+     bool SameProfile(const UEBMProfileSave& Other) const;
+@@ -56,6 +59,9 @@
+     FString DisplayName;
+     EBMSaveRules::Issue Issue = EBMSaveRules::Issue::None;
+     bool bOlder = false;
++    // Loaded from a named #90 pair or a pre-menu import. First save writes
++    // to a different A/B namespace. Those original slots are read-only.
++    bool bCopyOnSave = false;
+     FCopyRevision Copies[2];
+     bool Empty() const { return ValidNumber(Number) && Sequence == 0 && Issue == EBMSaveRules::Issue::None; }
+     bool Readable() const { return ValidNumber(Number) && Sequence > 0; }
+--- a/Source/ElasticBandManV2/EBMSaveGame.cpp
++++ b/Source/ElasticBandManV2/EBMSaveGame.cpp
+@@ -14,8 +14,11 @@
+ {
+ static bool KnownKeys(const UEBMSaveGame& Snapshot)
+ {
++    const auto* Profile = Cast<UEBMProfileSave>(&Snapshot);
++    const bool Extended = EBMJourney::Enabled() && Profile && Profile->ProfileFormat == EBMJourney::Format;
+     for (const auto& Pair : Snapshot.Inventory)
+-        if (!EBMSaveRules::KnownItem(*Pair.Key, Pair.Key.Len())) return false;
++        if (!EBMSaveRules::KnownItem(*Pair.Key, Pair.Key.Len()) &&
++            !(Extended && EBMJourney::Product(Pair.Key))) return false;
+     return true;
+ }
+ 
+@@ -62,8 +65,14 @@
+     Result.Info.State = Status::Unsupported;
+     if (Raw->GetClass() != (bProfile ? UEBMProfileSave::StaticClass() : UEBMSaveGame::StaticClass()))
+         return Result;
+-    if (bProfile && CastChecked<UEBMProfileSave>(Raw)->ProfileFormat != EBMProfiles::Format)
+-        return Result;
++    if (bProfile)
++    {
++        const auto* Profile = CastChecked<UEBMProfileSave>(Raw);
++        const bool Original = Profile->ProfileFormat == EBMProfiles::Format && Profile->Journey.EmptyLegacy();
++        const bool Extended = EBMJourney::Enabled() && Profile->ProfileFormat == EBMJourney::Format &&
++            Profile->Journey.Accepts(Profile->Inventory);
++        if (!Original && !Extended) return Result;
++    }
+     auto* Snapshot = CastChecked<UEBMSaveGame>(Raw);
+     if (Snapshot->Schema != Expected || !KnownKeys(*Snapshot)) return Result;
+     Result.Info.State = Status::Damaged;
+@@ -252,6 +261,11 @@
+ 
+ bool Save(AEBMCharacter& Player, const FPreferences& State)
+ {
++    if (EBMJourney::Enabled())
++    {
++        Player.Notify(TEXT("Save and continue through your adventure in the pause menu."));
++        return false;
++    }
+     if (!CheckPlayer(Player, false)) return false;
+     const FHistory Current = History();
+     if (Current.Choice.WriteIndex < 0) return Refuse(Player, Current.Choice.Problem);
+@@ -284,6 +298,11 @@
+ 
+ bool Load(AEBMCharacter& Player, FPreferences& OutState)
+ {
++    if (EBMJourney::Enabled())
++    {
++        Player.Notify(TEXT("Save and continue through your adventure in the pause menu."));
++        return false;
++    }
+     if (!CheckPlayer(Player, true)) return false;
+     const FHistory Current = History();
+     if (Current.Choice.LoadIndex < 0) return Refuse(Player, Current.Choice.Problem);
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMStartMenu.h"
++#include "AdventureJoin/EBMAdventureHooks.h"
+ 
+ #include "EBMWorld.h"
+ #include "EBMWoodlandGameMode.h"
+@@ -11,6 +12,8 @@
+ #include "Framework/Application/SlateApplication.h"
+ #include "Widgets/Input/SEditableTextBox.h"
+ #include "Engine/GameViewportClient.h"
++#include "UnrealClient.h"
++#include "Containers/Ticker.h"
+ #include "Engine/SkeletalMesh.h"
+ #include "Engine/World.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+@@ -117,6 +120,13 @@
+ 
+ bool UEBMStartMenu::Step()
+ {
++    // Native disposable profile witness, opt-in only. Uses the actual menu action handlers.
++    const bool QAnew=FParse::Param(FCommandLine::Get(),TEXT("EBMAdventureJoinNativeNew"));
++    const bool QAreload=FParse::Param(FCommandLine::Get(),TEXT("EBMAdventureJoinNativeReload"));
++    static int32 Phase=0;
++    static double When=0.;
++    const double Real=FPlatformTime::Seconds();
++
+     UpdatePlayerNameTag();
+     if (Page == EPage::Off) return false;
+     if (Page == EPage::Starting)
+@@ -134,9 +144,52 @@
+             Detach();
+             return false;
+         }
++        if((QAnew||QAreload) && Phase==0 && Page==EPage::Title)
++        {
++            if(QAnew)
++            {
++                Handle(EAction::NewGame);
++                DraftPlayerName=TEXT("Native QA Coil");
++                Handle(EAction::Colour,2);
++                Handle(EAction::Create);
++            }
++            else Handle(EAction::Continue);
++            Phase=1; When=Real+1.; if(Page!=EPage::Playing){UE_LOG(LogTemp,Error,TEXT("EBM_ADVENTURE_JOIN_NATIVE title action failed page=%d message=%s"),int32(Page),*Message); FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float){FPlatformMisc::RequestExitWithStatus(false,147);return false;}),1.f);}
++        }
+         return true;
+     }
+     if (Page != EPage::Playing) return true;
++        if((QAnew||QAreload) && Phase==1 && Real>=When)
++        {
++            auto* Run=UEBMJourney::Find(*Hero);
++            bool OK=Page==EPage::Playing && Active.Readable() && Active.DisplayName==TEXT("Native QA Coil") &&
++                Active.Colour==2 && Run && Run->Writable() && Hero->GetPlayerState() &&
++                Hero->GetPlayerState()->GetPlayerName()==Active.DisplayName;
++            if(QAnew && OK)
++            {
++                const int32 Before=Hero->Inventory.FindRef(TEXT("Logs"));
++                const int64 X=Hero->XP[int32(EEBMSkill::Gathering)];
++                OK=Hero->AddItem(TEXT("Logs"),3);
++                Hero->Award(EEBMSkill::Gathering,12);
++                const bool Changed=Hero->Inventory.FindRef(TEXT("Logs"))==Before+3 && Hero->XP[int32(EEBMSkill::Gathering)]==X+12;
++                OK=OK&&Changed;
++                Handle(EAction::Pause);
++                FString Why;
++                OK=OK&&Page==EPage::Pause&&SaveActive(Why);
++                Handle(EAction::Stories,int32(EBMJoined::EBook::Recipes));
++                OK=OK&&Page==EPage::Stories;
++                UE_LOG(LogTemp,Display,TEXT("EBM_ADVENTURE_JOIN_NATIVE new=%d sequence=%lld log=%d xp=%lld book=%d note=%s"),OK?1:0,Active.Sequence,Hero->Inventory.FindRef(TEXT("Logs")),Hero->XP[int32(EEBMSkill::Gathering)],Run->Book().Version,*Why);
++                FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeAdventureBook.png")),false,false);
++            }
++            else if(QAreload)
++            {
++                OK=OK&&Hero->Inventory.FindRef(TEXT("Logs"))>=3&&Hero->XP[int32(EEBMSkill::Gathering)]>=12; if(OK){Handle(EAction::Pause);Handle(EAction::Stories,int32(EBMJoined::EBook::Recipes));OK=Page==EPage::Stories;FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeAdventureBookUI.png")),true,false);}
++                UE_LOG(LogTemp,Display,TEXT("EBM_ADVENTURE_JOIN_NATIVE reload=%d sequence=%lld log=%d xp=%lld book=%d"),OK?1:0,Active.Sequence,Hero->Inventory.FindRef(TEXT("Logs")),Hero->XP[int32(EEBMSkill::Gathering)],Run?Run->Book().Version:0);
++            }
++            if(!OK)UE_LOG(LogTemp,Error,TEXT("EBM_ADVENTURE_JOIN_NATIVE failure page=%d active=%d name=%s message=%s"),int32(Page),Active.Readable()?1:0,*Active.DisplayName,*Message);
++            Phase=OK?2:3; FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([OK](float){FPlatformMisc::RequestExitWithStatus(false,OK?0:147);return false;}),1.5f);
++        }
++
+     UpdateGuide(false);
+     if (bBlockRelease)
+     {
+@@ -356,6 +409,7 @@
+     Display(EPage::Playing);
+     Hero->Notify(!Active.Writable() ? EBMProfiles::Problem(Active) :
+         bNew ? TEXT("Adventure created. Save progress from the pause menu.") :
++        Active.bCopyOnSave ? TEXT("Earlier adventure loaded. Save to start a separate Journey copy.") :
+         Active.bOlder ? TEXT("Earlier progress loaded. Save to keep a separate menu copy.") :
+                         TEXT("Welcome back. Unsecured loot is still at risk."));
+ }
+@@ -390,6 +444,9 @@
+     case EPage::Colours: Display(ColourSource); break;
+     case EPage::Checklist:
+     case EPage::Drills: Display(EPage::Journal); break;
++    case EPage::Stories:
++        Display(Story.Back() ? EPage::Stories : StorySource);
++        break;
+     case EPage::Backpack:
+         if (PackSource != EPage::Playing) Display(PackSource);
+         else if (Leave()) Display(EPage::Playing);
+@@ -424,8 +481,29 @@
+     case EAction::Pause:
+         if (Page == EPage::Backpack) Display(EPage::Pause);
+         break;
++    case EAction::Stories:
++        if ((Page == EPage::Pause || Page == EPage::Backpack) && UEBMJourney::Find(*Hero))
++        {
++            StorySource = Page;
++            if (EBMJoined::Open(Story, Value)) Display(EPage::Stories);
++            else Display(Page, TEXT("That chapter is unavailable in this build."));
++        }
++        break;
++    case EAction::StoryPick:
++        if (Page == EPage::Stories && UEBMJourney::Find(*Hero))
++        {
++            if (Bridge.Busy && Bridge.Busy(*Local, *Hero))
++                Display(EPage::Stories, TEXT("Finish your activity and come back."));
++            else
++            {
++                const uint32 Done = Guide ? Guide->View.Book.Earned : Settings.TutorialMilestones;
++                const FString Result = Story.Choose(*Hero, Done, Value);
++                Display(EPage::Stories, Result);
++            }
++        }
++        break;
+     case EAction::Resume:
+-        if (Page == EPage::Pause || Page == EPage::Journal || Page == EPage::Backpack)
++        if (Page == EPage::Pause || Page == EPage::Journal || Page == EPage::Backpack || Page == EPage::Stories)
+         {
+             if (Leave()) Display(EPage::Playing);
+             else Display(Page, TEXT("The game is still paused. Try Resume again."));
+--- a/Source/ElasticBandManV2/EBMStartMenu.h
++++ b/Source/ElasticBandManV2/EBMStartMenu.h
+@@ -6,6 +6,7 @@
+ #include "EBMProfileStore.h"
+ #include "EBMBackpack.h"
+ #include "EBMWoodlandGuideRules.h"
++#include "Storybook/EBMStorybook.h"
+ #include "EBMStartMenu.generated.h"
+ 
+ class AEBMController;
+@@ -55,13 +56,13 @@
+ private:
+     enum class EPage : uint8
+     {
+-        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Drills, Backpack, SettingsPage, Help, Reload, Return, Quit, Off
++        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Drills, Backpack, SettingsPage, Help, Reload, Return, Quit, Off, Stories
+     };
+     enum class EAction : uint8
+     {
+         Pause, Resume, NewGame, Continue, Slots, Slot, Colour, EditName, Create, Save, Reload,
+         Return, Guide, Journal, Checklist, Drills, Practise, Help, Quit, Accept, SaveAndLeave, Back,
+-        Backpack, SettingsPage, ToggleMarkers, PackTab, PackItem, PackPage, PackSkill, PackPin, PackCompare, PackAxe, PackHeal, PackReady
++        Backpack, SettingsPage, ToggleMarkers, PackTab, PackItem, PackPage, PackSkill, PackPin, PackCompare, PackAxe, PackHeal, PackReady, Stories, StoryPick
+     };
+ 
+     UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
+@@ -74,6 +75,8 @@
+     EPage ColourSource = EPage::Title;
+     EPage PackSource = EPage::Pause;
+     EBMBackpack::FPanel Pack;
++    EBMBook::FPanel Story;
++    EPage StorySource = EPage::Pause;
+     EBMProfiles::FCard Cards[EBMProfiles::Count];
+     EBMProfiles::FCard Active;
+     EBMLocalSave::FPreferences Settings;
+--- a/Source/ElasticBandManV2/EBMStartMenuTitle.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuTitle.cpp
+@@ -303,7 +303,7 @@
+         Line(FString::Printf(TEXT("%s  /  %s"), *Card.DisplayName, ColourName(Card.Colour)), 19, White);
+         Line(FString::Printf(TEXT("Total level %d   /   £%d"), Card.TotalLevel, Card.Pounds), 22, White);
+         if (!Card.Writable()) Line(EBMProfiles::Problem(Card), 16, Yellow);
+-        else if (Card.bOlder) Line(TEXT("Earlier save"), 16, Yellow);
++        else if (Card.bOlder || Card.bCopyOnSave) Line(TEXT("Earlier save"), 16, Yellow);
+         if (EmptySlot == INDEX_NONE) Line(TEXT("No empty slots"), 16, Yellow);
+     }
+     else if (EmptySlot != INDEX_NONE)
+--- a/Source/ElasticBandManV2/EBMStartMenuView.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuView.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMStartMenu.h"
++#include "AdventureJoin/EBMAdventureHooks.h"
+ 
+ #include "EBMWorld.h"
+ #include "EBMWoodlandGuide.h"
+@@ -359,7 +360,7 @@
+     {
+         FString Result = FString::Printf(TEXT("%s   /   Total level %d   /   £%d"),
+                                           ColourName(Card.Colour), Card.TotalLevel, Card.Pounds);
+-        if (Card.bOlder) Result += TEXT("   /   Earlier save");
++        if (Card.bOlder || Card.bCopyOnSave) Result += TEXT("   /   Earlier save");
+         else if (Card.SavedUtcTicks > 0)
+             Result += FString(TEXT("\n")) + FDateTime(Card.SavedUtcTicks).ToString(TEXT("%d/%m/%Y   %H:%M UTC"));
+         if (!Card.Writable()) Result += FString(TEXT("\n")) + EBMProfiles::Problem(Card);
+@@ -437,13 +438,16 @@
+         Heading(FString::Printf(TEXT("ADVENTURE %d    /    %s"), Active.Number + 1,
+                                 ColourName(Active.Colour)), TEXT("Paused"));
+         if (!Active.Writable()) Paragraph(EBMProfiles::Problem(Active), Sun);
+-        else if (Active.bOlder) Paragraph(TEXT("Saving creates a separate copy. Your earlier save stays intact."), Ice);
++        else if (Active.bOlder || Active.bCopyOnSave) Paragraph(TEXT("Saving creates a separate copy. Your earlier save stays intact."), Ice);
++        else if (const auto* Session = Hero ? UEBMJourney::Find(*Hero) : nullptr; Session && Session->Dirty())
++            Paragraph(TEXT("You have new adventure progress. Save to keep your changes."), Ice);
+         else if (Guide && Guide->Training.Dirty())
+             Paragraph(TEXT("Your backpack practice has changed. Save before reloading."), Sun);
+         else Paragraph(TEXT("Save while standing still. Reload at the tent."), Mist);
+         Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 12.f);
+         if (Guide) Row(Button(TEXT("Backpack"), EAction::Backpack), 6.f);
+         if(AEBMController::PlayerHUDEnabled())Row(Button(TEXT("Settings  [K]"),EAction::SettingsPage),6.f);
++        if (Hero && UEBMJourney::Find(*Hero)) Row(Button(TEXT("Adventure book"), EAction::Stories), 6.f);
+         if (Active.Writable()) Row(Button(TEXT("Save progress"), EAction::Save), 6.f);
+         Row(Button(TEXT("Reload at camp"), EAction::Reload), 6.f);
+         GuideToggle();
+@@ -453,6 +457,22 @@
+         Row(Button(TEXT("Quit game"), EAction::Quit), 6.f);
+ #endif
+         break;
++    case EPage::Stories:
++    {
++        if (!IsValid(Hero)) return;
++        const uint32 Done = Guide ? Guide->View.Book.Earned : Settings.TutorialMilestones;
++        const auto& View = Story.Display(*Hero, Done);
++        Heading(View.Tag, View.Heading);
++        if (Story.Home()) Paragraph(EBMJoined::Ahead(*Hero), Paper);
++        else if (!View.Text.IsEmpty()) Paragraph(View.Text, Paper);
++        if (!View.Detail.IsEmpty()) Paragraph(View.Detail, Mist);
++        if (!View.Hint.IsEmpty()) Paragraph(View.Hint, Ice);
++        for (int32 K = 0; K < View.Choices.Num(); ++K)
++            Row(Button(View.Choices[K].Label, EAction::StoryPick, K), 6.f);
++        Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 10.f);
++        Row(Button(TEXT("Back"), EAction::Back), 6.f);
++        break;
++    }
+     case EPage::Journal:
+     {
+         if (!Guide) return;
+--- a/Source/ElasticBandManV2/EBMWoodlandGuide.cpp
++++ b/Source/ElasticBandManV2/EBMWoodlandGuide.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWoodlandGuide.h"
++#include "Journey/EBMJourney.h"
+ 
+ #include "EBMProfileStore.h"
+ #include "EBMBackpack.h"
+@@ -34,7 +35,7 @@
+ bool Supported(const AEBMCharacter& Player)
+ {
+     for (const auto& Item : Player.Inventory)
+-        if (!EBMSaveRules::KnownItem(*Item.Key, Item.Key.Len())) return false;
++        if (!EBMJourney::CanCarry(Item.Key)) return false;
+     return true;
+ }
+ 
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "AdventureJoin/EBMAdventureHooks.h"
+ #include "AlpineRail/EBMGornergratRail.h"
+ #include "EBMZermattExposure.h"
+ #include "EBMZermattGondolas.h"
+@@ -61,13 +62,13 @@
+ AEBMNode* SpawnNode(UWorld* World,EEBMKind Kind,const TCHAR* Name,FVector Pos,FVector Size,FLinearColor Color,int32 L=1){auto* N=World->SpawnActor<AEBMNode>(Pos,FRotator::ZeroRotator); if(N)N->Configure(Kind,Name,Size,Color,L); return N;}
+ }
+ AEBMNode::AEBMNode(){PrimaryActorTick.bCanEverTick=true;Shape=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Shape"));SetRootComponent(Shape);static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));if(Cube.Succeeded())Shape->SetStaticMesh(Cube.Object);Shape->SetCollisionProfileName(TEXT("BlockAll"));}
+-void AEBMNode::Tick(float D){Super::Tick(D);if(bDepleted&&GetWorld()->GetTimeSeconds()>RespawnAt){if(bHasHome)ReturnHome();bDepleted=false;HP=MaxHP;SetActorHiddenInGame(false);SetActorEnableCollision(true);}}
++void AEBMNode::Tick(float D){Super::Tick(D);if(bDepleted&&GetWorld()->GetTimeSeconds()>RespawnAt){if(bHasHome)ReturnHome();Tags.Remove(FName(TEXT("EBM_FIELD_LOGGED")));bDepleted=false;HP=MaxHP;SetActorHiddenInGame(false);SetActorEnableCollision(true);}}
+ void AEBMNode::SetHome(const FVector& Point,double Radius){Home=Point;HomeRadius=Radius;bHasHome=Radius>0;}
+ bool AEBMNode::WithinHome(const FVector& Point) const {return !bHasHome||EBMWoodland::WithinLeash(Point.X-Home.X,Point.Y-Home.Y,HomeRadius);}
+ void AEBMNode::ReturnHome(){if(bHasHome){SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);NextAttack=0;}}
+ void AEBMNode::Configure(EEBMKind K,const FString& Name,const FVector& Size,const FLinearColor& Color,int32 Difficulty){Kind=K;Label=Name;Level=Difficulty;MaxHP=HP=K==EEBMKind::Enemy?50+Difficulty*12:3;SetActorScale3D(Size/100.f);Tint(Shape,Color);ApplyPickupPresentation();}
+ AEBMCharacter::AEBMCharacter(const FObjectInitializer& ObjectInitializer):Super(ObjectInitializer.SetDefaultSubobjectClass<UEBMPingMovement>(ACharacter::CharacterMovementComponentName)){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
+-void AEBMCharacter::BeginPlay(){Super::BeginPlay();Tint(Proxy,FLinearColor(1,.7,.05));if(RoofPilotEnabled())AddRoofWindowLights();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRoofSmoke")))StartRoofSmoke();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRidgeSmoke")))StartRidgeSmoke();
++void AEBMCharacter::BeginPlay(){Super::BeginPlay();UEBMNeighbours::Install(*this);Tint(Proxy,FLinearColor(1,.7,.05));if(RoofPilotEnabled())AddRoofWindowLights();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRoofSmoke")))StartRoofSmoke();if(RoofPilotEnabled()&&FParse::Param(FCommandLine::Get(),TEXT("EBMRidgeSmoke")))StartRidgeSmoke();
+     InstallBuildingInteractor();
+     if (FParse::Param(FCommandLine::Get(),TEXT("EBMWorldFallSmoke"))) StartWorldFallSmoke();
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMFriendlyRouteSmoke")))StartFriendlyRouteSmoke();
+@@ -202,6 +203,7 @@
+         if(Scrap && Inventory.FindRef(TEXT("Scrap metal"))>=3) RecordStarter(EBMAdventure::Lesson::Scrap);
+         Award(Scrap ? EEBMSkill::Salvaging : EEBMSkill::Gathering, 12);
+         Notify(Tree ? TEXT("+1 log") : Scrap ? TEXT("+1 scrap metal") : TEXT("+1 stone"));
++        EBMWorkshop::Gathered(*this,*Target);
+         if (--Target->HP <= 0)
+         {
+             Target->bDepleted = true;
+@@ -248,13 +250,10 @@
+     case EEBMKind::Shop:
+     {
+         if (!Aggro.IsEmpty()) { Notify(TEXT("Escape combat before securing loot")); Target = nullptr; break; }
+-        const auto Secured = EBMRecovery::Secure(Money, AdventureLoot, Inventory.FindRef(TEXT("Healing bundle")), AdventureBundles);
+-        if (Secured.Success)
++        const bool bHadLoot=AdventureLoot>0 || AdventureBundles>0;
++        if (EBMField::Stash(*this))
+         {
+-            Money = Secured.Money;
+-            if (Secured.Bundles > 0) Inventory.Add(TEXT("Healing bundle"), Secured.Bundles);
+-            if(AdventureLoot>0 || AdventureBundles>0) RecordStarter(EBMAdventure::Lesson::Secure);
+-            AdventureLoot = 0; AdventureBundles = 0;
++            if(bHadLoot) RecordStarter(EBMAdventure::Lesson::Secure);
+             Notify(TEXT("Adventure valuables sold and bundles secured"));
+         }
+         else Notify(TEXT("Cannot secure loot safely; nothing was lost"));
+@@ -288,9 +287,10 @@
+         PendingSpecial.Reset();
+         if (!EBMCombat::SpendSpecial(Special)) return;
+     }
+-    NextCombatAt = Now + EBMCombat::AttackInterval(Elasticity);
++    const auto Kit = EBMKit::Worn(*this);
++    NextCombatAt = Now + Kit.Interval(EBMCombat::AttackInterval(Elasticity),bSpecial);
+     Aggro.AddUnique(Target);
+-    const auto Strike = EBMCombat::Resolve(Elasticity, Target->Level, Target->HP,
++    const auto Strike = Kit.Roll(Elasticity, Target->Level, Target->HP,
+         FMath::RandRange(1, 100), FMath::RandRange(1, 100),
+         FMath::RandRange(1, EBMProgression::MaxHit(Elasticity)), bSpecial);
+     BandShot.Fire(Origin,Destination,Now,bSpecial);
+@@ -313,9 +313,11 @@
+         Target->RespawnAt = Now + 15.0;
+         Target->SetActorEnableCollision(false);
+         Target->SetActorHiddenInGame(true);
++        const FString Found=EBMField::Defeat(*this,*Target.Get());
+         Aggro.Remove(Target);
+         Target = nullptr;
+-        Notify(bBundleAdded ? TEXT("Enemy defeated: loot and healing bundle") : TEXT("Enemy defeated: loot collected"));
++        if(!Found.IsEmpty()) Notify(Found);
++        else Notify(bBundleAdded ? TEXT("Enemy defeated: loot and healing bundle") : TEXT("Enemy defeated: loot collected"));
+     }
+ }
+ void AEBMCharacter::Heal()
+@@ -339,6 +341,7 @@
+     CancelElasticPowers();
+     const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
+     Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
++    const EBMJoined::FLoss Loss(*this);
+     for (const auto& Enemy:Aggro) if (IsValid(Enemy.Get())) Enemy->ReturnHome();
+     RoofDrop(); Target = nullptr; Aggro.Empty(); PendingSpecial.Reset(); bGrappling = false; bCharging = false; Charge = 0; Anchor = FVector::ZeroVector;
+     Mode = TEXT("Move"); NextAction = 0; NextCombatAt = GetWorld()->GetTimeSeconds() + 1.0;
+@@ -347,8 +350,9 @@
+     // Use the current prototype hospital frontage, not the building interior.
+     const auto* Woodland = GetWorld()->GetAuthGameMode<AEBMWoodlandGameMode>();
+     const bool bMoved = Woodland ? Woodland->TryRecover(this) : TeleportTo(FVector(1700,1000,110), GetActorRotation(), false, false);
+-    Notify(FString::Printf(TEXT("%s | fee GBP %d | lost GBP %d and %d unsecured bundles | XP retained"),
+-        bMoved ? TEXT("Hospital recovery") : TEXT("Recovered; hospital spawn blocked"), Result.Paid, Result.LostMoney, Result.LostBundles));
++    Notify(FString::Printf(TEXT("%s | fee GBP %d | lost GBP %d, %d bundles, %lld keepsakes | XP retained"),
++        bMoved ? TEXT("Hospital recovery") : TEXT("Recovered; hospital spawn blocked"), Result.Paid, Result.LostMoney, Result.LostBundles,(long long)Loss.Keepsakes));
++    if(!Loss.Safe) Notify(TEXT("Field book protected. Reopen your last save."));
+ }
+ #include "EBMWorldFall.inl"
+ #include "EBMAlpineSkiGear.inl"
+@@ -432,7 +436,7 @@
+         default: break;
+         }
+     }
+-    NextAction = Now + Seconds; Act();
++    NextAction = Now + EBMWorkshop::NextInterval(*this,Target.Get(),Seconds); Act();
+ }
+ for (int32 I = Aggro.Num() - 1; I >= 0; --I)
+ {
+@@ -456,8 +460,10 @@
+     if (GetWorld()->LineTraceSingleByChannel(EnemyHit, N->GetActorLocation(), GetActorLocation(), ECC_Visibility, EnemyParams) && EnemyHit.GetActor() != this) continue;
+     if (Now >= N->NextAttack)
+     {
++        int32 Incoming=EBMCombat::EnemyDamage(N->Level);
++        if(!EBMJoined::EnemyContact(*this,*N,Now,Incoming)) continue;
+         N->NextAttack = Now + 1.4f;
+-        Bands = FMath::Max(0, Bands - EBMCombat::EnemyDamage(N->Level));
++        Bands = FMath::Max(0, Bands - Incoming);
+         if (Bands == 0) { Recover(); break; }
+     }
+ }}

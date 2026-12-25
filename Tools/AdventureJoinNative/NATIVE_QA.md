@@ -1,0 +1,9 @@
+# Native joined adventure source receipt — 25 December 2026
+
+Source-only portable patch archive of the actual Windows UE 5.9 candidate. Base: the previously accepted connected Wall Spring preview (#135, b412ca4e). Source input #123 at acknowledged author head cdd54cb2e8330254c33ab49fda9c15a3e7b1216c; module receipts verified with author prepare.py. The nine patches are against the native connected host, not the older public prototype. Apply all nine together with `git apply --ignore-space-change` on a disposable duplicate of that exact native base. Reverse apply checks passed on the native candidate, all nine. This folder is not compiled by the public prototype. No map, private assets, binary, or save included.
+
+Native checks:
+- First UE5.9 build exposed ambiguous `Internal::` from the native PCH. Qualified EBMJourney::Internal:: only; incremental compile/link succeeded.
+- Actual isolated D3D12 connected world loaded. Existing asset centre: 12 rooms, 2473 catalogued models. Named profile test used actual UEBMStartMenu handlers (not physical controller): create colour index 2 and name Native QA Coil, add 3 Logs and 12 Gathering XP via native APIs, save A/B (sequence 2), open Recipes chapter; logged `EBM_ADVENTURE_JOIN_NATIVE new=1 sequence=2 log=3 xp=12 book=1`.
+- Second cold isolated game session continued the named save: `reload=1 sequence=2 log=3 xp=12 book=1`. Same persisted player name and colour, writable Journey and progress book. Test flags are opt-in; not set in normal launcher. 
+- Existing Wall Spring preview preserved; free swing remains disabled. No online/account service, Meridian gated additions, or unverified stretch power is enabled by this archive. Full quest, workshop and combat playthroughs, physical controller and balance remain pending. Test save files are not part of user release.
