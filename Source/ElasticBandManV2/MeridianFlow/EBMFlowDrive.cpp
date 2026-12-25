@@ -133,6 +133,17 @@ bool UEBMMeridianFlow::MakeLanes(double Density)
             Car.Leader=First+(I+1)%N;
             Car.Arc=Length*(I+Phase+Rng.FRandRange(-.13f,.13f))/N;
             Car.Pose=Path.Sample(Car.Arc);
+            // Start clear of the shared junction. Otherwise two streams
+            // could both claim to have entered before the first update.
+            for(const auto& Zone:Junctions)
+            {
+                if(!Twin(Zone.Mask) || !(Zone.Mask&(1<<Path.Road))) continue;
+                if(FVector::DistSquared(Car.Pose.GetLocation(),Zone.At.P())<1340.*1340.)
+                {
+                    Car.Arc=FMath::Fmod(Car.Arc+2850.,Length);
+                    Car.Pose=Path.Sample(Car.Arc);
+                }
+            }
             Car.Cruise=Rng.FRandRange(754.f,971.f);
             Car.Speed=340.;
         }

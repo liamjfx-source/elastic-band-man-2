@@ -218,7 +218,7 @@ void UEBMMeridianFlow::TickComponent(float Dt,ELevelTick Kind,FActorComponentTic
     Super::TickComponent(Dt,Kind,Tick);
     auto* Host=Cast<AEBMMeridianCity>(GetOwner());
     auto* PC=GetWorld()->GetFirstPlayerController();
-    if(!EBMFlowVisual::Ready(Host) || Host->AirTrafficScale<=0.f || !PC || !PC->IsLocalController() ||
+    if(!EBMFlowVisual::Ready(Host) || !FMath::IsFinite(Host->AirTrafficScale) || Host->AirTrafficScale<=0.f || !PC || !PC->IsLocalController() ||
        !FMath::IsFinite(Dt) || Dt<0.f) {Hide();return;}
     FVector WorldEye;
     FRotator View;
@@ -226,6 +226,15 @@ void UEBMMeridianFlow::TickComponent(float Dt,ELevelTick Kind,FActorComponentTic
     const FVector Eye=Host->GetActorTransform().InverseTransformPosition(WorldEye);
     if(Eye.ContainsNaN() || Eye.X< -63000. || Eye.X>327000. || FMath::Abs(Eye.Y)>170000. ||
        FMath::Abs(Eye.Z)>104000.) {Hide();return;}
+    if(FMath::Abs(Eye.Z)>30000.)
+    {
+        // No street layers are visible from high flight. Leave the road
+        // simulation asleep until descent and still follow real aircraft.
+        for(auto& Car:Cars) {Car.bGround=false;Car.ProbeIn=0.;}
+        Shade(GetWorld()->GetTimeSeconds());
+        Paint(Eye);
+        return;
+    }
     Shade(GetWorld()->GetTimeSeconds());
     double Remain=FMath::Min(double(Dt),.20);
     while(Remain>0.)
