@@ -204,3 +204,21 @@
      bool Back();
      const FView& Display(AEBMCharacter& Hero,uint32 Lessons);
      FString Choose(AEBMCharacter& Hero,uint32 Lessons,int32 Index);
+--- a/Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp
++++ b/Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp
+@@ -5,6 +5,7 @@
+ #if __has_include("../Storybook/EBMStorybook.h") && __has_include("../Journey/EBMJourney.h") && __has_include("../Workshop/EBMOpeningHours.h")
+ #define EBM_FERRY_LIGHT_ENABLED 1
+ #include "EBMShiftTable.h"
++#include "../HomeKeys/EBMHomeKeys.h"
+ #include "Animation/AnimSequence.h"
+ #include "Animation/SkeletalMeshActor.h"
+ #include "Components/PointLightComponent.h"
+@@ -74,6 +75,7 @@
+                Hit.bStartPenetrating || !Hit.GetComponent() || Hit.GetComponent()->GetMobility()==EComponentMobility::Movable ||
+                !M->IsWalkable(Hit) || Hit.ImpactNormal.Z<.94 || FMath::Abs(Hit.ImpactPoint.Z-P.Z)>150.) continue;
+             const FVector Feet=Hit.ImpactPoint+FVector(0,0,2);
++            if(UEBMHomeKeys::NearCampTable(H,Feet)) continue;
+             const FVector Mid=Feet+FVector(0,0,98);
+             if(W->OverlapBlockingTestByChannel(Mid,FQuat::Identity,ECC_Pawn,Body,Space) ||
+                W->LineTraceTestByChannel(P+FVector(0,0,58),Mid,ECC_Visibility,Floor) ||

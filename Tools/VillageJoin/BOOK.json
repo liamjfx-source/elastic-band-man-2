@@ -31,6 +31,12 @@
       "archive": "Tools/AdventureJoinNative/storybook.patch",
       "base": "f627453b9980a11d14c706e3a844c19add482e0cf1b777ff533769ec22aafbe5",
       "joined": "e5539eb79862db6506c27365db7659d5724c39e136fce86e6135516db304d945"
+    },
+    {
+      "file": "Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp",
+      "archive": "Tools/AdventureJoinNative/neighbours.patch",
+      "base": "9463da1d091e7c36322a4e7e653abf5997623b06f69c25731685a530387b7c2b",
+      "joined": "05ec76575caa17bfa2b1e618761e352aa6a70c5facdbd0c07dfd09c1e9959e05"
     }
   ]
 }

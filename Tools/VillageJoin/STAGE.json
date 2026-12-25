@@ -1,0 +1,282 @@
+{
+  "schema": 1,
+  "encoding": "UTF-8 LF",
+  "pins": {
+    "104": "3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "124": "2ffe237815d8235e72e1a46e42f9646dac7781d8",
+    "134": "f8e8a7fc2faafb7aa5238e527ebbbc8c17d1303f",
+    "143": "08324cfb7667de3376ecc5c01a04c893a853e8c3",
+    "144": "ddb61810f06db33fa5b61d51fbc13c7e82f87cf0",
+    "145": "e73a3562116b29451de782217a69974252e81784",
+    "146": "707804d89c38793a3bc9f40822186746a8fd4682",
+    "147": "df1d91e5cc4877cbc0735ee39ec50024b4b6a126"
+  },
+  "parts": {
+    "modules": [
+      {
+        "pr": 124,
+        "file": "Source/ElasticBandManV2/HomeKeys/EBMDeeds.cpp",
+        "sha256": "6833cb0fa40fd451b3f44cfdb55b2f969ed52fe7508160e8d3f1a87745684293"
+      },
+      {
+        "pr": 124,
+        "file": "Source/ElasticBandManV2/HomeKeys/EBMHomeFurniture.h",
+        "sha256": "09e338206cc6de814edbe0aa3a83e1618b321f580b5910533a99170d36ba6bb3",
+        "joined": "2fb6d2f8dc652a9a27d8b694ad0a9058b511e6859f2e1ad98d23cb3901a067a4"
+      },
+      {
+        "pr": 124,
+        "file": "Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp",
+        "sha256": "72890c1e8e9364a85b3bd8708daf8bd7c699d79d1e1e097c6ba16aab7550a3e4",
+        "joined": "5baeb1b9cf81b655c1e302664520247acca52c830606ee517cdaf198aadfb199"
+      },
+      {
+        "pr": 124,
+        "file": "Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h",
+        "sha256": "6c667006ac351e4c8151931218e974fb34991d1f300f3018ebd38ec35da69b71",
+        "joined": "3e858a930d301dea4fb626799609cef8a1afc3e7d4e8c6c42a39b3aa3011fc9f"
+      },
+      {
+        "pr": 124,
+        "file": "Source/ElasticBandManV2/HomeKeys/EBMListings.h",
+        "sha256": "094b4e49327da39cc13ccb222c7d35fac286dffcdb27eadb9535d11af2db84d2"
+      },
+      {
+        "pr": 134,
+        "file": "Source/ElasticBandManV2/TrailFriends/EBMTrail.h",
+        "sha256": "e9b8eb28a48dfc7f70ce70a1267d94b49db0138de7745c09179b47ce76e0843d"
+      },
+      {
+        "pr": 134,
+        "file": "Source/ElasticBandManV2/TrailFriends/EBMTrailBook.cpp",
+        "sha256": "fd4fe383f29f29bd4a534d169252bfea7785ca98bff52535e0b89689e1d15dfa"
+      },
+      {
+        "pr": 134,
+        "file": "Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.cpp",
+        "sha256": "a2143b1409d9bbf9c423330dda507e9f8763ce8f7913affb1aa5ce7eb790b639"
+      },
+      {
+        "pr": 134,
+        "file": "Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.h",
+        "sha256": "7535f41aca87f1c8f383f06003644034f0007c5b2cf3c31e0663fbbcba08b250"
+      },
+      {
+        "pr": 143,
+        "file": "Source/ElasticBandManV2/WoodlandCompass/EBMGuideStock.h",
+        "sha256": "df4aaa1980cdf11b728b396c76ac8b2c02d2cb67e05775b2e30e24f8ec95b815"
+      },
+      {
+        "pr": 143,
+        "file": "Source/ElasticBandManV2/WoodlandCompass/EBMWoodlandCompass.cpp",
+        "sha256": "822a38fcc8709b32b06205f65a597b4b70367e8d55967f6d6658481293e42f2a"
+      },
+      {
+        "pr": 143,
+        "file": "Source/ElasticBandManV2/WoodlandCompass/EBMWoodlandCompass.h",
+        "sha256": "278baf3eb4d0d2480ab8a9490e60fde08761698a97695ee2a2b588842e6c9a4f"
+      },
+      {
+        "pr": 144,
+        "file": "Source/ElasticBandManV2/Seasons/EBMSeasonTable.h",
+        "sha256": "b03d7e20407ee5117b9b9f1439178f05803470885946e8fdba9aea8b266f93f4"
+      },
+      {
+        "pr": 144,
+        "file": "Source/ElasticBandManV2/Seasons/EBMSeasonWeather.cpp",
+        "sha256": "237eb9d306b6c8b44cb1bc996f456287c9d992bd7c98f9173ccf86e0ae7b6a36"
+      },
+      {
+        "pr": 144,
+        "file": "Source/ElasticBandManV2/Seasons/EBMSeasonWeather.h",
+        "sha256": "16cb08b15f0fbdc7df4f7c1e970507d2786f56af1dbd692a74abdf3a27c4e807"
+      },
+      {
+        "pr": 144,
+        "file": "Source/ElasticBandManV2/Seasons/EBMWeatherBook.cpp",
+        "sha256": "f828763b16705b4b29a0cb6d342d06a1001609e05ee5053a1b261f22c90fff5e"
+      },
+      {
+        "pr": 146,
+        "file": "Source/ElasticBandManV2/FestivalBox/EBMFestivalBox.cpp",
+        "sha256": "6d0f93592fcd2a1fd38193bdc674a0cdde5013df7a59be2216a54db0c99e2adc",
+        "joined": "ff5fd42cb8da90a22174887e56621f141e774fa25fc53425daf9c923fc21a786"
+      },
+      {
+        "pr": 146,
+        "file": "Source/ElasticBandManV2/FestivalBox/EBMFestivalBox.h",
+        "sha256": "16a1a95b092dc740565ef45b9f1764b5a705f0ccb9f62640e14b600fde7fb44c"
+      },
+      {
+        "pr": 146,
+        "file": "Source/ElasticBandManV2/FestivalBox/EBMFestivalPages.cpp",
+        "sha256": "984ad5f09940b2c69109939676dedb64696d6074f91fab17c9f8d53a3e82e81b"
+      },
+      {
+        "pr": 146,
+        "file": "Source/ElasticBandManV2/FestivalBox/EBMFestivalRules.h",
+        "sha256": "514ce70b2b781d98cb9f2e4fe5b99b3b9dc2b4fada926b62463a1ef110b0f94f"
+      },
+      {
+        "pr": 147,
+        "file": "Source/ElasticBandManV2/GoodTurn/EBMCivic.h",
+        "sha256": "f442c237fd7746427da871c5ffb9ac238ba5f1890cac4a32d6816258094478ff"
+      },
+      {
+        "pr": 147,
+        "file": "Source/ElasticBandManV2/GoodTurn/EBMCivicPages.cpp",
+        "sha256": "462775d7ac2a04d75fa526fec1e6675f121696c6a6be1fe868158dd7b996a4cd"
+      },
+      {
+        "pr": 147,
+        "file": "Source/ElasticBandManV2/GoodTurn/EBMCivicScene.cpp",
+        "sha256": "44227a0fc44500600a125da905b1607db128e0a6476a38d3c16bafd0e03bf15b"
+      },
+      {
+        "pr": 147,
+        "file": "Source/ElasticBandManV2/GoodTurn/EBMGoodTurn.cpp",
+        "sha256": "683f1b807b146aecdbcb3d7cd74e108ac408080735d92d9909ad2347f78e0549"
+      },
+      {
+        "pr": 147,
+        "file": "Source/ElasticBandManV2/GoodTurn/EBMGoodTurn.h",
+        "sha256": "606cfe4770b27857335d0ecf89fb979d9b02838f3a7e18e0d121c33aa67a701d"
+      }
+    ],
+    "book": [
+      {
+        "pr": 145,
+        "file": "Tools/AdventureJoinNative/workshop.patch",
+        "sha256": "6b8508f2ad6423bbcd885ee45bb5ada1e27749b3d53cf6be05b48d56811a12f5"
+      },
+      {
+        "pr": 145,
+        "file": "Tools/AdventureJoinNative/combatkit.patch",
+        "sha256": "a7f3274d83f9f910fd7f1994d9ce065b00a15285eb4ecc368f1b600887cc69c1"
+      },
+      {
+        "pr": 145,
+        "file": "Tools/AdventureJoinNative/storybook.patch",
+        "sha256": "e32c906a78461e9fbec2aadc3c06b6cdf546c8fcee64ddc60b958caef49b317c"
+      },
+      {
+        "pr": 145,
+        "file": "Tools/AdventureJoinNative/neighbours.patch",
+        "sha256": "e41f3d054bff1dcb9cb9b2079a2837cee8d288b5bf6932b165266354e6ba0013"
+      }
+    ],
+    "art": [
+      {
+        "pr": 134,
+        "file": "Tools/TrailFriends/friends.py",
+        "sha256": "716b471559b6d546cbdc1c47a33b170cd7928d6285d2fe35081237dd5f4d356d"
+      },
+      {
+        "pr": 134,
+        "file": "Tools/TrailFriends/import_editor.py",
+        "sha256": "b56348172e426fec06e086ba865fac7e6604c82b491d4571ce4e76b7c52cb715"
+      },
+      {
+        "pr": 144,
+        "file": "Tools/Seasons/create_editor.py",
+        "sha256": "7a40a39dae7a427a824f2b9e788ade42683a5ac33248204368dae942bbdfb253"
+      },
+      {
+        "pr": 144,
+        "file": "Tools/Seasons/sky.py",
+        "sha256": "4ceb4d960494e757f69607e0d64b84634d9de1bca6198c48b5ab55574690d107"
+      },
+      {
+        "pr": 146,
+        "file": "Tools/FestivalBox/create_editor.py",
+        "sha256": "3d42cb37a4c7f255ab70989712592e268c68bda31cbce5d7fcac72fe4a474691"
+      },
+      {
+        "pr": 146,
+        "file": "Tools/FestivalBox/decorations.py",
+        "sha256": "1b7f72bfbdf8f7414c37a5d9416afce119462aee4ad37e5e000d4271172b4682"
+      },
+      {
+        "pr": 147,
+        "file": "Tools/GoodTurn/create_editor.py",
+        "sha256": "283d6b019795f17964c50d40f6f65bdc2dbc8472acfed60d14bfc5783475606e"
+      },
+      {
+        "pr": 147,
+        "file": "Tools/GoodTurn/posts.py",
+        "sha256": "2d4586c051e0464324f426c734174a784462400c26b2bfc35135eefe4e300eec"
+      },
+      {
+        "pr": 104,
+        "file": "Tools/Meridian/forms.py",
+        "sha256": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103"
+      },
+      {
+        "pr": 104,
+        "file": "Tools/Meridian/materials_editor.py",
+        "sha256": "db6fd61a88674ee528c658e76071b896f64654b805b8f1c5f551d5d737499768"
+      }
+    ],
+    "instructions": [
+      {
+        "pr": 124,
+        "file": "Tools/HomeKeys/native.inc",
+        "sha256": "0961e5c49420a00a7edd3f47895c3c6421f8bbd646bce2b15a2fc012d6ff16ca"
+      },
+      {
+        "pr": 124,
+        "file": "Design/HomeKeys/DOT.md",
+        "sha256": "b0742f57507bc7e8e2c365dac96796063642ec07b78f1d6d98208888c18cfbac"
+      },
+      {
+        "pr": 134,
+        "file": "Tools/TrailFriends/native.inc",
+        "sha256": "91739ba0b044a43f992d5fd5c73caf2b409959bee8c120565a1614fff1f5cfc7"
+      },
+      {
+        "pr": 134,
+        "file": "Design/TrailFriends/DOT.md",
+        "sha256": "c71d21eb527c65c598e284a57d640ab443c5b1aca5ce47a3e584afddac338693"
+      },
+      {
+        "pr": 143,
+        "file": "Tools/WoodlandCompass/HOST.json",
+        "sha256": "cb02e1405923c528a56ad16d962f603c184c52272d2b581ab0d7368d28a35c2f"
+      },
+      {
+        "pr": 143,
+        "file": "Design/WoodlandCompass/DOT.md",
+        "sha256": "0067718d438f5d651c7e343a4dd0b4fe5a13dfaa19aa10769a69832ee8952d0d"
+      },
+      {
+        "pr": 144,
+        "file": "Design/Seasons/DOT.md",
+        "sha256": "995f0e11a3fea2d1a70ad3dc99cc603e87e0d234702b8df7fb2a56fdf5048810"
+      },
+      {
+        "pr": 146,
+        "file": "Design/FestivalBox/DOT.md",
+        "sha256": "77474b8124c7a568a7043bd90a1274d7cf28265d2bcaedb654802438252fb635"
+      },
+      {
+        "pr": 147,
+        "file": "Tools/GoodTurn/after_141.patch",
+        "sha256": "2403a83d23372ff7f351daf166ce3791dd1a5e57b0a660a21c896e9cca170ac7"
+      },
+      {
+        "pr": 147,
+        "file": "Design/GoodTurn/DOT.md",
+        "sha256": "0f2604fcd0355de31407c0b51153d50042cc7c62d2928265111b7101077f37fa"
+      }
+    ]
+  },
+  "helpers": {
+    "Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp": "375ee65728e5e8fbd00dabb64f51c8891a81ebe88cb94e8fbf2da395014bd1cc",
+    "Source/ElasticBandManV2/VillageJoin/EBMShelves.h": "e48169cd0475e982ab459cd0ce38cf60b2a7419f055120274727c9486b59dd10",
+    "Source/ElasticBandManV2/VillageJoin/EBMVillage.h": "6d8026dc7c738e0ac9de7175a4c3dc4b717bbd8b4206c7a7052ecbbb160fcc38",
+    "Tools/VillageJoin/book.patch": "a5777df5022bd2f1afc492e85bad9d1c98e85660d07beaa8fc3682f935343ea9",
+    "Tools/VillageJoin/host.patch": "85e2ccf872febfabcec335b9250f8063c18efd2bef1bfc6feecbf9e91e61dcf3",
+    "Tools/VillageJoin/BOOK.json": "39090b2d2a4f1101f2e6ff3e7df738d96b59d4a64ca59b376419fa6c31b04e3e",
+    "Tools/VillageJoin/modules.patch": "0f4abe4f162a29001d5d25c95ecca19fbd9f6810ad69d723ab8c1a58e7e91ec6"
+  }
+}
