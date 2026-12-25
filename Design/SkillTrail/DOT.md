@@ -2,6 +2,8 @@
 
 V2-014C is a source handover for a separate copy of Dot's named-adventure candidate. Keep the accepted launcher and matching profile copies intact. No engine, asset, input, balance, save format, profile path or world change is needed. No tests or native execution by Astra.
 
+**Revision 2** replaces the earlier #151 head db62fb35. TrailFriends already owns EBMTrail::FGuide. Use this complete revision of all four sources and the corresponding delta together. Mixing old and new edits would leave an ambiguous or missing type.
+
 ## Fit
 
 1. Copy Source/ElasticBandManV2/SkillTrail into the connected source tree. Keep all four files. The source assumes the existing #90 backpack and #145 Journey, Workshop, Storybook, FieldBook and CombatKit. The module by itself does not change the older public prototype.

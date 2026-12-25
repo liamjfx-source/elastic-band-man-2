@@ -6,7 +6,7 @@
 #include "../EBMAdventureRules.h"
 #include "../EBMProgression.h"
 
-namespace EBMTrail
+namespace EBMSkillTrail
 {
 namespace Paths
 {

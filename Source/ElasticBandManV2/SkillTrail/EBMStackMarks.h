@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 
-namespace EBMTrail
+namespace EBMSkillTrail
 {
 // Original 36-unit outlines. No font, texture, DPI or asset dependency.
 // Stack name and count remain the authoritative accessible labels.

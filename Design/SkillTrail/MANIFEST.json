@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "V2-014C",
-  "version": 1,
+  "version": 2,
   "base": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
   "scope": "Source only. No native execution or validation by Astra.",
   "dependencies": [
@@ -12,40 +12,41 @@
   "privateProducts": [],
   "notes": [
     "Exactly one of after_145 or after_148.",
-    "Slate paths and badges only. No binary dependencies added. No XP, inventory or economy rebalance."
+    "Slate paths and badges only. No binary dependencies added. No XP, inventory or economy rebalance.",
+    "Revision 2 isolates the SkillTrail namespace from #134. Use this entire source revision."
   ],
   "files": [
     {
       "path": "Design/SkillTrail/DOT.md",
-      "sha256": "0ef85e2d0113c296ce34331d5faf461c567ccd0f716f1a102a74a26935ee7a58"
+      "sha256": "d858b0d03043d0f2c096f2c7e0be99aa38f693a80dbbfc23e48d016afaa9f61e"
     },
     {
       "path": "Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.cpp",
-      "sha256": "309d7e1a822261cd6ea12c81e60434d63b214b694623dac77ccb37325c82244a"
+      "sha256": "e9e7ff6fdc653005cb20b033ae124a210b3d76fe9ba11c936fe82a92045d0a14"
     },
     {
       "path": "Source/ElasticBandManV2/SkillTrail/EBMSkillTrail.h",
-      "sha256": "2c91bad1dfc8eea1281422d0354570cf12ba55189479d82bc63ef19eeebf1cc9"
+      "sha256": "69a131295870b479eff498ec440a1eb7781a97dcbecacad1b73117a179aa73ff"
     },
     {
       "path": "Source/ElasticBandManV2/SkillTrail/EBMStackMarks.h",
-      "sha256": "270b78f1098f7515d2713b6a76bb0e6733f28d873092474ed7f96eac6242a455"
+      "sha256": "700a73518e74e22024cff7acde5a2b4acdf74116e985bf3ac9a1d6f150554e69"
     },
     {
       "path": "Source/ElasticBandManV2/SkillTrail/EBMWorkYield.cpp",
-      "sha256": "8ea460d666f11c8f846e3e727d18b615648c0112fa38b8ea7c77abc76b2f041e"
+      "sha256": "f76173a5a4ebd5c3093472c3b5c331398027e628ac33b54baaa600042bd26290"
     },
     {
       "path": "Tools/SkillTrail/HOST.json",
-      "sha256": "bc772e993887a88bb719e49386974646b4b52cd15bd557ef05068e03ecf41ed0"
+      "sha256": "55aeaa9e11629539eafb5a24e4c632a092112784f7049b9b4deb8eb9c3d45a43"
     },
     {
       "path": "Tools/SkillTrail/after_145.patch",
-      "sha256": "d5193a22e663242ff82fc5851cb816628a465f6dd0d009759bc036ee301e4b25"
+      "sha256": "c2ad5a9ed82127f0d54407fd99659878858dc98546a8d63a46b39315535a45e1"
     },
     {
       "path": "Tools/SkillTrail/after_148.patch",
-      "sha256": "f30c50f5e974a9a93c334635de0bb9f7c3bcbf622cd58bbeff13c4e6383caa4a"
+      "sha256": "1954136068d32f31e997125a4943767d78748c63fb28689cf50df9eb0ce7842c"
     }
   ]
 }

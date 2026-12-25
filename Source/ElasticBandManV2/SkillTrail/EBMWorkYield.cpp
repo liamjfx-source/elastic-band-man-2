@@ -3,7 +3,7 @@
 #include "../Workshop/EBMWorkshop.h"
 #include "../EBMProgression.h"
 
-namespace EBMTrail
+namespace EBMSkillTrail
 {
 const TCHAR* Counter(EEBMSkill Skill)
 {

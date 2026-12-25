@@ -9,7 +9,7 @@ namespace EBMWorkshop { struct FRecipe; }
 
 // Read-only projections of the joined adventure. Selection only opens the
 // existing page. Its current reach, confirmation and transaction rules apply.
-namespace EBMTrail
+namespace EBMSkillTrail
 {
 constexpr int32 First=1000;
 enum class EPage : uint8 { Plan, Counter, Order };
