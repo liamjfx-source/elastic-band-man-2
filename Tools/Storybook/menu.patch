@@ -1,0 +1,108 @@
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -376,6 +376,9 @@
+     case EPage::Colours: Display(ColourSource); break;
+     case EPage::Checklist:
+     case EPage::Drills: Display(EPage::Journal); break;
++    case EPage::Stories:
++        Display(Story.Back() ? EPage::Stories : EPage::Pause);
++        break;
+     case EPage::Backpack:
+         if (PackSource != EPage::Playing) Display(PackSource);
+         else if (Leave()) Display(EPage::Playing);
+@@ -407,8 +410,28 @@
+     case EAction::Pause:
+         if (Page == EPage::Backpack) Display(EPage::Pause);
+         break;
++    case EAction::Stories:
++        if (Page == EPage::Pause && UEBMJourney::Find(*Hero))
++        {
++            Story = EBMBook::FPanel{};
++            Display(EPage::Stories);
++        }
++        break;
++    case EAction::StoryPick:
++        if (Page == EPage::Stories && UEBMJourney::Find(*Hero))
++        {
++            if (Bridge.Busy && Bridge.Busy(*Local, *Hero))
++                Display(EPage::Stories, TEXT("Finish your activity and come back."));
++            else
++            {
++                const uint32 Done = Guide ? Guide->View.Book.Earned : Settings.TutorialMilestones;
++                const FString Result = Story.Choose(*Hero, Done, Value);
++                Display(EPage::Stories, Result);
++            }
++        }
++        break;
+     case EAction::Resume:
+-        if (Page == EPage::Pause || Page == EPage::Journal || Page == EPage::Backpack)
++        if (Page == EPage::Pause || Page == EPage::Journal || Page == EPage::Backpack || Page == EPage::Stories)
+         {
+             if (Leave()) Display(EPage::Playing);
+             else Display(Page, TEXT("The game is still paused. Try Resume again."));
+--- a/Source/ElasticBandManV2/EBMStartMenuView.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuView.cpp
+@@ -436,6 +436,7 @@
+         else Paragraph(TEXT("Save while standing still. Reload at the tent."), Mist);
+         Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 12.f);
+         if (Guide) Row(Button(TEXT("Backpack"), EAction::Backpack), 6.f);
++        if (Hero && UEBMJourney::Find(*Hero)) Row(Button(TEXT("Stories and local jobs"), EAction::Stories), 6.f);
+         if (Active.Writable()) Row(Button(TEXT("Save progress"), EAction::Save), 6.f);
+         Row(Button(TEXT("Reload at camp"), EAction::Reload), 6.f);
+         GuideToggle();
+@@ -445,6 +446,21 @@
+         Row(Button(TEXT("Quit game"), EAction::Quit), 6.f);
+ #endif
+         break;
++    case EPage::Stories:
++    {
++        if (!IsValid(Hero)) return;
++        const uint32 Done = Guide ? Guide->View.Book.Earned : Settings.TutorialMilestones;
++        const auto& View = Story.Display(*Hero, Done);
++        Heading(View.Tag, View.Heading);
++        if (!View.Text.IsEmpty()) Paragraph(View.Text, Paper);
++        if (!View.Detail.IsEmpty()) Paragraph(View.Detail, Mist);
++        if (!View.Hint.IsEmpty()) Paragraph(View.Hint, Ice);
++        for (int32 K = 0; K < View.Choices.Num(); ++K)
++            Row(Button(View.Choices[K].Label, EAction::StoryPick, K), 6.f);
++        Row(Button(TEXT("Resume"), EAction::Resume, INDEX_NONE, true), 10.f);
++        Row(Button(TEXT("Back"), EAction::Back), 6.f);
++        break;
++    }
+     case EPage::Journal:
+     {
+         if (!Guide) return;
+--- a/Source/ElasticBandManV2/EBMStartMenu.h
++++ b/Source/ElasticBandManV2/EBMStartMenu.h
+@@ -6,6 +6,7 @@
+ #include "EBMProfileStore.h"
+ #include "EBMBackpack.h"
+ #include "EBMWoodlandGuideRules.h"
++#include "Storybook/EBMStorybook.h"
+ #include "EBMStartMenu.generated.h"
+ 
+ class AEBMController;
+@@ -53,13 +54,13 @@
+ private:
+     enum class EPage : uint8
+     {
+-        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Drills, Backpack, Help, Reload, Return, Quit, Off
++        Starting, Title, Slots, Colours, Playing, Pause, Journal, Checklist, Drills, Backpack, Help, Reload, Return, Quit, Off, Stories
+     };
+     enum class EAction : uint8
+     {
+         Pause, Resume, NewGame, Continue, Slots, Slot, Colour, EditName, Create, Save, Reload,
+         Return, Guide, Journal, Checklist, Drills, Practise, Help, Quit, Accept, SaveAndLeave, Back,
+-        Backpack, PackTab, PackItem, PackPage, PackSkill, PackPin, PackCompare, PackAxe, PackHeal, PackReady
++        Backpack, PackTab, PackItem, PackPage, PackSkill, PackPin, PackCompare, PackAxe, PackHeal, PackReady, Stories, StoryPick
+     };
+ 
+     UPROPERTY(Transient) TObjectPtr<AEBMCharacter> Hero;
+@@ -72,6 +73,7 @@
+     EPage ColourSource = EPage::Title;
+     EPage PackSource = EPage::Pause;
+     EBMBackpack::FPanel Pack;
++    EBMBook::FPanel Story;
+     EBMProfiles::FCard Cards[EBMProfiles::Count];
+     EBMProfiles::FCard Active;
+     EBMLocalSave::FPreferences Settings;
