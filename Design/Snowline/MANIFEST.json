@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "task": "V2-010F",
+  "version": 1,
+  "base": "b412ca4e11339e691195ebefce434a4baf7159ec",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#115 be5c6cf4 native ski host, #121 150930a331d15b0790e2d8819affb996b3f7b175 exact SkiMotion/kit recovery",
+    "#135 b412ca4e11339e691195ebefce434a4baf7159ec compatible powers overlay",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef editor-only Tools/Meridian/forms.py blob db9b41e0551ab549a147d9e6b7942a281bca6a7a"
+  ],
+  "privateProducts": [
+    "/Game/Generated/Snowline/S01, 12 original static meshes and one vertex-colour material"
+  ],
+  "notes": [
+    "Original editable ASCII OBJ and MTL in Tools/Snowline/Assembly. Install with Geometry Script for preserved pivots.",
+    "No private hero, animations, artwork or saves here."
+  ],
+  "files": [
+    {
+      "path": "Design/Snowline/DOT.md",
+      "sha256": "8c29c531d51d915804a6d27be801944d46aa9be23aaeb03523be282232eae62a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Snowline/EBMSnowline.h",
+      "sha256": "20e1f6df3f5504287f2ef1857ece49e341dbfd2c05477ccd83d5c0997a5773c5"
+    },
+    {
+      "path": "Tools/Snowline/Assembly/Snowline.mtl",
+      "sha256": "2550f47e65bc64dbc1e2503b4a1b930fc5957c8a68b53c6f3e3751d97c438176"
+    },
+    {
+      "path": "Tools/Snowline/Assembly/Snowline.obj",
+      "sha256": "177324ba8f5e68e48d445fa20dc4ac0c42a93e2706a2afa58d8fd8fea2db5d53"
+    },
+    {
+      "path": "Tools/Snowline/after_115.patch",
+      "sha256": "98cf7d3a398bffffbd1e0f1c56988b392fc8b0ece6fd28195c3fe9c109abbb7b"
+    },
+    {
+      "path": "Tools/Snowline/collection.py",
+      "sha256": "141d556e798d091df88f8149c8def44776d62e9181eea9aceff1aeed58c83346"
+    },
+    {
+      "path": "Tools/Snowline/create_editor.py",
+      "sha256": "e54aa07ddd3d30bace0a7d7bbee19123b768f47b36188c8fa7190a44c14aa64c"
+    },
+    {
+      "path": "Tools/Snowline/interchange.py",
+      "sha256": "422b79482243e1959d41301e87356d33fe582e2c8448a46493a836d8bfd6f4f6"
+    }
+  ]
+}

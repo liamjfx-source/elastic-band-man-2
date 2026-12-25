@@ -1,0 +1,108 @@
+newmtl rubber
+Kd 0.00518 0.00857 0.01681
+Ks 0.150 0.150 0.150
+Ns 17.0
+illum 2
+
+newmtl grip
+Kd 0.01161 0.01938 0.04092
+Ks 0.190 0.190 0.190
+Ns 20.2
+illum 2
+
+newmtl felt
+Kd 0.04092 0.05448 0.11954
+Ks 0.137 0.137 0.137
+Ns 16.5
+illum 2
+
+newmtl black
+Kd 0.00750 0.01096 0.02416
+Ks 0.385 0.385 0.385
+Ns 64.7
+illum 2
+
+newmtl navy
+Kd 0.00972 0.03434 0.12744
+Ks 0.465 0.465 0.465
+Ns 97.5
+illum 2
+
+newmtl frost
+Kd 0.70838 0.87962 0.96469
+Ks 0.525 0.525 0.525
+Ns 127.5
+illum 2
+
+newmtl milk
+Kd 0.96469 0.93011 0.73791
+Ks 0.452 0.452 0.452
+Ns 91.4
+illum 2
+
+newmtl wave
+Kd 0.00121 0.18782 0.73791
+Ks 0.492 0.492 0.492
+Ns 110.2
+illum 2
+
+newmtl deep
+Kd 0.00061 0.03434 0.37124
+Ks 0.505 0.505 0.505
+Ns 116.9
+illum 2
+
+newmtl sky
+Kd 0.07036 0.78354 0.99110
+Ks 0.479 0.479 0.479
+Ns 103.7
+illum 2
+
+newmtl spark
+Kd 1.00000 0.04374 0.04374
+Ks 0.512 0.512 0.512
+Ns 120.4
+illum 2
+
+newmtl berry
+Kd 0.49693 0.00651 0.05448
+Ks 0.485 0.485 0.485
+Ns 106.9
+illum 2
+
+newmtl sunrise
+Kd 1.00000 0.28744 0.06301
+Ks 0.465 0.465 0.465
+Ns 97.5
+illum 2
+
+newmtl gold
+Kd 1.00000 0.61721 0.01938
+Ks 0.425 0.425 0.425
+Ns 80.1
+illum 2
+
+newmtl edge
+Kd 0.45079 0.57112 0.70838
+Ks 0.746 0.746 0.746
+Ns 277.7
+illum 2
+
+newmtl bolt
+Kd 0.76052 0.83077 1.00000
+Ks 0.773 0.773 0.773
+Ns 300.2
+illum 2
+
+newmtl plate
+Kd 0.09084 0.12214 0.17144
+Ks 0.666 0.666 0.666
+Ns 215.8
+illum 2
+
+newmtl twill
+Kd 0.02416 0.04374 0.09306
+Ks 0.231 0.231 0.231
+Ns 25.4
+illum 2
+
