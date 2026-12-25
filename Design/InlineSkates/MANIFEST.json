@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "task": "V2-023G",
+  "version": 1,
+  "base": "457beedd68b4447bc3117e056d7584abacf4de41",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "Connected #103/#104 PingMovement, #110 pose, #135 traversal, #145 Book and #155 Village",
+    "#153 fc9b57b03ccdb8ca15c8da191179cdf7de587629",
+    "Optional #156 8f992211c1d92ad7c3a72c03da41fb9aebe652c6",
+    "#104 forms and materials 3843b8a736fe376f4d3a74446e413ceb8fd020ef"
+  ],
+  "privateProducts": [
+    "Private /Game/Generated/InlineSkates/I01 library from boots.py and import_editor.py"
+  ],
+  "notes": [
+    "Standalone only. One movement owner. No input, flight or release flag changes. Keep the skateclub reader with its saves."
+  ],
+  "files": [
+    {
+      "path": "Design/InlineSkates/DOT.md",
+      "sha256": "ac3e218de425d0272636f1e4a43ba7c7ab06d371282ceec02ce22057be494149"
+    },
+    {
+      "path": "Source/ElasticBandManV2/InlineSkates/EBMInlineSkates.cpp",
+      "sha256": "a915cd097350246d54a9e38a573da013bf62c7649b240fdb2acc7e5ee65d07b1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/InlineSkates/EBMInlineSkates.h",
+      "sha256": "1136c257b5c5f672b0261562f92ee7f35aed02a311814d0997932d28b046daea"
+    },
+    {
+      "path": "Source/ElasticBandManV2/InlineSkates/EBMSkateClub.cpp",
+      "sha256": "cc94e2de545030ef19133f69ca60723d0dd1d16f56c11d7624d7438c17eee653"
+    },
+    {
+      "path": "Source/ElasticBandManV2/InlineSkates/EBMSkateClub.h",
+      "sha256": "6b315c3d9c2f69b6bb2ae68d985143126bae250132d8a26af4d784c814f337c9"
+    },
+    {
+      "path": "Source/ElasticBandManV2/InlineSkates/EBMSkateStep.h",
+      "sha256": "0868689b29028d24055b161fdfd6d9d7229d0fc3496fbb2d6b3928fc865ace13"
+    },
+    {
+      "path": "Source/ElasticBandManV2/InlineSkates/stance.inl",
+      "sha256": "2c7393722545223866c84e86638f4b2b81bd792cb338d9b5387d4c4ad0d03e8b"
+    },
+    {
+      "path": "Tools/InlineSkates/REFERENCES.json",
+      "sha256": "7717a9f762564dc1b209d83c32c9b1c1339e333dbd92ef89b4e6c0994f7b66ac"
+    },
+    {
+      "path": "Tools/InlineSkates/after_153.patch",
+      "sha256": "8179d7c99a71ea79cf5db5886856a924f6dd0152dfb54079f07a260f411974bf"
+    },
+    {
+      "path": "Tools/InlineSkates/after_156.patch",
+      "sha256": "9dad2897396bbbe07de354b3dfaecb279c891dcfc4ebb4fb2f1a0b9683782460"
+    },
+    {
+      "path": "Tools/InlineSkates/boots.py",
+      "sha256": "b45b9c50359965710e52f2cd4bf1bcd4fcb7298c79fc4891040b8886793f300a"
+    },
+    {
+      "path": "Tools/InlineSkates/import_editor.py",
+      "sha256": "bd1c50911e3e85cc10c841c95b6e0ffcd6901b7dd664e71c39106ef0b257bb74"
+    },
+    {
+      "path": "Tools/InlineSkates/village.patch",
+      "sha256": "1410e40fb13ded557d7425de91c7d492eb203c691ca5f48ba97178d00287a1a3"
+    },
+    {
+      "path": "Tools/InlineSkates/walking.patch",
+      "sha256": "ec1dc105a79dd8c6e57abd49f432b3cd90380f6df3944862ef5fe47246cbcc9c"
+    }
+  ]
+}
