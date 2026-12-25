@@ -1,0 +1,25 @@
+{
+  "source": "Astra #100 2116e94fe5f831238af39f84df0045257336d2d5",
+  "base": "Zermatt candidate source from 24 Dec 23:58 UTC; #99 547da9b6",
+  "flag": "EBMUnifiedStretch (opt-in)",
+  "compiled_on_windows": false,
+  "files": {
+    "EBMWorld.cpp": {
+      "baseline_sha256_normalized": "8b902ebc3733b04d8d559b393bc71034e212cb51930a91a9990a87e2ff90d6f6",
+      "candidate_sha256_normalized": "060702f551546216c9362a64abd0b937ca2b3c14c4308d0c20e4a72e53d33a03"
+    },
+    "EBMWorld.h": {
+      "baseline_sha256_normalized": "17ed2777ecdead68d87b73fc85590b60483b1f673b3e3b8fd0b0134fa0d30a3a",
+      "candidate_sha256_normalized": "2d643d38d91dc8391db7dff4fc6a7937439f26be3c4e6c2c59df85f1cee4ea63"
+    },
+    "EBMRoofPilot.cpp": {
+      "baseline_sha256_normalized": "f4b2f820dcff1915753763d16d5e4f337fa53f6c5b99b0fb9baf52847b038722",
+      "candidate_sha256_normalized": "b3189d9c0efafcc9e1804aa0d479266b0acaae5a3e2ac87aa0097e82a80942db"
+    },
+    "EBMStartMenuBridge.inl": {
+      "baseline_sha256_normalized": "2f2a8412019cb0114c0284b64e4490c89d8f187875ed79c3f945f3a22b333181",
+      "candidate_sha256_normalized": "e2937969619541613d5c28b29620fb64c5c682da02760b74c50e9ff8df02b888"
+    }
+  },
+  "native_validation": "PENDING until player closes test"
+}
