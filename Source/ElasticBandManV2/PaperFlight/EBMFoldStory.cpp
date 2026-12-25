@@ -92,7 +92,7 @@ static void Show(const FContext& C,const FString& Topic,FView& V)
             TEXT("June prints a blank bird in every paper. Fold it and a note appears under its wing. \"Hello. My name is Finch.\"");
         V.Detail=FString::Printf(TEXT("Home safely   %d / %d      Caught in the air   %d      Earned   \u00a314"),Saved(Run),Count,Saved(Run,true));
         if(Tent && Wing) V.Offer(Rest?TEXT("show"):TEXT("away"),Rest?TEXT("Let the flock fly at camp"):TEXT("Fold the flock away"));
-        if(Tent && !Rest) V.Hint=End==1?TEXT("Look for three birds sharing one little roost."):TEXT("The birds take turns delivering the news.");
+        if(Tent && !Rest) V.Hint=End==1?TEXT("The birds share a roost if there is room at camp."):TEXT("The birds can deliver the news if there is room at camp.");
         return;
     }
     if(Rest)
@@ -106,7 +106,7 @@ static void Show(const FContext& C,const FString& Topic,FView& V)
     {
         V.Heading=TEXT("PLEASE WRITE BACK");
         V.Text=TEXT("\"They call me a number at Platform Zero. Can I pick my own name?\" A tiny feather is tucked in with the question.");
-        V.Detail=Run.Get(TEXT("press"),TEXT("printed"))?TEXT("June already has the case files. She can deliver your reply without a name."):
+        V.Detail=Run.Get(TEXT("press"),TEXT("printed"))?TEXT("June knows the case. Either way, your reply earns \u00a314."):
             TEXT("Either reply earns \u00a314. You can still investigate Platform Zero later.");
         if(Tent)
         {
@@ -130,8 +130,10 @@ static void Show(const FContext& C,const FString& Topic,FView& V)
         V.Link(Spec.Id,FString::Printf(TEXT("Find %s by %s"),Spec.Name,Spec.Place));
     }
     if(Next==INDEX_NONE) return;
-    V.Detail=Words;
     const auto& Spec=Flock[Next];
+    if(Next==1 && Run.Get(TEXT("river"),TEXT("end"))==2) Words+=TEXT("  Penny taps on the clinic window.");
+    if(Next==0 && Run.Get(TEXT("river"),TEXT("end"))==1) Words+=TEXT("  Penny splashes by the mill.");
+    V.Detail=Words;
     FVector Position;
     const bool Visible=Wing && Wing->Ring(Next,Position);
     auto* Node=Visible?nullptr:Site(C.Hero,Next);
