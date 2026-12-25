@@ -116,7 +116,7 @@ static void Show(const FContext& C,const FString& Topic,FView& V)
 static FString Use(const FContext& C,const FString& Topic,const FString& Action)
 {
     auto& H=C.Hero;
-    if(!H.FindComponentByClass<UEBMInlineSkates>() || !EBMBook::Ready(H) || UEBMJourney::Find(H)!=&C.Session)
+    if(!UEBMInlineSkates::Available(H) || !EBMBook::Ready(H) || UEBMJourney::Find(H)!=&C.Session)
         return TEXT("Stand still on foot to visit the club.");
     EBMJourney::FChange T(H);
     auto Save=[&](const TCHAR* Note)->FString{return T.Commit()?FString(Note):T.Reason();};

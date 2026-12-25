@@ -23,6 +23,7 @@ class ELASTICBANDMANV2_API UEBMInlineSkates final : public UActorComponent
 public:
     UEBMInlineSkates();
     static void Install(AEBMCharacter& Hero);
+    static bool Available(AEBMCharacter& Hero);
     // Scoped by the real walking integrator for ONE CalcVelocity call.
     static bool Glide(ACharacter* H,const FVector& Acceleration,float& Speed,float& Friction,float& Brake);
     static void Capture(USkeletalMeshComponent* Body,bool Free,EBMCoilReach::FFrame& Out);
