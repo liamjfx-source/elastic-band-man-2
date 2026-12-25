@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "task": "V2-018G",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "Pinned donor file list and SHA-256 in Tools/AdventureJoin/STAGE.json",
+    "#93 palette context 2a697e7f36586dc207e832e1b88921c2c1940f96",
+    "#106 HUD b499df64912956a458b47f1d8a61363b63fe9033 carried by #114 60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "#121 ski recovery 150930a331d15b0790e2d8819affb996b3f7b175"
+  ],
+  "privateProducts": [
+    "Existing title, menu, engine primitives and private candidate remain external."
+  ],
+  "notes": [
+    "No map, game, save data or binaries touched. Staging utility not run."
+  ],
+  "files": [
+    {
+      "path": "Design/AdventureJoin/DOT.md",
+      "sha256": "0754104ada2e7f6ff10891120896cf3c2fe044f0af8611d79249b9aeb9626c97"
+    },
+    {
+      "path": "Source/ElasticBandManV2/AdventureJoin/EBMAdventureHooks.h",
+      "sha256": "a1040c2b51598d1c416afcacd2fc0fbe1a4e9e381e0d93e1335c75464f5bef20"
+    },
+    {
+      "path": "Tools/AdventureJoin/STAGE.json",
+      "sha256": "b84af9dae5409744674e9f84792f7fe8f3113f1f73bd53d257e68b0eb3f70198"
+    },
+    {
+      "path": "Tools/AdventureJoin/calderwick.patch",
+      "sha256": "b3f8b9e14ea6397a93f7de84421cb5c62fc53a2ad36dee14aa504bca9eee0881"
+    },
+    {
+      "path": "Tools/AdventureJoin/menu_hud.patch",
+      "sha256": "99c776bcb325f6ae2df636c988ab9740b451a0c991e2e27b8f9e0340aacc4b65"
+    },
+    {
+      "path": "Tools/AdventureJoin/menu_public_to_hud.patch",
+      "sha256": "6783d045839e230629f7206d93d39b5732ea60b7e203d9a08e82fea07f66f5f1"
+    },
+    {
+      "path": "Tools/AdventureJoin/modules.patch",
+      "sha256": "7fd1be673b5bede0dcd57bea59bbe4d527bc0a164d4fd08edbf4500b9812f697"
+    },
+    {
+      "path": "Tools/AdventureJoin/pose.patch",
+      "sha256": "a51ad0345f16e8e67752598290cf57e77e6d501a9683667daa4ea5f3dddc1783"
+    },
+    {
+      "path": "Tools/AdventureJoin/prepare.py",
+      "sha256": "160349b00ac4d961cd463fd46e646b5ad74503734f13a34cc8a4e00acf197db1"
+    },
+    {
+      "path": "Tools/AdventureJoin/world_reference.patch",
+      "sha256": "9704a349cc708ee8d8e52e9563a9057b5e9148f55c134afa050d0bdaf585cff3"
+    }
+  ]
+}
