@@ -99,9 +99,10 @@ bool FCalderwickVisit::Begin()
         if(!Host.Parts[I]||Models.Contains(Host.PartNames[I]))return false;
         Models.Add(Host.PartNames[I],Host.Parts[I].Get());
     }
-    for(const TCHAR* Need : {TEXT("Watch"),TEXT("Armour"),TEXT("Lens"),TEXT("Rotor")})
+    for(const TCHAR* Need : {TEXT("Watch"),TEXT("Armour"),TEXT("Lens"),TEXT("Rotor"),
+             TEXT("RigArray"),TEXT("RigCoil"),TEXT("RigHands"),TEXT("RigMortar"),TEXT("RigDirector")})
         if(!Models.Contains(Need))return false;
-    for(const TCHAR* Need : {TEXT("Amber"),TEXT("Flash"),TEXT("Clear"),TEXT("Caustic"),
+    for(const TCHAR* Need : {TEXT("Amber"),TEXT("Flash"),TEXT("WarnDisc"),TEXT("HitDisc"),TEXT("Clear"),TEXT("Caustic"),
                 TEXT("Melt"),TEXT("Ash"),TEXT("Clast"),TEXT("Spark"),TEXT("Fume")})
     {
         auto* Model=Models.FindRef(Need);
@@ -120,7 +121,7 @@ bool FCalderwickVisit::Begin()
     for(const auto& Item:Models)
     {
         const auto& Name=Item.Key;
-        if(Batches.Contains(Name)||Name==TEXT("Armour")||Name==TEXT("Watch")||
+        if(Batches.Contains(Name)||Name.StartsWith(TEXT("Rig"))||Name==TEXT("Armour")||Name==TEXT("Watch")||
            Name==TEXT("Lens")||Name==TEXT("Rotor"))continue;
         auto* C=NewObject<UInstancedStaticMeshComponent>(&Host);
         Host.AddInstanceComponent(C);
@@ -288,11 +289,11 @@ bool FCalderwickVisit::Use(APlayerController* PC)
     {
         const bool bRide=A.Kind==TEXT("bus");
         if(!H->Aggro.IsEmpty())H->Notify(TEXT("Get clear of the patrol first."));
-        else if(H->Money<2)H->Notify(TEXT("You need £2."));
+        else if(H->Money<2)H->Notify(TEXT("You need \u00a32."));
         else if(bRide ? MoveTo(*H,A) : H->AddItem(TEXT("Healing bundle"),1))
         {
             H->Money-=2;
-            H->Notify(A.Detail+TEXT("   /   £2 paid"));
+            H->Notify(A.Detail+TEXT("   /   \u00a32 paid"));
         }
         else H->Notify(TEXT("Service unavailable. No charge."));
     }

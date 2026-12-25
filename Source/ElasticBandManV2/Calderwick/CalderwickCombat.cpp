@@ -71,7 +71,14 @@ bool FCalderwickVisit::Place(Calderwick::FWatch& G,const Calderwick::FRow& Row)
     Attach(TEXT("Watch"));
     if(Boss)Attach(TEXT("Armour"));
     G.Lens=Attach(TEXT("Lens"));
-    G.Crown=Attach(TEXT("Rotor"));
+    const TCHAR* Rig=TEXT("Rotor");
+    if(G.Move==TEXT("hands"))Rig=TEXT("RigHands");
+    else if(G.Move==TEXT("sweep"))Rig=TEXT("RigArray");
+    else if(G.Move==TEXT("ring"))Rig=TEXT("RigCoil");
+    else if(G.Move==TEXT("salvo"))Rig=TEXT("RigMortar");
+    else if(G.Move==TEXT("cross"))Rig=TEXT("RigDirector");
+    else if(Boss)return false;
+    G.Crown=Attach(Rig);
     return true;
 }
 
@@ -164,14 +171,26 @@ void FCalderwickVisit::PaintStrike(const Calderwick::FStrike& S,bool bFire,doubl
                  FVector(2.*S.HalfX,.075,.058),S.Yaw);
         return;
     }
-    const int32 Steps=Host.bReducedEffects?22:42;
+    const int32 Steps=Host.bReducedEffects?24:48;
+    if(S.HalfY<=0.)
+        Mark(bFire?TEXT("HitDisc"):TEXT("WarnDisc"),S.Centre,FVector(S.HalfX,S.HalfX,Height));
+    const double Progress=FMath::Clamp(Alpha,0.,1.);
     const double Width=S.HalfX-S.HalfY;
     const double Mid=(S.HalfX+S.HalfY)*.5;
     for(int32 I=0;I<Steps;++I)
     {
         const double A=I*360./Steps;
         const FVector U=Turn(FVector::ForwardVector,A);
-        Mark(Layer,S.Centre+U*Mid,FVector(Width,2.*PI*Mid/Steps*1.04,Height),A);
+        if(S.HalfY>0.)
+            Mark(Layer,S.Centre+U*Mid,FVector(Width,2.*S.HalfX*FMath::Tan(PI/Steps),Height),A);
+        // A high-contrast countdown sweeps inward but never closes over
+        // the safe centre of an annular strike.
+        if(!bFire&&Progress>.03&&Progress<.97)
+        {
+            const double Radius=FMath::Lerp(S.HalfX,S.HalfY,Progress);
+            Mark(TEXT("Flash"),S.Centre+U*Radius+FVector(0.,0.,.038),
+                 FVector(.047,2.*PI*Radius/Steps*1.02,.034),A);
+        }
         Mark(TEXT("Flash"),S.Centre+U*S.HalfX+FVector(0.,0.,.042),
              FVector(.085,2.*PI*S.HalfX/Steps*1.025,.064),A);
         if(S.HalfY>0.)
@@ -195,7 +214,17 @@ void FCalderwickVisit::Fight(Calderwick::FWatch& G,AEBMCharacter& H,FVector P,do
     const bool Seen=Visible(H,Here,N);
     if(Seen&&Height<2.8&&FVector::Dist2D(Here,P)<(Boss?7.2:4.65))H.Aggro.AddUnique(N);
     const bool Alert=H.Aggro.Contains(N);
-    if(G.Crown.IsValid())G.Crown->SetRelativeRotation(FRotator(0.,FMath::Fmod(Now*(Alert?270.:55.),360.),0.));
+    if(G.Crown.IsValid())
+    {
+        const double Dt=G.LastPose<0.?0.:FMath::Clamp(Now-G.LastPose,0.,.15);
+        G.LastPose=Now;
+        // Integrate the bearing so switching from a patrol to a cast does
+        // not teleport the clock hands or the director's crown.
+        const double Wind=G.Fire>Now?FMath::Clamp((Now-G.CastAt)/(G.Fire-G.CastAt),0.,1.):0.;
+        const double Speed=Boss?(Alert?42.+28.*G.Phase+Wind*157.:18.):(Alert?270.:55.);
+        G.Spin=FMath::Fmod(G.Spin+Speed*Dt,360.);
+        G.Crown->SetRelativeRotation(FRotator(0.,G.Spin,0.));
+    }
     const double Look=Alert?(H.GetActorLocation()-N->GetActorLocation()).Rotation().Yaw:
         Bearing()+G.Yaw+180.+45.*FMath::Sin(Now*.7+G.Home.Y);
     if(G.Lens.IsValid())G.Lens->SetRelativeRotation(FRotator(0.,Look-N->GetActorRotation().Yaw,0.));

@@ -39,6 +39,7 @@ namespace Calderwick
         double Yaw=0., Leash=0., Due=0., Fire=0., CastAt=0., FlashUntil=0.;
         int32 Phase=0, Burst=0;
         FString Move;
+        double Spin=0., LastPose=-1.;
         TWeakObjectPtr<AEBMNode> Node;
         TWeakObjectPtr<UStaticMeshComponent> Lens, Crown;
         TArray<FStrike> Warnings;

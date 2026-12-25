@@ -5,7 +5,7 @@ forward. The pivots and component names also serve as the rigging manifest.
 """
 from pathlib import Path
 from forms import GLOW,PAINT
-from watch import kit
+from watch import kit,crowns
 
 OUT=Path(__file__).resolve().parents[2]/'Art'/'Calderwick'/'Models'
 
@@ -38,6 +38,17 @@ def obj(name,parts):
             out.write('Ks 0.18 0.18 0.18\nNs 58\nd '+('0.33' if k=='glass' else '1')+'\n\n')
     print(target.name,len(parts),'components,',count,'triangles')
 
+def watch_lineup():
+    from forms import Mesh
+    machines={}
+    parts=kit()
+    for i,(key,head) in enumerate(crowns().items()):
+        for label,item in [('Body',parts['Watch']),('Eye',parts['Lens']),('Armour',parts['Armour']),('Head',head)]:
+            m=Mesh()
+            m.paste(item,(0.,(i-2)*2.631,0.))
+            machines[key+'_'+label]=m
+    obj('Custodians',machines)
+
 if __name__=='__main__':
     from dungeons import chamber
     from landmarks import landmark
@@ -50,6 +61,7 @@ if __name__=='__main__':
     from life import rolling
     from forms import Mesh
     obj('Watch',kit())
+    watch_lineup()
     fleet={}
     for i,(name,shape) in enumerate(rolling().items()):
         item=Mesh()
