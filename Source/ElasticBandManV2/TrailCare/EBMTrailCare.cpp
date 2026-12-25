@@ -30,15 +30,17 @@ static bool Check(const FEBMProgressPage& P,const EBMJourney::FInventory&)
     const int64 Stored=Read(TEXT("stored")),Pounds=Read(TEXT("pounds"));
     const int64 Bundles=Read(TEXT("bundles")),Kept=Read(TEXT("kept"));
     const int64 Capacity=Read(TEXT("capacity")),Amount=Read(TEXT("wallet")),Fee=Read(TEXT("fee"));
+    const int64 Quote=Read(TEXT("quoted"));
     const int64 CashLost=Read(TEXT("cashLost")),BundlesLost=Read(TEXT("bundlesLost")),Missing=Read(TEXT("missing"));
     if(!Known || Known!=P.Values.Num() || Stored>1 || Capacity>EBMProgression::MaxLevel ||
        Pounds>MAX_int32 || Bundles>MAX_int32 || Amount>MAX_int32 ||
        CashLost>MAX_int32 || BundlesLost>MAX_int32 ||
        Kept>14LL*MAX_int32 || Missing>14LL*MAX_int32) return false;
     if(bool(Stored)!=bool(Pounds || Bundles || Kept)) return false;
-    if(!Capacity) return !Amount && !Fee && !CashLost && !BundlesLost && !Missing;
-    const auto Invoice=EBMRecovery::OnDeath(int32(Amount),int32(CashLost),int32(BundlesLost),int32(Capacity));
-    return Invoice.Paid==Fee;
+    if(!Capacity) return !Amount && !Fee && !Quote && !CashLost && !BundlesLost && !Missing;
+    // Historical prices survive later balance changes. No price stored
+    // here is ever used to charge, discount or issue money to the player.
+    return Quote<=MAX_int32 && FMath::Min(Quote,Amount)==Fee;
 }
 
 static EBMJourney::FRegistration Receipt({Page,1,&Check,nullptr,nullptr,nullptr});
@@ -76,6 +78,7 @@ struct FTrailDischarge
         T.Set(Page,TEXT("capacity"),Level);
         T.Set(Page,TEXT("wallet"),T.Cash());
         T.Set(Page,TEXT("fee"),Current.Paid);
+        T.Set(Page,TEXT("quoted"),EBMRecovery::Fee(Level));
         T.Set(Page,TEXT("cashLost"),Current.LostMoney);
         T.Set(Page,TEXT("bundlesLost"),Current.LostBundles);
         T.Set(Page,TEXT("missing"),Keepsakes);
