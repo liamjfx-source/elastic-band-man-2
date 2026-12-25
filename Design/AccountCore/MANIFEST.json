@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task": "V2-030A",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "Public native EBMProgression, EBMSaveRules, EBMRecovery, EBMCombat, EBMInventory on 150930a3",
+    "Separate from #84, #111, #123 local profiles and #124 physically bound sites",
+    "Private future PostgreSQL 16+, Python 3.12+, approved PyJWT[crypto] and psycopg locks by operator, publisher and guardian assertions"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "No listener, deployment, network, real data or game change. Parent V2-030 remains WAIT until authority and native gates."
+  ],
+  "files": [
+    {
+      "path": "Design/AccountCore/DOT.md",
+      "sha256": "3a69990a0fe98986ef7b351885807a440deb06d44f12fcb7bae469d1500c644e"
+    },
+    {
+      "path": "Server/AccountCore/001_accounts.sql",
+      "sha256": "5993121c324f21cce9833ecdb985299a735d62749f9399498a3c313739b94282"
+    },
+    {
+      "path": "Server/AccountCore/__init__.py",
+      "sha256": "c1d030b1a932620535b17c47ad285255dd5b39e8649b8a921d3404bdda53952f"
+    },
+    {
+      "path": "Server/AccountCore/accounts.py",
+      "sha256": "c2ba0927a84034542c632c8094a21fe2bc5aa4da59488c043044a20e8f50f053"
+    },
+    {
+      "path": "Server/AccountCore/identity.py",
+      "sha256": "d3331edfa8770b92e493cf313ad8ddfdbfd2d4f5705d012c415a3559e38689bd"
+    },
+    {
+      "path": "Server/AccountCore/state.py",
+      "sha256": "ffb76c89ae0aecdae46d90671c27b88ffed54e1d777f050fde90ba615833cbce"
+    },
+    {
+      "path": "Server/AccountCore/store.py",
+      "sha256": "054630cfdd78856171da5bd3860e977664c97faeffd396c209dacb98a671bd02"
+    },
+    {
+      "path": "Server/AccountCore/world.py",
+      "sha256": "e81b8b167aca0ed29474a7af62c70227cc69a8e169ea0ad9731631a47826e6ad"
+    },
+    {
+      "path": "Tools/AccountCore/access.sql",
+      "sha256": "f4ba62b22e809ff88d9f68db4093992355020b6a723cb8ace0f57e743bed3159"
+    },
+    {
+      "path": "Tools/AccountCore/requirements.in",
+      "sha256": "49a161a46f4f5025d5a9e2cccb79c433920346519a014a7202e33dcdb34e03e8"
+    }
+  ]
+}

@@ -154,8 +154,16 @@ class Identity:
 
     @staticmethod
     def expire(db):
-        db.execute("DELETE FROM ebm.session WHERE expires<=clock_timestamp()")
-        db.execute("DELETE FROM ebm.used_grant WHERE expires<=clock_timestamp()")
+        db.execute("""
+            DELETE FROM ebm.session WHERE token_key IN (
+                SELECT token_key FROM ebm.session WHERE expires<=clock_timestamp()
+                ORDER BY expires LIMIT 500 FOR UPDATE SKIP LOCKED)
+        """)
+        db.execute("""
+            DELETE FROM ebm.used_grant WHERE grant_key IN (
+                SELECT grant_key FROM ebm.used_grant WHERE expires<=clock_timestamp()
+                ORDER BY expires LIMIT 500 FOR UPDATE SKIP LOCKED)
+        """)
 
 def renew(self, db, token, assertion):
         """Rotate a live device token without invalidating the simulation's sid."""
