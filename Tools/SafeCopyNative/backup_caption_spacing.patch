@@ -1,0 +1,24 @@
+--- a/Source/ElasticBandManV2/EBMStartMenuView.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuView.cpp
+@@ -288,9 +288,18 @@
+         Content->AddSlot().AutoHeight()[Label(Title, Modal ? 16 : 13, Bright ? Panel : Paper, true)];
+         if (!Detail.IsEmpty())
+         {
+-            const auto Caption = Label(Detail, 13, Bright ? Panel : Mist);
+-            Caption->SetWrapTextAt(Width - 90.f);
+-            Content->AddSlot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f)[Caption];
++            // Give each save-card status line its own measured row. A
++            // multi-line caption could overlap at a scaled title viewport.
++            TArray<FString> Lines;
++            if(Action==EAction::Slot) Detail.ParseIntoArrayLines(Lines,false);
++            else Lines.Add(Detail);
++            for(const auto& Line:Lines)
++            {
++                const auto Caption = Label(Line, 13, Bright ? Panel : Mist);
++                Caption->SetWrapTextAt(Width - 90.f);
++                if(Action==EAction::Slot) Caption->SetLineHeightPercentage(1.25f);
++                Content->AddSlot().AutoHeight().Padding(0.f, 3.f, 0.f, 2.f)[Caption];
++            }
+         }
+         if (EBMProfiles::ValidColour(Swatch))
+         {
