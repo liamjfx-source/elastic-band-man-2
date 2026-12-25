@@ -1,0 +1,79 @@
+--- a/Source/ElasticBandManV2/RiverSignal/EBMRiverWork.h
++++ b/Source/ElasticBandManV2/RiverSignal/EBMRiverWork.h
+@@ -7,6 +7,7 @@
+ class UStaticMeshComponent;
+ class UPrimitiveComponent;
+ 
++#define EBM_RIVER_PRESS_V1 1
+ namespace EBMRiver
+ {
+ constexpr const TCHAR* Page=TEXT("river");
+@@ -56,6 +57,7 @@
+     bool Warned=false,InRange=false;
+     void Clear();
+     void Step(AEBMCharacter& H,UEBMJourney& Run,double Now,double Dt);
++    bool OnControl(AEBMCharacter& H,int32 I) const;
+     void Earn(AEBMCharacter& H,UEBMJourney& Run,int32 I,double Now);
+     bool Current(const AEBMCharacter& H,const UEBMJourney& Run) const;
+     TSharedPtr<EBMBook::FRegister> Chapter();
+--- a/Source/ElasticBandManV2/RiverSignal/EBMRiverSignal.cpp
++++ b/Source/ElasticBandManV2/RiverSignal/EBMRiverSignal.cpp
+@@ -34,9 +34,16 @@
+            Scene.Valid() && Place.Live();
+ }
+ 
++bool FWork::OnControl(AEBMCharacter& H,int32 I) const
++{
++    if(I<0 || I>=3 || H.CoilRoll.Busy()) return false;
++    return Place.Standing(H,I,61.) ||
++        (I<2 && H.ReachHand.Presses(H,Scene.Root.Get(),I));
++}
++
+ void FWork::Earn(AEBMCharacter& H,UEBMJourney& Run,int32 I,double Now)
+ {
+-    if(I<0 || I>=3 || !Current(H,Run) || !EBMBook::Ready(H) || !Place.Standing(H,I,61.) ||
++    if(I<0 || I>=3 || !Current(H,Run) || !EBMBook::Ready(H) || !OnControl(H,I) ||
+        Run.Get(Page,Keys[I]) || !Run.Get(Page,TEXT("open"))) return;
+     if(!Scene.Parts[I==2?Fish:(TurnA+I)]->IsVisible()) return;
+     if(I==2 && (!Run.Get(Page,Keys[0]) || !Run.Get(Page,Keys[1]) || !Place.OnSump(H))) return;
+@@ -91,7 +98,7 @@
+     if(!Current(H,Run)){Clear();return;}
+     const double Distance=Place.Distance(H);
+     const bool Active=Distance<3100. && H.Bands>0 && H.IsActorTickEnabled() &&
+-        !H.IsHidden() && H.GetActorEnableCollision() && AEBMController::CanFreeSwing(H);
++        !H.IsHidden() && H.GetActorEnableCollision() && AEBMController::OnFootBody(H);
+     if(!Active || !Run.Writable())
+     {
+         if(InRange) Scene.Paint(Place,Run,Now,INDEX_NONE,0.,0.);
+@@ -153,14 +160,16 @@
+         const bool DoneHere=Run.Get(Page,Keys[InLab?0:1])!=0;
+         if(!Started) H.Notify(TEXT("Open the Adventure Book to find Penny the tin fish. Avoid red water."));
+         else if(Safe && !InLab) H.Notify(TEXT("The silver fish is safe to reach. Stand still on it."));
+-        else if(!DoneHere) H.Notify(TEXT("Stand still on the blue wheel when the guards have gone."));
++        else if(!DoneHere) H.Notify(EBMReach::FHand::Enabled()?
++            TEXT("Stand on the wheel or aim and interact from dry ground."):
++            TEXT("Stand still on the blue wheel when the guards have gone."));
+         Notice=Now+15.;
+     }
+     int32 Wanted=INDEX_NONE;
+     if(Started && !Found && Now>=Retry && EBMBook::Ready(H))
+     {
+         for(int32 I=0;I<(Safe?3:2);++I)
+-            if(!Run.Get(Page,Keys[I]) && Place.Standing(H,I,61.)){Wanted=I;break;}
++            if(!Run.Get(Page,Keys[I]) && OnControl(H,I)){Wanted=I;break;}
+     }
+     if(Holding!=Wanted){Holding=Wanted;Held=0.;}
+     else if(Wanted!=INDEX_NONE) Held+=Dt;
+--- a/Source/ElasticBandManV2/RiverSignal/EBMRiverStory.cpp
++++ b/Source/ElasticBandManV2/RiverSignal/EBMRiverStory.cpp
+@@ -90,7 +90,9 @@
+         FVector::Dist2D(C.Hero.GetActorLocation(),Site.At[0])<FVector::Dist2D(C.Hero.GetActorLocation(),Site.At[1]));
+     V.Detail=DoLab?TEXT("Use the lift in Central Research Lab. Stand still on the blue wheel in the middle B1 room."):
+                    TEXT("At Flooded Works follow the main aisle. The blue wheel is on dry ground beside the red tank.");
+-    V.Hint=Way(C.Hero,Site.At[DoLab?0:1])+TEXT(" Step away from red water as soon as it warns you.");
++    V.Hint=Way(C.Hero,Site.At[DoLab?0:1])+(EBMReach::FHand::Enabled()?
++        TEXT(" Or aim and interact from dry ground. Keep still until the wheel locks."):
++        TEXT(" Step away from red water as soon as it warns you."));
+ }
+ 
+ static FString Use(const FContext& C,const FString& Topic,const FString& Action)
