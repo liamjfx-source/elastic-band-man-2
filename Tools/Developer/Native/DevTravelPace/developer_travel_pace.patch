@@ -1,0 +1,271 @@
+diff --git a/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp b/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp
+index f6e3a9b..1bfda26 100644
+--- a/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp
++++ b/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMGornergratRail.h"
++#include "../EBMDevTravelPace.h"
+ #include "../EBMZermattExposure.h"
+ #include "Components/InputComponent.h"
+ #include "GameFramework/PlayerInput.h"
+@@ -1233,7 +1234,7 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
+     const auto Previous=T.arrivals();
+     const auto Before=T.phase();
+     // Opt-in manual preview: travel runs five times faster, but station dwell, doors, camera and player stay real time.
+-    const bool bFastPreview=!R.Scripted() && !R.Timetable.enabled && FParse::Param(FCommandLine::Get(),TEXT("EBMRailFast5"));
++    const bool bFastPreview=!R.Scripted() && !R.Timetable.enabled && !FEBMDevTravelPace::HasChoice(GetWorld()) && FParse::Param(FCommandLine::Get(),TEXT("EBMRailFast5"));
+     const double Rate=R.bAutomatic && !R.Timetable.enabled && T.riding() ? 60. : (bFastPreview && Before==Phase::Moving ? 5. : 1.);
+     // Views leaves the game rendering at full frame rate while the paid
+     // timetable is advanced to explicit, repeatable camera samples.
+@@ -1251,7 +1252,21 @@ void AEBMGornergratRail::Tick(float DeltaSeconds)
+         const EBMRailProtection::Walker Person{{Where.X,Where.Y,Where.Z},
+             Capsule->GetScaledCapsuleRadius(),Capsule->GetScaledCapsuleHalfHeight()};
+         const bool bWasStopped=R.Caution.stopped;
+-        R.Caution.update(T,R.Track,Person,static_cast<double>(DeltaSeconds)*Rate);
++        const int32 DevRate=FEBMDevTravelPace::Rate(GetWorld());
++        if(!R.Scripted()&&!R.Timetable.enabled&&!R.bAutomatic&&!bFastPreview&&DevRate>1)
++        {
++            // Use small protected simulation steps. As soon as the train stops,
++            // remaining real time advances at 1x (doors and dwell stay real time).
++            double Wall=FMath::Max(0.,static_cast<double>(DeltaSeconds));
++            while(Wall>UE_DOUBLE_SMALL_NUMBER)
++            {
++                const double Pace=T.phase()==Phase::Moving?double(DevRate):1.;
++                const double Step=FMath::Min(Wall,.025/Pace);
++                R.Caution.update(T,R.Track,Person,Step*Pace);
++                Wall-=Step;
++            }
++        }
++        else R.Caution.update(T,R.Track,Person,static_cast<double>(DeltaSeconds)*Rate);
+         if (bWasStopped!=R.Caution.stopped)
+             UE_LOG(LogEBMR48,Display,TEXT("EBM_R48_CAUTION stopped=%d chainage=%.1f"),
+                 R.Caution.stopped?1:0,T.distance());
+diff --git a/Source/ElasticBandManV2/EBMAlpineRidgeLift.cpp b/Source/ElasticBandManV2/EBMAlpineRidgeLift.cpp
+index e08bc35..18d83e9 100644
+--- a/Source/ElasticBandManV2/EBMAlpineRidgeLift.cpp
++++ b/Source/ElasticBandManV2/EBMAlpineRidgeLift.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "EBMDevTravelPace.h"
+ #include "EBMCoilAnim.h"
+ #include "Animation/AnimSequence.h"
+ #include "Animation/SkeletalMeshActor.h"
+@@ -31,7 +32,7 @@ struct FLiftRun
+     TWeakObjectPtr<AEBMCharacter> Rider;
+     TWeakObjectPtr<AStaticMeshActor> Carrier;
+     TArray<TWeakObjectPtr<AStaticMeshActor>> EmptyChairs;
+-    double Started=0,Travel=31.,Rise=0.,Hook=105.;
++    double LastRideTick=0.,RideElapsed=0.,Travel=31.,Rise=0.,Hook=105.;
+     bool bVillage=false;
+     double SummitYaw=0.;
+     int32 Direction=1;
+@@ -455,7 +456,7 @@ bool EBMTryRidgeLift(AEBMController& PC,AActor* Expected)
+     if(!S||!S->Carrier.IsValid())return false;
+     if(!SeatLiftHero(*Hero,*S)){Hero->Notify(TEXT("Chair seat unavailable"));return true;}
+     S->Direction=Sign==S->LowerPrompt.Get()?1:-1;
+-    S->Rider=Hero;S->Started=PC.GetWorld()->GetTimeSeconds();
++    S->Rider=Hero;S->LastRideTick=PC.GetWorld()->GetTimeSeconds();S->RideElapsed=0.;
+     auto* Chair=S->Carrier.Get();
+     const double Origin=S->Direction==1?0.:1.;
+     Chair->SetActorLocationAndRotation(ChairOrigin(*S,Origin,S->Direction),ChairFacing(*S,S->Direction),false,nullptr,ETeleportType::None);
+@@ -478,7 +479,11 @@ static void TickOneLift(AEBMCharacter& Hero,UWorld* W,FLiftRun* S)
+ {
+     const double Now=W->GetTimeSeconds();
+     const bool bRiding=S->Rider.Get()==&Hero;
+-    const double U=bRiding?FMath::Clamp((Now-S->Started)/S->Travel,0.,1.):0.;
++    if(bRiding){
++        S->RideElapsed+=FMath::Max(0.,Now-S->LastRideTick)*FEBMDevTravelPace::Rate(W);
++        S->LastRideTick=Now;
++    }
++    const double U=bRiding?FMath::Clamp(S->RideElapsed/S->Travel,0.,1.):0.;
+     const double E=EaseAtStations(U);
+     const double T=S->Direction==1?E:1.-E;
+     const FVector RidePosition=ChairOrigin(*S,T,S->Direction);
+diff --git a/Source/ElasticBandManV2/EBMDevTravelPace.h b/Source/ElasticBandManV2/EBMDevTravelPace.h
+new file mode 100644
+index 0000000..cb4ce42
+--- /dev/null
++++ b/Source/ElasticBandManV2/EBMDevTravelPace.h
+@@ -0,0 +1,29 @@
++#pragma once
++#include "EBMDevAtlas.h"
++#include "EBMDevTravelPaceRules.h"
++// Local, per-world, ephemeral developer travel pace. No save/network/global clock changes.
++struct FEBMDevTravelPace
++{
++    static inline TWeakObjectPtr<UWorld> Owner;
++    static inline int32 Index=0;
++    static inline bool bChosen=false;
++    static void Sync(UWorld* W)
++    {
++        if(Owner.Get()!=W){Owner=W;Index=0;bChosen=false;}
++    }
++    static int32 Rate(UWorld* W)
++    {
++        if(!FEBMDevAtlas::Enabled(W))return 1;
++        Sync(W);return EBMTravelPaceRules::Rate(Index);
++    }
++    static bool HasChoice(UWorld* W)
++    {
++        if(!FEBMDevAtlas::Enabled(W))return false;
++        Sync(W);return bChosen;
++    }
++    static void Cycle(UWorld* W)
++    {
++        if(!FEBMDevAtlas::Enabled(W))return;
++        Sync(W);Index=EBMTravelPaceRules::Next(Index);bChosen=true;
++    }
++};
+diff --git a/Source/ElasticBandManV2/EBMDevTravelPaceRules.h b/Source/ElasticBandManV2/EBMDevTravelPaceRules.h
+new file mode 100644
+index 0000000..c0be2d4
+--- /dev/null
++++ b/Source/ElasticBandManV2/EBMDevTravelPaceRules.h
+@@ -0,0 +1,20 @@
++#pragma once
++// Portable developer travel timing; no Unreal or global time dilation.
++namespace EBMTravelPaceRules {
++inline constexpr int Speeds[]={1,2,5,10};
++inline constexpr int Next(int Index){return (Index+1)%4;}
++inline constexpr int Rate(int Index){return Speeds[Index];}
++inline double PhasedElapsed(double Elapsed,double Wall,double Travel,int Pace){
++    // Integrate the two door intervals in real time, transit at selected pace.
++    if(Wall<=0.)return Elapsed;
++    if(Pace==1)return Elapsed+Wall;
++    const double Open=1.6, Close=Travel+Open;
++    if(Elapsed<Open){const double Needed=Open-Elapsed;
++        if(Wall<=Needed)return Elapsed+Wall;
++        Wall-=Needed;Elapsed=Open;}
++    if(Elapsed<Close){const double Needed=(Close-Elapsed)/Pace;
++        if(Wall<=Needed)return Elapsed+Wall*Pace;
++        Wall-=Needed;Elapsed=Close;}
++    return Elapsed+Wall;
++}
++}
+diff --git a/Source/ElasticBandManV2/EBMRivercrestCoaster.cpp b/Source/ElasticBandManV2/EBMRivercrestCoaster.cpp
+index 52f7c9c..13fae50 100644
+--- a/Source/ElasticBandManV2/EBMRivercrestCoaster.cpp
++++ b/Source/ElasticBandManV2/EBMRivercrestCoaster.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "EBMDevTravelPace.h"
+ #include "EBMCoilAnim.h"
+ #include "Components/SkeletalMeshComponent.h"
+ #include "Components/CapsuleComponent.h"
+@@ -434,7 +435,7 @@ bool AEBMController::TickRivercrestCoaster(AEBMCharacter& Hero,float Dt)
+     if(S.Rider.Get()!=&Hero)return false;
+     bMiniMapExpanded=false;
+     const double Length=S.Distances.Last();
+-    double Remaining=FMath::Clamp<double>(Dt,0.,.135);
++    double Remaining=FMath::Clamp<double>(Dt,0.,.135)*(bSmoke?1:FEBMDevTravelPace::Rate(GetWorld()));
+     while(Remaining>UE_DOUBLE_SMALL_NUMBER&&S.Travel<Length)
+     {
+         const double Step=FMath::Min(Remaining,.028);
+diff --git a/Source/ElasticBandManV2/EBMRivercrestDryRides.cpp b/Source/ElasticBandManV2/EBMRivercrestDryRides.cpp
+index aa4e825..5815225 100644
+--- a/Source/ElasticBandManV2/EBMRivercrestDryRides.cpp
++++ b/Source/ElasticBandManV2/EBMRivercrestDryRides.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "EBMDevTravelPace.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/PrimitiveComponent.h"
+ #include "Components/PoseableMeshComponent.h"
+@@ -364,7 +365,7 @@ bool AEBMController::TickRivercrestDryRide(AEBMCharacter& H,float Dt)
+     auto& R=S.Rides[S.Active];
+     if(S.Hero.Get()!=&H){if(auto* Previous=S.Hero.Get())RestoreWalkingMesh(*Previous,S);RestoreParts(R);S.Active=INDEX_NONE;return false;}
+     bMiniMapExpanded=false;
+-    S.Elapsed=FMath::Min(S.Elapsed+FMath::Clamp(double(Dt),0.,.075),R.Duration);
++    S.Elapsed=FMath::Min(S.Elapsed+FMath::Clamp(double(Dt),0.,.075)*(bQA?1:FEBMDevTravelPace::Rate(GetWorld())),R.Duration);
+     if(S.Elapsed>=R.Duration)
+     {
+         FVector Safe;
+diff --git a/Source/ElasticBandManV2/EBMRivercrestSlides.cpp b/Source/ElasticBandManV2/EBMRivercrestSlides.cpp
+index 53a08f8..8f4d30b 100644
+--- a/Source/ElasticBandManV2/EBMRivercrestSlides.cpp
++++ b/Source/ElasticBandManV2/EBMRivercrestSlides.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMWorld.h"
++#include "EBMDevTravelPace.h"
+ #include "Components/CapsuleComponent.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+ #include "Engine/TargetPoint.h"
+@@ -151,10 +152,17 @@ bool AEBMController::TickRivercrestSlide(AEBMCharacter& Hero,float Delta)
+ 
+     if(RivercrestRider.Get()!=&Hero)return false;
+     bMiniMapExpanded=false;
+-    const double Dt=FMath::Clamp<double>(Delta,0.,.10);
+-    const FVector Dir=(RivercrestRoute[RivercrestSegment]-RivercrestRoute[RivercrestSegment-1]).GetSafeNormal();
+-    RivercrestSpeed=FMath::Clamp(RivercrestSpeed+Dt*(-Dir.Z*920.-125.),500.,1580.);
+-    RivercrestTravel+=RivercrestSpeed*Dt;
++    double Remaining=FMath::Clamp<double>(Delta,0.,.10)*(bSmoke?1:FEBMDevTravelPace::Rate(GetWorld()));
++    const int32 Pace=bSmoke?1:FEBMDevTravelPace::Rate(GetWorld());
++    while(Remaining>UE_DOUBLE_SMALL_NUMBER&&RivercrestTravel<RivercrestDistances.Last())
++    {
++        const double Dt=Pace==1?Remaining:FMath::Min(Remaining,.025);
++        const FVector Dir=(RivercrestRoute[RivercrestSegment]-RivercrestRoute[RivercrestSegment-1]).GetSafeNormal();
++        RivercrestSpeed=FMath::Clamp(RivercrestSpeed+Dt*(-Dir.Z*920.-125.),500.,1580.);
++        RivercrestTravel+=RivercrestSpeed*Dt;
++        while(RivercrestSegment+1<RivercrestDistances.Num()&&RivercrestTravel>RivercrestDistances[RivercrestSegment])++RivercrestSegment;
++        Remaining-=Dt;
++    }
+     if(RivercrestTravel>=RivercrestDistances.Last())
+     {
+         FVector Land=RivercrestBoarding;
+diff --git a/Source/ElasticBandManV2/EBMWorld.cpp b/Source/ElasticBandManV2/EBMWorld.cpp
+index ab243a3..0b6a533 100644
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -8,6 +8,7 @@
+ #include "EBMAssetShowroom.h"
+ #include "EBMUnifiedAtlas.h"
+ #include "EBMDevAtlas.h"
++#include "EBMDevTravelPace.h"
+ #include "EBMArcade.h"
+ #include "EBMWoodlandGameMode.h"
+ #include "EBMWoodlandRules.h"
+@@ -722,7 +723,7 @@ static void TickDevSprintSmoke(AEBMController& PC,float Dt)
+  else {const bool OK=FMath::IsNearlyEqual(P->GetCharacterMovement()->MaxWalkSpeed,420.f);UE_LOG(LogTemp,Display,TEXT("EBM_DEV_SPRINT_SMOKE restored=%.0f pass=%d"),P->GetCharacterMovement()->MaxWalkSpeed,OK?1:0);FPlatformMisc::RequestExitWithStatus(false,OK?0:113);}
+  ++Phase;
+ }
+-void AEBMController::PlayerTick(float Dt){Super::PlayerTick(Dt);EBMZermattExposure::Tick(*this);TickDevSprintSmoke(*this,Dt);
++void AEBMController::PlayerTick(float Dt){Super::PlayerTick(Dt);if(IsLocalController()&&WasInputKeyJustPressed(EKeys::F10))FEBMDevTravelPace::Cycle(GetWorld());EBMZermattExposure::Tick(*this);TickDevSprintSmoke(*this,Dt);
+ #include "EBMStartMenuBridge.inl"
+ 
+ if(auto* Hero=Cast<AEBMCharacter>(GetPawn());Hero&&Hero->bOption1Hero){
+@@ -904,6 +905,13 @@ P->GetCharacterMovement()->MaxWalkSpeed=(Run||P->bRunning)?(FEBMDevAtlas::Enable
+ void AEBMHUD::DrawHUD(){Super::DrawHUD();auto* P=Cast<AEBMCharacter>(GetOwningPawn());if(!P||!Canvas)return;float W=Canvas->ClipX,H=Canvas->ClipY;auto* Font=GEngine->GetSmallFont();
+ if(P->bHeroPalettePicker){DrawHeroPalette(*P);return;}
+ if(EBMArcade::Draw(*this,W,H,Font))return;
++if(FEBMDevAtlas::Enabled(GetWorld())){
++    const FString Pace=FString::Printf(TEXT("DEV TRAVEL %dx  [F10]"),FEBMDevTravelPace::Rate(GetWorld()));
++    float SX=0,SY=0;GetTextSize(Pace,SX,SY,Font,1.f);
++    const float X=W*.5f-SX*.5f;
++    if(W>=700.f){DrawRect(FLinearColor(.02f,.08f,.12f,.92f),X-9.f,8.f,SX+18.f,SY+12.f);
++        DrawText(Pace,FLinearColor(.45f,1.f,.82f),X,14.f,Font,1.f);}
++}
+ if (P->bWaitingAfterWorldFall)
+ {
+     DrawRect(FLinearColor(.012f,.027f,.045f,.92f),0,0,W,H);
+diff --git a/Source/ElasticBandManV2/EBMZermattGondolas.cpp b/Source/ElasticBandManV2/EBMZermattGondolas.cpp
+index 534446e..d80800f 100644
+--- a/Source/ElasticBandManV2/EBMZermattGondolas.cpp
++++ b/Source/ElasticBandManV2/EBMZermattGondolas.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMZermattGondolas.h"
+ #include "EBMWorld.h"
++#include "EBMDevTravelPace.h"
+ #include "EBMCoilAnim.h"
+ #include "Engine/World.h"
+ #include "Camera/CameraActor.h"
+@@ -170,7 +171,9 @@ bool TickGondola(AEBMController& PC,float Dt)
+  if(Owner.Get()!=PC.GetWorld())return false;bool Riding=false;
+  for(auto& RP:Runs){auto& R=*RP;if(!R.Cabin.IsValid())continue;
+  if(R.Moving){
+- const double Speed=FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaFast20"))?20.:1.;R.Elapsed+=Dt*Speed;
++ const bool FastSmoke=FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaFast20"));
++ if(FastSmoke)R.Elapsed+=Dt*20.;
++ else R.Elapsed=EBMTravelPaceRules::PhasedElapsed(R.Elapsed,Dt,R.Seconds,FEBMDevTravelPace::Rate(PC.GetWorld()));
+  const double Travel=R.Seconds,Move=FMath::Clamp(R.Elapsed-1.6,0.,Travel);
+  double U=Move/Travel;const double Ramp=12./Travel;const double Area=1.-Ramp;
+  U=U<Ramp?U*U/(2.*Ramp*Area):U>1.-Ramp?1.-FMath::Square(1.-U)/(2.*Ramp*Area):(U-.5*Ramp)/Area;
