@@ -1,4 +1,3 @@
-from uuid import UUID
 from Server.AccountCore.state import count, require
 from Server.SafeCoop.access import blocked, limit
 from .common import Catalogue, identifier
@@ -39,6 +38,21 @@ class Market:
             return [{"listing": str(r["id"]), "item": r["item"], "quantity": r["units"],
                      "total_pounds": r["price"],
                      "active": r["eligible"] and r["item"] in self.catalogue.values} for r in rows]
+        return self.store.view(token, read)
+
+    def history(self, token, page=0):
+        count(page, 0, 9999)
+
+        def read(u, h):
+            rows = u.db.execute("""
+                SELECT id,item,units,price,seller=%s AS outgoing,returned IS NOT NULL AS reclaimed
+                FROM ebm.listing WHERE %s IN (seller,buyer) AND (returned IS NOT NULL OR sold IS NOT NULL)
+                ORDER BY coalesce(sold,returned) DESC,id LIMIT 25 OFFSET %s
+            """, (h.player, h.player, page * 25)).fetchall()
+            return [{"listing": str(r["id"]), "item": r["item"], "quantity": r["units"],
+                     "pounds": 0 if r["reclaimed"] else r["price"],
+                     "action": "returned" if r["reclaimed"] else "sold" if r["outgoing"] else "bought"}
+                    for r in rows]
         return self.store.view(token, read)
 
     def withdraw(self, token, event, version, listing):
