@@ -44,7 +44,7 @@ def lane_samples():
         distance=hypot(p[0]-path[0][0],p[1]-path[0][1])
         if distance<3.30:
             continue
-        z=.101 if distance<11 else max(.095-(distance-11)*.008,.02)
+        z=.092 if distance<11 else max(.092-(distance-11)*.008,.02)
         yield p[0],p[1],z,-d[1],d[0],distance>13,False
     # Integrate a speed ramp over the first and last tenth of a turn.
     def phase(v):
