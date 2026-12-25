@@ -1,0 +1,7 @@
+# Christmas story native QA
+
+Test-only source against isolated Village Adventure Preview (#155, Snowline donor). Do not install on a user's playable preview or use a real named slot. Patch applies after #155, with all 15 archive patches. Both compile/link and renderer-enabled D3D12 standalone runs completed.
+
+The witness uses actual named menu creation, supported capsule placement setup at real existing nodes (not a manually walked route), actual resource selection/timed gathering, the production Festival Book panel and its real choices, actual transaction and SaveActive. Existing Logs and Scrap metal were supplied to the fresh disposable test before opening; the counter stayed 0 until actual new resource gathering. The log then progressed through the actual wood and scrap nodes, workbench fold and actual little fir, preserving materials. Reward exactly £10 in-game, score=7, won=4 and display=3. Cold launch restored those values and the real decorated fir; finish was unavailable and wallet remained £10. Native screenshot captured after cold reload. No physical controller was connected or tested. Weather, HomeRide, free swing remain off. Original playable candidate and personal saves untouched. No new gameplay code, assets, private files or user data published.
+
+Use the opt-in EBMChristmasQuestNative flag alongside existing EBMAdventureJoinNativeNew for the separate fresh test or EBMAdventureJoinNativeReload for the same disposable slot only. The added camera angle is QA only. Source-only archive, not a runtime release.

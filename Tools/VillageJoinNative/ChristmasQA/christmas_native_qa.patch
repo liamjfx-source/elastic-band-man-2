@@ -1,0 +1,99 @@
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -1,4 +1,6 @@
+ #include "EBMStartMenu.h"
++#include "FestivalBox/EBMFestivalRules.h"
++#include "EngineUtils.h"
+ #include "AdventureJoin/EBMAdventureHooks.h"
+ 
+ #include "EBMWorld.h"
+@@ -159,6 +161,89 @@
+         return true;
+     }
+     if (Page != EPage::Playing) return true;
++    if ((QAnew||QAreload) && Phase==1 && FParse::Param(FCommandLine::Get(),TEXT("EBMChristmasQuestNative")))
++    {
++        static int32 TestStep=0,MoneyBefore=0,LogsBefore=0,ScrapBefore=0;
++        static double Next=0.;
++        static TWeakObjectPtr<AEBMNode> Selected;
++        auto* H=Hero.Get();auto* W=GetWorld();auto* Run=H?UEBMJourney::Find(*H):nullptr;
++        auto* Box=H?H->FindComponentByClass<UEBMFestivalBox>():nullptr;
++        auto Finish=[&](bool Good,const TCHAR* Why)
++        {
++            UE_LOG(LogTemp,Display,TEXT("EBM_CHRISTMAS_NATIVE pass=%d stage=%d why=%s money=%d score=%lld won=%lld show=%lld"),Good?1:0,TestStep,Why,H?H->Money:-1,Run?Run->Get(TEXT("festival"),TEXT("fir")):-1,Run?Run->Get(TEXT("festival"),TEXT("won")):-1,Run?Run->Get(TEXT("festival"),TEXT("show")):-1);
++            Phase=Good?2:3;FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Good](float){FPlatformMisc::RequestExitWithStatus(false,Good?0:148);return false;}),1.25f);
++        };
++        if(!H||!W||!Run||!Box||!Run->Writable()){Finish(false,TEXT("unavailable"));return true;}
++        if(Real<When || Real<Next) return true;
++        // QA positioning only: check walkable support and standing capsule first; this is not a tested walk route.
++        auto NearSetup=[&](AActor* Node)->bool
++        {
++            if(!IsValid(Node))return false;
++            H->Select(nullptr);
++            const FVector At=Node->GetActorLocation();const auto* Cap=H->GetCapsuleComponent();
++            const float Radius=Cap->GetScaledCapsuleRadius(),Half=Cap->GetScaledCapsuleHalfHeight();
++            FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMChristmasNative),false,H);Q.AddIgnoredActor(Node);
++            FCollisionQueryParams Overlap(SCENE_QUERY_STAT(EBMChristmasNativeOverlap),false,H);
++            for(double R:{165.,205.,245.}) for(int32 I=0;I<16;++I)
++            {
++                const double A=I*PI/8.;const FVector P=At+FVector(FMath::Cos(A)*R,FMath::Sin(A)*R,0);
++                FHitResult Hit;if(!W->LineTraceSingleByChannel(Hit,P+FVector(0,0,330),P-FVector(0,0,330),ECC_Visibility,Q)||!Hit.bBlockingHit||Hit.ImpactNormal.Z<.7)continue;
++                const FVector Pos=Hit.ImpactPoint+FVector(0,0,Half+4.);
++                if(FMath::Abs(Pos.Z-At.Z)>160.)continue;
++                if(W->OverlapBlockingTestByChannel(Pos,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Radius,Half),Overlap))continue;
++                if(W->LineTraceTestByChannel(Pos+FVector(0,0,42),At+FVector(0,0,64),ECC_Visibility,Q))continue;
++                if(!H->SetActorLocation(Pos,false,nullptr,ETeleportType::TeleportPhysics))continue;
++                H->GetCharacterMovement()->StopMovementImmediately();H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
++                H->SetActorRotation((At-Pos).GetSafeNormal2D().Rotation());Local->SetControlRotation(FRotator(-28.,(At-Pos).Rotation().Yaw+40.,0));
++                UE_LOG(LogTemp,Display,TEXT("EBM_CHRISTMAS_SETUP stage=%d actor=%s distance=%.1f supported=%s"),TestStep,*Node->GetName(),FVector::Dist2D(Pos,At),*Hit.ImpactPoint.ToString());
++                return true;
++            }
++            return false;
++        };
++        const uint32 Done=Guide?Guide->View.Book.Earned:Settings.TutorialMilestones;
++        auto Choose=[&](const TCHAR* Action)->bool
++        {
++            EBMBook::FPanel Panel;if(!Panel.OpenSection(TEXT("festival")))return false;
++            auto Pick=[&](const TCHAR* Id){const auto& V=Panel.Display(*H,Done);for(int32 I=0;I<V.Choices.Num();++I)if(V.Choices[I].Id==Id){const FString R=Panel.Choose(*H,Done,I);UE_LOG(LogTemp,Display,TEXT("EBM_CHRISTMAS_CHOICE %s result=%s"),Id,*R);return true;}return false;};
++            return Pick(TEXT("fir"))&&Pick(Action);
++        };
++        auto Resource=[&](EEBMKind Kind)->AEBMNode*
++        {
++            TArray<AEBMNode*> C;for(TActorIterator<AEBMNode> It(W);It;++It)if(It->Kind==Kind&&!It->bDepleted && FVector::Dist2D(It->GetActorLocation(),H->GetActorLocation())<12000.)C.Add(*It);
++            C.Sort([&](const AEBMNode& A,const AEBMNode& B){return FVector::DistSquared(A.GetActorLocation(),H->GetActorLocation())<FVector::DistSquared(B.GetActorLocation(),H->GetActorLocation());});
++            for(auto* N:C)if(NearSetup(N))return N;return nullptr;
++        };
++        auto Score=[&](){return Run->Get(TEXT("festival"),TEXT("fir"));};
++        auto* Tent=EBMBook::Bound(*H,EBMBook::EStation::Tent);
++        if(QAreload)
++        {
++            if(TestStep==0){if(Run->Get(TEXT("festival"),TEXT("won"))!=4||Run->Get(TEXT("festival"),TEXT("show"))!=3||Score()!=7||H->Money<10){Finish(false,TEXT("persisted receipt missing"));return true;}MoneyBefore=H->Money;TestStep=1;Next=Real+1.;return true;}
++            if(TestStep==1){auto* Star=Box->Prop(EBMFeast::StarFir);if(!Star||!NearSetup(Star)){Finish(false,TEXT("persisted display unavailable"));return true;}TestStep=2;Next=Real+.65;return true;}
++            if(TestStep==2){const bool Duplicate=Choose(TEXT("finish"));FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ChristmasTreeReloadNative.png")),false,false);Finish(!Duplicate&&H->Money==MoneyBefore,TEXT("cold reload display and no second payout"));return true;}
++        }
++        switch(TestStep)
++        {
++        case 0: if(!NearSetup(Tent)){Finish(false,TEXT("tent setup"));return true;}
++            if(!H->AddItem(TEXT("Logs"),1)||!H->AddItem(TEXT("Scrap metal"),1)){Finish(false,TEXT("preexisting test stock"));return true;}
++            MoneyBefore=H->Money;LogsBefore=H->Inventory.FindRef(TEXT("Logs"));ScrapBefore=H->Inventory.FindRef(TEXT("Scrap metal"));TestStep=1;Next=Real+.65;break;
++        case 1: if(!Choose(TEXT("open"))||Run->Get(TEXT("festival"),TEXT("active"))!=3||Score()!=0){Finish(false,TEXT("open or existing stock incorrectly credited"));return true;}
++            Selected=Resource(EEBMKind::Tree);if(!Selected.IsValid()){Finish(false,TEXT("no supported log node"));return true;}TestStep=2;Next=Real+.65;break;
++        case 2: H->Select(Selected.Get());TestStep=3;Next=Real+1.;break;
++        case 3: if(Score()!=1){if(Real-Next<7.)return true;Finish(false,TEXT("fresh log gather did not count"));return true;}
++            H->Select(nullptr);Selected=Resource(EEBMKind::Scrap);if(!Selected.IsValid()){Finish(false,TEXT("no supported scrap node"));return true;}TestStep=4;Next=Real+.65;break;
++        case 4: H->Select(Selected.Get());TestStep=5;Next=Real+1.;break;
++        case 5: if(Score()!=3){if(Real-Next<7.)return true;Finish(false,TEXT("fresh scrap gather did not count"));return true;}
++            H->Select(nullptr);if(!NearSetup(EBMBook::Bound(*H,EBMBook::EStation::Bench))){Finish(false,TEXT("workbench setup"));return true;}TestStep=6;Next=Real+.65;break;
++        case 6: if(!Choose(TEXT("fold"))||Score()!=7){Finish(false,TEXT("actual fold rejected"));return true;}TestStep=7;Next=Real+.75;break;
++        case 7: if(!NearSetup(Box->Prop(EBMFeast::LittleFir))){Finish(false,TEXT("little fir unavailable or obstructed"));return true;}TestStep=8;Next=Real+.65;break;
++        case 8: if(!Choose(TEXT("finish"))||Score()!=7||Run->Get(TEXT("festival"),TEXT("won"))!=4||Run->Get(TEXT("festival"),TEXT("show"))!=3||H->Money!=MoneyBefore+10||H->Inventory.FindRef(TEXT("Logs"))<LogsBefore+1||H->Inventory.FindRef(TEXT("Scrap metal"))<ScrapBefore+1){Finish(false,TEXT("finish failed or reward/stock wrong"));return true;}TestStep=9;Next=Real+1.;break;
++        case 9: if(!NearSetup(Box->Prop(EBMFeast::StarFir))){Finish(false,TEXT("decorated star fir unavailable"));return true;}TestStep=10;Next=Real+.75;break;
++        case 10: FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ChristmasTreeNative.png")),false,false);TestStep=11;Next=Real+1.;break;
++        case 11: if(!NearSetup(Tent)){Finish(false,TEXT("return to tent setup"));return true;}TestStep=12;Next=Real+.65;break;
++        case 12: {FString Why;Handle(EAction::Pause);const bool Good=Page==EPage::Pause&&SaveActive(Why);Finish(Good,Good?TEXT("fresh real gather, fold, once-only reward and saved"):*Why);break;}
++        }return true;
++    }
++
+         if((QAnew||QAreload) && Phase==1 && Real>=When)
+         {
+             auto* Run=UEBMJourney::Find(*Hero);
