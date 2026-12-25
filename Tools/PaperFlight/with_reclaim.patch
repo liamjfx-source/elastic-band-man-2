@@ -1,0 +1,56 @@
+--- a/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
+@@ -3,6 +3,7 @@
+ #include "../HomeKeys/EBMHomeKeys.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
++#include "../PaperFlight/EBMPaperFlight.h"
+ 
+ // Attach to the current local character, after the #145 neighbour install.
+ // The existing controller predicate is read-only. It does not enable swing.
+@@ -17,6 +18,7 @@
+         return !Rider.bGrappling && AEBMController::CanFreeSwing(Rider);
+     });
+     UEBMFestivalBox::Install(H);
++    UEBMPaperFlight::Install(H);
+ }
+ }
+ 
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -7,6 +7,7 @@
+ #include "../Environment/EBMDayNightCycle.h"
+ #include "../Seasons/EBMSeasonWeather.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
++#include "../PaperFlight/EBMPaperFlight.h"
+ #include "../GoodTurn/EBMGoodTurn.h"
+ #include "../HomeRide/EBMHomeRide.h"
+ #include "EngineUtils.h"
+@@ -55,6 +56,7 @@
+     if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
++    if(Id==TEXT("swallows")) return C.Hero.FindComponentByClass<UEBMPaperFlight>()!=nullptr;
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
+     if(Id==TEXT("festival")) return C.Hero.FindComponentByClass<UEBMFestivalBox>()!=nullptr;
+     if(Id==TEXT("companions"))
+@@ -79,6 +81,9 @@
+         Available(C,TEXT("cyclepost"))) return TEXT("Out and about   /   Return a bell or fix a lamp for free.");
+     if(Session.Get(TEXT("festival"),TEXT("active")) && Available(C,TEXT("festival")))
+         return TEXT("Stories and friends   /   Your festival story is still open.");
++    if(Session.Get(TEXT("swallows"),TEXT("start")) && !Session.Get(TEXT("swallows"),TEXT("end")) &&
++       !Session.Get(TEXT("swallows"),TEXT("rest")) && Available(C,TEXT("swallows")))
++        return TEXT("Stories and friends   /   Return address. Find the missing words.");
+     if(Session.Get(TEXT("companions"),TEXT("seen"))==7 && !Session.Get(TEXT("companions"),TEXT("medal")) &&
+         Available(C,TEXT("companions"))) return TEXT("Stories and friends   /   Visit the tent for your Trail Club star.");
+     return {};
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
+@@ -25,6 +25,7 @@
+ 
+ inline const FShelf& ShelfFor(const FString& Id)
+ {
++    if(Id==TEXT("swallows")) return Shelves[0];
+     if(Id==TEXT("letter") || Id==TEXT("press") || Id==TEXT("friends") ||
+        Id==TEXT("companions") || Id==TEXT("festival")) return Shelves[0];
+     if(Id==TEXT("bench") || Id==TEXT("counter") || Id==TEXT("orders") || Id==TEXT("work") || Id==TEXT("reclaim")) return Shelves[1];
