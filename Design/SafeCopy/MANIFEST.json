@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task": "V2-018I",
+  "version": 1,
+  "base": "457beedd68b4447bc3117e056d7584abacf4de41",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f with #145 e73a3562 AdventureJoinNative and #155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d VillageJoinNative"
+  ],
+  "privateProducts": [
+    "menu.patch emitted locally from the joined private menu, no save files"
+  ],
+  "notes": [
+    "No schema change. Existing codec and slot provider only. No online or account migration."
+  ],
+  "files": [
+    {
+      "path": "Design/SafeCopy/DOT.md",
+      "sha256": "975b005133e17e8f24bd4b64fc7714bfb1427092a07cccb9085bea103c0f1a60"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SafeCopy/EBMBackup.inl",
+      "sha256": "91127f4ac94b9499094f8a1c60ddc4e48a53ab92085b09d362f792546ef1e679"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SafeCopy/EBMNamedWriter.cpp",
+      "sha256": "00131c7928b678643bf500666e61a348b9ec6ee5f02044bcee3393609970acb2"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SafeCopy/EBMNamedWriter.h",
+      "sha256": "37c7a3f75674dddebd633de5afcbe24305f1c5fec2fb182a64f7d1c2a8dcc12c"
+    },
+    {
+      "path": "Tools/SafeCopy/REFERENCES.json",
+      "sha256": "5e342e97f16273143828c39799275d6152b728a5e857f1dd7f8cd909851c06d5"
+    },
+    {
+      "path": "Tools/SafeCopy/after_155.patch",
+      "sha256": "c9020e516cc226f11cce013bb01a596bbd03073623fb61a3f0a76790c26dd2fc"
+    },
+    {
+      "path": "Tools/SafeCopy/menu.py",
+      "sha256": "15898a404b9c6f6c69bc6075f8fb47e5ba3fd95d75f9e4c3d51cf8f037b29604"
+    }
+  ]
+}
