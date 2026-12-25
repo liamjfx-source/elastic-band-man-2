@@ -1,0 +1,34 @@
+--- a/Source/ElasticBandManV2/EBMCoilAnim.cpp
++++ b/Source/ElasticBandManV2/EBMCoilAnim.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMCoilAnim.h"
+ #include "EBMWorld.h"
++#include "CoilStretch/CoilStretchPlayer.h"
+ #include "Animation/AnimInstanceProxy.h"
+ #include "Animation/AnimationPoseData.h"
+ #include "Animation/AnimNodeBase.h"
+@@ -33,6 +34,7 @@
+ struct FCoilProxy final : public FAnimInstanceProxy
+ {
+     explicit FCoilProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
++    EBMCoilReach::FPlayer Reach;
+     UAnimSequence* NowClip=nullptr;
+     UAnimSequence* LastClip=nullptr;
+     float NowTime=0, LastTime=0, Alpha=1;
+@@ -45,6 +47,8 @@
+         NowTime=Anim->Clock;
+         LastTime=Anim->PriorClock;
+         Alpha=Anim->Blend;
++        Reach.PreUpdate(Instance->GetSkelMeshComponent(),
++                        !NowClip || Anim->Rider.IsValid() || Anim->Current==TEXT("Ski"),Dt);
+     }
+     virtual bool Evaluate(FPoseContext& Output) override
+     {
+@@ -60,6 +64,7 @@
+             LastClip->GetAnimationPose(From,FAnimExtractContext(double(LastTime)));
+             FAnimationRuntime::BlendTwoPosesTogetherInPlace(Target,From,Alpha*Alpha*(3.f-2.f*Alpha));
+         }
++        Reach.Apply(Output.Pose);
+         return true;
+     }
+ };

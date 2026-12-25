@@ -261,14 +261,15 @@ struct FDeform
         // If even one mapped joint is absent from this LOD or a transform is
         // invalid, retain the entire input pose. No half-applied child scale.
         FTransform Prepared[JointCount];
-        for(int32 I=Low;I<JointCount;++I)
+        const int32 Last=In.Trail>.0001?JointCount:LegL;
+        for(int32 I=Low;I<Last;++I)
         {
             if(!Usable(Result[I])) return;
             Prepared[I]=Result[I].GetRelativeTransform(Result[Parents[I]]);
             Prepared[I].NormalizeRotation();
             if(!Usable(Prepared[I])) return;
         }
-        for(int32 I=Low;I<JointCount;++I) Pose[Link[I]]=Prepared[I];
+        for(int32 I=Low;I<Last;++I) Pose[Link[I]]=Prepared[I];
     }
 };
 }
