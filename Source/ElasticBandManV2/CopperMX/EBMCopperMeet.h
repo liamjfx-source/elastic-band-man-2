@@ -11,6 +11,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 
 namespace EBMCopper
 {
@@ -29,7 +30,6 @@ struct FPoint
 struct FStrip
 {
     TArray<FVector> Ground;
-    TArray<double> Alt;
     TArray<double> Ramps;
     FPoint Gate[Gates];
     double Length=0.,Width=0.,Pitch=0.;

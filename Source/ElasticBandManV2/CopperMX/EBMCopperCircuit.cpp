@@ -48,7 +48,7 @@ bool FStrip::Project(const FVector& Pos,FPoint& Out) const
 bool FStrip::AtStart(const AEBMCharacter& H) const
 {
     FPoint P;
-    if(!Project(H.GetActorLocation(),P))return false;
+    if(!H.GetCapsuleComponent() || !Project(H.GetActorLocation(),P))return false;
     const double Before=Difference(0.,P.S);
     return Before>=30. && Before<=600. && FMath::Abs(P.Side)<Width*.9 &&
         FMath::Abs(H.GetActorLocation().Z-H.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-P.P.Z)<75.;

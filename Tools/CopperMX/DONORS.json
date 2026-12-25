@@ -1,0 +1,66 @@
+{
+  "field": {
+    "CoilStretch/CoilStretchPlayer.h": {
+      "before": "f4cdbdea2daf3a58784c062a24438e80ca942cceb2e048a707aa8e353d5d410a",
+      "after": "e7e029578abe4d2e71e9278715c210004637e579dfc18fb737baa226451f90c0"
+    },
+    "StretchTargeting/EBMPingMovement.h": {
+      "before": "79c2a747e2b25d71976ee8c68ca5421a78d22ca53cc704c5a3f56630ba48be0f",
+      "after": "0a7dab77a8f2642feea673085e28ca7cd5e5649fc39e29d8c2c149759b1354df"
+    },
+    "StretchTargeting/EBMPingMovement.cpp": {
+      "before": "4462f076abdadcc32573950ea8b80b4dc701a0680082b0877b8609644953c7de",
+      "after": "046da6e5397f853983e45f24f1de73dcf835bb090c7ae92a65fbce8924d878ff"
+    },
+    "VillageJoin/EBMShelves.cpp": {
+      "before": "4d37e07338cde491f195d60724a20261dba1c88bb43abdf89ec0ca15ae3fadb6",
+      "after": "64d9f6c2ab3d335c89694086869d4216743013e9d67cbc4db3bcb1a02f8d00c8"
+    }
+  },
+  "skates": {
+    "CoilStretch/CoilStretchPlayer.h": {
+      "before": "d13179477b5a12675547ca6921998a8fe7c10b205d5bdb34e513ee5a53d27f15",
+      "after": "898e85eb9605fb02301989f9e9c71e8201744755d37e0c42fb3d74012a00e9f2"
+    },
+    "StretchTargeting/EBMPingMovement.h": {
+      "before": "79c2a747e2b25d71976ee8c68ca5421a78d22ca53cc704c5a3f56630ba48be0f",
+      "after": "0a7dab77a8f2642feea673085e28ca7cd5e5649fc39e29d8c2c149759b1354df"
+    },
+    "StretchTargeting/EBMPingMovement.cpp": {
+      "before": "7aa53fdf0c61026dfd9c68b114fd3f94f948e23019654e5baab95cf0c273e422",
+      "after": "36d7382ca532631af2776e6ed0ec6460cebb01d15ac6b8c78a918a9fb7e251d3"
+    },
+    "VillageJoin/EBMShelves.cpp": {
+      "before": "c44018bc3b2f0d92ffda8298ecb5d401724bacb1b8d8db241e458df53e833e6f",
+      "after": "f4750284a27c2acd3d6c91c2b30a17e691ee238c579d52cf0fb67c64915dcd3b"
+    }
+  },
+  "pogo": {
+    "CoilStretch/CoilStretchPlayer.h": {
+      "before": "56356e015537e25fc5da320dcb4777c3335b2c8c8bb82e0ad7619f8c082df7a2",
+      "after": "e463eed92b121fbad5eb8c34b5336c83f51aaf2a320f2744ed45ccee4bf06c94"
+    },
+    "StretchTargeting/EBMPingMovement.cpp": {
+      "before": "5cccc15462e51ce3a96cbddff1bae8fca152de54db549843a952aad3e0a88149",
+      "after": "78e9fa86086cc79773fb0da33589e2068645549e7c3a5ab7d785aa25117fa810"
+    },
+    "VillageJoin/EBMShelves.cpp": {
+      "before": "c9c659118472fc01ee9249737f49739a139472494c797a8d5da6efa2eca0ac8e",
+      "after": "4dcee4e3b6b9a040c45caeb7f03abaab6157f5c3712274a8302f6c4421b69bcd"
+    }
+  },
+  "both": {
+    "CoilStretch/CoilStretchPlayer.h": {
+      "before": "bb28472a798a2211a286c0cd71eabfe5c08c717e809995f32039aea069d25672",
+      "after": "b13e6ca015da5fdeed14f24aba19f8b22df776fa6bae23f9d9519274de731ed4"
+    },
+    "StretchTargeting/EBMPingMovement.cpp": {
+      "before": "9470dfa3437e933a29440310315827a771f4e2b215b9b48b175eb9e94b6dfa23",
+      "after": "5d05e20255f7ddfcf4aa1eb73ac289cb8825c31c2a6d9138c070e34c52cb3c64"
+    },
+    "VillageJoin/EBMShelves.cpp": {
+      "before": "99641beb62761c4ebdb0489be0b2f4999b4b3906fe3ac4109fb861a5cd26ad52",
+      "after": "6637bf55ef54d3720e65f7f37e13acc45ec7b41e69cf847f7d0dd4fb8c014c58"
+    }
+  }
+}
