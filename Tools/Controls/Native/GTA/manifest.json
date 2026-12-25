@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "status": "SOURCE ONLY; NATIVE UE PENDING",
+  "source_zip_sha256": "294225c414d23fd0b9ccbdecd7d343d4d746477318a1d7e90e181b34ab719845",
+  "files": {
+    "EBMInteractionKeyMarkers.cpp": {
+      "before_normalized_sha256": "3913d4c35141d7fdce07292a7602dda0a036870d98c8edfec4d265e665a12896",
+      "after_normalized_sha256": "f3b5d823298e41649781cb5cc90cf6223370f9ee2ed74a1bd06c2e9982228b7f"
+    },
+    "Meridian/EBMMeridianCar.cpp": {
+      "before_normalized_sha256": "b3916630bddf6cef090d25305ae3d8c74952289b74429b5416a44d67f1d65ca6",
+      "after_normalized_sha256": "589a2d25ebee26f88e80f3c0776651cf5b5810495482dcf370f86b4c461b3a83"
+    },
+    "EBMWorld.cpp": {
+      "before_normalized_sha256": "32b35b5da1053664ddef1395d8e58ec87baa494180e6a2ad4c841d76c357aa49",
+      "after_normalized_sha256": "67cfd5edfb7542b45c92953c43d90445c1e03b5a3a31952aebd10bfab7937034"
+    },
+    "EBMWorld.h": {
+      "before_normalized_sha256": "7428c71f6c948b6299efc7b8f98147d4b1103520a013ca8aa3f637863e4a95c7",
+      "after_normalized_sha256": "619bdfd66c5e36fd728d5d7b2aba91c7d767b12c5169c6df22cc6433c03006d3"
+    },
+    "StreetCar.inl": {
+      "before_normalized_sha256": "dfec5b78d7d796fab64190243287937fd95e76b66a4fb2c7f5e3898436c12dfa",
+      "after_normalized_sha256": "294e9aa16f4f4e6485d6d43338a52d4c910831f3c4bab33a5742d14afa6273cb"
+    }
+  }
+}
