@@ -28,7 +28,7 @@ class ELASTICBANDMANV2_API UEBMSkyTaxiService final : public UWorldSubsystem
     GENERATED_BODY()
 
 public:
-    static bool Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor);
+    static bool Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor,float Density);
     static void Close(AActor& Host);
     static bool Route(APlayerController& PC,bool bCanStart,float Dt);
     static bool Busy(const APlayerController& PC);
@@ -117,11 +117,12 @@ private:
     bool bCabinSet=false;
     bool bAttached=false;
     bool bNeutral=false;
+    bool bOffer=false;
     bool bReleaseGuard=false;
     bool bPaid=false;
     bool bFast=false;
 
-    bool Initialise(const FString& Plan,UStaticMesh* Rotor);
+    bool Initialise(const FString& Plan,UStaticMesh* Rotor,float Density);
     bool ReadPlan(const FString& Plan);
     void AirTraffic(double Now);
     bool Poll(APlayerController& PC,bool bAllow,float Dt);

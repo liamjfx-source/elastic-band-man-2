@@ -138,7 +138,8 @@ bool AEBMSkyTaxi::Fit(AEBMCharacter& Hero)
     // Keep every palette and mouth material actually bound to the hero.
     USkeletalMeshComponent* Source=Hero.GetMesh();
     USkeletalMesh* Mesh=Source?Source->GetSkeletalMeshAsset():nullptr;
-    if(!IsValid(Mesh) || Mesh->GetRefSkeleton().GetNum()!=47) return false;
+    if(!IsValid(Mesh) || Mesh->GetRefSkeleton().GetNum()!=47 ||
+       Mesh->GetRefSkeleton().FindBoneIndex(TEXT("root"))!=0) return false;
     bCabinSet=SkyCabTrip::Fits(BoardClip.Get(),Mesh,1.1f) &&
               SkyCabTrip::Fits(SitClip.Get(),Mesh,3.6f) &&
               SkyCabTrip::Fits(ExitClip.Get(),Mesh,1.2f);

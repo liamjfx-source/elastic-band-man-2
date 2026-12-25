@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "task": "V2-023D",
+  "version": 1,
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#101 services in #104 3843b8a736fe376f4d3a74446e413ceb8fd020ef with independent clearance",
+    "#103 expanded controller and existing HUD/input owner",
+    "#92/#94/#96 Classic Coil passenger or compatible Lift sequence",
+    "Optional #108 futuristic facades and spire"
+  ],
+  "privateProducts": [
+    "/Game/Generated/MeridianTaxi/T01 only in a fresh duplicate"
+  ],
+  "notes": [
+    "Original T01 geometry, private host call sites and scoped source patch. No new release gate or live import."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianTaxi/DOT.md",
+      "sha256": "4c2afc15ced7041cb1c2c74d56312c8d79468a124092de3e28f4ae0629ecf934"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp",
+      "sha256": "3e10737d59f3f997f10bfe75d62513b4e07fd89976eae7802eedcfa1dc12d125"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h",
+      "sha256": "64667499a7a7ce3b935a3fb1feed3bfc5ae22b3a244582adc9932b3526e07020"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp",
+      "sha256": "fcc28a0c403081b4fe9b7acd63f5008ca638c8acb5fcacc033cddef0f3c4ca6a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp",
+      "sha256": "8d1f9434c5c3cc78d0a9b4805104e121fb1c9df8a43ec2da421eb2cfbc0833b6"
+    },
+    {
+      "path": "Tools/MeridianTaxi/cab.py",
+      "sha256": "c93955fcb08e9a0c8fdbad18f8df54be198a5fa66b462e7e83f7d356203b4112"
+    },
+    {
+      "path": "Tools/MeridianTaxi/controller.inl",
+      "sha256": "61944f35dabc54bce3ae3a78d6d8bd96bd2fcba2f8aed4368485521f8104247f"
+    },
+    {
+      "path": "Tools/MeridianTaxi/hud.inl",
+      "sha256": "023a33e457a89c20e87c7f76c2ff7d03459ac694a43399163601a881ce0de233"
+    },
+    {
+      "path": "Tools/MeridianTaxi/import_editor.py",
+      "sha256": "8637fd21370b96bbefde789e647ff0798e5da372683c0d8338bafa75aae3af83"
+    },
+    {
+      "path": "Tools/MeridianTaxi/meridian_host.patch",
+      "sha256": "b720f69a328d17b3943000c77e79863b15d8ab5bfa31e74100dbbd3c0cef5363"
+    }
+  ]
+}

@@ -39,7 +39,8 @@ namespace SkyCab
         const FString Folder=bSki ? TEXT("/Game/Characters/ClassicCoil/Ski/") :
                                     TEXT("/Game/Characters/ClassicCoil/");
         const FString Path=Folder+Id+TEXT(".")+Id;
-        return LoadObject<UAnimSequence>(nullptr,*Path,nullptr,LOAD_NoWarn);
+        auto* Clip=LoadObject<UAnimSequence>(nullptr,*Path,nullptr,LOAD_NoWarn);
+        return IsValid(Clip) && Clip->GetPathName()==Path ? Clip : nullptr;
     }
 
     static bool ReadXY(const TSharedPtr<FJsonValue>& Value,double Z,FVector& Out)
@@ -73,7 +74,7 @@ namespace SkyCab
     }
 }
 
-bool UEBMSkyTaxiService::Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor)
+bool UEBMSkyTaxiService::Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor,float Density)
 {
     if(!FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianTaxis")) ||
        !SkyCab::Released(&Host) || !IsValid(Rotor) || !Host.GetWorld()) return false;
@@ -85,7 +86,7 @@ bool UEBMSkyTaxiService::Open(AActor& Host,const FString& Plan,UStaticMesh* Roto
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     auto* Taxi=Host.GetWorld()->SpawnActor<AEBMSkyTaxi>(Host.GetActorLocation(),Host.GetActorRotation(),Params);
     if(!Taxi) return false;
-    if(!Taxi->Initialise(Plan,Rotor))
+    if(!Taxi->Initialise(Plan,Rotor,Density))
     {
         Taxi->Destroy();
         UE_LOG(LogTemp,Warning,TEXT("Meridian taxi assets, stops or air routes unavailable"));
@@ -159,6 +160,7 @@ AEBMSkyTaxi::AEBMSkyTaxi()
     Fleet=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Passing cabs"));
     Visual(Pads,Depot); Visual(Fleet,Depot);
     Fleet->SetCastShadow(false);
+    Fleet->SetCullDistances(240000,340000);
     Pads->SetCastShadow(false);
     Hull=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Passenger cabin"));
     Window=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Panoramic windows"));
@@ -171,6 +173,7 @@ AEBMSkyTaxi::AEBMSkyTaxi()
         Visual(D,Hull);
         D->SetRelativeLocation(FVector(I<2?173:-173,I%2?151:-151,-39));
         D->SetRelativeScale3D(FVector(1.61));
+        D->SetRelativeRotation(FRotator(0,0,90));
         Ducts.Add(D);
     }
     Seat=CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Classic Coil passenger"));
@@ -271,9 +274,9 @@ bool AEBMSkyTaxi::ReadPlan(const FString& Plan)
     return true;
 }
 
-bool AEBMSkyTaxi::Initialise(const FString& Plan,UStaticMesh* Rotor)
+bool AEBMSkyTaxi::Initialise(const FString& Plan,UStaticMesh* Rotor,float Density)
 {
-    if(!ReadPlan(Plan)) return false;
+    if(!FMath::IsFinite(Density) || Density<0 || Density>1 || !ReadPlan(Plan)) return false;
     UStaticMesh* Body=SkyCab::Model(TEXT("Aurora"));
     UStaticMesh* Pane=SkyCab::Model(TEXT("Glass"));
     UStaticMesh* Gate=SkyCab::Model(TEXT("Door"));
@@ -295,7 +298,7 @@ bool AEBMSkyTaxi::Initialise(const FString& Plan,UStaticMesh* Rotor)
     for(auto& L:Lanes)
     {
         L.First=Fleet->GetInstanceCount();
-        L.Count=FMath::Clamp(static_cast<int32>(L.Distances.Last()/39000.),2,18);
+        L.Count=Density>0 ? FMath::Clamp(FMath::RoundToInt(L.Distances.Last()*Density/39000.),1,18) : 0;
         for(int32 I=0;I<L.Count;++I)
             Fleet->AddInstance(SkyCab::Sample(L,L.Distances.Last()*(I+.4)/L.Count));
     }

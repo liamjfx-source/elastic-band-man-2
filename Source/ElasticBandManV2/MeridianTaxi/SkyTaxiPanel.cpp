@@ -106,6 +106,7 @@ bool AEBMSkyTaxi::Input(APlayerController& PC,ESkyCabAction Action,bool bAllow)
 bool AEBMSkyTaxi::Poll(APlayerController& PC,bool bAllow,float Dt)
 {
     using namespace SkyCabPanel;
+    bOffer=bAllow && !bReleaseGuard;
     if(GetWorld()->IsPaused()) return false;
     if(bReleaseGuard)
     {
@@ -188,7 +189,7 @@ void AEBMSkyTaxi::Display(AHUD& HUD,APlayerController& PC) const
     };
     if(Trip==ETrip::Street)
     {
-        if(Near(*Hero)!=INDEX_NONE && Free(PC,*Hero))
+        if(bOffer && Near(*Hero)!=INDEX_NONE && Free(PC,*Hero))
             Button(View.Call(),TEXT("T   /   Call an air taxi     \u00a32"),true);
         return;
     }
