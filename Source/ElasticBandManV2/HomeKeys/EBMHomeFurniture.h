@@ -37,7 +37,7 @@ struct FFurniture
     bool Ready(AEBMCharacter& H,const UEBMJourney& Run) const
     {
         auto* A=Site.Get();
-        if(!A || !Owned(Run,Id) || !EBMBook::Ready(H) ||
+        if(!A || Signature<0 || !Owned(Run,Id) || !EBMBook::Ready(H) ||
            FVector::DistSquared(Source,A->GetActorLocation())>4.) return false;
         if(Id==Camp)
             return Bound(H,EStation::Tent)==A && Beside(H,*A,420.);
@@ -55,6 +55,16 @@ struct FFurniture
         F.AddIgnoredActor(&SiteActor);
         FCollisionQueryParams Space(SCENE_QUERY_STAT(EBMFurnitureSpace),false);
         const auto Volume=FCollisionShape::MakeBox(FVector(71,128,80));
+        // Other non-blocking markers at camp do not appear in sweeps.
+        // Read nearby reservations once per placement, never per frame.
+        TArray<FVector> Reserved;
+        if(Tent) for(TActorIterator<AActor> It(W);It;++It)
+        {
+            if(It->Tags.IsEmpty() || FVector::DistSquared(It->GetActorLocation(),Point)>600.*600.) continue;
+            for(const auto& Tag:It->Tags)
+                if(Tag==TEXT("EBM_FERRY_LIGHT") || Tag.ToString().StartsWith(TEXT("EBM_NEIGHBOUR=")))
+                    {Reserved.Add(It->GetActorLocation());break;}
+        }
         for(int32 I=0;I<(Tent?16:1);++I)
         {
             const double Axis=SiteActor.GetActorRotation().Yaw+45.*(I%8);
@@ -76,6 +86,9 @@ struct FFurniture
                    Side.bStartPenetrating || !Move->IsWalkable(Side) || FMath::Abs(Side.ImpactPoint.Z-Here.Z)>5.) Flat=false;
             }
             if(!Flat) continue;
+            if(Reserved.ContainsByPredicate([&](const FVector& P) {
+                return FVector::DistSquared(P,Here)<180.*180.;
+            })) continue;
             Feet=Here;
             Yaw=Facing;
             return true;

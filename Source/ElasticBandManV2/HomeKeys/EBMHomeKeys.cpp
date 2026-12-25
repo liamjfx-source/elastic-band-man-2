@@ -82,12 +82,12 @@ struct FHousehold
             if(!Clock.Open(B.Start,B.End)) continue;
             // Only accumulated game time in this session. Never infer
             // profits from a wall clock, save timestamp or a date change.
-            Time[I]=FMath::Min(60.,Time[I]+FMath::Min(1.,double(Dt)));
+            Time[I]=FMath::Min(61.,Time[I]+FMath::Min(1.,double(Dt)));
             if(Time[I]<60.) continue;
             const FString Due=Key(B.Id,TEXT("due"));
             if(Run.Get(Page,Due)>MAX_int32-B.Rate) continue;
             FChange T(H);
-            if(T.Increase(Page,Due,B.Rate) && T.Commit()) Time[I]=0.;
+            if(T.Increase(Page,Due,B.Rate) && T.Commit()) Time[I]-=60.;
         }
     }
 
