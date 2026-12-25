@@ -1,5 +1,5 @@
 #if __has_include("../Workshop/EBMWorkshop.h") && __has_include("../Journey/EBMJourney.h")
-#include "Display.h"
+#include "EBMReclaimDisplay.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"

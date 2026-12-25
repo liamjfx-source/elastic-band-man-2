@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "task": "V2-015C",
+  "version": 1,
+  "base": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 native Adventure Book e73a3562 with after_145.patch",
+    "#148 joined HomeKeys and VillageJoin plus after_148.patch for portable bench display and shelf integration",
+    "#151 306508aca7584ffae7e618287d9d4af96911a715 plus after_151.patch for direct stack routes",
+    "P01 art helpers #104 3843b8a736fe376f4d3a74446e413ceb8fd020ef Tools/Meridian/forms.py and materials_editor.py"
+  ],
+  "privateProducts": [
+    "/Game/Generated/Reclaim/P01/M_Meridian_Metal",
+    "/Game/Generated/Reclaim/P01/SM_Tinworks",
+    "/Game/Generated/Reclaim/P01/SM_Drum",
+    "/Game/Generated/Reclaim/P01/SM_Needle",
+    "/Game/Generated/Reclaim/P01/SM_Tray",
+    "/Game/Generated/Reclaim/P01/SM_Ember",
+    "/Game/Generated/Reclaim/P01/SM_Ready"
+  ],
+  "notes": [
+    "-EBMReclaim on a separate named Adventure Book profile. Public bench remains free.",
+    "Reader remains when switch is off. Do not downgrade a new profile.",
+    "Display only at real surface or tagged tray. Jobs are notice-board orders. Brooch and watch are trade goods."
+  ],
+  "files": [
+    {
+      "path": "Design/Reclaim/DOT.md",
+      "sha256": "c8928fb2a766554e32b44396e8f271e99446ccc5625fc7483edf4bdf4ce07c5c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Reclaim/EBMProcesses.cpp",
+      "sha256": "343f55c2bbe25bb0eb73c3a845e388af17f27a904d925939e8d4fd695ef33cfe"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Reclaim/EBMReclaim.cpp",
+      "sha256": "0b1d19d1cede0425827837ffb0f660c5988e4466b21e45ef3da5985bf3280b31"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Reclaim/EBMReclaim.h",
+      "sha256": "deccd2eb45b1c6104702aa5fd8ae4b1965f38ed5d9ea938d4c3198eaef8a5261"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Reclaim/EBMReclaimDisplay.cpp",
+      "sha256": "56054626a332f3b70684c7e5e2e625504d099cfe068310c218a8714107394e78"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Reclaim/EBMReclaimDisplay.h",
+      "sha256": "0e2bf7206fa77c1fa26993b9d23158f832663bd4d8f558997cafefbd4265873e"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Reclaim/EBMReclaimTable.cpp",
+      "sha256": "c7da5b809b909ee95d6c52f37d772ee65bf99acc2197e44af4d8f5dd2d4d088f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Reclaim/EBMReclaimTable.h",
+      "sha256": "5e8108c360c8c65ab65e537f8e85cf15d37e6ddaf887c8c147d73cbce6e928a6"
+    },
+    {
+      "path": "Tools/Reclaim/HOST.json",
+      "sha256": "ed21798b91cd2b20a81d266316c3b36591a5009cafe020cc7c0f2942542f4a4a"
+    },
+    {
+      "path": "Tools/Reclaim/after_145.patch",
+      "sha256": "4e6e873364b41bb6d285f6032646cb19c4be94b450329967a662ddf9c72ece60"
+    },
+    {
+      "path": "Tools/Reclaim/after_148.patch",
+      "sha256": "1cd69b66b4d5dbb069593dc09495679c3bae9c167f19dfbdbebc0e18b1226b74"
+    },
+    {
+      "path": "Tools/Reclaim/after_151.patch",
+      "sha256": "f2ae483c42a1aec4cbdd266262c8181094a630152689e3ddfcd4519ad93c91bf"
+    },
+    {
+      "path": "Tools/Reclaim/bench.py",
+      "sha256": "b2750d9c9e6c33d3b08988030b62e57a7f8fcf7e0b7962a9ff37da77a0be7401"
+    },
+    {
+      "path": "Tools/Reclaim/import_editor.py",
+      "sha256": "85a17d6cc9bfc3c3fe5349830b3e5dfd914c6b322b383e6879f10fa6a910903f"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #if __has_include("../Workshop/EBMWorkshop.h") && __has_include("../Journey/EBMJourney.h")
-#include "Display.h"
+#include "EBMReclaimDisplay.h"
 #define EBM_RECLAIM_BOOK 1
 
 namespace EBMReclaim

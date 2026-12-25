@@ -19,7 +19,7 @@
      void TickComponent(float Dt,ELevelTick Mode,FActorComponentTickFunction* Function) override;
 --- a/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
 +++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
-@@ -165,6 +165,24 @@
+@@ -165,6 +165,30 @@
      return false;
  #endif
  }
@@ -27,10 +27,16 @@
 +{
 +#if defined(EBM_HAVE_HOMES)
 +    auto* Component=H.FindComponentByClass<UEBMHomeKeys>();
-+    if(!Component || !Component->State || !AtBench(H)) return nullptr;
++    auto* Run=UEBMJourney::Find(H);
++    if(!Component || !Component->State || !Run ||
++       Component->State->Session!=Run->Ticket().Session) return nullptr;
 +    const auto& Room=Component->State->Room;
++    if(!Room.Site.IsValid() || Room.Signature<0 || !(Room.Signature&2) ||
++       !EBMHomes::Owned(*Run,Room.Id) ||
++       Run->Get(EBMHomes::Page,EBMHomes::Key(Room.Id,TEXT("bench")))!=1 ||
++       FVector::Dist(Room.Feet,H.GetActorLocation())>1400.) return nullptr;
 +    auto* Table=Room.Display.Get();
-+    if(!IsValid(Table) || Table->IsHidden() || !(Room.Signature&2) ||
++    if(!IsValid(Table) || Table->IsHidden() ||
 +       !Table->GetActorLocation().Equals(Room.Feet,1.) ||
 +       !Table->GetActorQuat().Equals(Room.Yaw.Quaternion(),.001)) return nullptr;
 +    // Blanking plate on the middle of the 81 cm high bench. Keep the

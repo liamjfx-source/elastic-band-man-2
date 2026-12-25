@@ -32,16 +32,15 @@ struct FLane
     const TCHAR* Work;
     const TCHAR* Raw;
     const TCHAR* Product;
-    const TCHAR* Meter;
     const TCHAR* Carry;
     EEBMSkill Skill;
     int32 XP;
 };
 static constexpr FLane Lines[]={
     {TEXT("melt"),TEXT("Closed furnace"),TEXT("The furnace melts iron ore. A mould cools it into useful metal."),
-        Ore,TEXT("Metal"),TEXT("vein"),TEXT("craft"),EEBMSkill::Crafting,18},
+        Ore,TEXT("Metal"),TEXT("craft"),EEBMSkill::Crafting,18},
     {TEXT("press"),TEXT("Plastic recycler"),TEXT("The recycler washes and shreds old casings. Its press makes a clean sheet."),
-        Case,TEXT("Plastic"),TEXT("yard"),TEXT("sort"),EEBMSkill::Salvaging,16}
+        Case,TEXT("Plastic"),TEXT("sort"),EEBMSkill::Salvaging,16}
 };
 
 static int32 Index(const FString& Topic)
