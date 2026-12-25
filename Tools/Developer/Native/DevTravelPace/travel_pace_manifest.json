@@ -1,0 +1,10 @@
+{
+  "scope": "developer-only scripted passenger travel pace, 1/2/5/10x F10, -EBMDevTravel standalone WoodlandScenery. No global time dilation. Native UE pending; source anchors and portable timing passed. Exact donor ZermattWorldTrial. Gornergrat manual Fast5 preserved until F10 selection, Fast20 gondola smoke unchanged. Hospital physical walking lift, driven vehicles, skiing and player movement unchanged.",
+  "files": {
+    "apply_travel_pace.py": "2a3d9e969e816edcd117709b80eacf6c8f9ecff478d39c156c5204121be44b10",
+    "EBMDevTravelPace.h": "bc2ef2cc01a431c715b9ca16086b67c3911c526a31e4364b83ad0599060598bf",
+    "EBMDevTravelPaceRules.h": "c60a65402cf463cef726f0fa2853fcb048392e661c7d77f18d567616c4f47195",
+    "developer_travel_pace.patch": "63952a81a603d60e3204eb15d6b641aa689a19613e0e04d100439628d4988a4b",
+    "test_travel_pace.cpp": "2d21474a3965c8f0e5724c64b1f7606379fa69cf9b3d7607a5b5b913c59bde65"
+  }
+}
