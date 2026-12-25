@@ -1,0 +1,488 @@
+--- a/Source/ElasticBandManV2/EBMCoilAnim.h
++++ b/Source/ElasticBandManV2/EBMCoilAnim.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include "CoreMinimal.h"
+ #include "Animation/AnimInstance.h"
++#include "SnowRide/EBMSnowRide.h"
+ #include "EBMCoilAnim.generated.h"
+ 
+ class AEBMCharacter;
+@@ -13,6 +14,7 @@
+ {
+     GENERATED_BODY()
+ public:
++    EBMSnow::FHost Snow;
+     static bool Install(AEBMCharacter& Hero);
+     static UEBMCoilAnim* Find(AEBMCharacter& Hero);
+     bool Seat(AEBMCharacter& Hero, bool bCoaster, bool& bWasVisible,
+--- a/Source/ElasticBandManV2/EBMCoilAnim.cpp
++++ b/Source/ElasticBandManV2/EBMCoilAnim.cpp
+@@ -35,19 +35,21 @@
+ {
+     explicit FCoilProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
+     EBMCoilReach::FPlayer Reach;
++    CoilSki::FOverlay Winter;
+     UAnimSequence* NowClip=nullptr;
+     UAnimSequence* LastClip=nullptr;
+     float NowTime=0, LastTime=0, Alpha=1;
+     virtual void PreUpdate(UAnimInstance* Instance, float Dt) override
+     {
+         FAnimInstanceProxy::PreUpdate(Instance,Dt);
+-        const auto* Anim=CastChecked<UEBMCoilAnim>(Instance);
++        auto* Anim=CastChecked<UEBMCoilAnim>(Instance);
+         NowClip=Anim->Clips.FindRef(Anim->Current).Get();
+         LastClip=Anim->Clips.FindRef(Anim->Previous).Get();
+         NowTime=Anim->Clock;
+         LastTime=Anim->PriorClock;
+         Alpha=Anim->Blend;
+-        Reach.PreUpdate(Instance->GetSkelMeshComponent(), !NowClip || Anim->Rider.IsValid() || Anim->Current==TEXT("Ski"),Dt);
++        Reach.PreUpdate(Instance->GetSkelMeshComponent(), !NowClip || Anim->Rider.IsValid() || Anim->Snow.Passenger() || Anim->Current==TEXT("Ski"),Dt);
++        Anim->Snow.Capture(Winter,Reach.OwnsBody() || !NowClip);
+     }
+     virtual bool Evaluate(FPoseContext& Output) override
+     {
+@@ -63,6 +65,7 @@
+             LastClip->GetAnimationPose(From,FAnimExtractContext(double(LastTime)));
+             FAnimationRuntime::BlendTwoPosesTogetherInPlace(Target,From,Alpha*Alpha*(3.f-2.f*Alpha));
+         }
++        Winter.Apply(Output);
+         Reach.Apply(Output.Pose);
+         return true;
+     }
+@@ -135,6 +138,8 @@
+     Hero.RunClip=Anim->Clips.FindChecked(RunKey);
+     Hero.Proxy->SetVisibility(false);
+     Hero.InitializeHeroPalette();
++    const bool WinterReady=Anim->Snow.Start(Mesh);
++    UE_LOG(LogTemp,Display,TEXT("EBM_SNOW_LAYER standing=%d"),WinterReady?1:0);
+     UE_LOG(LogTemp,Display,TEXT("COIL active bones=%d clips=%d height=%.2f scale=%.4f"),
+            Mesh->GetNumBones(),Anim->Clips.Num(),Height,Scale);
+     return true;
+@@ -164,9 +169,23 @@
+     const FVector HipInMesh=Hip.GetTranslation();
+     Local.AddToTranslation(FVector(-8.,0,HipHeight)-Local.TransformPosition(HipInMesh));
+     SeatMesh->SetRelativeTransform(Local);
+-    SeatMesh->SetMaterial(0,Mesh->GetMaterial(0));
++    for(int32 I=0;I<Mesh->GetNumMaterials();++I) SeatMesh->SetMaterial(I,Mesh->GetMaterial(I));
+     SeatMesh->RegisterComponent();
+-    SeatMesh->PlayAnimation(Clips.FindChecked(bCoaster?FName(TEXT("Coaster")):FName(TEXT("Lift"))).Get(),true);
++    bool bOverlay=false;
++    if(!bCoaster && Snow.Active())
++    {
++        SeatMesh->SetAnimInstanceClass(StaticClass());
++        if(auto* Passenger=Cast<UEBMCoilAnim>(SeatMesh->GetAnimInstance()))
++        {
++            Passenger->Clips=Clips;
++            Passenger->Current=TEXT("Lift");
++            Passenger->Blend=1.f;
++            bOverlay=Passenger->Snow.Start(SeatMesh,true);
++        }
++    }
++    if(!bOverlay) SeatMesh->PlayAnimation(Clips.FindChecked(bCoaster?FName(TEXT("Coaster")):FName(TEXT("Lift"))).Get(),true);
++    else UE_LOG(LogTemp,Display,TEXT("EBM_SNOW_LAYER passenger=1"));
++    EBMSnow::Stow(Hero);
+     bWasVisible=Mesh->IsVisible();
+     OutSeat=SeatMesh;
+     Rider=SeatMesh;
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -378,6 +378,8 @@
+         }
+     }
+ 
++    bool OwnsBody() const {return bWide;}
++
+     void Apply(FCompactPose& Output) const
+     {
+         EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Pose,Output);
+--- a/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
++++ b/Source/ElasticBandManV2/EBMAlpineSkiGear.inl
+@@ -1,5 +1,8 @@
+ // Include once in EBMWorld.cpp. Presentation/locomotion only; trade and lift own their state.
+ #include "Animation/AnimSingleNodeInstance.h"
++#include "EBMCoilAnim.h"
++#include "EBMZermattPistes.h"
++#include "SnowRide/EBMSnowRide.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/SkeletalMeshComponent.h"
+ #include "Components/StaticMeshComponent.h"
+@@ -28,15 +31,19 @@
+     float MaxSpeed=420.f, Friction=8.f, BrakeDecel=2048.f, BrakeFactor=2.f;
+     bool bOrient=true,bMounted=false,bVisuals=false;
+     double Heading=0.,NextJump=0.;
++    float LipLoad=0.f;
+ };
+ TArray<FSkiState> States;
+ bool InAlpine(const AEBMCharacter& Hero)
+ {
+-    return Hero.GetWorld()&&Hero.GetWorld()->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTrade"));
++    auto* W=Hero.GetWorld();
++    return W && W->GetNetMode()==NM_Standalone &&
++        (W->GetOutermost()->GetName().Contains(TEXT("AlpineSkiTrade")) ||
++         !EBMZermatt::PisteMap(W).IsEmpty());
+ }
+ bool HasGear(const AEBMCharacter& Hero)
+ {
+-    return Hero.Inventory.FindRef(TEXT("Rental ski kit"))>0||Hero.Inventory.FindRef(TEXT("Owned ski kit"))>0;
++    return EBMSnow::Kit(Hero).HasKit();
+ }
+ FSkiState* Find(AEBMCharacter& Hero,bool bCreate=false)
+ {
+@@ -83,6 +90,9 @@
+     {
+         if(!Lip.IsValid())continue;
+         const auto Direction=Lip->GetActorForwardVector().GetSafeNormal2D();
++        S.LipLoad=FMath::Max(S.LipLoad,CoilSki::LipPreparation(Where,
++            Hero.GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Move.Velocity,
++            Lip->GetActorLocation(),Direction,true));
+         const auto Delta=Where-Lip->GetActorLocation();
+         const double Along=FVector::DotProduct(Delta,Direction);
+         const FVector Side(-Direction.Y,Direction.X,0.);
+@@ -99,7 +109,8 @@
+ bool OpenSlope(AEBMCharacter& Hero)
+ {
+     const FVector P=Hero.GetActorLocation();
+-    if(!OnPiste(P)){
++    // Old High Ridge XYs alone cannot admit a retired slope in the connected world.
++    if(!OnPiste(P) || (!EBMZermatt::PisteMap(Hero.GetWorld()).IsEmpty() && !EBMHasSkiSnow(Hero))){
+         FHitResult Snow;
+         const FCollisionQueryParams FloorQuery(SCENE_QUERY_STAT(EBMLongPiste),true,&Hero);
+         if(!Hero.GetWorld()->LineTraceSingleByProfile(Snow,P,P-FVector(0,0,190),TEXT("Pawn"),FloorQuery)||
+@@ -114,6 +125,7 @@
+ }
+ void DestroyVisuals(FSkiState& S)
+ {
++    if(auto* Hero=S.Hero.Get()) if(auto* Anim=UEBMCoilAnim::Find(*Hero)) Anim->Snow.Release();
+     for(auto& Side:S.Bits)for(auto& Bit:Side){
+         if(auto* C=Bit.Get())C->DestroyComponent();
+         Bit.Reset();
+@@ -133,7 +145,9 @@
+     UMaterialInterface* Slate=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/WoodlandPlayable/Play_c6ea9c766b67e3a7b6ed_Materials/M_slate.M_slate"));
+     UMaterialInterface* Steel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/NeighborhoodMarketRealistic/Materials/MI_Supermarket_BoxPanel.MI_Supermarket_BoxPanel"));
+     for(int32 Side=0;Side<2;++Side)for(int32 I=0;I<PartsPerSide;++I){
+-        auto* C=NewObject<UStaticMeshComponent>(&Hero,NAME_None,RF_Transient);
++        UStaticMeshComponent* C=Side==0 && I==Ski
++            ? static_cast<UStaticMeshComponent*>(NewObject<UEBMSnowBoard>(&Hero,NAME_None,RF_Transient))
++            : NewObject<UStaticMeshComponent>(&Hero,NAME_None,RF_Transient);
+         if(!C){DestroyVisuals(S);return false;}
+         Hero.AddInstanceComponent(C);
+         C->ComponentTags.Add(TEXT("EBM_SKI_KIT_VISUAL"));
+@@ -145,6 +159,7 @@
+         C->SetStaticMesh(I==Ski?Board:I==Cuff||I==Pole?Cylinder:Cube);
+         UMaterialInterface* Material=(I==Ski||I==Buckle)?(Side?Red:Blue):(I==Pole||I==Binding)?Steel:Slate;
+         if(Material)C->SetMaterial(0,Material);
++        C->SetVisibility(false,false);
+         C->RegisterComponent();
+         S.Bits[Side][I]=C;
+     }
+@@ -246,7 +261,8 @@
+     if(auto* A=S->FrozenAnim.Get())A->SetPlayRate(S->PreviousRunRate);
+     S->FrozenAnim.Reset();
+     S->bMounted=false;
+-    if(S->bVisuals)UpdateVisuals(Hero,*S);
++    // The next actual observation reverses fitting, or stows on travel.
++    if(S->bVisuals && !HasGear(Hero)) EBMSnow::Hide(S->Bits);
+ }
+ bool Toggle(AEBMCharacter& Hero,AEBMController& PC)
+ {
+@@ -286,11 +302,22 @@
+     auto* S=Find(Hero,true);
+     if(!CreateVisuals(Hero,*S))return false;
+     auto* M=Hero.GetCharacterMovement();
+-    if(!S->bMounted){UpdateVisuals(Hero,*S);return false;}
+-    if(bExternalHold){UpdateVisuals(Hero,*S);return true;}
++    S->LipLoad=0.f;
++    const auto Show=[&]()
++    {
++        if(auto* Anim=UEBMCoilAnim::Find(Hero))
++            if(Anim->Snow.Follow(*Anim,Hero,S->Bits,S->bMounted,Forward,Right,bBrake,
++                                 bExternalHold,S->LipLoad,Dt)) return;
++        if(bExternalHold || Hero.GetAttachParentActor() || Hero.IsHidden() ||
++           !Hero.GetMesh() || !Hero.GetMesh()->IsVisible() || Hero.bGrappling || Hero.bCharging ||
++           Hero.RoofPhase!=AEBMCharacter::ERoofPhase::None) EBMSnow::Hide(S->Bits);
++        else UpdateVisuals(Hero,*S);
++    };
++    if(!S->bMounted){Show();return false;}
++    if(bExternalHold){Show();return true;}
+     if(FParse::Param(FCommandLine::Get(),TEXT("EBMLongPisteDescentSmoke")))EBMDriveLongPisteSmoke(Hero,Forward,Right,bBrake);
+     if(M->IsMovingOnGround()&&(Hero.bGrappling||Hero.RoofPhase!=AEBMCharacter::ERoofPhase::None)){
+-        Unmount(Hero);Hero.Notify(TEXT("Skis packed for climbing"));return false;
++        Unmount(Hero);Show();Hero.Notify(TEXT("Skis packed for climbing"));return false;
+     }
+     if(M->IsMovingOnGround()){
+         const double Step=FMath::Clamp(double(Dt),0.,.055);
+@@ -323,7 +350,7 @@
+         Hero.SetActorRotation(FRotator(0,FMath::RadiansToDegrees(S->Heading),0));
+         if(!bBrake)TryPisteJump(Hero,*S,*M);
+     }
+-    UpdateVisuals(Hero,*S);
++    Show();
+     return true;
+ }
+ }
+--- a/Source/ElasticBandManV2/EBMAlpineRidgeLift.cpp
++++ b/Source/ElasticBandManV2/EBMAlpineRidgeLift.cpp
+@@ -1,6 +1,7 @@
+ #include "EBMWorld.h"
+ #include "EBMDevTravelPace.h"
+ #include "EBMCoilAnim.h"
++#include "SnowRide/EBMSnowRide.h"
+ #include "Animation/AnimSequence.h"
+ #include "Animation/SkeletalMeshActor.h"
+ #include "Components/CapsuleComponent.h"
+@@ -32,7 +33,7 @@
+     TWeakObjectPtr<AEBMCharacter> Rider;
+     TWeakObjectPtr<AStaticMeshActor> Carrier;
+     TArray<TWeakObjectPtr<AStaticMeshActor>> EmptyChairs;
+-    double LastRideTick=0.,RideElapsed=0.,Travel=31.,Rise=0.,Hook=105.;
++    double SeatStarted=0.,LastRideTick=0.,RideElapsed=0.,Travel=31.,Rise=0.,Hook=105.;
+     bool bVillage=false;
+     double SummitYaw=0.;
+     int32 Direction=1;
+@@ -355,7 +356,7 @@
+ }
+ bool HasKit(const AEBMCharacter& Hero)
+ {
+-    return Hero.Inventory.FindRef(TEXT("Rental ski kit"))>0 || Hero.Inventory.FindRef(TEXT("Owned ski kit"))>0;
++    return EBMSnow::Kit(Hero).HasKit();
+ }
+ }
+ 
+@@ -456,7 +457,7 @@
+     if(!S||!S->Carrier.IsValid())return false;
+     if(!SeatLiftHero(*Hero,*S)){Hero->Notify(TEXT("Chair seat unavailable"));return true;}
+     S->Direction=Sign==S->LowerPrompt.Get()?1:-1;
+-    S->Rider=Hero;S->LastRideTick=PC.GetWorld()->GetTimeSeconds();S->RideElapsed=0.;
++    S->Rider=Hero;S->SeatStarted=S->LastRideTick=PC.GetWorld()->GetTimeSeconds();S->RideElapsed=0.;
+     auto* Chair=S->Carrier.Get();
+     const double Origin=S->Direction==1?0.:1.;
+     Chair->SetActorLocationAndRotation(ChairOrigin(*S,Origin,S->Direction),ChairFacing(*S,S->Direction),false,nullptr,ETeleportType::None);
+@@ -469,6 +470,8 @@
+     Hero->SetActorRotation(ChairFacing(*S,S->Direction));
+     Hero->SetActorLocation(Track(*S,Origin,S->Direction)-FVector(0,0,122.),false,nullptr,ETeleportType::TeleportPhysics);
+     Hero->AttachToActor(Chair,FAttachmentTransformRules::KeepWorldTransform);
++    EBMSnow::Stow(*Hero);
++    EBMSnow::Seat(*Hero,S->SeatedMesh.Get(),Chair,CoilSki::Ride::Chair,0.);
+     Hero->Target=nullptr;
+     if(Hero->Arm)Hero->Arm->AddTickPrerequisiteActor(Hero);
+     Hero->Notify(S->Direction==1?TEXT("Chairlift to High Ridge"):TEXT("Chairlift to village"));
+@@ -503,6 +506,7 @@
+     }
+     auto* Chair=S->Carrier.Get();
+     if(Chair)Chair->SetActorLocation(RidePosition,false,nullptr,ETeleportType::None);
++    EBMSnow::Seat(Hero,S->SeatedMesh.Get(),Chair,CoilSki::Ride::Chair,Now-S->SeatStarted);
+     if(U>=1.||!Chair)
+     {
+         FVector Drop=(S->Direction==1?S->UpperWalk:S->LowerWalk)+FVector(0,0,Hero.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+12.);
+--- a/Source/ElasticBandManV2/EBMZermattGondolas.cpp
++++ b/Source/ElasticBandManV2/EBMZermattGondolas.cpp
+@@ -2,6 +2,7 @@
+ #include "EBMWorld.h"
+ #include "EBMDevTravelPace.h"
+ #include "EBMCoilAnim.h"
++#include "SnowRide/EBMSnowRide.h"
+ #include "Engine/World.h"
+ #include "Camera/CameraActor.h"
+ #include "Camera/CameraComponent.h"
+@@ -35,6 +36,7 @@
+  int32 At=0,Dest=1;bool Moving=false;
+  TWeakObjectPtr<AActor> Cabin;TWeakObjectPtr<UStaticMeshComponent> L,R;
+  TWeakObjectPtr<AEBMCharacter> Hero;TWeakObjectPtr<USkinnedMeshComponent> Seated;
++ double RiseStart=-1.;
+  FTransform HeroLocal;bool WasVisible=true,WasCollision=true;EMovementMode Previous=MOVE_Walking;
+  TArray<TWeakObjectPtr<AActor>> Created;
+ };
+@@ -163,6 +165,8 @@
+  R.Hero=H;R.WasCollision=H->GetActorEnableCollision();R.Previous=H->GetCharacterMovement()->MovementMode;
+  PC.CancelMiniMapTravel();PC.StretchOwner.Reset();PC.StretchFlightOwner.Reset();PC.bShowStretchMarker=false;H->bCharging=false;H->Charge=0;H->EndGrapple();H->GetCharacterMovement()->StopMovementImmediately();H->GetCharacterMovement()->DisableMovement();H->SetBase(static_cast<UPrimitiveComponent*>(nullptr));H->SetActorEnableCollision(false);
+  R.HeroLocal=FTransform(FRotator::ZeroRotator,FVector(-83.,24.5,92.1));H->SetActorTransform(R.HeroLocal*R.Cabin->GetActorTransform(),false,nullptr,ETeleportType::TeleportPhysics);H->AttachToActor(R.Cabin.Get(),FAttachmentTransformRules::KeepWorldTransform);
++ R.RiseStart=-1.;
++ EBMSnow::Seat(*H,R.Seated.Get(),R.Cabin.Get(),CoilSki::Ride::Cabin,0.,1.10);
+  R.Dest=1-I;R.Elapsed=0.;R.Moving=true;H->Notify(R.Name+TEXT(" - enjoy the ride"));UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_BOARD at=%d dest=%d seated=%d"),I,R.Dest,R.Seated.IsValid()?1:0);return true;
+  }}return false;
+ }
+@@ -180,6 +184,28 @@
+  const double Phase=R.At==0?U:1.-U;R.Cabin->SetActorTransform(Sample(R,Phase*R.Length));
+  const double Door=R.Elapsed<1.6?1.-R.Elapsed/1.6:R.Elapsed>Travel+1.6?FMath::Clamp((R.Elapsed-Travel-1.6)/1.6,0.,1.):0.;
+  if(R.L.IsValid())R.L->SetRelativeLocation(FVector(-67.*Door,9.*Door,0));if(R.R.IsValid())R.R->SetRelativeLocation(FVector(67.*Door,9.*Door,0));
++ if(auto* Skier=R.Hero.Get())
++ {
++     bool Clear=false;
++     if(R.Elapsed>=Travel+2. && R.Elapsed<Travel+3.2)
++     {
++         const auto* Cap=Skier->GetCapsuleComponent();
++         const double HH=Cap->GetScaledCapsuleHalfHeight();
++         const FVector Exit=R.Stops[R.Dest].Pad+FVector(0,0,HH+5.);
++         const FCollisionQueryParams Check(SCENE_QUERY_STAT(EBMSnowStand),true,Skier);
++         const FCollisionShape Shape=FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius(),HH-.5);
++         auto* W=PC.GetWorld();
++         FHitResult Surface;
++         Clear=!W->OverlapBlockingTestByProfile(Exit,FQuat::Identity,TEXT("Pawn"),Shape,Check) &&
++               !W->OverlapBlockingTestByProfile(Skier->GetActorLocation(),FQuat::Identity,TEXT("Pawn"),Shape,Check) &&
++               W->LineTraceSingleByProfile(Surface,Exit,Exit-FVector(0,0,HH+26.),TEXT("Pawn"),Check) &&
++               Skier->GetCharacterMovement()->IsWalkable(Surface);
++     }
++     if(!Clear) R.RiseStart=-1.;
++     else if(R.RiseStart<0.) R.RiseStart=R.Elapsed;
++     EBMSnow::Seat(*Skier,R.Seated.Get(),R.Cabin.Get(),CoilSki::Ride::Cabin,R.Elapsed,1.10,
++                   Clear?(R.Elapsed-R.RiseStart)/1.20:-1.,Clear);
++ }
+  if(R.Elapsed>=Travel+3.2){
+  if(auto* H=R.Hero.Get()){Riding=true;const FVector Exit=R.Stops[R.Dest].Pad+FVector(0,0,H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+5.);
+  FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMGondolaExit),true,H);if(PC.GetWorld()->OverlapBlockingTestByProfile(Exit,FQuat::Identity,TEXT("Pawn"),FCollisionShape::MakeCapsule(H->GetCapsuleComponent()->GetScaledCapsuleRadius(),H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-.5),Q)){H->Notify(TEXT("Arrival platform blocked"));continue;}
+@@ -199,6 +225,15 @@
+  W.GetTimerManager().SetTimer(*Pending,FTimerDelegate::CreateLambda([&W,PC,H,Pending,Started,Cash,Inv,Time,Index](){
+   if(!Runs.IsValidIndex(Index)){FPlatformMisc::RequestExitWithStatus(false,92);return;}auto& R=*Runs[Index];
+   if(!*Started){PC->BuildingInteractPressed();*Started=true;if(R.Hero.Get()!=H||!R.Seated.IsValid()){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_SMOKE board failed"));FPlatformMisc::RequestExitWithStatus(false,93);}return;}
++  if(FParse::Param(FCommandLine::Get(),TEXT("EBMSnowMotionWitness")) && R.Moving && R.Elapsed>2. && R.Elapsed<R.Seconds)
++  {
++    static bool Captured=false;
++    if(!Captured){Captured=true;auto* Body=Cast<USkeletalMeshComponent>(R.Seated.Get());auto* Anim=Body?Cast<UEBMCoilAnim>(Body->GetAnimInstance()):nullptr;
++      UE_LOG(LogTemp,Display,TEXT("EBM_SNOW_NATIVE_SEAT active=%d passenger=%d seated=%d"),Anim&&Anim->Snow.Active()?1:0,Anim&&Anim->Snow.Passenger()?1:0,R.Seated.IsValid()?1:0);
++      if(!Anim||!Anim->Snow.Active()||!Anim->Snow.Passenger()){FPlatformMisc::RequestExitWithStatus(false,124);return;}
++      FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Snow115CabinNative.png")),true,false);
++    }
++  }
+   if(!R.Moving){const bool Good=R.At==1&&PC->GetPawn()==H&&H->Money==Cash&&H->Inventory.OrderIndependentCompareEqual(Inv)&&H->GetActorEnableCollision()&&H->GetMesh()->IsVisible()&&FVector::Dist2D(H->GetActorLocation(),R.Stops[1].Pad)<300.;UE_LOG(LogTemp,Display,TEXT("EBM_GONDOLA_SMOKE pass=%d stop=%d same_pawn=%d money=%d"),Good?1:0,R.At,PC->GetPawn()==H?1:0,H->Money);W.GetTimerManager().ClearTimer(*Pending);FPlatformMisc::RequestExitWithStatus(false,Good?0:94);return;}
+   if(W.GetTimeSeconds()-Time>40.){UE_LOG(LogTemp,Error,TEXT("EBM_GONDOLA_SMOKE timed out"));FPlatformMisc::RequestExitWithStatus(false,95);}
+  }),.4f,true);
+--- a/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp
++++ b/Source/ElasticBandManV2/AlpineRail/EBMGornergratRail.cpp
+@@ -1,4 +1,6 @@
+ #include "EBMGornergratRail.h"
++#include "../EBMWorld.h"
++#include "../SnowRide/EBMSnowRide.h"
+ #include "../EBMDevTravelPace.h"
+ #include "../EBMZermattExposure.h"
+ #include "Components/InputComponent.h"
+@@ -1004,6 +1006,7 @@
+     T=Trial;
+     R.Caution.reset();
+     R.Passenger=Hero;
++    if(auto* Skier=Cast<AEBMCharacter>(Hero)) EBMSnow::Stow(*Skier);
+     R.OriginalView=PC->GetControlRotation();
+     R.OriginalSpot=Hero->GetActorLocation();
+     R.bPreviousTick=Hero->IsActorTickEnabled();
+--- a/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
++++ b/Source/ElasticBandManV2/EBMBuildingInteractions.cpp
+@@ -22,6 +22,7 @@
+ #include "UObject/UnrealType.h"
+ #include "EBMHospitalAmenities.inl"
+ #include "Engine/StaticMeshActor.h"
++#include "SnowRide/EBMSnowCounter.h"
+ #include "EBMSkiTrade.inl"
+ AActor* EBMRidgeLiftPrompt(AEBMController&);
+ bool EBMTryRidgeLift(AEBMController&,AActor*);
+--- a/Source/ElasticBandManV2/EBMSkiTrade.inl
++++ b/Source/ElasticBandManV2/EBMSkiTrade.inl
+@@ -39,6 +39,7 @@
+     if(!Hero||!Hero->HasAuthority()||Hero->bGrappling||Hero->RoofPhase!=AEBMCharacter::ERoofPhase::None)return false;
+     auto* Counter=FindSkiCounter(PC,Expected);
+     if(!Counter)return false;
++    if(FParse::Param(FCommandLine::Get(),TEXT("EBMCoilSkiMotion"))) return EBMSnow::Checkout(*Hero,*Counter);
+     const bool Rented=Hero->Inventory.FindRef(RentedSkiKit)>0, Owned=Hero->Inventory.FindRef(OwnedSkiKit)>0;
+     if(Counter->ActorHasTag(SkiReturnTag))
+     {
+--- a/Source/ElasticBandManV2/EBMSaveRules.h
++++ b/Source/ElasticBandManV2/EBMSaveRules.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "EBMProgression.h"
++#include "EBMSkiEquipment.h"
+ #include <cstring>
+ #include <cstdint>
+ #include <limits>
+@@ -57,7 +58,8 @@
+ {
+     if (!Key || Length <= 0) return false;
+     constexpr std::string_view Items[] = {
+-        "Logs", "Timber", "Stone", "Scrap metal", "Basic axe", "Healing bundle"
++        "Logs", "Timber", "Stone", "Scrap metal", "Basic axe", "Healing bundle",
++        "Rental ski kit", "Owned ski kit"
+     };
+     for (const std::string_view Item : Items)
+     {
+--- a/Source/ElasticBandManV2/EBMSaveGame.cpp
++++ b/Source/ElasticBandManV2/EBMSaveGame.cpp
+@@ -86,6 +86,8 @@
+                                    AdventureLoot, AdventureBundles, Special)) return false;
+     if (!EBMSaveCodec::KnownKeys(*this)) return false;
+     for (const auto& Pair : Inventory) if (Pair.Value <= 0) return false;
++    const EBMSkiEquipment::Kit SkiGear{Inventory.FindRef(TEXT("Rental ski kit")), Inventory.FindRef(TEXT("Owned ski kit"))};
++    if (!SkiGear.Valid()) return false;
+     if (Schema == EBMSaveRules::LegacyVersion)
+         return !bAxeEquipped && TutorialMilestones == 0 && bTutorialEnabled && CameraZoom == 480.f;
+     return EBMSaveRules::ValidPreferences(bAxeEquipped, Inventory.FindRef(TEXT("Basic axe")),
+--- a/Source/ElasticBandManV2/EBMBackpackView.cpp
++++ b/Source/ElasticBandManV2/EBMBackpackView.cpp
+@@ -50,6 +50,8 @@
+     if (Key == TEXT("Scrap metal")) return TEXT("Three pieces make the axe head. Collect scrap to train Salvaging.");
+     if (Key == TEXT("Basic axe")) return TEXT("Equip it in Gear to gather logs faster. It stays in your pack.");
+     if (Key == TEXT("Healing bundle")) return TEXT("A secured bundle. Heal in Gear when you are hurt. Loose bundles go first.");
++    if (Key == TEXT("Rental ski kit")) return TEXT("Hired skis, boots and poles. Your refundable deposit remains held until you return the kit.");
++    if (Key == TEXT("Owned ski kit")) return TEXT("Your purchased skis, boots and poles. They stay in this adventure\'s inventory.");
+     return TEXT("Extra item. The Woodland save cannot store this item yet.");
+ }
+ 
+@@ -308,7 +310,8 @@
+         {
+             const auto& Item = Pack.Selected;
+             Note(ItemUse(Item), Mint);
+-            const ETab Next = Item == TEXT("Healing bundle") || Item == TEXT("Basic axe") ? ETab::Gear :
++            const ETab Next = Item == TEXT("Healing bundle") || Item == TEXT("Basic axe") ||
++                Item == TEXT("Rental ski kit") || Item == TEXT("Owned ski kit") ? ETab::Gear :
+                 Item == TEXT("Stone") ? ETab::Skills : ETab::Recipes;
+             if (EBMSaveRules::KnownItem(*Item, Item.Len()))
+                 Row(Key(FString(TEXT("Open ")) + TabName(Next), EAction::PackTab, static_cast<int32>(Next)));
+@@ -341,6 +344,12 @@
+         Row(Key(HealText, EAction::PackHeal, INDEX_NONE, Recovery.Success, false, ESymbol::Heal,
+             FString::Printf(TEXT("Loose   %d     Secured   %d"), Stock.Loose, Stock.Safe)));
+         Note(TEXT("A bundle restores up to 25 bands. Loose bundles go first. Equip or heal to resume play."));
++        const EBMSkiEquipment::Kit SkiGear{Hero->Inventory.FindRef(TEXT("Rental ski kit")), Hero->Inventory.FindRef(TEXT("Owned ski kit"))};
++        if (SkiGear.HasKit()) {
++            Row(Copy(SkiGear.Owned ? TEXT("Owned ski equipment") : TEXT("Rental ski equipment"), 18, Snow));
++            Note(SkiGear.Owned ? TEXT("Skis, boots and poles are yours; fit them outdoors at the ski area.") :
++                TEXT("Skis, boots and poles are on hire; return the set to a participating ski counter."), Mint);
++        }
+         break;
+     }
+     case ETab::Recipes:
+--- a/Source/ElasticBandManV2/EBMZermattPistes.cpp
++++ b/Source/ElasticBandManV2/EBMZermattPistes.cpp
+@@ -1,5 +1,7 @@
+ #include "EBMZermattPistes.h"
+ #include "EBMWorld.h"
++#include "EBMCoilAnim.h"
++#include "UnrealClient.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/SkeletalMeshComponent.h"
+ #include "Components/TextRenderComponent.h"
+@@ -110,6 +112,12 @@
+  H->Inventory.Add(TEXT("Owned ski kit"),1);H->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);PC->SetControlRotation((End-Start).GetSafeNormal2D().Rotation());H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);H->GetCharacterMovement()->StopMovementImmediately();
+  auto Pending=MakeShared<FTimerHandle>();auto Phase=MakeShared<int32>(0);W.GetTimerManager().SetTimer(*Pending,FTimerDelegate::CreateLambda([&W,PC,H,Pending,Phase,Start](){
+  if((*Phase)++==0){if(!EBMTestSkiFit(*H,*PC)){UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_PISTE_SMOKE equip failed"));FPlatformMisc::RequestExitWithStatus(false,100);}return;}
++ if(*Phase==8 && FParse::Param(FCommandLine::Get(),TEXT("EBMSnowMotionWitness"))){
++    const auto* Anim=UEBMCoilAnim::Find(*H);int32 Kit=0;TInlineComponentArray<UStaticMeshComponent*> Pieces(H);for(auto* Piece:Pieces)if(Piece&&Piece->ComponentHasTag(TEXT("EBM_SKI_KIT_VISUAL"))&&Piece->IsVisible())++Kit;
++    UE_LOG(LogTemp,Display,TEXT("EBM_SNOW_NATIVE_SKI active=%d worn=%d visible_parts=%d"),Anim&&Anim->Snow.Active()?1:0,EBMSkiGearIsWorn(*H)?1:0,Kit);
++    FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Snow115SkiNative.png")),true,false);
++    if(!Anim||!Anim->Snow.Active()||!EBMSkiGearIsWorn(*H)||Kit<10){FPlatformMisc::RequestExitWithStatus(false,123);return;}
++ }
+  if(*Phase<12)return;const FVector L=H->GetActorLocation();const double D=FVector::Dist2D(Start,L);const bool Good=EBMSkiGearIsWorn(*H)&&D>300.&&L.Z<Start.Z+H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-20.;UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_PISTE_SMOKE pass=%d worn=%d moved_cm=%.1f drop_cm=%.1f"),Good?1:0,EBMSkiGearIsWorn(*H)?1:0,D,Start.Z+H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-L.Z);W.GetTimerManager().ClearTimer(*Pending);FPlatformMisc::RequestExitWithStatus(false,Good?0:101);
+  }),.65f,true);
+ }
+--- a/Source/ElasticBandManV2/SnowRide/EBMSnowRide.cpp
++++ b/Source/ElasticBandManV2/SnowRide/EBMSnowRide.cpp
+@@ -184,6 +184,11 @@
+     }
+     Presented=GFrameCounter;
+     if(!Driver.Present()) Release();
++    else if(FParse::Param(FCommandLine::Get(),TEXT("EBMSnowMotionWitness")))
++    {
++        static bool Reported=false;
++        if(!Reported){Reported=true;UE_LOG(LogTemp,Display,TEXT("EBM_SNOW_NATIVE_PRESENT accepted post-bone equipment fitting"));}
++    }
+ }
+ 
+ void FHost::ObserveSeat(const CoilSki::Seat& State)
