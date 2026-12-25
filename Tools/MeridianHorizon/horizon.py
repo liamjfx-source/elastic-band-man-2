@@ -219,7 +219,7 @@ def cloud_koi(m,site,b,ends):
         paints=['fire' if j>15 else 'milk' if j%7<4 else 'peach']*20
         paints[3:7]=['crimson','fire','fire','crimson'] if j>13 else ['pool','azure','azure','pool']
         paints[12:18]=['snow']*6
-        m.band(a,d,paints)
+        m.band(a,d,tuple(paints))
     m.face(rings[-1],'fire')
     m.face(list(reversed(rings[0])),'milk')
     for side in (-1,1):
