@@ -43,7 +43,7 @@ JObject ActorRecord(const AActor& A){
  O->SetArrayField(TEXT("actor_location_cm"),V(A.GetActorLocation()));O->SetArrayField(TEXT("actor_scale"),V(A.GetActorScale3D()));
  O->SetArrayField(TEXT("actor_rotation_degrees"),V(A.GetActorRotation().Euler()));
  if(const auto* C=A.FindComponentByClass<UStaticMeshComponent>()){
-  if(const auto* M=C->GetStaticMesh())O->SetStringField(TEXT("mesh"),M->GetPathName());
+  if(const UStaticMesh* M=C->GetStaticMesh())O->SetStringField(TEXT("mesh"),M->GetPathName());
   O->SetStringField(TEXT("collision_profile"),C->GetCollisionProfileName().ToString());
   O->SetNumberField(TEXT("collision_enabled"),int32(C->GetCollisionEnabled()));
   O->SetArrayField(TEXT("component_location_cm"),V(C->GetComponentLocation()));
@@ -102,8 +102,8 @@ bool Capture(UWorld& W){
  R->SetStringField(TEXT("status"),TEXT("read-only native collision witness, no placement or clearance approval"));
  R->SetNumberField(TEXT("actors"),Count);R->SetNumberField(TEXT("alpine_tiles"),NewCount);R->SetArrayField(TEXT("terrain"),Terrain);
  R->SetArrayField(TEXT("protected_actor_bounds"),ProtectedActors);R->SetArrayField(TEXT("samples"),Results);
- if(const auto* PC=W.GetFirstPlayerController())if(const auto* P=PC->GetPawn())R->SetArrayField(TEXT("same_pawn_position_cm"),V(P->GetActorLocation()));
- FString Json;auto Writer=TJsonWriterFactory<>::Create(&Json);if(!FJsonSerializer::Serialize(R.ToSharedRef(),Writer))return false;
+ if(const auto* PC=W.GetFirstPlayerController())if(const APawn* P=PC->GetPawn())R->SetArrayField(TEXT("same_pawn_position_cm"),V(P->GetActorLocation()));
+ FString Json;auto Writer=TJsonWriterFactory<>::Create(&Json);if(!FJsonSerializer::Serialize(R,Writer))return false;
  if(!FFileHelper::SaveStringToFile(Json,*Out,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))return false;
  UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_EDGE_WITNESS recorded %d station probes, %d original terrain tiles; no edit"),Results.Num(),NewCount);return true;
 #endif
