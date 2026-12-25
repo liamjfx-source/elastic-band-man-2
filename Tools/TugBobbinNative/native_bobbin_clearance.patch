@@ -1,0 +1,40 @@
+--- a/Source/ElasticBandManV2/EBMWoodlandGameMode.cpp
++++ b/Source/ElasticBandManV2/EBMWoodlandGameMode.cpp
+@@ -1,3 +1,4 @@
+ #include "EBMWoodlandGameMode.h"
++#include "Checkpoint/EBMCheckpoint.h"
+ #include "EBMWoodlandRules.h"
+ #include "EBMZermattRegion.h"
+@@ -135,5 +136,31 @@ void AEBMWoodlandGameMode::StartPlay() {
+         if (Spec.Quantity>0) N->MaxHP=N->HP=Spec.Quantity;
+         if (Visual.Kind==EEBMKind::Enemy) {
+-            N->SetHome(Pos,EBMWoodland::LeashCm);
++            if(FParse::Param(FCommandLine::Get(),TEXT("EBMSpoolBuddy")) && N->ActorHasTag(TEXT("EBM_BOUND=encounter.spawn")))
++            {
++                // The authored marker rests exactly on the terrain, so the old
++                // 180cm cube begins penetrating the floor on horizontal sweeps.
++                // Keep the same XY/home and query hull; choose only a tiny checked
++                // vertical clearance above actual walkable support.
++                FCollisionQueryParams Q(SCENE_QUERY_STAT(BobbinSpawnClearance),false,N);
++                FHitResult Floor;
++                if(W->LineTraceSingleByChannel(Floor,Pos+FVector(0,0,30),Pos-FVector(0,0,130),ECC_Pawn,Q) &&
++                    Floor.IsValidBlockingHit() && Floor.ImpactNormal.Z>.9 &&
++                    FMath::Abs(Floor.ImpactPoint.Z-(Pos.Z-N->Shape->Bounds.BoxExtent.Z))<=10.)
++                {
++                    for(double Lift:{3.,6.,10.})
++                    {
++                        FVector Clear=Pos;Clear.Z=Floor.ImpactPoint.Z+N->Shape->Bounds.BoxExtent.Z+Lift;
++                        if(!W->OverlapBlockingTestByChannel(Clear,FQuat::Identity,N->Shape->GetCollisionObjectType(),
++                            FCollisionShape::MakeBox(N->Shape->Bounds.BoxExtent),Q,FCollisionResponseParams(N->Shape->GetCollisionResponseToChannels())))
++                        {
++                            N->SetActorLocation(Clear,false,nullptr,ETeleportType::TeleportPhysics);
++                            UE_LOG(LogTemp,Display,TEXT("EBM_BOBBIN_SPAWN_CLEARANCE %.1f"),Clear.Z-Pos.Z);
++                            break;
++                        }
++                    }
++                }
++            }
++            N->SetHome(N->GetActorLocation(),EBMWoodland::LeashCm);
++            UEBMCheckpoint::Install(*N,N->Label);
+         } else {
+             // Click/tap hit-testable, never an additional physical wall in a safe approach.

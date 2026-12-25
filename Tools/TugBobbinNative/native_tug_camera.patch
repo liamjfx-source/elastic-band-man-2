@@ -1,0 +1,8 @@
+--- a/Source/ElasticBandManV2/TugGate/EBMTugCourse.cpp
++++ b/Source/ElasticBandManV2/TugGate/EBMTugCourse.cpp
+@@ -50,4 +50,5 @@ bool FStand::Make(AEBMCharacter& H,UStaticMesh* const* Meshes)
+         // knob when the camera is level and there is only sky beyond it.
+         B->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
++        B->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
+         B->CanCharacterStepUpOn=ECB_No;
+         B->RegisterComponent();
