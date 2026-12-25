@@ -25,7 +25,7 @@ INPUTS={
     'Tools/Meridian/streets.py':'a5a4f26e6672ce553781c900f7f1c24ec38c8e2e',
     'Tools/Meridian/Native/Atlas/native_preview_review.json':'db07ff55de182988057965ee23f81f5787da8397'
 }
-SOLID={'Structure','Facade','Glass','Spiral'}
+SOLID={'Structure','Facade','Glass','Spiral','SkyLanding'}
 OBJECTS=SOLID|{'Detail','Marking','Water'}
 M02='9f264e0f8ea13e0ef8f98c82768b0a9e5a1bf2532d605835ece1d968e999f93b'
 

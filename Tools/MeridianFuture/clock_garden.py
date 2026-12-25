@@ -14,6 +14,9 @@ CENTRE = (1943.,90.)
 LAPS = 22
 RISE = 10.25
 SWEEP = 112
+# Limit the flat turnaround to a quarter lap to leave clearance above
+# the penultimate ascent, including its beams and shields.
+APRON = 28
 TOP = LAPS*RISE
 SKY_Z = 381.
 RING_RADIUS = 213.
@@ -62,7 +65,7 @@ def lane_samples():
                cos(a),sin(a),True,False)
     # Flat crescent apron at the top. A wide inner turnout lets a car turn
     # around without reversing 22 storeys. Stop short of the lower ramp.
-    for j in range(1,79):
+    for j in range(1,APRON+1):
         a=-pi/2-j*tau/SWEEP
         yield CENTRE[0]+30.3*cos(a),CENTRE[1]+30.3*sin(a),TOP,cos(a),sin(a),True,True
 
@@ -79,7 +82,7 @@ def road(parts,lights):
         # direction along the route crossed with the normal points up.
         m.face([first(u,lift),second(u,lift),second(v,lift),first(v,lift)],colour)
     for i,(x,y,z,nx,ny,edge,top) in enumerate(path):
-        extra=min(1.,(i-(len(path)-79))/18.) if top else 0.
+        extra=min(1.,(i-(len(path)-1-APRON))/12.) if top else 0.
         def row(lateral,up=0,x=x,y=y,z=z,nx=nx,ny=ny,extra=extra):
             # Widen only beyond the marked carriageway for the turnaround.
             widen=(max(lateral-4,0)*7.5+min(lateral+4,0)*5.0)*extra
@@ -196,6 +199,18 @@ def halo(parts,lights,city,reduced):
     k=RING_WIDTH/2
     z=SKY_Z
     shell.hoop((x,y,z-2.21),r+k,r-k,4.42,'porcelain',240)
+    # Only these horizontal surfaces accept a Skylark. No landable tag on
+    # the helix, roof obstructions, rails, cables or surrounding sculpture.
+    for index in (16,76,136,196):
+        a=tau*index/240
+        px,py,_=at(r,a,z)
+        angle=90+a*360/tau
+        parts['SkyLanding'].box((px,py,z-.016),(11.6,8.2,.116),'midnight',angle)
+        trim.hoop((px,py,z+.057),3.59,3.48,.023,'snow',48)
+        for side in (-1,1):
+            trim.box((px+side*1.06*cos(a),py+side*1.06*sin(a),z+.059),
+                     (4.,.41,.024),'aqua',angle)
+        trim.box((px,py,z+.059),(.42,2.1,.024),'aqua',angle)
     for dr in (k,-k):
         trim.hoop((x,y,z-1.65),r+dr+.19,r+dr-.19,1.03,'cold',240)
         trim.hoop((x,y,z-2.32),r+dr+.21,r+dr-.21,.22,'skybeam',240)
