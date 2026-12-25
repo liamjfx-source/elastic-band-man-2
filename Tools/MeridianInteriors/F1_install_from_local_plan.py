@@ -14,7 +14,7 @@ def transform(loc,yaw,scale):
     try:return u.Transform(location=V(*loc),rotation=u.Rotator(yaw=yaw),scale=V(*scale))
     except Exception:
         t=u.Transform();t.set_editor_property('translation',V(*loc));t.set_editor_property('rotation',u.Rotator(yaw=yaw).quaternion());t.set_editor_property('scale3d',V(*scale));return t
-src,dst=r['source'],r['target']
+src,dst=r['source'],r['target']; revision=dst.rsplit('_',1)[-1]; assert revision in ('F1','F2')
 assert not W.get_game_world() and len(dst)<260 and src!=dst and filehash(src)==r['source_sha256']
 assert not E.does_asset_exist(dst)
 assert L.load_level(src) and package()==src and not u.EditorLoadingAndSavingUtils.get_dirty_map_packages()
@@ -47,8 +47,8 @@ assert len(A.get_all_level_actors())==10860
 cls=u.load_class(None,'/Script/ElasticBandManV2.EBMMeridianFurniture');assert cls
 a=A.spawn_actor_from_class(cls,V(0,0,0),u.Rotator())
 assert a
-a.set_actor_label('Meridian | physical furnished interiors F1')
-a.set_folder_path('Meridian 2526/Interiors/F1')
+a.set_actor_label('Meridian | physical furnished interiors '+revision+'')
+a.set_folder_path('Meridian 2526/Interiors/'+revision+'')
 a.set_editor_property('tags',[u.Name('EBM_INTERIOR_FURNITURE')])
 for k,transforms in sorted(batches.items()):
     n=a.add_visual_batch(meshes[k],transforms);assert n==len(transforms),(k,n,len(transforms))
@@ -57,5 +57,5 @@ assert a.count_visual_instances()==1736 and a.add_blocker_batch(cube,proxy_trans
 assert a.count_blocker_instances()==1736 and len(A.get_all_level_actors())==10861
 assert L.save_current_level() and package()==dst and filehash(src)==r['source_sha256']
 receipt={'source':src,'source_sha256':r['source_sha256'],'new_map':dst,'new_map_sha256':filehash(dst),'plan_sha256':hashlib.sha256(rpath.read_bytes()).hexdigest(),'count':1736,'room_count':len(set(q['address'] for q in r['placements'])),'batch_count':len(batches),'native_fit_only':True,'collision_validation_pending':True}
-with (STAGE/'F1_installed.json').open('x',encoding='utf8') as f:json.dump(receipt,f,indent=2)
+with (STAGE/(revision+'_installed.json')).open('x',encoding='utf8') as f:json.dump(receipt,f,indent=2)
 u.log('EBM_F1_INSTALLED '+str(receipt))
