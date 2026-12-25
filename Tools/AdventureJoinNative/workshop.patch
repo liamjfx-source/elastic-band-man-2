@@ -1,0 +1,590 @@
+--- /dev/null
++++ b/Source/ElasticBandManV2/Workshop/EBMOpeningHours.h
+@@ -0,0 +1,41 @@
++#pragma once
++#include "../Environment/EBMDayNightCycle.h"
++#include "../Environment/EBMDayNightRules.h"
++#include "Engine/World.h"
++#include "EngineUtils.h"
++
++namespace EBMLocalTime
++{
++struct FReading
++{
++    int32 Minutes=0;
++    bool bAvailable=false;
++    bool bFromSky=false;
++    bool Open(int32 From,int32 Until) const
++    {
++        if(!bAvailable || From<0 || From>=1440 || Until<0 || Until>1440 || From==Until) return false;
++        return From<Until ? Minutes>=From && Minutes<Until : Minutes>=From || Minutes<Until;
++    }
++    FString Face() const
++    {
++        return bAvailable?FString::Printf(TEXT("%02d:%02d"),Minutes/60,Minutes%60):FString(TEXT("--:--"));
++    }
++};
++
++// Read the real sky, including any freeze or time change. In a map with no
++// cycle actor, use its existing default noon epoch and 60-minute day rule.
++inline FReading Read(UWorld* W)
++{
++    if(!W || !IsInGameThread()) return {};
++    AEBMDayNightCycle* Found=nullptr;
++    for(TActorIterator<AEBMDayNightCycle> I(W);I;++I)
++    {
++        if(Found) return {};
++        Found=*I;
++    }
++    const double H=Found?Found->GetHour():EBMDayNight::Clock(12.,W->GetRealTimeSeconds());
++    if(!FMath::IsFinite(H)) return {};
++    return {FMath::Clamp(int32(EBMDayNight::Wrap(H)*60.),0,1439),true,Found!=nullptr};
++}
++}
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
+@@ -0,0 +1,209 @@
++#if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
++#include "EBMWorkshop.h"
++#include "EBMOpeningHours.h"
++#include "../EBMProgression.h"
++#include "Components/PointLightComponent.h"
++#include "GameFramework/CharacterMovementComponent.h"
++
++namespace EBMWorkshop
++{
++using EBMJourney::FChange;
++using EBMBook::EStation;
++namespace Detail
++{
++bool At(AEBMCharacter& H,EStation Station)
++{
++    auto* N=EBMBook::Bound(H,Station);
++    return N && EBMBook::Beside(H,*N);
++}
++
++// Bank fractions, never round away a level's benefit. No XP for bonus units.
++int32 Extra(FChange& Tx,const TCHAR* Key,int32 BasisPoints,int32 Times=1)
++{
++    const int64 Sum=Tx.Get(Page,Key)+int64(BasisPoints)*Times;
++    Tx.Set(Page,Key,Sum%10000);
++    return int32(Sum/10000);
++}
++
++int32 Benefit(const AEBMCharacter& H,EEBMSkill Skill)
++{
++    return EBMProgression::EfficiencyBonusBasisPoints(H.Level(Skill));
++}
++}
++
++bool Open(UWorld* W){return EBMLocalTime::Read(W).Open(7*60,21*60);}
++
++FString NameOf(EEBMSkill Skill)
++{
++    switch(Skill)
++    {
++        case EEBMSkill::Construction:return TEXT("Construction");
++        case EEBMSkill::Salvaging:return TEXT("Salvaging");
++        default:return TEXT("Crafting");
++    }
++}
++
++FString Cost(const FRecipe& Plan,const AEBMCharacter& Hero)
++{
++    FString Line;
++    for(const auto& Part:Plan.Inputs)
++    {
++        if(!Part.Name) continue;
++        if(!Line.IsEmpty()) Line+=TEXT("     ");
++        Line+=FString::Printf(TEXT("%s %d / %d"),Part.Name,Hero.Inventory.FindRef(Part.Name),Part.Units);
++    }
++    return Line;
++}
++
++FString Make(AEBMCharacter& H,const FRecipe& Plan,int32 Batches)
++{
++    if(Recipe(Plan.Id)!=&Plan || (Batches!=1 && Batches!=5) || !Detail::At(H,EStation::Bench))
++        return TEXT("Use this recipe at the workbench.");
++    FChange Tx(H);
++    for(const auto& Material:Plan.Inputs)
++        if(Material.Name) Tx.Use(Material.Name,Material.Units*Batches);
++    const TCHAR* Track=Plan.Skill==EEBMSkill::Construction?TEXT("build"):
++                        Plan.Skill==EEBMSkill::Salvaging?TEXT("sort"):TEXT("craft");
++    const int32 Spare=Detail::Extra(Tx,Track,Detail::Benefit(H,Plan.Skill)/4,Batches);
++    const int32 Units=Batches*Plan.Amount+Spare;
++    Tx.Give(Plan.Output,Units);
++    Tx.Train(Plan.Skill,Batches*Plan.XP);
++    Tx.Emit(TEXT("Craft"),Plan.Output,Units);
++    if(!Tx.Commit()) return Tx.Reason();
++    return FString::Printf(TEXT("Made %d %s.%s You practised %s."),Units,Plan.Output,
++        Spare?TEXT(" Your skill made extra."):TEXT(""),*NameOf(Plan.Skill));
++}
++
++FString Trade(AEBMCharacter& H,const FStock& Good,int32 Units,bool Buy)
++{
++    if(Product(Good.Id)!=&Good || (Units!=1 && Units!=5 && Units!=10) ||
++       !Detail::At(H,EStation::Shop) || !Open(H.GetWorld()))
++        return TEXT("Visit the open counter from 07:00 to 21:00.");
++    const int32 Price=Buy?Good.Buy:Good.Sell;
++    if(Price<=0 || Units>MAX_int32/Price) return TEXT("This counter cannot do that trade.");
++    const int32 Total=Price*Units;
++    FChange Tx(H);
++    if(Buy)
++    {
++        Tx.Spend(Total);
++        Tx.Give(Good.Name,Units);
++    }
++    else
++    {
++        if(FString(Good.Name)==Lamp && Tx.Get(Page,TEXT("light")) && Tx.Items(Lamp)==Units)
++            return TEXT("Switch off your lantern before selling the last one.");
++        Tx.Use(Good.Name,Units);
++        Tx.Pay(Total);
++    }
++    Tx.Emit(Buy?TEXT("Buy"):TEXT("Sell"),Good.Name,Units);
++    if(!Tx.Commit()) return Tx.Reason();
++    return FString::Printf(TEXT("%s %d %s for \u00a3%d. You have \u00a3%d."),Buy?TEXT("Bought"):TEXT("Sold"),
++                           Units,Good.Name,Total,H.Money);
++}
++
++FString Deliver(AEBMCharacter& H,const FOrder& Job)
++{
++    if(Order(Job.Id)!=&Job || !Detail::At(H,Job.Place)) return TEXT("Bring the order to the customer.");
++    if(Job.Place==EStation::Shop && !Open(H.GetWorld())) return TEXT("Come back after 07:00.");
++    FChange Tx(H);
++    Tx.Claim(Page,FString(TEXT("job."))+Job.Id);
++    Tx.Use(Job.Need.Name,Job.Need.Units);
++    Tx.Pay(Job.Pay);
++    Tx.Emit(TEXT("Delivery"),Job.Id);
++    if(!Tx.Commit()) return Tx.Reason();
++    return FString::Printf(TEXT("%s paid you \u00a3%d. Thank you!"),Job.Client,Job.Pay);
++}
++
++static UPointLightComponent* Light(AEBMCharacter& H,bool Create)
++{
++    const FName Id(TEXT("EBM_WORKSHOP_LANTERN"));
++    TInlineComponentArray<UPointLightComponent*> Items(&H);
++    for(auto* L:Items) if(IsValid(L) && L->ComponentHasTag(Id)) return L;
++    if(!Create || !H.GetRootComponent() || !H.GetWorld()) return nullptr;
++    auto* L=NewObject<UPointLightComponent>(&H,NAME_None,RF_Transient);
++    if(!L) return nullptr;
++    L->ComponentTags.Add(Id);
++    H.AddInstanceComponent(L);
++    L->SetupAttachment(H.GetRootComponent());
++    L->SetRelativeLocation(FVector(34.,-19.,23.));
++    L->SetMobility(EComponentMobility::Movable);
++    L->SetVisibility(false);
++    L->SetLightColor(FLinearColor(1.f,.77f,.43f));
++    L->SetIntensity(450.f);
++    L->SetAttenuationRadius(385.f);
++    L->SetCastShadows(false);
++    L->RegisterComponent();
++    if(!L->IsRegistered()){L->DestroyComponent();return nullptr;}
++    return L;
++}
++
++void RefreshLight(AEBMCharacter& H)
++{
++    auto* Run=UEBMJourney::Find(H);
++    const bool On=Run && H.Inventory.FindRef(Lamp)>0 && Run->Get(Page,TEXT("light"))==1;
++    if(auto* L=Light(H,On)) L->SetVisibility(On);
++}
++
++FString ToggleLight(AEBMCharacter& H)
++{
++    if(!EBMBook::Ready(H) || H.Inventory.FindRef(Lamp)<1) return TEXT("Bring your field lantern.");
++    FChange Tx(H);
++    const bool On=!Tx.Get(Page,TEXT("light"));
++    if(On && !Light(H,true)) return TEXT("The lantern is unavailable here.");
++    Tx.Set(Page,TEXT("light"),On?1:0);
++    if(!Tx.Commit()) return Tx.Reason();
++    RefreshLight(H);
++    return On?TEXT("Lantern on."):TEXT("Lantern off.");
++}
++
++int32 FilteredDamage(const AEBMCharacter& H,int32 N)
++{
++    if(N<=1 || !UEBMJourney::Find(H) || H.Inventory.FindRef(Collar)<=0) return N;
++    return FMath::Max(1,int32((int64(N)*2+1)/3));
++}
++
++float NextInterval(const AEBMCharacter& H,const AEBMNode* Node,float Previous)
++{
++    if(!IsValid(Node) || !UEBMJourney::Find(H) || Previous<=0.f) return Previous;
++    const bool Salvage=Node->Kind==EEBMKind::Scrap;
++    const bool Rock=Node->Kind==EEBMKind::Rock;
++    if(!Rock && !Salvage && Node->Kind!=EEBMKind::Tree) return Previous;
++    const bool Tool=(Rock && H.Inventory.FindRef(Sieve)>0) || (Salvage && H.Inventory.FindRef(Magnet)>0);
++    const int32 Skill=Detail::Benefit(H,Salvage?EEBMSkill::Salvaging:EEBMSkill::Gathering);
++    return Previous/(1.f+Skill*.00004f+(Tool?.25f:0.f));
++}
++
++void Gathered(AEBMCharacter& H,const AEBMNode& Node)
++{
++    // The owner has already placed exactly one base item and awarded its
++    // ordinary XP. A failed bonus leaves that committed action untouched.
++    if(!UEBMJourney::Find(H) || !IsValid(&Node) || Node.GetWorld()!=H.GetWorld() ||
++       H.Target.Get()!=&Node || Node.bDepleted || Node.HP<=0) return;
++    const bool Scrap=Node.Kind==EEBMKind::Scrap, Rock=Node.Kind==EEBMKind::Rock;
++    if(!Scrap && !Rock && Node.Kind!=EEBMKind::Tree) return;
++    const TCHAR* Base=Scrap?TEXT("Scrap metal"):Rock?TEXT("Stone"):TEXT("Logs");
++    const TCHAR* Key=Scrap?TEXT("scrap"):Rock?TEXT("stone"):TEXT("wood");
++    FChange Tx(H);
++    if(!Tx.Ready()) return;
++    const int32 Rank=Detail::Benefit(H,Scrap?EEBMSkill::Salvaging:EEBMSkill::Gathering);
++    const int32 Extra=Detail::Extra(Tx,Key,Rank);
++    const TCHAR* Found=nullptr;
++    if(Scrap && Detail::Extra(Tx,TEXT("parts"),Tx.Items(Magnet)>0?8500:5000))
++    {
++        constexpr const TCHAR* Parts[]={TEXT("Rubber"),TEXT("Plastic"),TEXT("Rubber"),
++                                        TEXT("Electronics"),TEXT("Plastic"),TEXT("Rubber")};
++        const int32 I=int32(Tx.Get(Page,TEXT("cycle")));
++        Found=Parts[I];
++        Tx.Set(Page,TEXT("cycle"),(I+1)%int32(UE_ARRAY_COUNT(Parts)));
++    }
++    if(Rock && Detail::Extra(Tx,TEXT("glass"),Tx.Items(Sieve)>0?7000:3000)) Found=TEXT("Glass");
++    if(Extra) Tx.Give(Base,Extra);
++    if(Found) Tx.Give(Found);
++    Tx.Emit(TEXT("Gather"),Base,1+Extra);
++    if(Found) Tx.Emit(TEXT("Find"),Found);
++    if(!Tx.Commit()) return;
++    if(Found) H.Notify(FString::Printf(TEXT("+%d %s. You also found %s."),1+Extra,Base,Found));
++    else if(Extra) H.Notify(FString::Printf(TEXT("+%d %s with your skill."),1+Extra,Base));
++}
++}
++#endif
+--- /dev/null
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshop.h
+@@ -0,0 +1,63 @@
++#pragma once
++#include "../Storybook/EBMStorybook.h"
++#include "../EBMWorld.h"
++
++namespace EBMWorkshop
++{
++constexpr const TCHAR* Page=TEXT("workshop");
++constexpr const TCHAR* Lamp=TEXT("Field lantern");
++constexpr const TCHAR* Magnet=TEXT("Salvage magnet");
++constexpr const TCHAR* Sieve=TEXT("Stone sieve");
++constexpr const TCHAR* Collar=TEXT("Filter collar");
++
++// Price is per unit. Zero means the counter does not offer this direction.
++struct FStock
++{
++    const TCHAR* Id;
++    const TCHAR* Name;
++    int32 Buy,Sell;
++    const TCHAR* Help;
++};
++struct FNeed
++{
++    const TCHAR* Name=nullptr;
++    int32 Units=0;
++};
++struct FRecipe
++{
++    const TCHAR* Id;
++    const TCHAR* Output;
++    int32 Amount;
++    EEBMSkill Skill;
++    int32 XP;
++    FNeed Inputs[3];
++};
++struct FOrder
++{
++    const TCHAR* Id;
++    EBMBook::EStation Place;
++    const TCHAR* Client;
++    const TCHAR* Line;
++    FNeed Need;
++    int32 Pay;
++};
++
++TConstArrayView<FStock> Stock();
++TConstArrayView<FRecipe> Recipes();
++TConstArrayView<FOrder> Orders();
++const FStock* Product(const FString& Id);
++const FRecipe* Recipe(const FString& Id);
++const FOrder* Order(const FString& Id);
++FString NameOf(EEBMSkill Skill);
++FString Cost(const FRecipe& Plan,const AEBMCharacter& Hero);
++FString Make(AEBMCharacter& Hero,const FRecipe& Plan,int32 Batches);
++FString Trade(AEBMCharacter& Hero,const FStock& Good,int32 Units,bool Buy);
++FString Deliver(AEBMCharacter& Hero,const FOrder& Job);
++FString ToggleLight(AEBMCharacter& Hero);
++bool Open(UWorld* World);
++void RefreshLight(AEBMCharacter& Hero);
++void Gathered(AEBMCharacter& Hero,const AEBMNode& Source);
++float NextInterval(const AEBMCharacter& Hero,const AEBMNode* Target,float Previous);
++int32 FilteredDamage(const AEBMCharacter& Hero,int32 Incoming);
++}
++
+--- /dev/null
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
+@@ -0,0 +1,161 @@
++#if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
++#include "EBMWorkshop.h"
++#include "EBMOpeningHours.h"
++
++namespace EBMWorkshop::Pages
++{
++using namespace EBMBook;
++
++FString Status(const FContext& C)
++{
++    const auto Clock=EBMLocalTime::Read(C.Hero.GetWorld());
++    return FString::Printf(TEXT("%s     %s     You have \u00a3%d."),*Clock.Face(),
++        !Clock.bAvailable?TEXT("Check the clock"):Clock.Open(420,1260)?TEXT("Open until 21:00"):TEXT("Opens at 07:00"),
++        C.Hero.Money);
++}
++
++void Bench(const FContext& C,const FString& Topic,FView& V)
++{
++    V.Tag=TEXT("WOODLAND   /   WORKSHOP");
++    if(Topic.IsEmpty())
++    {
++        V.Heading=TEXT("What would you like to make?");
++        V.Text=TEXT("Use the sawmill for timber. Choose a recipe here and take the parts to the workbench.");
++        V.Hint=C.Route(EStation::Bench);
++        V.Detail=TEXT("To make your first axe, use the workbench as usual with 2 timber and 3 scrap metal.");
++        if(C.Hero.Inventory.FindRef(Lamp)>0)
++            V.Offer(TEXT("light"),C.Session.Get(Page,TEXT("light"))?TEXT("Turn lantern off"):TEXT("Turn lantern on"));
++        V.Link(TEXT("help"),TEXT("Where to find parts"));
++        for(const auto& Plan:Recipes())
++            V.Link(Plan.Id,FString::Printf(TEXT("%s     x%d"),Plan.Output,Plan.Amount));
++        return;
++    }
++    if(Topic==TEXT("help"))
++    {
++        V.Heading=TEXT("Every part has a use");
++        V.Text=TEXT("Collect scrap for rubber, plastic and the occasional working circuit. Look through stones for glass. A magnet and sieve help as soon as you have them.");
++        V.Hint=TEXT("Sort scrap into metal at the bench. Buy cloth and spare parts at the shop.");
++        V.Detail=C.Route(EStation::Shop);
++        return;
++    }
++    const auto* Plan=Recipe(Topic);
++    const auto* G=Product(Topic);
++    if(!Plan || !G){V.Heading=TEXT("Choose a recipe");return;}
++    V.Heading=FString::Printf(TEXT("%s     x%d"),Plan->Output,Plan->Amount);
++    V.Text=G->Help?G->Help:TEXT("Use a healing bundle from your backpack when you lose bands.");
++    V.Hint=C.Route(EStation::Bench);
++    V.Detail=FString::Printf(TEXT("%s\nIn your bag / needed for one batch\n%s"),*NameOf(Plan->Skill),*Cost(*Plan,C.Hero));
++    if(C.At(EStation::Bench))
++    {
++        V.Offer(TEXT("make"),FString::Printf(TEXT("Make %d %s"),Plan->Amount,Plan->Output),true);
++        bool HasFive=true;
++        for(const auto& Part:Plan->Inputs)
++            if(Part.Name && C.Hero.Inventory.FindRef(Part.Name)<5*Part.Units) HasFive=false;
++        if(HasFive) V.Offer(TEXT("five"),FString::Printf(TEXT("Use five batches for %d %s"),5*Plan->Amount,Plan->Output),true);
++    }
++}
++
++FString Build(const FContext& C,const FString& Topic,const FString& Id)
++{
++    if(Topic.IsEmpty() && Id==TEXT("light")) return ToggleLight(C.Hero);
++    const auto* Plan=Recipe(Topic);
++    if(!Plan || (Id!=TEXT("make") && Id!=TEXT("five"))) return TEXT("Choose a recipe.");
++    return Make(C.Hero,*Plan,Id==TEXT("five")?5:1);
++}
++
++struct FLot {const TCHAR* Key;int32 Count;bool Buy;};
++constexpr FLot Lots[]={
++    {TEXT("b1"),1,true},{TEXT("b5"),5,true},{TEXT("s1"),1,false},
++    {TEXT("s5"),5,false},{TEXT("s10"),10,false}
++};
++
++void Market(const FContext& C,const FString& Topic,FView& V)
++{
++    V.Tag=TEXT("WOODLAND   /   TRADING COUNTER");
++    V.Detail=Status(C);
++    V.Hint=C.Route(EStation::Shop);
++    if(Topic.IsEmpty())
++    {
++        V.Heading=TEXT("Buy and sell");
++        V.Text=TEXT("Choose an item to see the price. Use the usual shop action to secure adventure loot at any time.");
++        for(const auto& G:Stock())
++        {
++            const int32 N=C.Hero.Inventory.FindRef(G.Name);
++            if(G.Buy>0 || N>0)
++                V.Link(G.Id,FString::Printf(TEXT("%s     %d in bag"),G.Name,N));
++        }
++        return;
++    }
++    const auto* G=Product(Topic);
++    if(!G){V.Heading=TEXT("Choose another item");return;}
++    const int32 N=C.Hero.Inventory.FindRef(G->Name);
++    V.Heading=FString::Printf(TEXT("%s     x%d"),G->Name,N);
++    V.Text=G->Buy>0?FString::Printf(TEXT("Buy for \u00a3%d each or sell for \u00a3%d each."),G->Buy,G->Sell):
++        FString::Printf(TEXT("Sell for \u00a3%d each."),G->Sell);
++    if(G->Help) V.Text+=FString(TEXT(" "))+G->Help;
++    if(!C.At(EStation::Shop) || !Open(C.Hero.GetWorld())) return;
++    for(const auto& Lot:Lots)
++    {
++        const int32 Each=Lot.Buy?G->Buy:G->Sell;
++        if(Each<=0 || (!Lot.Buy && N<Lot.Count)) continue;
++        V.Offer(Lot.Key,FString::Printf(TEXT("%s %d %s for \u00a3%d"),Lot.Buy?TEXT("Buy"):TEXT("Sell"),
++                  Lot.Count,G->Name,Each*Lot.Count),true);
++    }
++}
++
++FString Exchange(const FContext& C,const FString& Topic,const FString& Id)
++{
++    if(const auto* G=Product(Topic))
++        for(const auto& Lot:Lots) if(Id==Lot.Key) return Trade(C.Hero,*G,Lot.Count,Lot.Buy);
++    return TEXT("Choose a new trade.");
++}
++
++void Jobs(const FContext& C,const FString& Topic,FView& V)
++{
++    V.Tag=TEXT("WOODLAND   /   NOTICE BOARD");
++    auto Paid=[&](const FOrder& J){return C.Session.Get(Page,FString(TEXT("job."))+J.Id)>0;};
++    if(Topic.IsEmpty())
++    {
++        V.Heading=TEXT("Lend a hand");
++        V.Text=TEXT("Pick any job. You can check the order here before taking your work to the customer.");
++        int32 Count=0;
++        for(const auto& J:Orders())
++        {
++            const bool Done=Paid(J);
++            Count+=Done;
++            V.Link(J.Id,Done?FString::Printf(TEXT("%s     Delivered"),J.Client):
++                   FString::Printf(TEXT("%s     \u00a3%d"),J.Client,J.Pay));
++        }
++        V.Detail=FString::Printf(TEXT("%d of %d orders delivered"),Count,Orders().Num());
++        return;
++    }
++    const auto* J=Order(Topic);
++    if(!J){V.Heading=TEXT("Choose an order");return;}
++    V.Heading=J->Client;
++    if(Paid(*J))
++    {
++        V.Text=FString::Printf(TEXT("You delivered %d %s and earned \u00a3%d."),J->Need.Units,J->Need.Name,J->Pay);
++        V.Hint=TEXT("You can make more to sell at the trading counter.");
++        return;
++    }
++    V.Text=J->Line;
++    const int32 N=C.Hero.Inventory.FindRef(J->Need.Name);
++    V.Detail=FString::Printf(TEXT("%s     %d / %d     Fee \u00a3%d"),J->Need.Name,N,J->Need.Units,J->Pay);
++    if(N<J->Need.Units){V.Hint=TEXT("Choose Workshop for the recipe. ")+C.Route(EStation::Bench);return;}
++    V.Hint=C.Route(J->Place);
++    if(J->Place==EStation::Shop && !Open(C.Hero.GetWorld())) {V.Hint=Status(C);return;}
++    if(C.At(J->Place)) V.Offer(TEXT("give"),FString::Printf(TEXT("Hand over %d %s for \u00a3%d"),
++                            J->Need.Units,J->Need.Name,J->Pay),true);
++}
++FString Finish(const FContext& C,const FString& Topic,const FString& Id)
++{
++    const auto* J=Order(Topic);
++    if(!J || Id!=TEXT("give")) return TEXT("Check the order.");
++    return Deliver(C.Hero,*J);
++}
++
++static FRegister Tools({TEXT("bench"),TEXT("Workshop and lantern"),30,&Bench,&Build});
++static FRegister Shop({TEXT("counter"),TEXT("Buy and sell"),40,&Market,&Exchange});
++static FRegister OrdersBoard({TEXT("orders"),TEXT("Paid orders"),50,&Jobs,&Finish});
++}
++#endif
+--- /dev/null
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshopStock.cpp
+@@ -0,0 +1,101 @@
++#if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
++#include "EBMWorkshop.h"
++
++namespace EBMWorkshop
++{
++using EBMBook::EStation;
++constexpr FStock Goods[]={
++    {TEXT("log"),TEXT("Logs"),0,1,nullptr},
++    {TEXT("wood"),TEXT("Timber"),0,2,nullptr},
++    {TEXT("stone"),TEXT("Stone"),0,2,nullptr},
++    {TEXT("scrap"),TEXT("Scrap metal"),0,2,nullptr},
++    {TEXT("aid"),TEXT("Healing bundle"),2,1,nullptr},
++    {TEXT("metal"),TEXT("Metal"),9,5,TEXT("Sort two pieces of scrap metal at the bench. Use in tools and fittings.")},
++    {TEXT("rubber"),TEXT("Rubber"),4,2,TEXT("Salvage it at scrap piles or buy it. Makes healing bundles and filters.")},
++    {TEXT("plastic"),TEXT("Plastic"),5,2,TEXT("Sort a discarded casing at a scrap pile. Use in a lantern or phone.")},
++    {TEXT("glass"),TEXT("Glass"),6,3,TEXT("Clean glass found among the stones. A sieve helps you find it.")},
++    {TEXT("fabric"),TEXT("Fabric"),3,1,TEXT("Cloth from the shop. Use to wrap spare bands or cover a stool.")},
++    {TEXT("circuit"),TEXT("Electronics"),12,6,TEXT("A rare working circuit. Use a salvage magnet at scrap piles.")},
++    {TEXT("sieve"),Sieve,0,8,TEXT("Keep one in your bag. Sort rocks faster and recover more glass. Never wears out.")},
++    {TEXT("magnet"),Magnet,0,12,TEXT("Keep one in your bag. It speeds up salvaging and finds more parts. Never wears out.")},
++    {TEXT("lamp"),Lamp,0,16,TEXT("Switch this light on or off from Workshop. It stays with your hero.")},
++    {TEXT("collar"),Collar,0,8,TEXT("A reusable filter. Carry one to reduce chemical exposure in Calderwick.")},
++    {TEXT("stool"),TEXT("Folding stool"),0,7,TEXT("A small piece of furniture made at the bench. Deliver or sell it.")},
++    {TEXT("rail"),TEXT("Grab rail"),0,8,TEXT("A smooth handrail. The clinic needs two of them.")},
++    {TEXT("phone"),TEXT("Repaired phone"),0,16,TEXT("A working phone built from reusable parts. Sell at the counter.")},
++    {TEXT("clock"),TEXT("Wall clock"),0,15,TEXT("A timber clock with a clear face. Deliver it to the mill or sell it.")}
++};
++constexpr FRecipe Plans[]={
++    {TEXT("metal"),TEXT("Metal"),1,EEBMSkill::Salvaging,14,{{TEXT("Scrap metal"),2}}},
++    {TEXT("aid"),TEXT("Healing bundle"),3,EEBMSkill::Crafting,14,{{TEXT("Rubber"),1},{TEXT("Fabric"),1}}},
++    {TEXT("sieve"),Sieve,1,EEBMSkill::Crafting,25,{{TEXT("Timber"),1},{TEXT("Metal"),1}}},
++    {TEXT("magnet"),Magnet,1,EEBMSkill::Crafting,28,{{TEXT("Metal"),1},{TEXT("Electronics"),1}}},
++    {TEXT("lamp"),Lamp,1,EEBMSkill::Crafting,38,{{TEXT("Metal"),1},{TEXT("Plastic"),1},{TEXT("Electronics"),1}}},
++    {TEXT("collar"),Collar,1,EEBMSkill::Crafting,19,{{TEXT("Rubber"),1},{TEXT("Glass"),1},{TEXT("Fabric"),1}}},
++    {TEXT("stool"),TEXT("Folding stool"),1,EEBMSkill::Construction,24,{{TEXT("Timber"),2},{TEXT("Fabric"),1}}},
++    {TEXT("rail"),TEXT("Grab rail"),1,EEBMSkill::Construction,27,{{TEXT("Timber"),2},{TEXT("Metal"),1}}},
++    {TEXT("phone"),TEXT("Repaired phone"),1,EEBMSkill::Crafting,40,{{TEXT("Plastic"),1},{TEXT("Glass"),1},{TEXT("Electronics"),1}}},
++    {TEXT("clock"),TEXT("Wall clock"),1,EEBMSkill::Crafting,37,{{TEXT("Timber"),1},{TEXT("Glass"),1},{TEXT("Electronics"),1}}}
++};
++constexpr FOrder Requests[]={
++    {TEXT("seat"),EStation::Tent,TEXT("The camp cook"),TEXT("The little ones cannot reach the picnic table. Could you make a stool?"),{TEXT("Folding stool"),1},14},
++    {TEXT("steps"),EStation::Clinic,TEXT("The physiotherapist"),TEXT("We need a matching pair for the practice steps."),{TEXT("Grab rail"),2},28},
++    {TEXT("time"),EStation::Mill,TEXT("The sawyer"),TEXT("We keep missing the bus. Could you bring a clock for the sawmill?"),{TEXT("Wall clock"),1},24},
++    {TEXT("call"),EStation::Shop,TEXT("The shopkeeper"),TEXT("Our delivery driver needs to call home. Bring a working phone."),{TEXT("Repaired phone"),1},27}
++};
++
++TConstArrayView<FStock> Stock(){return MakeArrayView(Goods);}
++TConstArrayView<FRecipe> Recipes(){return MakeArrayView(Plans);}
++TConstArrayView<FOrder> Orders(){return MakeArrayView(Requests);}
++const FStock* Product(const FString& Id)
++{
++    for(const auto& G:Goods) if(Id==G.Id) return &G;
++    return nullptr;
++}
++const FRecipe* Recipe(const FString& Id)
++{
++    for(const auto& R:Plans) if(Id==R.Id) return &R;
++    return nullptr;
++}
++const FOrder* Order(const FString& Id)
++{
++    for(const auto& J:Requests) if(Id==J.Id) return &J;
++    return nullptr;
++}
++
++static const TCHAR* Describe(const FString& Item)
++{
++    for(const auto& G:Goods) if(Item.Equals(G.Name,ESearchCase::CaseSensitive)) return G.Help;
++    return nullptr;
++}
++
++static bool Check(const FEBMProgressPage& P,const EBMJourney::FInventory& Bag)
++{
++    for(const auto& V:P.Values)
++    {
++        if(V.Key==TEXT("light"))
++        {
++            if(V.Value!=1 || Bag.FindRef(Lamp)<1) return false;
++        }
++        else if(V.Key==TEXT("wood") || V.Key==TEXT("stone") ||
++                V.Key==TEXT("scrap") || V.Key==TEXT("parts") || V.Key==TEXT("glass") ||
++                V.Key==TEXT("craft") || V.Key==TEXT("build") || V.Key==TEXT("sort"))
++        {
++            if(V.Value>=10000) return false;
++        }
++        else if(V.Key==TEXT("cycle"))
++        {
++            if(V.Value>=6) return false;
++        }
++        else if(V.Key.StartsWith(TEXT("job."),ESearchCase::CaseSensitive))
++        {
++            const auto* J=Order(V.Key.Mid(4));
++            if(!J || V.Value!=1 || V.Key!=FString(TEXT("job."))+J->Id) return false;
++        }
++        else return false;
++    }
++    return true;
++}
++static EBMJourney::FRegistration Rule({Page,1,&Check,&Describe,nullptr});
++}
++#endif
