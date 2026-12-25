@@ -31,6 +31,7 @@ bool Impact(AEBMCharacter& Hero,int32 Id,FString& Alert)
     Tx.Set(Domain,TEXT("damage"),Before.Damage|(1<<Id));
     const int32 Level=FReport(Tx).Level();
     if(!Tx.Commit()) return false;
+    UEBMGoodTurn::Redraw(Hero);
     Alert=FString::Printf(TEXT("Cracked lamp   |   Wanted %d/3   |   Stop and repair for free"),Level);
     return true;
 }
@@ -99,7 +100,8 @@ static void Choices(const FContext& Context,const FScene& Scene,const FReport& R
         else if(!Report.Lit(Here) && !Report.Empty(Here))
             View.Offer(Id(TEXT("start"),Here),FString(TEXT("Switch on   /   "))+Labels[Here]);
         if(!Report.Bell && !Report.Chipped(Here))
-            View.Offer(Id(TEXT("take"),Here),TEXT("Take the public bell without asking   /   Wanted +1"),true);
+            View.Offer(Id(TEXT("take"),Here),FString::Printf(
+                TEXT("Take the public bell without asking   /   Wanted %d of 3"),FMath::Min(3,Report.Level()+1)),true);
     }
     if(Here==INDEX_NONE && !AtCamp) return;
     if(Report.Bell) View.Offer(TEXT("return"),TEXT("Hand the bell back to Officer Grace"));
@@ -153,6 +155,7 @@ static FString Use(const FContext& Context,const FString&,const FString& Action)
     {
         const int32 Level=FReport(Tx).Level();
         if(!Tx.Commit()) return Tx.Reason();
+        UEBMGoodTurn::Redraw(Context.Hero);
         if(Level) return FString::Printf(TEXT("%s   /   Wanted %d of 3"),Text,Level);
         return Was.Level()?FString(Text)+TEXT("   /   All clear."):FString(Text);
     };

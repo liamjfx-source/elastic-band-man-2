@@ -24,6 +24,7 @@ public:
     static void Close(AActor& City);
     static bool Drive(AEBMCharacter& Hero,AActor& Car,const FVector& Start,
                       const FVector& HullHalfSize,double StepSeconds,FString& Message);
+    static void Redraw(AEBMCharacter& Hero);
     static const EBMCivic::FScene* Board(AEBMCharacter& Hero);
     virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;

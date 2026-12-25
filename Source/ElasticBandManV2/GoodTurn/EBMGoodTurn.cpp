@@ -113,6 +113,25 @@ const EBMCivic::FScene* UEBMGoodTurn::Board(AEBMCharacter& Hero)
     return nullptr;
 }
 
+// A book action can occur while the world is paused. Keep the existing
+// mesh and the ledger in sync without ticking the world or creating props.
+void UEBMGoodTurn::Redraw(AEBMCharacter& Hero)
+{
+#if defined(EBM_CIVIC_ACTIVE)
+    if(!Board(Hero)) return;
+    auto* S=Hero.GetWorld()->GetSubsystem<UEBMGoodTurn>();
+    const EBMCivic::FReport Record(*UEBMJourney::Find(Hero));
+    for(int32 I=0;I<EBMCivic::Total;++I)
+    {
+        auto& P=S->Scene->Posts[I];
+        const int32 Model=Record.Model(I);
+        if(!P.Cabinet.IsValid() || P.Look==Model) continue;
+        if(!S->Models.IsValidIndex(Model) || !IsValid(S->Models[Model].Get()) ||
+           !P.Load(Hero,*S->Models[Model].Get(),Model)) P.Clear();
+    }
+#endif
+}
+
 // The call site is the real road branch after the complete ground substep.
 // This observes the accepted translation. Never infer a hit from a key, a
 // desired velocity, a camera, an intended path or a previous frame.
