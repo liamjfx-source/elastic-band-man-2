@@ -117,6 +117,22 @@ bool FCalderwickVisit::Begin()
         C->RegisterComponent();
         Batches.FindOrAdd(Need).Mesh=C;
     }
+    for(const auto& Item:Models)
+    {
+        const auto& Name=Item.Key;
+        if(Batches.Contains(Name)||Name==TEXT("Armour")||Name==TEXT("Watch")||
+           Name==TEXT("Lens")||Name==TEXT("Rotor"))continue;
+        auto* C=NewObject<UInstancedStaticMeshComponent>(&Host);
+        Host.AddInstanceComponent(C);
+        C->SetupAttachment(Host.GetRootComponent());
+        C->SetMobility(EComponentMobility::Movable);
+        C->SetStaticMesh(Item.Value);
+        C->SetCastShadow(!Host.bReducedEffects);
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetCanEverAffectNavigation(false);
+        C->RegisterComponent();
+        Batches.FindOrAdd(Name).Mesh=C;
+    }
     FRow Root;
     auto Reader=TJsonReaderFactory<>::Create(Host.DistrictData);
     if(!FJsonSerializer::Deserialize(Reader,Root)||!Root.IsValid())return false;
@@ -152,7 +168,9 @@ bool FCalderwickVisit::Read(const Calderwick::FRow& Root)
             if(!Point(R,TEXT("at"),P))return false;
             if(Group==TEXT("tools"))
             {
-                Actions.Add(FAction{P,P,R->GetStringField(TEXT("action")),R->GetStringField(TEXT("key")),
+                FVector Destination=P;
+                if(R->GetStringField(TEXT("action"))==TEXT("bus")&&!Point(R,TEXT("to"),Destination))return false;
+                Actions.Add(FAction{P,Destination,R->GetStringField(TEXT("action")),R->GetStringField(TEXT("key")),
                              R->GetStringField(TEXT("caption")),R->GetStringField(TEXT("detail"))});
             }
             else if(Group==TEXT("danger"))
@@ -177,7 +195,7 @@ bool FCalderwickVisit::Read(const Calderwick::FRow& Root)
             }
         }
     }
-    return Vents.Num()>=3&&!LavaBeds.IsEmpty();
+    return Vents.Num()>=3&&!LavaBeds.IsEmpty()&&Point(Root,TEXT("clock"),ClockFace)&&ReadCivic(Root);
 }
 
 void FCalderwickVisit::Close()
@@ -266,7 +284,19 @@ bool FCalderwickVisit::Use(APlayerController* PC)
         return true;
     }
     const auto& A=Actions[I];
-    if(A.Kind==TEXT("isolate"))
+    if(A.Kind==TEXT("bus")||A.Kind==TEXT("vend"))
+    {
+        const bool bRide=A.Kind==TEXT("bus");
+        if(!H->Aggro.IsEmpty())H->Notify(TEXT("Get clear of the patrol first."));
+        else if(H->Money<2)H->Notify(TEXT("You need £2."));
+        else if(bRide ? MoveTo(*H,A) : H->AddItem(TEXT("Healing bundle"),1))
+        {
+            H->Money-=2;
+            H->Notify(A.Detail+TEXT("   /   £2 paid"));
+        }
+        else H->Notify(TEXT("Service unavailable. No charge."));
+    }
+    else if(A.Kind==TEXT("isolate"))
     {
         Isolated.Add(A.Key);
         H->Notify(A.Detail);
@@ -331,5 +361,6 @@ void FCalderwickVisit::Step(double Now)
     // Distant plumes remain visible along the approach. Re-read the pawn's
     // feet because hospital recovery can move it during this same frame.
     Erupt(Inside?H:nullptr,H?Feet(*H):P,Now);
+    HighStreet(P,Now);
     for(auto& Entry:Batches)Entry.Value.Submit();
 }

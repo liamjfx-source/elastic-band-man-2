@@ -16,6 +16,7 @@ from depths import SOURCE, at
 from fell import geometry, lava, crater, rim
 from forms import PAINT,GLOW
 from watch import models
+import life
 from perimeter import edge
 
 MATERIAL={
@@ -125,10 +126,12 @@ def bake(data,work,compact,preview):
         for layer,mesh in parts.items():
             if compact and layer=='Garden' and not name.startswith('Civic'):continue
             emit(name,layer,centre,mesh)
-    for name,m in models().items():emit(name,'Part',(0,0,0),m)
+    movement=life.service(data)
+    life.append_life(data,manifest,movement)
+    for name,m in {**models(),**life.models()}.items():emit(name,'Part',(0,0,0),m)
     group('Approach',(-240,0,0),approach(data,site))
     labels=manifest['labels'];lights=manifest['lights']
-    for chunks in (city_cells(data,preview),entrance(data),squares(data),edge(data),
+    for chunks in (city_cells(data,preview),entrance(data),squares(data),edge(data),life.street_props(data,movement),
                    blocks(data,preview,labels,lights),public_rooms(data,lights,labels),
                    underground(book,lights,labels),geometry()):
         for name,centre,parts in chunks:group(name,centre,parts)

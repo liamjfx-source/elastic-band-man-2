@@ -72,7 +72,8 @@ for i,row in enumerate(req['approach']):
     def height(key):
         return observations[key]['z'] if observations[key] is not None else None
     profile.append(dict(**row,road_z=height('centre'),left_z=height('left'),right_z=height('right')))
-    if i==0:profile[0]['seam_z']=[height('seam'+str(j)) for j in range(11)]
+    if i==0:
+        profile[0]['seam_z']=[height('seam'+str(j)) for j in range(11)]
 
 # Include the space between grid probes. Large terrain actors and native
 # buildings get their own rows even if their pivot lies outside the overlap.

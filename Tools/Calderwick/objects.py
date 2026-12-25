@@ -47,7 +47,15 @@ if __name__=='__main__':
     below=json.loads((base/'Below.json').read_text(encoding='utf8'))
     core=next(r for r in below['levels'] if r['id']=='caldera2')
     archive=next(r for r in core['rooms'] if r['role']=='archive')
+    from life import rolling
+    from forms import Mesh
     obj('Watch',kit())
+    fleet={}
+    for i,(name,shape) in enumerate(rolling().items()):
+        item=Mesh()
+        item.paste(shape,(0.,(i-2)*3.6,0.))
+        fleet[name]=item
+    obj('Traffic',fleet)
     obj('CoreLaboratory',chamber(archive,core['style'],core['id'])[0])
     for key,title in [('tower','Directorate'),('clock','MunicipalClock'),('trams','ChapelCross')]:
         obj(title,landmark(next(h for h in scene['hubs'] if h['id']==key)))

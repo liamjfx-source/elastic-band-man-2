@@ -50,6 +50,30 @@ namespace Calderwick
         double WarnedAt = -1.;
         bool bFired = false;
     };
+    struct FStreet
+    {
+        TArray<FVector> Path;
+        TArray<double> Distance;
+        TArray<double> Stops;
+        double Length=0., Half=0.;
+        bool Read(const TArray<TSharedPtr<FJsonValue>>& Points,bool bLoop);
+        FVector Sample(double S,bool bLoop=true) const;
+    };
+    struct FMotor
+    {
+        FString Name;
+        int32 Street=0, Direction=1;
+        double S=0., Speed=0., Cruise=0., HoldUntil=-1., HalfLength=0.;
+        double LastStop=-100.;
+        FVector Pos=FVector::ZeroVector;
+        FVector Forward=FVector::ForwardVector;
+    };
+    struct FPedestrian
+    {
+        FStreet Walk;
+        double S=0., TurnTime=0., Pace=0., Phase=0.;
+        int32 Direction=1, Style=0;
+    };
     struct FBatch
     {
         UInstancedStaticMeshComponent* Mesh = nullptr;
@@ -74,6 +98,12 @@ private:
     TArray<Calderwick::FPool> Pools;
     TArray<Calderwick::FWatch> Guards;
     TArray<Calderwick::FMissile> Volley;
+    TArray<Calderwick::FStreet> Streets;
+    TArray<Calderwick::FMotor> Motors;
+    TArray<Calderwick::FPedestrian> Citizens;
+    TWeakObjectPtr<AActor> Clock;
+    FVector ClockFace=FVector::ZeroVector;
+    double ClockYaw=0., LastRoadTime=-1.;
     TArray<FVector> Vents;
     TArray<FVector> LavaBeds; // calibrated glowing surface, radius stored separately
     TArray<double> LavaRadii;
@@ -88,6 +118,10 @@ private:
     double Bearing() const {return Host.GetActorRotation().Yaw;}
     FVector Feet(const AEBMCharacter& Hero) const;
     bool Read(const Calderwick::FRow& Root);
+    bool ReadCivic(const Calderwick::FRow& Root);
+    void HighStreet(FVector Pawn,double Now);
+    void Pedestrian(const Calderwick::FPedestrian& Walker,double Progress,FVector Foot,double Yaw);
+    void MotorPose(Calderwick::FMotor& Car) const;
     void Mark(const TCHAR* Name, FVector Pos, FVector Size, double Yaw=0., double Pitch=0.);
     int32 Near(AEBMCharacter& Hero) const;
     bool MoveTo(AEBMCharacter& Hero, const Calderwick::FAction& Action);
