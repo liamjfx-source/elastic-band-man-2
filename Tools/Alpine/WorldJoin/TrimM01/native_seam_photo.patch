@@ -1,0 +1,41 @@
+--- a/Source/ElasticBandManV2/EBMZermattRegion.cpp
++++ b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+@@ -610,6 +610,30 @@
+         FTimerHandle Follow;World.GetTimerManager().SetTimer(Follow,FTimerDelegate::CreateLambda([&World,PC,Camera](){Camera->GetCameraComponent()->PostProcessSettings.AutoExposureBias=-10.f;const FVector Far(37500.,129000.,32000.),Look(-85000.,230000.,12000.);Camera->SetActorLocationAndRotation(Far,(Look-Far).Rotation());PC->SetViewTarget(Camera); FTimerHandle Next;World.GetTimerManager().SetTimer(Next,FTimerDelegate::CreateLambda([&World](){FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("ZermattNativeTownPreviewValley.png")),false,false);FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExit(false);}),3.f,false);}),3.f,false);}),3.f,false);
+     }),12.f,false);
+ }
++static void PreviewTrimSeamPhotos(UWorld& World)
++{
++    auto* PC=World.GetFirstPlayerController();if(!PC)return;
++    AActor* Ramp=nullptr;for(TActorIterator<AActor> It(&World);It;++It)if(It->ActorHasTag(TEXT("EBM_ZERMATT_APRON_PREVIEW"))){Ramp=*It;break;}
++    if(!Ramp){UE_LOG(LogTemp,Error,TEXT("EBM_ZERMATT_TRIM_PHOTO missing measured ramp"));FPlatformMisc::RequestExitWithStatus(false,118);return;}
++    const FVector A=Ramp->GetActorTransform().TransformPosition(FVector(-50,0,50)),B=Ramp->GetActorTransform().TransformPosition(FVector(50,0,50)),D=(B-A).GetSafeNormal2D();
++    const FVector Eye=A-D*420.+FVector(0,0,170.),Aim=B+D*600.+FVector(0,0,130.);
++    auto* Cam=World.SpawnActor<ACameraActor>(Eye,(Aim-Eye).Rotation());if(!Cam)return;
++    auto* CC=Cam->GetCameraComponent();CC->SetFieldOfView(82.f);CC->PostProcessBlendWeight=1.f;
++    auto& PP=CC->PostProcessSettings;PP.bOverride_AutoExposureMethod=true;PP.AutoExposureMethod=AEM_Manual;PP.bOverride_AutoExposureApplyPhysicalCameraExposure=true;PP.AutoExposureApplyPhysicalCameraExposure=false;PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=-9.5f;
++    PC->SetViewTarget(Cam);PC->bShowMouseCursor=false;if(auto* HUD=PC->GetHUD())HUD->bShowHUD=false;
++    FTimerHandle First;World.GetTimerManager().SetTimer(First,FTimerDelegate::CreateLambda([&World,PC,Cam,A,B,D](){
++       FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TrimSeamTowardAlpine.png")),false,false);
++       const FVector Eye2=B+D*400.+FVector(0,0,340.),Aim2=A-D*700.+FVector(0,0,120.);
++       Cam->SetActorLocationAndRotation(Eye2,(Aim2-Eye2).Rotation());PC->SetViewTarget(Cam);
++       FTimerHandle Second;World.GetTimerManager().SetTimer(Second,FTimerDelegate::CreateLambda([&World,PC,Cam,A,B,D](){
++          FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TrimSeamTowardMain.png")),false,false);
++          const FVector Eye3=A-D*14000.+FVector(4500,0,10000.),Aim3=B+D*7000.+FVector(0,0,4000.);
++          Cam->SetActorLocationAndRotation(Eye3,(Aim3-Eye3).Rotation());PC->SetViewTarget(Cam);
++          FTimerHandle Last;World.GetTimerManager().SetTimer(Last,FTimerDelegate::CreateLambda([&World](){FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TrimSeamOverview.png")),false,false);FTimerHandle Exit;World.GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateLambda([](){FPlatformMisc::RequestExitWithStatus(false,0);}),3.f,false);}),3.f,false);
++       }),3.f,false);
++    }),8.f,false);
++}
++
+ static void PreviewMeridianPhotos(UWorld& World)
+ {
+     if(!World.GetPackage()->GetName().Contains(TEXT("_Meridian_")))return;
+@@ -735,6 +759,7 @@
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPhoto"))){EBMMeridianQA::VerifyGeometry(World);BeginMeridianSeamSmoke(World);}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPreviewSpawn"))&&World.GetPackage()->GetName().EndsWith(TEXT("_Meridian_EastReachesM02"))){const bool Spawned=MeridianPawnAt(World,FVector(135600.,-37800.,0.));UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_PREVIEW_SPAWN pass=%d"),Spawned?1:0);}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianRuntimeSurvey"))){const bool Good=EBMMeridianQA::Survey(World);FPlatformMisc::RequestExitWithStatus(false,Good?0:114);return;}
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTrimPhoto")))PreviewTrimSeamPhotos(World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPhoto")))PreviewPhoto(World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattWalkSmoke")))BeginSeamWalkSmoke(World);
+         else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRailJourneySmoke")))BeginRailJourneySmoke(World);

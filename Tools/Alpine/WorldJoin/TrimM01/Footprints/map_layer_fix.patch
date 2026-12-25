@@ -1,0 +1,58 @@
+--- a/Source/ElasticBandManV2/EBMMapHUD.cpp
++++ b/Source/ElasticBandManV2/EBMMapHUD.cpp
+@@ -283,14 +283,16 @@
+         AddMapPlace(FVector(-17900,21300,0),TEXT("Slate Quarry"),FLinearColor(.89,.79,.60));
+     }
+     int32 DrawnByKind[5]={};
+-    for(int32 Pass=0;Pass<2;++Pass)for(const auto& F:CityFeatures){
++    // Terrain/water, true building plots, walkable routes, then railway; labels remain topmost.
++    for(int32 Pass=0;Pass<4;++Pass)for(const auto& F:CityFeatures){
+         if(F.Kind==EEBMCityMapKind::Landmark){
+-            if(Pass==1&&FVector::Dist2D(F.Center,Origin)<Reach*2.1)
++            if(Pass==3&&FVector::Dist2D(F.Center,Origin)<Reach*2.1)
+                 AddMapPlace(F.Center,F.Label,FLinearColor(.98,.76,.41));
+             continue;
+         }
+         const bool bBuilding=F.Kind==EEBMCityMapKind::Building;
+-        if(bBuilding!=(Pass==1))continue;
++        const int32 Layer=F.Category==TEXT("WaterChannel")?0:bBuilding?1:F.Kind==EEBMCityMapKind::Rail?3:2;
++        if(Layer!=Pass)continue;
+         if(FMath::Abs(F.Center.X-Origin.X)>Reach+16000.||FMath::Abs(F.Center.Y-Origin.Y)>Reach+16000.)continue;
+         const P A=Plot(F.Corners[0].X,F.Corners[0].Y),B=Plot(F.Corners[1].X,F.Corners[1].Y),
+                 C=Plot(F.Corners[2].X,F.Corners[2].Y),D=Plot(F.Corners[3].X,F.Corners[3].Y);
+@@ -305,8 +307,9 @@
+         else if(Category==TEXT("WaterChannel"))Tint=FLinearColor(.20,.55,.79);
+         else if(Category==TEXT("Coaster"))Tint=FLinearColor(.87,.53,.32);
+         const P Middle=(A+B+C+D)*.25;
+-        auto Out=[&](const P& V){return V+(V-Middle).GetSafeNormal()*(bBuilding?1.1:.70);};
+-        if(bBuilding){Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.105,.125,.11));Quad(A,B,C,D,Tint);}
++        const double MinEdge=FMath::Min(P::Distance(A,B),P::Distance(B,C));
++        auto Out=[&](const P& V){return V+(V-Middle).GetSafeNormal()*.55;};
++        if(bBuilding){if(MinEdge>=4.)Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.105,.125,.11));Quad(A,B,C,D,Tint);}
+         else {const P Axis=((B+C)-(A+D)).GetSafeNormal();Quad(A-Axis*.75,B+Axis*.75,C+Axis*.75,D-Axis*.75,Tint);}
+         if(Shapes.Num()>Before)++DrawnByKind[int32(F.Kind)];
+     }
+--- a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
+@@ -208,13 +208,17 @@
+    }
+  }
+  const auto& Features=EBMCityCartography::Get(GetWorld());
+- for(int Pass=0;Pass<2;Pass++)for(const auto& F:Features){
+-   if(F.Kind==Kind::Landmark||(F.Kind==Kind::Building)!=(Pass==1))continue;
++ // Terrain/water, true building plots, walkable routes, then railway; labels remain topmost.
++ for(int Pass=0;Pass<4;Pass++)for(const auto& F:Features){
++   if(F.Kind==Kind::Landmark)continue;
++   const int32 Layer=F.Category==TEXT("WaterChannel")?0:F.Kind==Kind::Building?1:F.Kind==Kind::Rail?3:2;
++   if(Layer!=Pass)continue;
+    const P A=V.Plot(XY(F.Corners[0])),B=V.Plot(XY(F.Corners[1])),C=V.Plot(XY(F.Corners[2])),D=V.Plot(XY(F.Corners[3]));
+    const P Mid=(A+B+C+D)*.25;
+-   auto Out=[&](P Q){return Q+(Q-Mid).GetSafeNormal()*.75;};
++   const double MinEdge=FMath::Min(P::Distance(A,B),P::Distance(B,C));
++   auto Out=[&](P Q){return Q+(Q-Mid).GetSafeNormal()*.55;};
+    if(F.Kind==Kind::Building){
+-     Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.08f,.11f,.09f));
++     if(MinEdge>=4.)Quad(Out(A),Out(B),Out(C),Out(D),FLinearColor(.08f,.11f,.09f));
+      Quad(A,B,C,D,ActualFeatureColor(F));
+    }else{
+      // No dark outline per segment. Slight overlap keeps the stitched network continuous.

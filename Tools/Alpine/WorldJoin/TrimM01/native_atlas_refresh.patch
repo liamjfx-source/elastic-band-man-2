@@ -1,0 +1,29 @@
+--- a/Source/ElasticBandManV2/EBMCityCartography.h
++++ b/Source/ElasticBandManV2/EBMCityCartography.h
+@@ -16,5 +16,6 @@
+ {
+     // Game-thread read; valid until the next world/index refresh.
+     const TArray<FEBMCityMapFeature>& Get(UWorld* World);
++    void InvalidateNativeIndex(UWorld* World);
+     bool IsMappedZermattWater(const FVector2D& Point);
+ }
+--- a/Source/ElasticBandManV2/EBMCityCartography.cpp
++++ b/Source/ElasticBandManV2/EBMCityCartography.cpp
+@@ -525,6 +525,7 @@
+ 
+ 
+ 
++void EBMCityCartography::InvalidateNativeIndex(UWorld* World){if(CachedWorld.Get()==World)NextRefresh=0.;}
+ bool EBMCityCartography::IsMappedZermattWater(const FVector2D& P)
+ {
+  for(const auto& L:ZValleyMapLines)if(L.Type==2){const FVector2D D=L.B-L.A;const double U=FMath::Clamp(FVector2D::DotProduct(P-L.A,D)/FMath::Max(1.,D.SizeSquared()),0.,1.);if(FVector2D::Distance(P,L.A+D*U)<L.Half+35.)return true;}return false;
+--- a/Source/ElasticBandManV2/EBMZermattRegion.cpp
++++ b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+@@ -755,6 +755,7 @@
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattGondolaPhoto")))PreviewGondolaPhotos(World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPistePreview")))InstallPistes(World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattPisteSmoke")))BeginPisteSmoke(World);
++        EBMCityCartography::InvalidateNativeIndex(&World);
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianGeometryQA"))){const bool Good=EBMMeridianQA::VerifyGeometry(World);FPlatformMisc::RequestExitWithStatus(false,Good?0:115);return;}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPhoto"))){EBMMeridianQA::VerifyGeometry(World);BeginMeridianSeamSmoke(World);}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMMeridianPreviewSpawn"))&&World.GetPackage()->GetName().EndsWith(TEXT("_Meridian_EastReachesM02"))){const bool Spawned=MeridianPawnAt(World,FVector(135600.,-37800.,0.));UE_LOG(LogTemp,Display,TEXT("EBM_MERIDIAN_PREVIEW_SPAWN pass=%d"),Spawned?1:0);}

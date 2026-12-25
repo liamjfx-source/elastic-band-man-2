@@ -1,0 +1,130 @@
+--- a/Source/ElasticBandManV2/EBMDevAtlas.h
++++ b/Source/ElasticBandManV2/EBMDevAtlas.h
+@@ -3,6 +3,7 @@
+ #include "EBMMiniMapOverview.h"
+ #include "EBMMiniMapHeightGrid.h"
+ #include "EBMZermattMapData.h"
++#include "EBMZermattTrimMask.h"
+ #include "EBMMeridianMapData.h"
+ #include "EBMCityCartography.h"
+ #include "GameFramework/Actor.h"
+@@ -16,7 +17,7 @@
+     static constexpr int32 Tab=3;
+     FVector2D Lo,Hi,Origin,Extent;
+     double Scale;
+-    bool bNorth,bEast,bSouth,bSports,bZermatt,bMeridian; const UWorld* World=nullptr;
++    bool bNorth,bEast,bSouth,bSports,bZermatt,bMeridian,bZermattTrim; const UWorld* World=nullptr;
+     static bool Enabled(const UWorld* W)
+     {
+         static const bool Flag=FParse::Param(FCommandLine::Get(),TEXT("EBMDevTravel"));
+@@ -24,7 +25,7 @@
+     }
+     explicit FEBMDevAtlas(const FEBMMiniMapOverview& O,const UWorld* W)
+     {
+-        World=W;bZermatt=EBMZermattMap::Active(W);bMeridian=EBMMeridianMap::Active(W);
++        World=W;bZermatt=EBMZermattMap::Active(W);bMeridian=EBMMeridianMap::Active(W);bZermattTrim=bZermatt&&EBMZermattTrimMask::Active(W);
+         const FString N=W?W->GetOutermost()->GetName():FString();
+         bEast=N.Contains(TEXT("EastReaches"));
+         bNorth=bEast||N.Contains(TEXT("NorthernReach"));
+@@ -32,7 +33,8 @@
+         bSports=N.Contains(TEXT("/Sports/"));
+         Lo=bNorth?FVector2D(-120000.,-25800.):FVector2D(-6800.,-25800.);
+         Hi=bNorth?FVector2D(bEast?240000.:120000.,126600.):FVector2D(23500.,6600.);
+-        if(bZermatt){Lo=FVector2D(-1168957.,-25800.);Hi=FVector2D(597416.,1434427.);}
++        if(bZermattTrim){const auto TL=EBMZermattTrimMask::Lo(),TH=EBMZermattTrimMask::Hi();Lo.X=FMath::Min(Lo.X,TL.X);Lo.Y=FMath::Min(Lo.Y,TL.Y);Hi.X=FMath::Max(Hi.X,TH.X);Hi.Y=FMath::Max(Hi.Y,TH.Y);}
++        else if(bZermatt){Lo=FVector2D(-1168957.,-25800.);Hi=FVector2D(597416.,1434427.);}
+         if(bMeridian){Lo.X=FMath::Min(Lo.X,31628.);Lo.Y=FMath::Min(Lo.Y,-291792.);Hi.X=FMath::Max(Hi.X,239584.);}
+         Scale=FMath::Min(FMath::Max(1.,O.Width-48.)/(Hi.X-Lo.X),FMath::Max(1.,O.Height-182.)/(Hi.Y-Lo.Y));
+         Extent=(Hi-Lo)*Scale;
+@@ -58,7 +60,7 @@
+     bool Land(const FVector2D& P,double& Z)const{
+         if(const auto* G=Grid(P)){Z=G->Height(P.X,P.Y);return true;}
+         if(ExtraTown(P)){Z=0.;return true;}
+-        if(bZermatt&&World&&EBMZermattMap::Height(P.X,P.Y,Z)){
++        if(bZermatt&&World&&(!bZermattTrim||EBMZermattTrimMask::Contains(P.X,P.Y))&&EBMZermattMap::Height(P.X,P.Y,Z)){
+             FHitResult Hit;FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattMapGround),true);
+             for(TActorIterator<AActor> It(World);It;++It)if(!It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN")))Q.AddIgnoredActor(*It);
+             if(World->LineTraceSingleByProfile(Hit,FVector(P,320000.),FVector(P,-100000.),TEXT("Pawn"),Q)&&Hit.GetActor()&&
+--- a/Source/ElasticBandManV2/EBMMapHUD.cpp
++++ b/Source/ElasticBandManV2/EBMMapHUD.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMWorld.h"
+ #include "EBMZermattMapData.h"
++#include "EBMZermattTrimMask.h"
+ #include "EBMMeridianMapData.h"
+ #include "EBMMiniMapTravel.h"
+ #include "EBMCityCartography.h"
+@@ -117,9 +118,10 @@
+         }
+     }
+     if(EBMZermattMap::Active(GetWorld())){
++const bool Trim=EBMZermattTrimMask::Active(GetWorld());
+         for(int32 Y=FMath::FloorToInt((Origin.Y-Reach)/Cell)*Cell;Y<Origin.Y+Reach;Y+=Cell)
+         for(int32 X=FMath::FloorToInt((Origin.X-Reach)/Cell)*Cell;X<Origin.X+Reach;X+=Cell){
+-            double H,Z;if(!EBMZermattMap::Height(X+Cell*.5,Y+Cell*.5,H))continue;
++            double H,Z;if((Trim&&!EBMZermattTrimMask::Contains(X+Cell*.5,Y+Cell*.5))||!EBMZermattMap::Height(X+Cell*.5,Y+Cell*.5,H))continue;
+             const double Shade=EBMZermattMap::Height(X+Cell,Y+Cell,Z)?(Z-H)/FMath::Max(1.,double(Cell)):0.;
+             Box(X,Y,X+Cell,Y+Cell,EBMZermattMap::Shade(H,Shade));
+         }
+@@ -252,7 +254,7 @@
+     if(GetWorld()&&GetWorld()->GetMapName().Contains(TEXT("HostileCity"))&&
+        Origin.X>=164000.&&Origin.X<=202000.&&FMath::Abs(Origin.Y-19510.)<=6600.)
+         Area=TEXT("HOSTILE CITY");
+-    double AlpineHeight=0.;if(EBMZermattMap::Active(GetWorld())&&EBMZermattMap::Height(Origin.X,Origin.Y,AlpineHeight))Area=TEXT("ZERMATT ALPS");
++    double AlpineHeight=0.;if(EBMZermattMap::Active(GetWorld())&&(!EBMZermattTrimMask::Active(GetWorld())||EBMZermattTrimMask::Contains(Origin.X,Origin.Y))&&EBMZermattMap::Height(Origin.X,Origin.Y,AlpineHeight))Area=TEXT("ZERMATT ALPS");
+     if(EBMMeridianMap::Active(GetWorld())&&EBMMeridianMap::Inside(Origin.X,Origin.Y))Area=TEXT("MERIDIAN");
+     // The local map and expanded atlas draw from the same cached world inventory.
+     // Restrict both polygons and labels to the circular window; no route requests.
+--- a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
+@@ -182,10 +182,11 @@
+  }
+  if(Base.bZermatt){
+    const double Step=FMath::Clamp(8./V.Scale,800.,40000.);
+-   const double A=FMath::Max(X0,-1168957.),B=FMath::Min(X1,597416.),C=FMath::Max(Y0,-25800.),D=FMath::Min(Y1,1434427.);
++   const FVector2D AlpineLo=Base.bZermattTrim?EBMZermattTrimMask::Lo():FVector2D(-1168957.,-25800.),AlpineHi=Base.bZermattTrim?EBMZermattTrimMask::Hi():FVector2D(597416.,1434427.);
++const double A=FMath::Max(X0,AlpineLo.X),B=FMath::Min(X1,AlpineHi.X),C=FMath::Max(Y0,AlpineLo.Y),D=FMath::Min(Y1,AlpineHi.Y);
+    for(double Y=C;Y<D;Y+=Step)for(double X=A;X<B;X+=Step){
+      const double DX=FMath::Min(Step,B-X),DY=FMath::Min(Step,D-Y);double H,Other;
+-     if(!EBMZermattMap::Height(X+DX*.5,Y+DY*.5,H))continue;
++     if((Base.bZermattTrim&&!EBMZermattTrimMask::Contains(X+DX*.5,Y+DY*.5))||!EBMZermattMap::Height(X+DX*.5,Y+DY*.5,H))continue;
+      const double Relief=EBMZermattMap::Height(X+DX,Y+DY,Other)?(Other-H)/FMath::Max(120.,DX+DY):0.;
+      Tile(X,Y,DX,DY,EBMZermattMap::Shade(H,Relief));
+    }
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -1,6 +1,7 @@
+ #include "EBMZermattExposure.h"
+ #include "EBMZermattMapData.h"
+ #include "EBMMeridianMapData.h"
++#include "EBMZermattTrimMask.h"
+ #include "EBMWorld.h"
+ #include "Camera/CameraComponent.h"
+ #include "Camera/CameraTypes.h"
+@@ -19,7 +20,7 @@
+ void Tick(AEBMController& PC){
+  auto* W=PC.GetWorld();if(!Enabled(W)){Restore();return;}if(ActiveWorld.Get()!=W){Restore();ActiveWorld=W;BaseSun=Sun(W);Last=0.;}
+  auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());if(!Hero||!Hero->Camera){Restore();return;}
+- const FVector P=Hero->GetActorLocation();double Elev=0.;const bool Meridian=EBMMeridianMap::Active(W)&&EBMMeridianMap::Inside(P.X,P.Y);const bool Region=Meridian||EBMZermattMap::Height(P.X,P.Y,Elev);if(!Region){Restore();return;}
++ const FVector P=Hero->GetActorLocation();double Elev=0.;const bool Meridian=EBMMeridianMap::Active(W)&&EBMMeridianMap::Inside(P.X,P.Y);const bool Region=Meridian||((!EBMZermattTrimMask::Active(W)||EBMZermattTrimMask::Contains(P.X,P.Y))&&EBMZermattMap::Height(P.X,P.Y,Elev));if(!Region){Restore();return;}
+  auto* CC=Hero->Camera.Get();if(SavedCamera.Get()!=CC){Restore();SavedCamera=CC;SavedSettings=CC->PostProcessSettings;SavedWeight=CC->PostProcessBlendWeight;}
+  if(Applied&&W->GetTimeSeconds()-Last<.25)return;
+  FHitResult H;const FCollisionQueryParams Q(SCENE_QUERY_STAT(EBMZermattLocalExposure),false,Hero);const bool Inside=W->LineTraceSingleByProfile(H,P+FVector(0,0,80.),P+FVector(0,0,450.),TEXT("Pawn"),Q)&&H.GetActor()&&(H.GetActor()->ActorHasTag(TEXT("EBM_ZERMATT_HIRE_ART"))||(Meridian&&H.GetActor()->ActorHasTag(TEXT("EBM_MERIDIAN_STRUCTURE"))));
+--- a/Source/ElasticBandManV2/EBMZermattRegion.cpp
++++ b/Source/ElasticBandManV2/EBMZermattRegion.cpp
+@@ -5,6 +5,7 @@
+ #include "EBMZermattGondolas.h"
+ #include "EBMZermattPistes.h"
+ #include "EBMMeridianRuntimeSurvey.h"
++#include "EBMZermattEdgeWitness.h"
+ #include "AlpineRail/R48SurfaceFormat.h"
+ #include "AlpineRail/R48Scree.h"
+ #include "AlpineRail/R48Forest.h"
+@@ -740,6 +741,7 @@
+         else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattAtlasSmoke")))BeginAtlasSmoke(World);
+         else if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattHireSmoke")))BeginHireTradeSmoke(World);
+         UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_GAME_SMOKE %d/8 terrain=%d town=%d; service not enabled"),Hits,GroundActors,TownActors);
++        if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattEdgeSurvey"))){const bool Good=EBMZermattEdgeWitness::Capture(World);if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattEdgeSurveyExit")))FPlatformMisc::RequestExitWithStatus(false,Good?0:117);}
+         if(FParse::Param(FCommandLine::Get(),TEXT("EBMZermattStaticSmokeExit")))FPlatformMisc::RequestExit(false);
+     }));
+ }

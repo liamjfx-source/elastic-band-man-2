@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "native_source_zip_sha256": "1b174808f333f96c9124fabf89ef2abbaba3f276b8a60bbacfb7e35472803816",
+  "files": {
+    "build_zermatt_footprints.py": "749ccaec44bb6e5851d59fac792752741473bda49f1280603378c1cfbb416699",
+    "EBMZermattMapFootprints.inl": "3f35d0f88861c1277ff8c594a04e0cfa1e04590ad509a0a65f7001aaee557ba3",
+    "EBMZermattMapFootprints.json": "43faf1db8740ae9c8c30dfcf1ee0105b27db5e8255fc61f727b636b566ec27f1",
+    "map_layer_fix.patch": "67b3091ccb963c99f11c8e4dee7b21b3e1843ba0cfc79cf69356558a8ccd14ab",
+    "true_footprints_after_layer_fix.patch": "1c3fbc11beedc8da4b934be352207aae4c90b13b37f7bc00fd741e724aa4aed0",
+    "DOT_FOOTPRINT_QA.md": "71f5073538a2dd366018e39220b6ffa6e266cfa1b926724029fa0d0b359ad17d"
+  }
+}

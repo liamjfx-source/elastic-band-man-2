@@ -1,0 +1,67 @@
+--- a/Source/ElasticBandManV2/EBMZermattStaticRuntime.cpp
++++ b/Source/ElasticBandManV2/EBMZermattStaticRuntime.cpp
+@@ -12,9 +12,12 @@
+ {
+ namespace
+ {
+-struct FTile {const TCHAR* Mesh;FVector Origin;bool Town;bool Visual;};
++struct FTile {const TCHAR* Mesh;FVector Origin;bool Town;bool Visual;bool Skirt=false;};
+ const FTile Tiles[]={
+ #include "EBMZermattStaticTiles.inl"
++};
++const FTile TrimPreview[]={
++#include "EBMZermattTrimTiles.inl"
+ };
+ }
+ bool InstallStaticTiles(UWorld& World,bool WithTown)
+@@ -22,10 +25,16 @@
+     if(World.GetNetMode()!=NM_Standalone||!World.GetPackage()->GetName().Contains(TEXT("/WoodlandScenery/")))return false;
+     for(TActorIterator<AActor> It(&World);It;++It)
+         if(It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TERRAIN"))||It->ActorHasTag(TEXT("EBM_ZERMATT_STATIC_TOWN")))return false;
++    FString TrimMap; const bool TrimRequested=FParse::Param(FCommandLine::Get(),TEXT("EBMZermattTrimPreview"));
++    const bool Trim=TrimRequested&&FParse::Value(FCommandLine::Get(),TEXT("EBMZermattTrimMap="),TrimMap)&&TrimMap==World.GetPackage()->GetName();
++    if(TrimRequested&&!Trim)UE_LOG(LogTemp,Warning,TEXT("EBM_ZERMATT_TRIM disabled: exact candidate package not supplied; preserving full original terrain"));
++    TArray<FTile> Selected;
++    if(Trim){for(const auto& T:TrimPreview)Selected.Add(T); if(WithTown)for(const auto& T:Tiles)if(T.Town)Selected.Add(T);}
++    else for(const auto& T:Tiles)if(!T.Town||WithTown)Selected.Add(T);
++    if(Selected.Num()!=(Trim?(WithTown?121:17):(WithTown?159:55)))return false;
+     TArray<UStaticMesh*> Meshes;
+-    for(const auto& T:Tiles)
++    for(const auto& T:Selected)
+     {
+-        if(T.Town&&!WithTown)continue;
+         UStaticMesh* M=LoadObject<UStaticMesh>(nullptr,T.Mesh);
+         if(!M)return false;
+         if(!T.Visual&&FParse::Param(FCommandLine::Get(),TEXT("EBMZermattRebuildCollision")))
+@@ -40,11 +49,10 @@
+         }
+         Meshes.Add(M);
+     }
+-    if(Meshes.Num()!=(WithTown?159:55))return false;
++    if(Meshes.Num()!=Selected.Num())return false;
+     TArray<AStaticMeshActor*> Placed;int32 I=0;
+-    for(const auto& T:Tiles)
++    for(const auto& T:Selected)
+     {
+-        if(T.Town&&!WithTown)continue;
+         const FTransform X(FRotator::ZeroRotator,T.Origin);
+         auto* A=World.SpawnActorDeferred<AStaticMeshActor>(AStaticMeshActor::StaticClass(),X,nullptr,nullptr,
+                                                           ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+@@ -52,13 +60,14 @@
+         Placed.Add(A);
+         auto* C=A->GetStaticMeshComponent();
+         C->SetMobility(EComponentMobility::Movable); UStaticMesh* M=Meshes[I++]; C->SetStaticMesh(M); if(C->GetStaticMesh()!=M){for(auto* Done:Placed)Done->Destroy();return false;} C->SetMobility(EComponentMobility::Static);
+-        C->SetCollisionProfileName(TEXT("BlockAll"));
++        C->SetCollisionProfileName(T.Visual?TEXT("NoCollision"):TEXT("BlockAll"));
+         C->SetCollisionEnabled(T.Visual?ECollisionEnabled::NoCollision:ECollisionEnabled::QueryAndPhysics);
+-        A->Tags.Add(T.Town?TEXT("EBM_ZERMATT_STATIC_TOWN"):TEXT("EBM_ZERMATT_STATIC_TERRAIN"));
++        A->Tags.Add(T.Town?TEXT("EBM_ZERMATT_STATIC_TOWN"):(T.Skirt?TEXT("EBM_ZERMATT_TRIM_SKIRT_VISUAL"):TEXT("EBM_ZERMATT_STATIC_TERRAIN")));
++        if(Trim&&!T.Town&&!T.Skirt)A->Tags.Add(TEXT("EBM_ZERMATT_TRIM_TERRAIN"));
+         UGameplayStatics::FinishSpawningActor(A,X);
+         if(!A->GetActorLocation().Equals(T.Origin,.1)){for(auto* Done:Placed)Done->Destroy();return false;}
+     }
+-    UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_RUNTIME_PLACED %d; no service enabled"),Placed.Num());
++    UE_LOG(LogTemp,Display,TEXT("EBM_ZERMATT_STATIC_RUNTIME_PLACED %d; trim=%d; visual closure no collision; no service enabled"),Placed.Num(),Trim?1:0);
+     return true;
+ }
+ }
