@@ -1,0 +1,335 @@
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.h
+@@ -31,9 +31,10 @@
+     GENERATED_BODY()
+ 
+ public:
+-    static bool Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor,float Density);
+-    static void Road(AActor& Host,const TArray<FTransform>& Sites,
+-                     TSharedPtr<const TArray<FMeridianRoadNode>> Graph,UStaticMesh* Swift);
++    // Explicit H01-only startup. Does nothing on the original M02 or another world.
++    static void Commission(AEBMCharacter& Hero);
++    static bool Admitted(const AActor* Host);
++    static bool Captures(const APlayerController& PC);
+     static void Close(AActor& Host);
+     static bool Route(APlayerController& PC,bool bCanStart,float Dt);
+     static bool Running(const APlayerController& PC){return Find(PC)!=nullptr;}
+@@ -46,6 +47,9 @@
+     virtual void Deinitialize() override;
+ 
+ private:
++    static bool Open(AActor& Host,const FString& Plan,UStaticMesh* Rotor,float Density);
++    TWeakObjectPtr<AActor> Datum;
++    bool bAttempted=false;
+     TWeakObjectPtr<AEBMSkyTaxi> Network;
+     static AEBMSkyTaxi* Find(const APlayerController& PC);
+ };
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
+@@ -1,7 +1,7 @@
+ #include "EBMSkyTaxi.h"
+ #include "../SkyWays/EBMSkyWays.h"
+ #include "../CityBus/EBMCityBus.h"
+-#include "../Meridian/EBMMeridianCar.h"
++#include "../MeridianPassage/H01RoadNode.h"
+ 
+ #include "../EBMWorld.h"
+ #include "Animation/AnimSequence.h"
+@@ -18,17 +18,12 @@
+ #include "Misc/Parse.h"
+ #include "Serialization/JsonReader.h"
+ #include "Serialization/JsonSerializer.h"
+-#include "UObject/UnrealType.h"
+ 
+ namespace SkyCab
+ {
+     static bool Released(const AActor* Host)
+     {
+-        if(!IsValid(Host) || !Host->IsActorTickEnabled() || Host->GetNetMode()!=NM_Standalone)
+-            return false;
+-        // The #101 host owns this gate and can withdraw it at runtime.
+-        const auto* Flag=FindFProperty<FBoolProperty>(Host->GetClass(),TEXT("bSiteReleased"));
+-        return Flag && Flag->GetPropertyValue_InContainer(Host);
++        return UEBMSkyTaxiService::Admitted(Host);
+     }
+ 
+     static UStaticMesh* Model(const TCHAR* Id)
+@@ -99,22 +94,12 @@
+     return true;
+ }
+ 
+-void UEBMSkyTaxiService::Road(AActor& Host,const TArray<FTransform>& Sites,
+-              TSharedPtr<const TArray<FMeridianRoadNode>> Graph,UStaticMesh* Swift)
+-{
+-    if(!Graph || !SkyCab::Released(&Host) || !Host.GetWorld()) return;
+-    auto* Service=Host.GetWorld()->GetSubsystem<UEBMSkyTaxiService>();
+-    auto* Cab=Service?Service->Network.Get():nullptr;
+-    if(!Cab || Cab->GetOwner()!=&Host || Cab->Bus || !Cab->Hull || !Cab->Door) return;
+-    Cab->Bus=EBMCoach::FLine::Bind(*Cab,*Cab->Hull.Get(),*Cab->Door.Get(),Swift,
+-                                   Sites,MoveTemp(Graph),Cab->Stops);
+-}
+-
+ void UEBMSkyTaxiService::Close(AActor& Host)
+ {
+     if(auto* Service=Host.GetWorld()->GetSubsystem<UEBMSkyTaxiService>())
+         if(auto* Taxi=Service->Network.Get();Taxi && Taxi->GetOwner()==&Host)
+         {
++            Service->Datum.Reset();
+             Service->Network.Reset();
+             Taxi->Destroy();
+         }
+@@ -122,6 +107,7 @@
+ 
+ void UEBMSkyTaxiService::Deinitialize()
+ {
++    Datum.Reset();
+     Network.Reset();
+     OnArrived.Clear();
+     Super::Deinitialize();
+@@ -346,9 +332,9 @@
+         const FSkyCabLane& L=Lanes[J];
+         for(int32 I=0;I<L.Count;++I)
+         {
+-            const double At=Now*(2830.+215.*J)+L.Distances.Last()*(I+.4)/L.Count;
++            const double DistanceAlong=Now*(2830.+215.*J)+L.Distances.Last()*(I+.4)/L.Count;
+             const int32 Slot=I+L.First;
+-            Fleet->UpdateInstanceTransform(Slot,SkyCab::Sample(L,At),false,Slot==Last,true);
++            Fleet->UpdateInstanceTransform(Slot,SkyCab::Sample(L,DistanceAlong),false,Slot==Last,true);
+         }
+     }
+ }
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiTrip.cpp
+@@ -1,6 +1,6 @@
+ #include "EBMSkyTaxi.h"
+ #include "../CityBus/EBMCityBus.h"
+-#include "../Meridian/EBMMeridianCar.h"
++#include "../MeridianPassage/H01RoadNode.h"
+ #include "../EBMWorld.h"
+ #include "Animation/AnimSequence.h"
+ #include "Components/CapsuleComponent.h"
+@@ -50,7 +50,8 @@
+ 
+ bool AEBMSkyTaxi::Free(const APlayerController& PC,const AEBMCharacter& Hero) const
+ {
+-    return PC.GetPawn()==&Hero && PC.IsLocalController() && !PC.IsMoveInputIgnored() &&
++    return UEBMSkyTaxiService::Admitted(GetOwner()) && Hero.IsActorTickEnabled() &&
++        PC.GetPawn()==&Hero && PC.IsLocalController() && !PC.IsMoveInputIgnored() &&
+         !PC.IsLookInputIgnored() && !Hero.GetAttachParentActor() && Hero.Bands>0 &&
+         !Hero.Target && !Hero.PendingSpecial.IsValid() && Hero.Aggro.IsEmpty() &&
+         !Hero.bCharging && !Hero.bGrappling && Hero.GetActorEnableCollision() &&
+@@ -145,7 +146,7 @@
+     bCabinSet=SkyCabTrip::Fits(BoardClip.Get(),Mesh,1.1f) &&
+               SkyCabTrip::Fits(SitClip.Get(),Mesh,3.6f) &&
+               SkyCabTrip::Fits(ExitClip.Get(),Mesh,1.2f);
+-    if(!bCabinSet && !SkyCabTrip::Fits(LiftClip.Get(),Mesh,0.f)) return false;
++    if(!bCabinSet) return false;
+     Seat->SetSkeletalMesh(Mesh);
+     for(int32 I=0;I<Source->GetNumMaterials();++I) Seat->SetMaterial(I,Source->GetMaterial(I));
+     Seat->SetRelativeScale3D(Source->GetComponentScale());
+@@ -170,7 +171,7 @@
+        !(bBus?(Bus && Platform(Hero,At,Checked) && Platform(Hero,Goal,Checked) && Bus->Plan(Hero,At,Goal))
+               :Corridor(Hero,At,Goal)))
+         {Tell(TEXT("This route is blocked. Pick another stop."));return false;}
+-    if(!Fit(Hero) || (bBus && !bCabinSet))
++    if(!Fit(Hero))
+         {Tell(TEXT("The passenger seat is unavailable."));return false;}
+     return true;
+ }
+@@ -227,6 +228,8 @@
+     bReturn=false;
+     bNeutral=false;
+     PC.SetViewTarget(this);
++    UE_LOG(LogTemp,Display,TEXT("H01 PASSAGE board %s -> %s fare=%d samePawn=%d attached=%d seatedSet=%d"),
++        *Stops[At].Key.ToString(),*Stops[Goal].Key.ToString(),Price(),PC.GetPawn()==&Hero,Hero.GetAttachParentActor()==this,bCabinSet);
+     Boom->SetRelativeRotation(FRotator(-14,110,0));
+     Boom->TargetArmLength=685.f;
+     SetStage(ETrip::Boarding);
+@@ -496,6 +499,9 @@
+         return;
+     }
+     bPaid=true;
++    UE_LOG(LogTemp,Display,TEXT("H01 PASSAGE paid %s -> %s fare=%d samePawn=%d detached=%d visible=%d collision=%d tick=%d"),
++        *From.ToString(),*To.ToString(),Fare,Controller->GetPawn()==Hero,!Hero->GetAttachParentActor(),
++        !Hero->IsHidden(),Hero->GetActorEnableCollision(),Hero->IsActorTickEnabled());
+     if(TookBus)
+     {
+         Hero->Notify(FString::Printf(TEXT("%s   |   Moonbus   \u00a3%d"),*Label,Fare));
+--- a/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/SkyTaxiPanel.cpp
+@@ -1,6 +1,6 @@
+ #include "EBMSkyTaxi.h"
+ #include "../CityBus/EBMCityBus.h"
+-#include "../Meridian/EBMMeridianCar.h"
++#include "../MeridianPassage/H01RoadNode.h"
+ #include "../EBMWorld.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Engine/Engine.h"
+@@ -206,7 +206,7 @@
+     if(Trip==ETrip::Street)
+     {
+         if(bOffer && Near(*Hero)!=INDEX_NONE && Free(PC,*Hero))
+-            Button(View.Call(),Bus?TEXT("F / Y    Bus  \u00a31    /    Air taxi  \u00a32"):TEXT("F or Use   /   Air taxi     \u00a32"),true);
++            Button(View.Call(),Bus?TEXT("F / Y    Bus  \u00a31    /    Air taxi  \u00a32"):TEXT("F / Y     Skylark air taxi     \u00a32"),true);
+         return;
+     }
+     if(Customer.Get()!=&PC || !Stops.IsValidIndex(Goal)) return;
+@@ -221,8 +221,8 @@
+                 :FString::Printf(TEXT("MOONBUS   /   %s   /   %.0f m left"),
+                    bReturn?TEXT("Free return"):(bFast?TEXT("Checking road"):TEXT("Street ride")),bReturn?0.:Bus->Remaining()))
+         : bMenu
+-        ? FString::Printf(TEXT("AIR TAXI    /    \u00a3%d on arrival    /    You have \u00a3%d"),Price(),Hero->Money)
+-        : FString::Printf(TEXT("AIR TAXI    /    %s    /    %.0f m"),bReturn?TEXT("Free return"):TEXT("Flight"),
++        ? FString::Printf(TEXT("SKYLARK    /    \u00a3%d on arrival    /    You have \u00a3%d"),Price(),Hero->Money)
++        : FString::Printf(TEXT("SKYLARK    /    %s    /    %.0f m"),bReturn?TEXT("Free return"):TEXT("Flight"),
+                          (Hull->GetComponentLocation().Z-GetActorLocation().Z-151.)*.01);
+     if(Bus && bHint && bMenu) Label(View.Box(8,6,380,29),ReasonText,16.f,Gold);
+     else Label(View.Box(8,6,380,29),Heading,16.f,Mist);
+--- a/Source/ElasticBandManV2/MeridianJoin/EBMCityFare.cpp
++++ b/Source/ElasticBandManV2/MeridianJoin/EBMCityFare.cpp
+@@ -1,41 +1,20 @@
+ #include "EBMCityFare.h"
+ #include "../EBMWorld.h"
+ #include "Engine/World.h"
+-#include "Misc/CommandLine.h"
+-#include "Misc/Parse.h"
+-#if __has_include("../Journey/EBMJourney.h")
+ #include "../Journey/EBMJourney.h"
+-#define EBM_VISIT_JOURNEY 1
+-#endif
+ 
+ namespace EBMVisit
+ {
+-static bool NamedGame()
+-{
+-#if defined(EBM_VISIT_JOURNEY)
+-    return EBMJourney::Enabled();
+-#else
+-    // A missing profile module must never enable an untracked payment.
+-    return FParse::Param(FCommandLine::Get(),TEXT("EBMJourneys"));
+-#endif
+-}
+-
+ bool FFare::Begin(AEBMCharacter& H,int32 Pounds)
+ {
+     Forget();
+     if(Pounds<=0 || H.Money<Pounds) return false;
+-    if(NamedGame())
+-    {
+-#if defined(EBM_VISIT_JOURNEY)
+-        auto* Q=UEBMJourney::Find(H);
+-        if(!Q || !Q->Writable()) return false;
+-        const auto Ticket=Q->Ticket();
+-        Session=Ticket.Session;
+-        Revision=Ticket.Revision;
+-#else
+-        return false;
+-#endif
+-    }
++    if(!EBMJourney::Enabled()) return false;
++    auto* Q=UEBMJourney::Find(H);
++    if(!Q || !Q->Writable()) return false;
++    const auto Ticket=Q->Ticket();
++    Session=Ticket.Session;
++    Revision=Ticket.Revision;
+     Quoted=Pounds;
+     Balance=H.Money;
+     Rider=&H;
+@@ -50,14 +29,10 @@
+        Quoted<=0 || Quoted!=Pounds || Balance!=H.Money || H.Money<Pounds ||
+        !H.GetWorld() || H.GetWorld()->GetNetMode()!=NM_Standalone ||
+        !H.HasAuthority() || !H.IsLocallyControlled()) return false;
+-    if(!NamedGame()) return !Session.IsValid();
+-#if defined(EBM_VISIT_JOURNEY)
++    if(!EBMJourney::Enabled()) return false;
+     const auto* Q=UEBMJourney::Find(H);
+     return Q && Q->Writable() && Session.IsValid() &&
+            Session==Q->Ticket().Session && Revision==Q->Ticket().Revision;
+-#else
+-    return false;
+-#endif
+ }
+ 
+ bool FFare::Settle(AEBMCharacter& H,int32 Pounds)
+@@ -67,21 +42,7 @@
+     // Consume before any event, contact callback or arrival notification.
+     Forget();
+     if(!Pay) return false;
+-    if(NamedGame())
+-    {
+-#if defined(EBM_VISIT_JOURNEY)
+-        EBMJourney::FChange Step(H);
+-        return Step.Spend(Pounds) && Step.Commit();
+-#else
+-        return false;
+-#endif
+-    }
+-    H.Money-=Pounds; // Existing standalone #109 wallet without named saves.
+-    return true;
++    EBMJourney::FChange Step(H);
++    return Step.Spend(Pounds) && Step.Commit();
+ }
+ }
+-
+-#if defined(EBM_VISIT_JOURNEY)
+-#undef EBM_VISIT_JOURNEY
+-#endif
+-
+--- a/Source/ElasticBandManV2/CityBus/EBMBusCabin.cpp
++++ b/Source/ElasticBandManV2/CityBus/EBMBusCabin.cpp
+@@ -1,6 +1,5 @@
+-#if __has_include("../Meridian/EBMMeridianCar.h") && __has_include("../MeridianTaxi/EBMSkyTaxi.h")
+ #include "EBMCityBus.h"
+-#include "../Meridian/EBMMeridianCar.h"
++#include "../MeridianPassage/H01RoadNode.h"
+ #include "../MeridianTaxi/EBMSkyTaxi.h"
+ #include "../EBMWorld.h"
+ #include "Components/StaticMeshComponent.h"
+@@ -292,5 +291,4 @@
+     return EStep::Arrived;
+ }
+ }
+-#endif
+-
++
+--- a/Source/ElasticBandManV2/CityBus/EBMBusRoute.cpp
++++ b/Source/ElasticBandManV2/CityBus/EBMBusRoute.cpp
+@@ -1,6 +1,5 @@
+-#if __has_include("../Meridian/EBMMeridianCar.h") && __has_include("../MeridianTaxi/EBMSkyTaxi.h")
+ #include "EBMCityBus.h"
+-#include "../Meridian/EBMMeridianCar.h"
++#include "../MeridianPassage/H01RoadNode.h"
+ #include "../MeridianTaxi/EBMSkyTaxi.h"
+ 
+ namespace EBMCoach
+@@ -222,5 +221,4 @@
+     return FTransform(Heading,P);
+ }
+ }
+-#endif
+-
++
+--- a/Source/ElasticBandManV2/SkyWays/EBMSkyWays.cpp
++++ b/Source/ElasticBandManV2/SkyWays/EBMSkyWays.cpp
+@@ -10,19 +10,14 @@
+ #include "Materials/MaterialInterface.h"
+ #include "Misc/CommandLine.h"
+ #include "Misc/Parse.h"
+-#include "UObject/UnrealType.h"
+ 
+ namespace EBMAirSigns
+ {
+ static bool Released(AActor& Taxi)
+ {
+     const auto* Host=Taxi.GetOwner();
+-    if(!IsValid(Host) || !Host->IsActorTickEnabled() || !Taxi.IsActorTickEnabled() ||
+-       Taxi.GetNetMode()!=NM_Standalone || Taxi.GetWorld()!=Host->GetWorld() ||
+-       !Taxi.GetActorScale3D().Equals(FVector::OneVector,.001) ||
+-       !Taxi.GetActorTransform().Equals(Host->GetActorTransform(),.01)) return false;
+-    const auto* Flag=FindFProperty<FBoolProperty>(Host->GetClass(),TEXT("bSiteReleased"));
+-    return Flag && Flag->GetPropertyValue_InContainer(Host);
++    return UEBMSkyTaxiService::Admitted(Host) && Taxi.IsActorTickEnabled() &&
++        Taxi.GetWorld()==Host->GetWorld() && Taxi.GetActorTransform().Equals(Host->GetActorTransform(),.01);
+ }
+ 
+ static bool AirSpace(AActor& Taxi,const FTransform& Centre,const FVector& Size)
