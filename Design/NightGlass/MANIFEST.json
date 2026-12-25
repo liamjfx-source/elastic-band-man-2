@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "task": "V2-024F",
+  "version": 1,
+  "base": "457beedd68b4447bc3117e056d7584abacf4de41",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 M02 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b",
+    "#139 shop IDs fc395811196de3ba6670560fafe12ca4290962c6",
+    "Optional #160 af8f63f7483e6599905d79681845d9ae6f37db9c"
+  ],
+  "privateProducts": [
+    "New private MeridianFuture pack and separate child level through the existing #108 owner"
+  ],
+  "notes": [
+    "Choose one patch. No mandatory visual switch. Provisional materials and geometry only. Existing services held."
+  ],
+  "files": [
+    {
+      "path": "Design/NightGlass/DOT.md",
+      "sha256": "b568b8537a0ede12b3132bf8439adffc0da611b4139fccfdaaa2745e8766d57c"
+    },
+    {
+      "path": "Tools/NightGlass/HOOKS.json",
+      "sha256": "59656877c72b217e8916ad71cc2774222ab326cafe0c27d99898a252fdf63a82"
+    },
+    {
+      "path": "Tools/NightGlass/after_108.patch",
+      "sha256": "6119c653e792b9d5f07dba1e1ebe710c62360e6763f139ef410b80f82c0e7366"
+    },
+    {
+      "path": "Tools/NightGlass/after_160.patch",
+      "sha256": "a925e2ce2067e9d5ec4c1cbf15420455fb963b42057171807086d45237673d2a"
+    },
+    {
+      "path": "Tools/NightGlass/lamp_street.py",
+      "sha256": "ee01cc075d112c4a61ab72dfa88d35ba118e5151bc1571a0e79f935101a08670"
+    },
+    {
+      "path": "Tools/NightGlass/optics.py",
+      "sha256": "c30a0f7b80ce9884c6885e567be7dadcb6a2dd0b6c947932d87b321a020d5b60"
+    }
+  ]
+}
