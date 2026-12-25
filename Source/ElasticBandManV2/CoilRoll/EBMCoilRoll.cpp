@@ -111,7 +111,12 @@ void FRoll::Step(AEBMCharacter& H,bool Run,bool Free)
     {
         if(H.bIsCrouched || M->bWantsToCrouch || !Moving ||
            FoldHeight(*Cap)+12.f>Cap->GetUnscaledCapsuleHalfHeight()) return;
-        if(!DoubleTap && !Gap(H,Requested)) return;
+        if(!DoubleTap)
+        {
+            if(Now<NextProbe && NextProbe-Now<.06) return;
+            NextProbe=Now+.045;
+            if(!Gap(H,Requested)) return;
+        }
         PriorHalf=M->GetCrouchedHalfHeight();
         PriorSpeed=M->MaxWalkSpeedCrouched;
         bWasAllowed=M->GetNavAgentPropertiesRef().bCanCrouch;

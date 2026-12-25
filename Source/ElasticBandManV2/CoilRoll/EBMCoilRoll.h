@@ -13,7 +13,7 @@ class FRoll
 {
     bool bOwns=false,bSprint=false,bManual=false,bLeaving=false,bWasAllowed=false;
     float PriorHalf=0.f,PriorSpeed=0.f;
-    double LastTap=-10.,Started=-1.,Angle=0.;
+    double LastTap=-10.,Started=-1.,Angle=0.,NextProbe=0.;
     FVector Last=FVector::ZeroVector;
 
     bool Gap(AEBMCharacter& Hero,const FVector& Direction) const;
