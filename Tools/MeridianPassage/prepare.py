@@ -90,6 +90,11 @@ def private_plan(level, service):
     result += 'static constexpr TCHAR Package[]=TEXT("' + PIN['package'] + '");\n'
     result += 'static constexpr TCHAR MapHash[]=TEXT("' + PIN['map_sha256'] + '");\n'
     result += 'static constexpr int64 MapBytes=' + str(level.stat().st_size) + 'LL;\n'
+    require([row['id'] for row in PIN['primary']] == STOPS, 'Different #202 stand order')
+    result += 'static constexpr double Primary[6][4]={\n'
+    for row in PIN['primary']:
+        result += '    {' + ','.join(map(str, [*row['world_cm'], row['yaw_deg']])) + '},\n'
+    result += '};\n'
     result += parts('Air', {k: service[k] for k in ('schema', 'hubs', 'air')})
     return result + '}\n'
 

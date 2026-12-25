@@ -151,6 +151,20 @@ void UEBMSkyTaxiService::Commission(AEBMCharacter& Hero)
         return;
     }
     Cab->Seat->SetSkeletalMesh(nullptr);
+    // #202 measured both sides but only the original primary six have a
+    // complete directed flight witness. Refuse a silent switch of sides.
+    for(int32 I=0;I<6;++I)
+    {
+        const auto& P=H01Plan::Primary[I];
+        const auto& Stand=Cab->Stops[I].Stand;
+        if(!Stand.GetLocation().Equals(FVector(P[0],P[1],P[2]),.5) ||
+           !Stand.GetRotation().Equals(FRotator(0,P[3],0).Quaternion(),.0001))
+        {
+            UE_LOG(LogTemp,Warning,TEXT("H01 PASSAGE closed: #202 primary stand %d changed"),I);
+            Close(*Host);
+            return;
+        }
+    }
     int32 Count=0;
     for(int32 From=0;From<6;++From)
     {

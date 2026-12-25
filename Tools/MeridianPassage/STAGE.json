@@ -1,4 +1,62 @@
 {
+  "survey_head": "56082056c834a9ff7dc1e0c3ca9fe8603876c62a",
+  "survey_plan_sha256": "4023345c1511c215badb61677f4a227fcb16dc15a366d52c0fcda2d44c4b2a8c",
+  "primary": [
+    {
+      "id": "works",
+      "world_cm": [
+        133696.05214220917,
+        -50955.50416660824,
+        151
+      ],
+      "yaw_deg": -180.136
+    },
+    {
+      "id": "market",
+      "world_cm": [
+        181569.05518234338,
+        -98011.31856987522,
+        151
+      ],
+      "yaw_deg": -10.427999999999997
+    },
+    {
+      "id": "clinic",
+      "world_cm": [
+        91049.57941366016,
+        -109554.13572867322,
+        151
+      ],
+      "yaw_deg": 21.751000000000005
+    },
+    {
+      "id": "exchange",
+      "world_cm": [
+        148719.69669765743,
+        -209514.7429099432,
+        151
+      ],
+      "yaw_deg": -57.599
+    },
+    {
+      "id": "harbour",
+      "world_cm": [
+        202145.11828197187,
+        -208593.19959704013,
+        151
+      ],
+      "yaw_deg": -1.5840000000000032
+    },
+    {
+      "id": "crown",
+      "world_cm": [
+        106311.56306793308,
+        -280374.3877975396,
+        151
+      ],
+      "yaw_deg": 76.959
+    }
+  ],
   "schema": 1,
   "base": "88e0ed60ba863838ff4a3c159b6343bc530ef5c6",
   "package": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01",
