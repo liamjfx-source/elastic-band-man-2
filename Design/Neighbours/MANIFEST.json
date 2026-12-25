@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "task": "V2-026D",
+  "version": 1,
+  "base": "4eab686dfe6c0051ff592fa7473aa848ee251b55",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+    "#111 da456a885a5d928a168ef0cce2845fdf1773dbbe",
+    "#112 c23b8a163f34a1e6f8333456d05ea5fedf117317",
+    "#116 bf864775faa8c4c1ad2ef39ee4caa752633493e7"
+  ],
+  "privateProducts": [
+    "Existing UE content refs per EBMAlpineRidgeLift.cpp, no source asset copied.",
+    "/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple",
+    "/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle",
+    "/Engine/BasicShapes/Cube, Cylinder, Sphere, BasicShapeMaterial"
+  ],
+  "notes": [
+    "Three scheduled roles. Shift placements only, mannequin placeholders. Native fitting pending."
+  ],
+  "files": [
+    {
+      "path": "Design/Neighbours/DOT.md",
+      "sha256": "77d53179ef8c78a1abef78c38c04a18a76b20dd53849077a499cc6c51df32928"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Neighbours/EBMFerryLight.cpp",
+      "sha256": "82921da823738a86594fa94db2dd181e58dc8e32dc54aa436e949c2c735c23b5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Neighbours/EBMNeighbours.cpp",
+      "sha256": "9463da1d091e7c36322a4e7e653abf5997623b06f69c25731685a530387b7c2b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Neighbours/EBMNeighbours.h",
+      "sha256": "0fe572e6178870115a08b2910208994f45902bc1715be8b90c62eee0a7f784bd"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Neighbours/EBMShiftTable.h",
+      "sha256": "9eccb8d5c296b3b5603ab7396b4a4c10e66c3c3692385741c6d3b6c7367e8b14"
+    },
+    {
+      "path": "Tools/Neighbours/native.patch",
+      "sha256": "a24ed6577a5e6877ee3adf4e46a516ef8c49c33fbdb22de654dfbddd31bfc10e"
+    }
+  ]
+}
