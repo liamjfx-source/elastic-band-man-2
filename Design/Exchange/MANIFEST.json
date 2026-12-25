@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task": "V2-031C",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#129 39e849677954dbc024de6caf078d56ce0df22355",
+    "#130 d470f67cd16348f0e611e11e53bc372c1a30123d",
+    "#116 bf864775faa8c4c1ad2ef39ee4caa752633493e7 reference shop prices"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "No commerce or public endpoint. Host and consent review required. Listing escrow is retained until one settlement or withdrawal."
+  ],
+  "files": [
+    {
+      "path": "Design/Exchange/DOT.md",
+      "sha256": "21646af4d35348228b4432e1124981a158399f4f4b4f12157bf2f654af2f834f"
+    },
+    {
+      "path": "Server/Exchange/004_exchange.sql",
+      "sha256": "222f361dbf445c06c7dfb4d9ada6a55ceaee1c10e51903c97e1d9c77844a95c5"
+    },
+    {
+      "path": "Server/Exchange/__init__.py",
+      "sha256": "a0ec0468fe748eeb6c611c64e90bf7e2dbde85fbfea1dee5e0c4edf6c14bf1ce"
+    },
+    {
+      "path": "Server/Exchange/common.py",
+      "sha256": "a805cb4f8b0bdf178223ca1721841085904da6fe386090b6fabb8ba6352fb2d4"
+    },
+    {
+      "path": "Server/Exchange/direct.py",
+      "sha256": "d494a856cc24b119c411173e3cca7e878a38ca18b28e85ccce9d1b81998ce2c8"
+    },
+    {
+      "path": "Server/Exchange/market.py",
+      "sha256": "627b921d70f6d57a0e69d605751022303d78bc539c21cd57d6df52519fec0f09"
+    },
+    {
+      "path": "Tools/Exchange/access.sql",
+      "sha256": "f614191ebd09feaffb9c6dd6dd4f9f5ee7de02fb23d906d407783052670b3895"
+    }
+  ]
+}
