@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "task": "V2-023K",
+  "version": 1,
+  "base": "4620f2f2daf6bedfb2b43d9bf3372360306219b5",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#184 source required 6d8ee0155dea0adf8f6cbf12f771bbb6a3f37f70",
+    "#104 two art helpers 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#186 prior native archive 4620f2f2daf6bedfb2b43d9bf3372360306219b5"
+  ],
+  "privateProducts": [
+    "Original eight MX01 meshes and one material in isolated editor",
+    "Private successor with closed measured Copper course and ramp markers"
+  ],
+  "notes": [
+    "One diff matching the Ride Club source row. No EBMFreeSwing, city, original display prop, save or map changes."
+  ],
+  "files": [
+    {
+      "path": "Design/CopperMX/DOT.md",
+      "sha256": "2e6e97decdf174395cbbafa726669048badf69ea8cec8ce4cfbcf205f4faf76c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CopperMX/EBMCopperBook.cpp",
+      "sha256": "b9acdfce99b4d477453d0915ff3227942a682bc8384cb7e7bc90b5721b60591b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CopperMX/EBMCopperCircuit.cpp",
+      "sha256": "eafb1b01e601b0a5a3ea30fc8e977c98b5d3299adb6b5cdc3f084d2d66a01cd7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CopperMX/EBMCopperMX.cpp",
+      "sha256": "56849ccf10d9bef141138a9827e79f6d239b58ebe62a72894634283a696dd499"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CopperMX/EBMCopperMX.h",
+      "sha256": "e9ff067d4a1a350eb2ef517cadeff70fcf1b4bbfed16a845bbff62e606a6018f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CopperMX/EBMCopperMeet.h",
+      "sha256": "dfbdd114cf7ffba2a23f66c7e64acb4ab460b4c536678ff7b11bcc77f06493f7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CopperMX/EBMCopperPose.cpp",
+      "sha256": "5bfde1581ede41cd60573591f9bb72605162e38e6e3533ba33a17c8781e8b6a6"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CopperMX/EBMCopperRun.cpp",
+      "sha256": "4958178861e4b5a88776560c377c4954b4291eeb95d990288c57f8036e21d490"
+    },
+    {
+      "path": "Tools/CopperMX/DONORS.json",
+      "sha256": "d2d78d3a776e1f19cdbaf71adb49129f3f8d6c19a163809f89e3d111d82d819d"
+    },
+    {
+      "path": "Tools/CopperMX/after_ride_both.patch",
+      "sha256": "b0d3fadf52183df3372ad7c67f19d348cd83ea6f1643e42d8f57ea213d2f1901"
+    },
+    {
+      "path": "Tools/CopperMX/after_ride_field.patch",
+      "sha256": "cbe94227b6e7d57b83ec0aa9a9e7c5fb0c1dd96341022c8889b73a3dde54edb7"
+    },
+    {
+      "path": "Tools/CopperMX/after_ride_pogo.patch",
+      "sha256": "f0e8ffce86a3c28b3db6e2a16820faf094e73b4a93b6f6c5ad1a68afeabf9e17"
+    },
+    {
+      "path": "Tools/CopperMX/after_ride_skates.patch",
+      "sha256": "fabfc8288625a26cfc60ff92f9308366b5bba151daf6779a6350ef4d1c4878f1"
+    },
+    {
+      "path": "Tools/CopperMX/import_editor.py",
+      "sha256": "b38e166875d77ceaf59fb19979c6d13d344f01e1e296268c8a3f31abe119cc49"
+    },
+    {
+      "path": "Tools/CopperMX/motor.py",
+      "sha256": "4144e5efeca69fc76fdebda20e694ffe7389050f33e463f1920fc506bd9e2e07"
+    }
+  ]
+}
