@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task": "V2-023E",
+  "version": 1,
+  "base": "e73a3562116b29451de782217a69974252e81784",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562116b29451de782217a69974252e81784 joined named game with real #135 service and movement owner",
+    "#148 742c1e2884ebab307dbea6aa3d5d31beda456726 optional grouped menu and registered homes",
+    "#124 2ffe237815d8235e72e1a46e42f9646dac7781d8 optional HomeKeys property module"
+  ],
+  "privateProducts": [
+    "No assets, level edits or additional save domains",
+    "One optional menu insertion for the #148 grouped book"
+  ],
+  "notes": [
+    "£40 in-game and distance thresholds provisional. No combat, dev travel, other movement owner or map load.",
+    "Check supported arrival, a clear first step, actual movement and payment, resume and saving in native candidate."
+  ],
+  "files": [
+    {
+      "path": "Design/HomeRide/DOT.md",
+      "sha256": "7399b740d33ec634bfb60c2d99eac71b6d7140d5fe23f6deb330752167e5441a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeRide/EBMHomeRide.cpp",
+      "sha256": "f8132141ddb5d5e5c14eb21a2911da18aa311f833c966bd4ec1e88939de9539b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeRide/EBMHomeRide.h",
+      "sha256": "e0ad64879a93cd73cbc3ace7a9c91d373db0d3dc430e0a7bfe1e799ed79f6452"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeRide/EBMReturnStop.cpp",
+      "sha256": "aafade8c1be303057baca46f1caf25f93f8cca9d7bf2f2074b6b272a5fdca0c6"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeRide/EBMReturnStop.h",
+      "sha256": "250320e469bfe0dcf55997074570c11f008175a6583d2cb1a841988c3ff8d5a1"
+    },
+    {
+      "path": "Tools/HomeRide/after_148.patch",
+      "sha256": "5aaf1b6b7e97f9e29c9898ad4d9f6bbeb2f5b050cd37f7aca4daac89f3ab56c7"
+    }
+  ]
+}

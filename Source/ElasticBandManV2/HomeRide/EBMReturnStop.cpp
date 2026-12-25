@@ -137,8 +137,27 @@ static bool Ground(AEBMCharacter& H,const FStop& Stop,const FVector& Trial,FArri
            !Walkable(Hinge,*M) || FMath::Abs(Hinge.ImpactPoint.Z-Base.Z)>6. ||
            Hinge.GetComponent()!=Floor.GetComponent()) return false;
     }
+    // A capsule can fit a pocket from which no ordinary step is possible.
+    // Require space and footing for a first step as well as the landing.
+    FCollisionQueryParams StepQuery(SCENE_QUERY_STAT(EBMHomeFirstStep),false,&H);
+    const auto Shape=FCollisionShape::MakeCapsule(float(Radius),float(Height-1.));
+    bool Exit=false;
+    for(const double Angle:{0.,45.,-45.,90.,-90.,135.,-135.,180.})
+    {
+        const FRotator Face(0.,Stop.Frame.Rotator().Yaw+Angle,0.);
+        const auto Step=Base+Face.Vector()*(Radius*2.+12.);
+        FHitResult Next;
+        if(!W->LineTraceSingleByChannel(Next,Step+FVector(0,0,24),Step-FVector(0,0,24),ECC_Pawn,Q) ||
+           !Walkable(Next,*M) || FMath::Abs(Base.Z-Next.ImpactPoint.Z)>9.) continue;
+        const FVector End=Next.ImpactPoint+FVector(0,0,Height+3.);
+        if(!Space.Room(End,Radius) || !Vacant(H,End,Radius,Height) ||
+           W->SweepTestByChannel(Centre,End,FQuat::Identity,ECC_Pawn,Shape,StepQuery)) continue;
+        Exit=true;
+        Out.Facing=Face;
+        break;
+    }
+    if(!Exit) return false;
     Out.Centre=Centre;
-    Out.Facing=FRotator(0.,Stop.Frame.Rotator().Yaw,0.);
     Out.Support=Floor.GetComponent();
     return true;
 }
@@ -154,8 +173,10 @@ bool ClearToLeave(AEBMCharacter& H,FString& Reason)
         Reason=TEXT("Get clear of the fight before travelling.");
         return false;
     }
-    if(!Safety::Free(H) || !Safety::Fixed(H.GetMovementBase()) ||
-       !H.GetCharacterMovement()->CurrentFloor.IsWalkableFloor())
+    const auto* Motion=H.GetCharacterMovement();
+    if(!Safety::Free(H) || !Motion || !Motion->CurrentFloor.IsWalkableFloor() ||
+       !Safety::Fixed(Motion->CurrentFloor.HitResult.GetComponent()) ||
+       (H.GetMovementBase() && !Safety::Fixed(H.GetMovementBase())))
     {
         Reason=TEXT("Leave your ride and stand still on firm ground. Finish your action first.");
         return false;
