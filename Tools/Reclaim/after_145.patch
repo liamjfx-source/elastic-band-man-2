@@ -1,0 +1,116 @@
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
+@@ -3,6 +3,7 @@
+ #include "EBMOpeningHours.h"
+ #include "../EBMProgression.h"
+ #include "Components/PointLightComponent.h"
++#include "../Reclaim/EBMReclaim.h"
+ #include "GameFramework/CharacterMovementComponent.h"
+ 
+ namespace EBMWorkshop
+@@ -183,6 +184,7 @@
+     if(!Scrap && !Rock && Node.Kind!=EEBMKind::Tree) return;
+     const TCHAR* Base=Scrap?TEXT("Scrap metal"):Rock?TEXT("Stone"):TEXT("Logs");
+     const TCHAR* Key=Scrap?TEXT("scrap"):Rock?TEXT("stone"):TEXT("wood");
++    const EBMReclaim::FPocket Pocket(H);
+     FChange Tx(H);
+     if(!Tx.Ready()) return;
+     const int32 Rank=Detail::Benefit(H,Scrap?EEBMSkill::Salvaging:EEBMSkill::Gathering);
+@@ -202,6 +204,7 @@
+     Tx.Emit(TEXT("Gather"),Base,1+Extra);
+     if(Found) Tx.Emit(TEXT("Find"),Found);
+     if(!Tx.Commit()) return;
++    if(Pocket.Tell(H,Base,1+Extra,Found)) return;
+     if(Found) H.Notify(FString::Printf(TEXT("+%d %s. You also found %s."),1+Extra,Base,Found));
+     else if(Extra) H.Notify(FString::Printf(TEXT("+%d %s with your skill."),1+Extra,Base));
+ }
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshopStock.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshopStock.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMWorkshop.h"
++#include "../Reclaim/EBMReclaim.h"
+ 
+ namespace EBMWorkshop
+ {
+@@ -23,7 +24,12 @@
+     {TEXT("stool"),TEXT("Folding stool"),0,7,TEXT("A small piece of furniture made at the bench. Deliver or sell it.")},
+     {TEXT("rail"),TEXT("Grab rail"),0,8,TEXT("A smooth handrail. The clinic needs two of them.")},
+     {TEXT("phone"),TEXT("Repaired phone"),0,16,TEXT("A working phone built from reusable parts. Sell at the counter.")},
+-    {TEXT("clock"),TEXT("Wall clock"),0,15,TEXT("A timber clock with a clear face. Deliver it to the mill or sell it.")}
++    {TEXT("clock"),TEXT("Wall clock"),0,15,TEXT("A timber clock with a clear face. Deliver it to the mill or sell it.")},
++    {TEXT("ore"),EBMReclaim::Ore,0,1,TEXT("Mine rocks. Take two ore to the closed furnace at the public workbench.")},
++    {TEXT("case"),EBMReclaim::Case,0,1,TEXT("Find casings in scrap. Recycle two into clean plastic at the workbench.")},
++    {TEXT("opal"),EBMReclaim::Opal,0,9,TEXT("A rare stone. A sieve will help. Use it in a brooch.")},
++    {TEXT("brooch"),EBMReclaim::Brooch,0,22,TEXT("Polished opal in a metal setting. Sell it or check the camp order.")},
++    {TEXT("watch"),EBMReclaim::Watch,0,19,TEXT("A waterproof watch. Sell it or check the timekeeper's order.")}
+ };
+ constexpr FRecipe Plans[]={
+     {TEXT("metal"),TEXT("Metal"),1,EEBMSkill::Salvaging,14,{{TEXT("Scrap metal"),2}}},
+@@ -35,31 +41,47 @@
+     {TEXT("stool"),TEXT("Folding stool"),1,EEBMSkill::Construction,24,{{TEXT("Timber"),2},{TEXT("Fabric"),1}}},
+     {TEXT("rail"),TEXT("Grab rail"),1,EEBMSkill::Construction,27,{{TEXT("Timber"),2},{TEXT("Metal"),1}}},
+     {TEXT("phone"),TEXT("Repaired phone"),1,EEBMSkill::Crafting,40,{{TEXT("Plastic"),1},{TEXT("Glass"),1},{TEXT("Electronics"),1}}},
+-    {TEXT("clock"),TEXT("Wall clock"),1,EEBMSkill::Crafting,37,{{TEXT("Timber"),1},{TEXT("Glass"),1},{TEXT("Electronics"),1}}}
++    {TEXT("clock"),TEXT("Wall clock"),1,EEBMSkill::Crafting,37,{{TEXT("Timber"),1},{TEXT("Glass"),1},{TEXT("Electronics"),1}}},
++    {TEXT("brooch"),EBMReclaim::Brooch,1,EEBMSkill::Crafting,44,{{EBMReclaim::Opal,1},{TEXT("Metal"),1}}},
++    {TEXT("watch"),EBMReclaim::Watch,1,EEBMSkill::Crafting,48,{{TEXT("Metal"),1},{TEXT("Plastic"),1},{TEXT("Electronics"),1}}}
+ };
+ constexpr FOrder Requests[]={
+     {TEXT("seat"),EStation::Tent,TEXT("The camp cook"),TEXT("The little ones cannot reach the picnic table. Could you make a stool?"),{TEXT("Folding stool"),1},14},
+     {TEXT("steps"),EStation::Clinic,TEXT("The physiotherapist"),TEXT("We need a matching pair for the practice steps."),{TEXT("Grab rail"),2},28},
+     {TEXT("time"),EStation::Mill,TEXT("The sawyer"),TEXT("We keep missing the bus. Could you bring a clock for the sawmill?"),{TEXT("Wall clock"),1},24},
+-    {TEXT("call"),EStation::Shop,TEXT("The shopkeeper"),TEXT("Our delivery driver needs to call home. Bring a working phone."),{TEXT("Repaired phone"),1},27}
++    {TEXT("call"),EStation::Shop,TEXT("The shopkeeper"),TEXT("Our delivery driver needs to call home. Bring a working phone."),{TEXT("Repaired phone"),1},27},
++    {TEXT("jewel"),EStation::Tent,TEXT("The campsite singer"),TEXT("My sister sang here before me. Will you make a rainbow pin for her favourite jacket?"),{EBMReclaim::Brooch,1},34},
++    {TEXT("tide"),EStation::Mill,TEXT("The ferry timekeeper"),TEXT("My old watch stops in the rain. Bring me one I can wear by the water."),{EBMReclaim::Watch,1},32}
+ };
+ 
+-TConstArrayView<FStock> Stock(){return MakeArrayView(Goods);}
+-TConstArrayView<FRecipe> Recipes(){return MakeArrayView(Plans);}
+-TConstArrayView<FOrder> Orders(){return MakeArrayView(Requests);}
++TConstArrayView<FStock> Stock()
++{
++    const int32 Hide=EBMReclaim::Enabled()?0:EBMReclaim::StockCount;
++    return MakeArrayView(Goods,int32(UE_ARRAY_COUNT(Goods))-Hide);
++}
++TConstArrayView<FRecipe> Recipes()
++{
++    const int32 Hide=EBMReclaim::Enabled()?0:EBMReclaim::PlanCount;
++    return MakeArrayView(Plans,int32(UE_ARRAY_COUNT(Plans))-Hide);
++}
++TConstArrayView<FOrder> Orders()
++{
++    const int32 Hide=EBMReclaim::Enabled()?0:EBMReclaim::OrderCount;
++    return MakeArrayView(Requests,int32(UE_ARRAY_COUNT(Requests))-Hide);
++}
+ const FStock* Product(const FString& Id)
+ {
+-    for(const auto& G:Goods) if(Id==G.Id) return &G;
++    for(const auto& G:Stock()) if(Id==G.Id) return &G;
+     return nullptr;
+ }
+ const FRecipe* Recipe(const FString& Id)
+ {
+-    for(const auto& R:Plans) if(Id==R.Id) return &R;
++    for(const auto& R:Recipes()) if(Id==R.Id) return &R;
+     return nullptr;
+ }
+ const FOrder* Order(const FString& Id)
+ {
+-    for(const auto& J:Requests) if(Id==J.Id) return &J;
++    for(const auto& J:Orders()) if(Id==J.Id) return &J;
+     return nullptr;
+ }
+ 
+@@ -89,7 +111,9 @@
+         }
+         else if(V.Key.StartsWith(TEXT("job."),ESearchCase::CaseSensitive))
+         {
+-            const auto* J=Order(V.Key.Mid(4));
++            const FOrder* J=nullptr;
++            for(const auto& Job:Requests)
++                if(V.Key==FString(TEXT("job."))+Job.Id){J=&Job;break;}
+             if(!J || V.Value!=1 || V.Key!=FString(TEXT("job."))+J->Id) return false;
+         }
+         else return false;
