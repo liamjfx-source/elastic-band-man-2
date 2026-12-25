@@ -451,15 +451,15 @@
 +                    FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("NativeFreeSwing.png")),false,false);
 +                    FTimerHandle Go;GetWorldTimerManager().SetTimer(Go,FTimerDelegate::CreateWeakLambda(this,[this,Hero,Held,Before,Start]()
 +                    {
-+                        Hero->EndGrapple(true);FTimerHandle Check;GetWorldTimerManager().SetTimer(Check,FTimerDelegate::CreateWeakLambda(this,[Hero,Held,Before,Start]()
++                        if(!Hero->Swing.Active()){UE_LOG(LogTemp,Error,TEXT("EBM_FREE_SWING_NATIVE released after contact expired"));FPlatformMisc::RequestExitWithStatus(false,136);return;}Hero->EndGrapple(true);FTimerHandle Check;GetWorldTimerManager().SetTimer(Check,FTimerDelegate::CreateWeakLambda(this,[Hero,Held,Before,Start]()
 +                        {
 +                            const auto After=Hero->GetVelocity();const double Motion=FVector::Dist(Start,Hero->GetActorLocation());
 +                            const bool Ok=Held&&!Hero->Swing.Active()&&!Hero->bGrappling&&Motion>10.&&After.Size()>50.;
 +                            UE_LOG(LogTemp,Display,TEXT("EBM_FREE_SWING_NATIVE pass=%d grip=%d clear=%d movement_cm=%.1f speed_before=%.1f speed_after=%.1f"),Ok?1:0,Held?1:0,!Hero->Swing.Active()?1:0,Motion,Before.Size(),After.Size());
 +                            FPlatformMisc::RequestExitWithStatus(false,Ok?0:135);
 +                        }),.16f,false);
-+                    }),.12f,false);
-+                }),.22f,false);
++                    }),.001f,false);
++                }),.10f,false);
 +            }),.12f,false);
 +        }
 +    }),9.f,false);
