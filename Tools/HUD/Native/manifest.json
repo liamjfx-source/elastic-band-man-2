@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "status": "SOURCE STAGED; NATIVE PENDING",
+  "files": {
+    "EBMCompactTouch.cpp": {
+      "before_normalized_sha256": "4c0f13df44de08c14cdf5f353549336b13932e3cdc36a4b2562f5e5aac824b91",
+      "after_normalized_sha256": "b8e21669908691f99a124af16974804e381d578caaeb5e98c467f7b73e3c0b98"
+    },
+    "EBMInteractionKeyMarkers.cpp": {
+      "before_normalized_sha256": "7046b95c453f2e49e302cd9e9ddca4b7e3be75feade26f5a124603271869bc0e",
+      "after_normalized_sha256": "3913d4c35141d7fdce07292a7602dda0a036870d98c8edfec4d265e665a12896"
+    },
+    "EBMPlayerHUD.cpp": {
+      "before_normalized_sha256": null,
+      "after_normalized_sha256": "fd0739790f53f85633b24897d49c170a5f093aade72874a0f9e80678cfff0cb1"
+    },
+    "EBMRoofPilot.cpp": {
+      "before_normalized_sha256": "b3189d9c0efafcc9e1804aa0d479266b0acaae5a3e2ac87aa0097e82a80942db",
+      "after_normalized_sha256": "d0362a2446967a5e2e9846bdb0c1d083eacdcc7b072a40162bd450bab7c30320"
+    },
+    "EBMStartMenu.cpp": {
+      "before_normalized_sha256": "149115c8004c26be1b57879084f0b3db6464a653cea045dd67f374d0c8d7a9dc",
+      "after_normalized_sha256": "b8bed83da8d698ba6fbeb41d5b477ee7bd9d90fced4c345832ecb785b8f9478a"
+    },
+    "EBMStartMenu.h": {
+      "before_normalized_sha256": "996612df71b1fce17e15649a8cb349a06c9f044facd89ca42c9019cd79432e7a",
+      "after_normalized_sha256": "698ce7deffc80fdab373cce2badbd1a4111166fd19b4464395ffc5f0b162a130"
+    },
+    "EBMStartMenuBridge.inl": {
+      "before_normalized_sha256": "e2937969619541613d5c28b29620fb64c5c682da02760b74c50e9ff8df02b888",
+      "after_normalized_sha256": "9cfbd9243da51737210d9a4b0b9af254ac8f913862d50c55336ffa7b8bdf4017"
+    },
+    "EBMStartMenuView.cpp": {
+      "before_normalized_sha256": "7eb69e326fca5e1470d9d6fbf01317de4390941983d76feefc00e712075411e7",
+      "after_normalized_sha256": "72b6237077e49807e4d41ac0e8bcad36187f7af4f1d9593a75c7479ee5855992"
+    },
+    "EBMWorld.cpp": {
+      "before_normalized_sha256": "e09077ee30ad479bcd9144b5f44d00a47b890eafd5a4745388c9b330c345dea5",
+      "after_normalized_sha256": "b52022c6b57e6c6c047b7b5dd2822767db5154324002c3e03617a1c2ca850398"
+    },
+    "EBMWorld.h": {
+      "before_normalized_sha256": "2d643d38d91dc8391db7dff4fc6a7937439f26be3c4e6c2c59df85f1cee4ea63",
+      "after_normalized_sha256": "7428c71f6c948b6299efc7b8f98147d4b1103520a013ca8aa3f637863e4a95c7"
+    }
+  }
+}
