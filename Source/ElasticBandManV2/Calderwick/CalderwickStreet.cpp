@@ -59,6 +59,21 @@ bool FCalderwickVisit::ReadCivic(const Calderwick::FRow& R)
     const TArray<TSharedPtr<FJsonValue>>* Routes=nullptr;
     const TArray<TSharedPtr<FJsonValue>>* Walks=nullptr;
     if(!R->TryGetArrayField(TEXT("traffic"),Routes)||!R->TryGetArrayField(TEXT("walks"),Walks))return false;
+    const TArray<TSharedPtr<FJsonValue>>* Workers=nullptr;
+    if(!R->TryGetArrayField(TEXT("staff"),Workers)||Workers->Num()!=12)return false;
+    for(const auto& Value:*Workers)
+    {
+        const auto& Row=Value->AsObject();
+        const auto& Coords=Row->GetArrayField(TEXT("at"));
+        const FString Key=Row->GetStringField(TEXT("key"));
+        if(Staff.Contains(Key)||Coords.Num()!=3)return false;
+        auto& Person=Staff.FindOrAdd(Key);
+        Person.Body.Style=Row->GetIntegerField(TEXT("style"));
+        Person.Foot=FVector(Coords[0]->AsNumber(),Coords[1]->AsNumber(),Coords[2]->AsNumber());
+        Person.Yaw=Row->GetNumberField(TEXT("yaw"));
+        Person.After=Row->GetStringField(TEXT("after"));
+        if(Person.Body.Style<0||Person.Body.Style>5||Person.Foot.ContainsNaN())return false;
+    }
     ClockYaw=R->GetNumberField(TEXT("clockYaw"));
 #if CALDERWICK_HAS_CLOCK
     for(TActorIterator<AEBMDayNightCycle> It(Host.GetWorld());It;++It){Clock=*It;break;}
@@ -101,7 +116,7 @@ bool FCalderwickVisit::ReadCivic(const Calderwick::FRow& R)
     return !Streets.IsEmpty();
 }
 
-void FCalderwickVisit::Pedestrian(const Calderwick::FPedestrian& W,double Run,FVector Foot,double Yaw)
+void FCalderwickVisit::Pedestrian(const Calderwick::FPedestrian& W,double Run,FVector Foot,double Yaw,double Gesture)
 {
     // Phase is distance-driven. During stance the heel moves backward at
     // the walking speed in body space, keeping it planted in world space.
@@ -138,11 +153,19 @@ void FCalderwickVisit::Pedestrian(const Calderwick::FPedestrian& W,double Run,FV
         Mark(TEXT("Boot"),Heel,FVector::OneVector,Yaw);
         const FVector Shoulder=Pelvis+Side*.219*Lateral+FVector(0.,0.,.447);
         const double Swing=Stride*.85;
-        const FVector Elbow=Shoulder+Side*.044*Lateral-Forward*(.04+Swing*.53)+FVector(0.,0.,-.295);
-        const FVector Palm=Elbow+Forward*(.125-Swing*.56)+FVector(0.,0.,-.251);
+        FVector Elbow=Shoulder+Side*.044*Lateral-Forward*(.04+Swing*.53)+FVector(0.,0.,-.295);
+        FVector Palm=Elbow+Forward*(.125-Swing*.56)+FVector(0.,0.,-.251);
+        if(Gesture>0.&&Side>0)
+        {
+            const double Raise=Gesture*.71;
+            Elbow=Shoulder+.045*Lateral+.296*(FMath::Sin(Raise-.13)*Forward-
+                          FVector::UpVector*FMath::Cos(Raise-.13));
+            const double Reach=Gesture*1.85+.46;
+            Palm=Elbow+.28*(Forward*FMath::Sin(Reach)-FVector::UpVector*FMath::Cos(Reach));
+        }
         Link(*Sleeve,Shoulder,Elbow);
         Link(*Sleeve,Elbow,Palm);
-        Mark(*Fingers,Palm,FVector::OneVector,Yaw,-74.);
+        Mark(*Fingers,Palm,FVector::OneVector,Yaw,-74.+(Side>0?Gesture*99.:0.));
     }
 }
 
@@ -168,6 +191,18 @@ void FCalderwickVisit::HighStreet(FVector Pawn,double Now)
         const FRotator Aim=Tip.Rotation();
         Mark(TEXT("ClockHand"),ClockFace+Axis*(.055+.088*Hand)+Tip*(Arm*.46),
              FVector(Arm,Hand?.187:.328,.107),Aim.Yaw,Aim.Pitch);
+    }
+    for(const auto& Pair:Staff)
+    {
+        const auto& Person=Pair.Value;
+        const FVector Delta=Pawn-Person.Foot;
+        if(Delta.SizeSquared()>FMath::Square(Host.bReducedEffects?43.:85.))continue;
+        const double Age=Now-Person.Spoken;
+        const double Gesture=FMath::Clamp(Age/.32,0.,1.)*FMath::Clamp((3.-Age)/.54,0.,1.)*
+                               (.84+.16*FMath::Sin(Age*5.6));
+        const double Turn=Delta.SizeSquared()<36.?
+            FMath::Clamp(FMath::FindDeltaAngleDegrees(Person.Yaw,Delta.Rotation().Yaw),-46.,46.):0.;
+        Pedestrian(Person.Body,0.,Person.Foot,Person.Yaw+Turn,Gesture);
     }
     for(const auto& Board:Boards)
     {

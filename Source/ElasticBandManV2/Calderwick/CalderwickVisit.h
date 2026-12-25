@@ -87,6 +87,13 @@ namespace Calderwick
         double S=0., TurnTime=0., Pace=0., Phase=0.;
         int32 Direction=1, Style=0;
     };
+    struct FClerk
+    {
+        FPedestrian Body;
+        FString After;
+        double Yaw=0., Spoken=-20.;
+        FVector Foot=FVector::ZeroVector;
+    };
     struct FBatch
     {
         UInstancedStaticMeshComponent* Mesh = nullptr;
@@ -115,6 +122,7 @@ private:
     TArray<Calderwick::FStreet> Streets;
     TArray<Calderwick::FMotor> Motors;
     TArray<Calderwick::FPedestrian> Citizens;
+    TMap<FString,Calderwick::FClerk> Staff;
     TWeakObjectPtr<AActor> Clock;
     FVector ClockFace=FVector::ZeroVector;
     double ClockYaw=0., LastRoadTime=-1.;
@@ -138,7 +146,7 @@ private:
     bool Read(const Calderwick::FRow& Root);
     bool ReadCivic(const Calderwick::FRow& Root);
     void HighStreet(FVector Pawn,double Now);
-    void Pedestrian(const Calderwick::FPedestrian& Walker,double Progress,FVector Foot,double Yaw);
+    void Pedestrian(const Calderwick::FPedestrian& Walker,double Progress,FVector Foot,double Yaw,double Gesture=0.);
     void MotorPose(Calderwick::FMotor& Car) const;
     void Mark(const TCHAR* Name, FVector Pos, FVector Size, double Yaw=0., double Pitch=0.);
     int32 Near(AEBMCharacter& Hero) const;

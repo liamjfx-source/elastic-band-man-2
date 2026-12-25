@@ -356,6 +356,14 @@ bool FCalderwickVisit::Use(APlayerController* PC)
         }
         else H->Notify(TEXT("Service unavailable. No charge."));
     }
+    else if(A.Kind==TEXT("speak"))
+    {
+        if(auto* Person=Staff.Find(A.Key))
+        {
+            Person->Spoken=Now;
+            H->Notify(bReleased?Person->After:A.Detail);
+        }
+    }
     else if(A.Kind==TEXT("isolate"))
     {
         Isolated.Add(A.Key);

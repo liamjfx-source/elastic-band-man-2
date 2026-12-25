@@ -62,9 +62,44 @@ def service(data):
             walks.append(path)
     return dict(stops=stops,traffic=tracks,walks=walks)
 
+# The first remarks are useful to a visitor in the same institution.
+STAFF={
+ 'market':('Mags, grocer',4,'The crates go down twice. Look for a hatch behind the market.',
+           'This morning they let us keep the whole delivery.'),
+ 'baths':('Eddie, attendant',0,'Pools closed. You can shut off the pumps below the baths.',
+          'The pool is still shut. They have stopped asking for names.'),
+ 'trams':('Val, clerk',1,'The night service never leaves Platform Zero. Take the lower lift.',
+          'Someone has put the missing stops back on our map.'),
+ 'press':('June, editor',5,'Two files per complex and the skybridge call. I will print it.',
+          'You did it. Look at the green strips on our boards outside.'),
+ 'ward':('Idris, porter',2,'Theatre Nine is two floors down. Buy healing bundles here.',
+         'Three patients went home today. Real names, for once.'),
+ 'court':('Bea, archivist',3,'Cells below the vaults. Green arrows lead back to the lift.',
+          'The magistrate wants a retraction. I kept the originals.'),
+ 'clock':('Len, horologist',3,'The roof hands light up before they hit. Step between them.',
+          'They used the bell for curfew. I have cut the wire.'),
+ 'glass':('Rosa, botanist',5,'Follow the roots under the college. One recorder on each floor.',
+          'We planted our first seeds outside the fence today.'),
+ 'tower':('Cal, night clerk',0,'Stop at the terminal halfway across the bridge at 158 metres.',
+          'Zero is upstairs. The patrols have lost their tracking feed.'),
+ 'water':('Isa, electrician',1,'The Marshal sends out rings. Watch for the gap in the middle.',
+          'Our meters traced the broadcast to the press. I said nothing.'),
+ 'docks':('Fred, foreman',4,'Steam heats the grating. Find the shutoff before crossing.',
+          'The queue runs to the bridge. Everyone wants a paper.'),
+ 'caldera':('Kay, volcanologist',2,'The last lab is under the vent. Outside, avoid the amber circles.',
+             'The story got out. The volcano is just as dangerous.'),
+}
+
 def append_life(data,manifest,system):
     ops=manifest['service']
-    ops.update(traffic=system['traffic'],walks=system['walks'])
+    ops.update(traffic=system['traffic'],walks=system['walks'],staff=[])
+    for h in data['hubs']:
+        key=h['id']
+        name,style,first,after=STAFF[key]
+        ops['staff'].append(dict(key=key,style=style,at=at(h,-14.42,5.62,.12),yaw=h['yaw']+180,after=after))
+        ops['tools'].append(dict(action='speak',key=key,at=at(h,-16.38,5.62,.12),
+                                caption='Talk to '+name,detail=first))
+        manifest['labels'].append([name.split(',')[0].upper(),at(h,-15.808,5.62,.834),h['yaw']+180,.138])
     stops=system['stops']
     for i,stop in enumerate(stops):
         dst=stops[(i+1)%len(stops)]
@@ -83,6 +118,23 @@ def append_life(data,manifest,system):
         manifest['labels'].append(['BANDS   /   £2',at(h,-11.08,-4.65,2.159),h['yaw']+180,.127])
 
 def street_props(data,system):
+    for h in data['hubs']:
+        kit=Parts()
+        local=Parts()
+        s,d=local['Structure'],local['Detail']
+        # Information counter to one side of the open entrance line.
+        s.box((0,0,.44),(.612,2.56,.88),'green')
+        s.box((0,0,.957),(.826,2.734,.154),'oak')
+        d.box((-.321,0,.714),(.036,1.018,.289),'navy')
+        d.box((-.375,0,.222),(.168,2.63,.089),'brass')
+        d.tube((-.18,.93,1.034),(-.18,.93,1.082),.127,'brass',12)
+        d.tube((-.18,.93,1.081),(-.18,.93,1.458),.022,'bronze',10)
+        d.tube((-.18,.93,1.393),(-.18,.93,1.52),.189,'lamp',12,.126)
+        for i in range(4):
+            d.box((.042,-.779,1.047+i*.023),(.281,.353,.023),'linen' if i%2 else 'barn',i*7)
+        loc=at(h,-15.443,5.62,.12)
+        place(kit,local,loc,h['yaw'])
+        yield 'Enquiries_'+h['id'],loc,kit
     for i,stop in enumerate(system['stops']):
         local,kit=Parts(),Parts()
         s,d=local['Structure'],local['Detail']
