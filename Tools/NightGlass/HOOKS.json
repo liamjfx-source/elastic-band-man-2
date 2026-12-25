@@ -1,0 +1,42 @@
+{
+  "meridian_future": "560f003e4d82fcb4c70fc83eaf3855e14ba1b85b",
+  "cloud_walk": "af8f63f7483e6599905d79681845d9ae6f37db9c",
+  "utf8_lf": {
+    "after_108": {
+      "bake.py": {
+        "from": "31394472bbe9912316d3bb6a568c0fbbb2e61b2a2f83dc8630c292fb04095b8a",
+        "to": "d06f25d27c7ed624492ba72b93c4cb170f1d360960fc0e24c4faf448acd8e4ff"
+      },
+      "install_editor.py": {
+        "from": "b43a8fc202dde2b6d2131e799cbe61486645c8c7c7afbc863bd2b2dbdf63b801",
+        "to": "d74e96501ecaa5341fc51a44a09f58f54b1a0bceba61afe993cf4501619b9c46"
+      },
+      "materials.py": {
+        "from": "1e52a759937b59784c0c8de7badb214dba4bb61b1bfe134c5af720c2018bf944",
+        "to": "1d4b81d1d42c0e9bc77e13e8a66f7002f98fccf21a69e2534200c02b02668f75"
+      },
+      "skyline.py": {
+        "from": "906de7d836367f92b000c85f65e3c9fa5f00d0c30f82ac7fc882fd30b63b70b7",
+        "to": "2b4b1190826bbe3cd3b0ae0e592b71899f9700d9d88c82523f23d202ae04ec19"
+      }
+    },
+    "after_160": {
+      "bake.py": {
+        "from": "0017664ade696fccdfa5493ba5b3f75b81e4e8dd8d7ac7c9479893f13a932c6f",
+        "to": "2ad868f05e759500f1a69588024a46cd901cd6ceca10f9bc69dbc77812e241ed"
+      },
+      "install_editor.py": {
+        "from": "b43a8fc202dde2b6d2131e799cbe61486645c8c7c7afbc863bd2b2dbdf63b801",
+        "to": "d74e96501ecaa5341fc51a44a09f58f54b1a0bceba61afe993cf4501619b9c46"
+      },
+      "materials.py": {
+        "from": "1e52a759937b59784c0c8de7badb214dba4bb61b1bfe134c5af720c2018bf944",
+        "to": "1d4b81d1d42c0e9bc77e13e8a66f7002f98fccf21a69e2534200c02b02668f75"
+      },
+      "skyline.py": {
+        "from": "906de7d836367f92b000c85f65e3c9fa5f00d0c30f82ac7fc882fd30b63b70b7",
+        "to": "2b4b1190826bbe3cd3b0ae0e592b71899f9700d9d88c82523f23d202ae04ec19"
+      }
+    }
+  }
+}

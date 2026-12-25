@@ -1,0 +1,175 @@
+--- a/Tools/MeridianFuture/bake.py
++++ b/Tools/MeridianFuture/bake.py
+@@ -26,7 +26,7 @@
+     'Tools/Meridian/Native/Atlas/native_preview_review.json':'db07ff55de182988057965ee23f81f5787da8397'
+ }
+ SOLID={'Structure','Facade','Glass','Spiral','SkyLanding'}
+-OBJECTS=SOLID|{'Detail','Marking','Water'}
++OBJECTS=SOLID|{'Detail','Marking','Water','LightArt'}
+ M02='9f264e0f8ea13e0ef8f98c82768b0a9e5a1bf2532d605835ece1d968e999f93b'
+ 
+ 
+@@ -85,7 +85,7 @@
+                                       faces=len(mesh.faces),sha256=sha(path)))
+ 
+ 
+-def bake(upstream,source,dst,revision,reduced):
++def bake(upstream,source,dst,revision,reduced,night_glass=None):
+     pin(upstream)
+     from finish import PALETTE,MASK,place,WARDS
+     from wards import legend
+@@ -124,6 +124,14 @@
+                   origin_cm=original['origin_cm'],yaw=original['yaw'],revision=revision,
+                   reduced=reduced,palette=PALETTE,glow=MASK,meshes=[],services_released=False,
+                   authoring={p.name:sha(p) for p in sorted(HERE.glob('*.py'))})
++    exhibit=None
++    if night_glass is not None:
++        if night_glass not in ('glide','still'):raise ValueError('Unknown light mode')
++        import lamp_street as exhibit
++        if Path(exhibit.__file__).resolve()!=HERE/'lamp_street.py' or not (HERE/'optics.py').is_file():
++            raise ValueError('Keep the accompanying optics and lettering files with bake.py')
++        signs=exhibit.labels(data)
++        manifest['night_glass']=night_glass
+     addresses=defaultdict(list)
+     for b in data['buildings']:
+         i,j=(floor(v/180) for v in b['at'])
+@@ -132,7 +140,10 @@
+     for (i,j),rows in sorted(addresses.items()):
+         parts=Parts()
+         for b in rows:
+-            place(parts,building(b,lights,reduced),(*b['at'],0),b['yaw'])
++            art=building(b,lights,reduced,exhibit)
++            if exhibit:
++                exhibit.entrance(b,art,signs[b['id']],reduced)
++            place(parts,art,(*b['at'],0),b['yaw'])
+         emit(dst,manifest,f'Tower_{i:02}_{j+8:02}',(180*i+90,180*j+90,0.),parts)
+     for h in data['hubs']:
+         parts=Parts()
+@@ -152,6 +163,8 @@
+                ward_signs=legend(PALETTE,WARDS),
+                markets=[{'id':b['id'],'door':b['door'],'yaw':b['yaw'],'width':b['width'],
+                          'depth':b['depth'],'ward':b['ward'],'variant':b['variant']} for b in data['buildings']])
++    if exhibit:
++        atlas['lettering']=signs
+     save(dst/'guide.json',atlas)
+     save(dst/'lamps.json',lights.rows)
+     manifest['guide_sha256']=sha(dst/'guide.json')
+@@ -170,6 +183,8 @@
+     cli.add_argument('out',type=Path)
+     cli.add_argument('revision')
+     cli.add_argument('--reduced',action='store_true',help='lower street and foliage density')
++    cli.add_argument('--night-glass',choices=('glide','still'),
++                     help='Add street lettering and light art, moving or still')
+     p=cli.parse_args()
+-    bake(p.upstream.resolve(),p.original.resolve(),p.out.resolve(),p.revision,p.reduced)
++    bake(p.upstream.resolve(),p.original.resolve(),p.out.resolve(),p.revision,p.reduced,p.night_glass)
+ 
+--- a/Tools/MeridianFuture/install_editor.py
++++ b/Tools/MeridianFuture/install_editor.py
+@@ -170,18 +170,28 @@
+     for m in meta['meshes']:
+         key=m['id']
+         need(re.fullmatch('[A-Za-z0-9_]+',key) and key not in keys and
+-             m['layer'] in ('Structure','Glass','Facade','Spiral','SkyLanding','Detail','Water','Marking') and
++             m['layer'] in ('Structure','Glass','Facade','Spiral','SkyLanding','Detail','Water','Marking','LightArt') and
++             (m['layer']!='LightArt' or meta.get('night_glass') in ('glide','still')) and
+              m['solid']==(m['layer'] in ('Structure','Glass','Facade','Spiral','SkyLanding')) and
+              sha(PACK/(key+'.json.gz'))==m['sha256'],'bad mesh record '+key)
+         keys.add(key)
+     spec=spec_from_file_location('ebm_meridian_future_materials',HERE/'materials.py')
+     materials=module_from_spec(spec)
+     spec.loader.exec_module(materials)
++    optics=None
++    style=meta.get('night_glass')
++    if style is not None:
++        need(style in ('glide','still'),'unknown Night Glass motion')
++        for path in ('lamp_street.py','optics.py'):
++            need(sha(HERE/path)==meta['authoring'][path],'changed Night Glass source '+path)
++        code=spec_from_file_location('ebm_meridian_night_glass',HERE/'optics.py')
++        optics=module_from_spec(code)
++        code.loader.exec_module(optics)
+     child=E.duplicate_asset(receipt['source'],dst)
+     need(child and E.save_loaded_asset(child,False) and L.load_level(dst) and package()==dst,
+          'failed to create separate map')
+     prior=collect()
+-    parents={k:materials.create(k,asset_root+'/Materials') for k in sorted({m['layer'] for m in meta['meshes']})}
++    parents={k:materials.create(k,asset_root+'/Materials',optics,style,meta['reduced']) for k in sorted({m['layer'] for m in meta['meshes']})}
+     installed={}
+     for i,m in enumerate(meta['meshes']):
+         k=m['layer']
+@@ -198,7 +208,7 @@
+         actor.set_actor_enable_collision(m['solid'])
+         if k not in ('Water','Glass','Spiral'):
+             part.set_editor_property('component_tags',[u.Name('ebm_night=public.meridianfuture')])
+-        if k in ('Marking','Water','Glass','Detail'): part.set_editor_property('cast_shadow',False)
++        if k in ('Marking','Water','Glass','Detail','LightArt'): part.set_editor_property('cast_shadow',False)
+         installed[m['id']]=mesh.get_path_name()
+         if i%16==0:u.log(f"MERIDIAN_FUTURE {i}/{len(meta['meshes'])} {m['id']}")
+     beams=spawn(lighting,'Atmosphere',(0.,0.,0.),['EBM_FUTURE_BEAMS'])
+--- a/Tools/MeridianFuture/materials.py
++++ b/Tools/MeridianFuture/materials.py
+@@ -49,7 +49,7 @@
+ """
+ 
+ 
+-def create(layer, root):
++def create(layer, root, art=None, mode=None, reduced=False):
+     lib=u.MaterialEditingLibrary
+     prop=u.MaterialProperty
+     assets=u.AssetToolsHelpers.get_asset_tools()
+@@ -93,7 +93,7 @@
+         output(vertex,prop.MP_BASE_COLOR)
+         fixed(.205,prop.MP_OPACITY)
+     else:
+-        rough={'Structure':.38,'Detail':.34,'Facade':.18,'Spiral':.68,'Water':.113}
++        rough={'Structure':.38,'Detail':.34,'Facade':.18,'Spiral':.68,'Water':.113,'LightArt':.31}
+         metal={'Structure':.19,'Detail':.24,'Facade':.41,'Water':.2}
+         fixed(rough.get(layer,.52),prop.MP_ROUGHNESS)
+         fixed(metal.get(layer,.0),prop.MP_METALLIC)
+@@ -110,7 +110,25 @@
+             night.set_editor_property('default_value',0.)
+             if layer=='Facade':
+                 output(program(EXTERIOR,inputs,-290),prop.MP_BASE_COLOR)
+-                output(program(WINDOWS,dict(inputs,Night=(night,'')),214),prop.MP_EMISSIVE_COLOR)
++                if art and not reduced:
++                    normal=node(u.MaterialExpressionPixelNormalWS,-1250,780)
++                    eye=node(u.MaterialExpressionCameraVectorWS,-1250,930)
++                    args=dict(inputs,Night=(night,''),OuterNormal=(normal,''),ToEye=(eye,''))
++                    output(program(PANE+art.ROOMS,args,214),prop.MP_EMISSIVE_COLOR)
++                else:
++                    output(program(WINDOWS,dict(inputs,Night=(night,'')),214),prop.MP_EMISSIVE_COLOR)
++            elif layer=='LightArt':
++                if not art:raise RuntimeError('Missing LightArt source')
++                # A dark, tangible LED backing. All movement is in the
++                # emitted pattern. Avoid translucent sorting or screen grabs.
++                fixed(.019,prop.MP_BASE_COLOR)
++                if mode=='still':
++                    seconds=node(u.MaterialExpressionConstant,-1250,770)
++                    seconds.set_editor_property('r',4.7)
++                else:
++                    seconds=node(u.MaterialExpressionTime,-1250,770)
++                args=dict(inputs,Night=(night,''),Seconds=(seconds,''))
++                output(program(art.screen(reduced),args,205),prop.MP_EMISSIVE_COLOR)
+             else:
+                 output(vertex,prop.MP_BASE_COLOR)
+                 seconds=node(u.MaterialExpressionTime,-1210,390)
+--- a/Tools/MeridianFuture/skyline.py
++++ b/Tools/MeridianFuture/skyline.py
+@@ -107,7 +107,7 @@
+         parts['Detail'].tube((-d*.5-.046,a,sill),(-d*.5-.046,fold,h),.075,accent,5)
+ 
+ 
+-def building(b, lights, reduced):
++def building(b, lights, reduced, exhibit=None):
+     parts = Parts()
+     base = street_floor(b, parts, lights, reduced)
+     kind, v, h = b['style'], b['variant'], b['height']
+@@ -145,6 +145,8 @@
+         bottom=contour(low,i)
+         top=contour(high,i)
+         curtain(upper,bottom,top,shade if (v+i)%4==1 else glass,v*11)
++        if exhibit:
++            exhibit.tower(b,parts,bottom,top,i,tiers,reduced)
+         # Each storey break is sealed from above and below. No invisible
+         # cylinder, and no overhanging balcony without collision.
+         if i:
