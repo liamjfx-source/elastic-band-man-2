@@ -1,0 +1,30 @@
+--- a/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
++++ b/Source/ElasticBandManV2/MeridianTaxi/EBMSkyTaxi.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMSkyTaxi.h"
++#include "../SkyWays/EBMSkyWays.h"
+ #include "../CityBus/EBMCityBus.h"
+ #include "../Meridian/EBMMeridianCar.h"
+ 
+@@ -331,6 +332,7 @@
+             Fleet->AddInstance(SkyCab::Sample(L,L.Distances.Last()*(I+.4)/L.Count));
+     }
+     SetActorTickEnabled(true);
++    UEBMSkyWays::Join(*this,Lanes,Stops,Density);
+     return true;
+ }
+ 
+@@ -363,6 +365,13 @@
+     if(Trip!=ETrip::Street && Trip!=ETrip::Choose) Journey(Dt);
+     else if(Trip==ETrip::Choose && (!Customer.IsValid() || !Rider.IsValid() ||
+             Customer->GetPawn()!=Rider.Get() || Near(*Rider.Get())!=At)) RestoreRider(false);
++    if(auto* Marks=FindComponentByClass<UEBMSkyWays>())
++    {
++        const bool Picking=Trip==ETrip::Choose;
++        const int32 Source=bBus || Trip==ETrip::Street?INDEX_NONE:Picking?At:FlightFrom;
++        const int32 Dest=bBus || Trip==ETrip::Street?INDEX_NONE:Picking?Goal:bReturn?FlightFrom:FlightTo;
++        Marks->Display(Source,Dest,Hull->GetComponentLocation(),Picking,bReturn,Trip==ETrip::Hold);
++    }
+ }
+ 
+ void AEBMSkyTaxi::EndPlay(const EEndPlayReason::Type Why)

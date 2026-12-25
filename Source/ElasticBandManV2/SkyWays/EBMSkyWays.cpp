@@ -58,7 +58,7 @@ static void MarkLane(AEBMSkyTaxi& Taxi,UInstancedStaticMeshComponent& Marks,
                      const FSkyCabLane& Lane,bool bReduced)
 {
     const double Length=Lane.Distances.Last();
-    const int32 N=FMath::Min(bReduced?34:88,FMath::FloorToInt(Length/(bReduced?12300.:4890.)));
+    const int32 N=FMath::Min<int32>(bReduced?34:88,FMath::FloorToInt(Length/(bReduced?12300.:4890.)));
     for(int32 I=0;I<N;++I)
     {
         const double Arc=Length*(I+.5)/N;
@@ -185,7 +185,7 @@ void UEBMSkyWays::Join(AEBMSkyTaxi& Taxi,const TArray<FSkyCabLane>& Lanes,
 
 void UEBMSkyWays::Display(int32 From,int32 To,const FVector& Cabin,bool bChoosing,bool bBack,bool bWaiting)
 {
-    if(Signals.Num()!=4 || !Light || !GetWorld()) return;
+    if(Signals.Num()!=4 || !Light || !GetWorld() || !IsValid(GetOwner())) return;
     const double Now=GetWorld()->GetTimeSeconds();
     if(Now>=NextSky)
     {
