@@ -1,0 +1,73 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -97,6 +97,7 @@
+     FVector Aim=FVector::ForwardVector;
+     FVector Wrist[2]{FVector::ZeroVector,FVector::ZeroVector};
+     double Grip[2]{};
++    int32 ReachHand=INDEX_NONE;
+     double Length=1.;
+     double Trail=0.;
+     double Stride=0.;
+@@ -116,11 +117,11 @@
+     return !X.ContainsNaN() && X.GetScale3D().GetMin()>1.e-7 && X.GetRotation().IsNormalized();
+ }
+ 
+-inline FVector Fibre(const FVector& Scale,int32 Axis,double Ratio)
++inline FVector Fibre(const FVector& Scale,int32 Axis,double Ratio,double Cap=3.65)
+ {
+     // Modest radial narrowing counteracts the axial pull. A fan of thin
+     // separated bands disappears under full inverse-volume compensation.
+-    Ratio=FMath::Clamp(Ratio,.72,3.65);
++    Ratio=FMath::Clamp(Ratio,.72,Cap);
+     const double Radial=FMath::Clamp(FMath::Pow(Ratio,-.28),.68,1.12);
+     FVector Shape(Radial);
+     Shape[Axis]=Ratio;
+@@ -205,10 +206,11 @@
+         const FVector Axis=Delta.GetSafeNormal();
+         // Leave a little bend even at maximum tension. Solve against the
+         // actual reference lengths, including the asymmetric Classic arms.
+-        const double Scale=FMath::Clamp(Delta.Size()/(.989*MaxReach),1.,Limit);
++        const bool Tether=Limit>4.;
++        const double Scale=FMath::Clamp(Delta.Size()/((Tether?.99997:.989)*MaxReach),1.,Limit);
+         const double L1=One*Scale,L2=Two*Scale;
+         const double D=FMath::Clamp(Delta.Size(),FMath::Abs(L1-L2)+.005*MaxReach,
+-                                    .992*(L1+L2));
++                                    (Tether?.99999:.992)*(L1+L2));
+         FVector Pole=FVector::VectorPlaneProject(Bend,Axis);
+         if(!Pole.Normalize())
+         {
+@@ -237,8 +239,8 @@
+         Lower.SetRotation((MixB*Lower.GetRotation()).GetNormalized());
+         End.SetRotation((MixB*End.GetRotation()).GetNormalized());
+         const double Ratio=FMath::Lerp(1.,Scale,Weight);
+-        Upper.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Ratio));
+-        Lower.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Ratio));
++        Upper.SetScale3D(Fibre(Original[A].GetScale3D(),Rig.LongAxis[A],Ratio,Tether?Limit:3.65));
++        Lower.SetScale3D(Fibre(Original[B].GetScale3D(),Rig.LongAxis[B],Ratio,Tether?Limit:3.65));
+         Lower.SetLocation(Base+SegmentA);
+         End.SetLocation(Base+SegmentA+SegmentB);
+         return Usable(Upper) && Usable(Lower) && Usable(End);
+@@ -290,7 +292,7 @@
+             const FVector Wing=In.Side*Sign;
+             const int32 A=S==0?ArmL:ArmR;
+             const FVector Outside=(Wing*.77-In.Up*.59-In.Ahead*.29).GetSafeNormal();
+-            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],3.6)) return false;
++            if(!Limb(A,In.Wrist[S],Outside,In.Grip[S],In.ReachHand==S?22.:3.6)) return false;
+             if(In.Trail<=.0001) continue;
+             const int32 L=S==0?LegL:LegR;
+             const double Span=Rig.Span[L]+Rig.Span[L+1];
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -223,6 +223,12 @@
+                     if(!Move->IsFalling() || TimeInAir>1.5) bPostFlight=false;
+                 }
+             }
++            if(bGround && Recovery<=0. && Hero->ReachHand.Sample(*Hero,*Mesh,Pose))
++            {
++                bHeading=false;
++                Relax=0.;
++                return;
++            }
+             if(bGround && Recovery>0.) Grounded(Dt);
+             else {Recovery=0.;EaseOut(Dt);}
+             return;
