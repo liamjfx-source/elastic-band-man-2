@@ -26,6 +26,8 @@ struct FRig
     int32 Index[JointCount]{};
     int32 LongAxis[JointCount]{};
     double Span[JointCount]{};
+    FQuat HandBasis[2]{FQuat::Identity,FQuat::Identity};
+    bool Hands=false;
     bool Valid=false;
     bool Bind(USkeletalMesh* Asset)
     {
@@ -65,6 +67,21 @@ struct FRig
         }
         for(int32 K:{Low,Mid,High,ArmL,ArmR,ElbowL,ElbowR,LegL,LegR,KneeL,KneeR})
             if(!FMath::IsFinite(Span[K]) || Span[K]<.001) return false;
+        // Existing finger bases give a constant palm orientation over the
+        // lip. Missing fingers on a different asset never disable flight.
+        Hands=true;
+        for(int32 S=0;S<2;++S)
+        {
+            const int32 Palm=Index[S?PalmR:PalmL];
+            const int32 M=Skeleton.FindBoneIndex(S?TEXT("middle_01_r"):TEXT("middle_01_l"));
+            const int32 K=Skeleton.FindBoneIndex(S?TEXT("ring_01_r"):TEXT("ring_01_l"));
+            if(M<0 || K<0 || Skeleton.GetParentIndex(M)!=Palm || Skeleton.GetParentIndex(K)!=Palm)
+                {Hands=false;break;}
+            const auto& Ref=Skeleton.GetRefBonePose();
+            const FVector X=Ref[M].GetLocation(),Y=Ref[K].GetLocation()-X;
+            if(FVector::CrossProduct(X,Y).IsNearlyZero()) {Hands=false;break;}
+            HandBasis[S]=FRotationMatrix::MakeFromXY(X,Y).ToQuat();
+        }
         Valid=true;
         return true;
     }
@@ -86,6 +103,9 @@ struct FFrame
     double Turn=0.;
     double Lean=0.;
     bool Active=false;
+    bool Hanging=false;
+    FVector Shoulders=FVector::ZeroVector;
+    double LegPull=1.;
 };
 
 namespace Detail
@@ -224,8 +244,45 @@ struct FDeform
         return Usable(Upper) && Usable(Lower) && Usable(End);
     }
 
+    bool Suspend()
+    {
+        // Re-centre the *visual* skeleton beneath the actual grip. The
+        // native capsule, root, roof solver and climb path never move here.
+        const FVector Chest=(Original[ArmL].GetLocation()+Original[ArmR].GetLocation())*.5;
+        const FVector Across=Original[ArmR].GetLocation()-Original[ArmL].GetLocation();
+        const FVector Spine=Original[Neck].GetLocation()-Original[Hips].GetLocation();
+        if(FVector::CrossProduct(Spine,Across).IsNearlyZero()) return false;
+        const FQuat Source=FRotationMatrix::MakeFromZY(Spine,Across).ToQuat();
+        const FQuat Facing=FRotationMatrix::MakeFromZY(In.Up,In.Side).ToQuat();
+        const FQuat Turn=(Facing*Source.Inverse()).GetNormalized();
+        for(int32 I=Hips;I<JointCount;++I)
+        {
+            Result[I].SetLocation(In.Shoulders+Turn.RotateVector(Original[I].GetLocation()-Chest));
+            Result[I].SetRotation((Turn*Original[I].GetRotation()).GetNormalized());
+        }
+        for(int32 S=0;S<2;++S)
+        {
+            const int32 A=S?ArmR:ArmL,L=S?LegR:LegL;
+            const FVector Out=In.Side*(S?1.:-1.);
+            if(!Limb(A,In.Wrist[S],Out*.54-In.Ahead,1.,3.6)) return false;
+            // Both hand bases are exact targets, independent of the bounce.
+            Result[A+2].SetLocation(In.Wrist[S]);
+            if(Rig.Hands)
+            {
+                const FQuat Flat=FRotationMatrix::MakeFromXY(In.Ahead+In.Up*.18,Out).ToQuat();
+                Result[A+2].SetRotation((Flat*Rig.HandBasis[S].Inverse()).GetNormalized());
+            }
+            const double Span=Rig.Span[L]+Rig.Span[L+1];
+            const FVector Down=(-In.Up+Out*.083-In.Ahead*(S?.14:.07)).GetSafeNormal();
+            const FVector Ankle=Result[L].GetLocation()+Down*(Span*In.LegPull);
+            if(!Limb(L,Ankle,In.Ahead*.74+Out*.65,1.,1.89)) return false;
+        }
+        return true;
+    }
+
     bool Shape()
     {
+        if(In.Hanging) return Suspend();
         Body();
         for(int32 S=0;S<2;++S)
         {
@@ -251,15 +308,16 @@ struct FDeform
         // If even one mapped joint is absent from this LOD or a transform is
         // invalid, retain the entire input pose. No half-applied child scale.
         FTransform Prepared[JointCount];
-        const int32 Last=In.Trail>.0001?JointCount:LegL;
-        for(int32 I=Low;I<Last;++I)
+        const int32 First=In.Hanging?Hips:Low;
+        const int32 Last=(In.Hanging || In.Trail>.0001)?JointCount:LegL;
+        for(int32 I=First;I<Last;++I)
         {
             if(!Usable(Result[I])) return;
             Prepared[I]=Result[I].GetRelativeTransform(Result[Parents[I]]);
             Prepared[I].NormalizeRotation();
             if(!Usable(Prepared[I])) return;
         }
-        for(int32 I=Low;I<Last;++I) Pose[Link[I]]=Prepared[I];
+        for(int32 I=First;I<Last;++I) Pose[Link[I]]=Prepared[I];
     }
 };
 }

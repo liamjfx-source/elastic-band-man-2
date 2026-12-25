@@ -62,13 +62,41 @@ class FPlayer
     bool bHeading=false,bLaunched=false,bPostFlight=false;
     FFrame FadeFrom;
     bool bWide=false;
+    double HangSeconds=0.;
 
     void Reset()
     {
         Pose=FFrame{};
+        HangSeconds=0.;
         FadeFrom=FFrame{};
         bHeading=bLaunched=bPostFlight=false;
         Yaw=Pitch=Wind=Recovery=TimeInAir=Relax=LastPress=LastFall=0.;
+    }
+
+    void Hang(const AEBMCharacter& Hero,const FTransform& Basis,double Dt)
+    {
+        const FVector Lip=Hero.CoilGripEdge;
+        const FVector Out=Hero.CoilGripOut.GetSafeNormal2D();
+        if(Lip.ContainsNaN() || Out.ContainsNaN() || Out.IsNearlyZero() ||
+           Basis.ContainsNaN() || Basis.GetScale3D().GetMin()<=0. ||
+           FVector::Dist(Lip,Hero.GetActorLocation())>250.) {Reset();return;}
+        if(!Pose.Hanging) Reset();
+        HangSeconds+=Dt;
+        const double T=HangSeconds;
+        const double Catch=FMath::Exp(-1.9*T);
+        const double Bounce=FMath::Sin(6.45*T)+.4*Catch*FMath::Sin(12.9*T);
+        const FVector Z=FVector::UpVector;
+        const FVector Side=FVector::CrossProduct(Z,-Out);
+        Pose.Active=Pose.Hanging=true;
+        Pose.Ahead=Basis.InverseTransformVectorNoScale(-Out);
+        Pose.Side=Basis.InverseTransformVectorNoScale(Side);
+        Pose.Up=Basis.InverseTransformVectorNoScale(Z);
+        // The grip stays on the top/front corner. Shoulders are nearly
+        // directly below. Ankles lag tension by about one tenth of a second.
+        Pose.Shoulders=Basis.InverseTransformPosition(Lip+Out*27.-Z*(112.+17.*Bounce));
+        for(int32 S=0;S<2;++S)
+            Pose.Wrist[S]=Basis.InverseTransformPosition(Lip+Out*4.+Z*2.+Side*(S?19.:-19.));
+        Pose.LegPull=1.45+.23*FMath::Sin(6.45*T-.61)+.08*Catch*FMath::Sin(12.9*T-.61);
     }
 
     void AimAt(const FVector& Desired,double BaseYaw,double Dt,bool bLaunch)
@@ -141,13 +169,17 @@ public:
         auto* Hero=Cast<AEBMCharacter>(Mesh->GetOwner());
         if(!IsValid(Hero) || Hero->GetMesh()!=Mesh || Hero->IsHidden() ||
            Hero->GetAttachParentActor() || Hero->Bands<=0 || Hero->bWaitingAfterWorldFall ||
-           Hero->RoofPhase!=AEBMCharacter::ERoofPhase::None || !Hero->GetWorld() ||
+           !Hero->GetWorld() ||
            Hero->GetNetMode()!=NM_Standalone) {Reset();return;}
+        const bool bHang=Hero->RoofPhase==AEBMCharacter::ERoofPhase::Hang;
+        if(!bHang && (Pose.Hanging || Hero->RoofPhase!=AEBMCharacter::ERoofPhase::None))
+            {Reset();return;}
         auto* PC=Cast<AEBMController>(Hero->GetController());
         auto* Move=Cast<UEBMPingMovement>(Hero->GetCharacterMovement());
         if(!PC || !Move || !PC->IsLocalController() || PC->GetPawn()!=Hero ||
-           PC->IsMoveInputIgnored() || PC->IsLookInputIgnored() || Hero->bHeroPalettePicker ||
-           PC->bMiniMapExpanded || PC->bKeyMarkerSettingsOpen) {Reset();return;}
+           (!bHang && (PC->IsMoveInputIgnored() || PC->IsLookInputIgnored() ||
+           Hero->bHeroPalettePicker || PC->bMiniMapExpanded || PC->bKeyMarkerSettingsOpen)))
+            {Reset();return;}
         if(Hero->GetWorld()->IsPaused()) return;
         USkeletalMesh* Skin=Mesh->GetSkeletalMeshAsset();
         if(!IsValid(Skin)) {Reset();return;}
@@ -162,6 +194,7 @@ public:
         }
         if(!Rig.Valid) return;
         const double Dt=FMath::Clamp(double(DeltaSeconds),0.,.12);
+        if(bHang) {Hang(*Hero,Mesh->GetComponentTransform(),Dt);return;}
         const bool bGround=Move->IsMovingOnGround();
         const bool bFlight=Move->InPing() && Move->Destination().Ready();
         const bool bHook=!bFlight && Hero->bGrappling && !Hero->Anchor.ContainsNaN();
