@@ -34,6 +34,7 @@ class ELASTICBANDMANV2_API FWeb
 public:
     static bool Enabled();
     bool Active() const {return Count!=0;}
+    double DrawFraction() const {return Count==2?FMath::Clamp(Seconds/.84,0.,1.):0.;}
     bool Twin(FVector& Left) const
     {
         if(Count!=2) return false;

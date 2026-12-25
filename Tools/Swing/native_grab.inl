@@ -2,7 +2,7 @@
 // #114 gta_layout.patch after the full declarations, including #103's
 // StretchTargeting/EBMPingMovement.h. Add the Swing member as in the
 // reference header hunk. Use this same gate for Update and Release.
-static bool EBMCanFreeSwing(AEBMCharacter& H)
+bool AEBMController::CanFreeSwing(AEBMCharacter& H)
 {
     auto* P=Cast<AEBMController>(H.GetController());
     auto* M=Cast<UEBMPingMovement>(H.GetCharacterMovement());
@@ -23,7 +23,7 @@ void AEBMController::StartGrab(float X,float Y)
     {
         FVector Eye,Direction;
         if(!DeprojectScreenPositionToWorld(X,Y,Eye,Direction)) return;
-        P->Swing.Press(*P,Pick?&Hit:nullptr,Direction,EBMCanFreeSwing(*P));
+        P->Swing.Press(*P,Pick?&Hit:nullptr,Direction,CanFreeSwing(*P));
         return;
     }
     if(Pick) P->BeginGrapple(Hit.ImpactPoint);

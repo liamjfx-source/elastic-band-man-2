@@ -10,16 +10,22 @@
              Power=Unit(Desired.Size()/520.);
          }
          if(Desired.ContainsNaN()) {Reset();return;}
-@@ -348,6 +349,12 @@
+@@ -347,7 +348,17 @@
+             // #44's right palm grips. Its existing tether owns the actual
              // anchor and gameplay distance once beyond the visual arm limit.
              const FVector Reach=Hero->Anchor-Shoulder;
-             Hand(1,Shoulder+Reach.GetClampedToMaxSize(218.),WindWeight);
+-            Hand(1,Shoulder+Reach.GetClampedToMaxSize(218.),WindWeight);
 +            FVector LeftGrip;
 +            if(Hero->Swing.Twin(LeftGrip))
 +            {
-+                Hand(0,Shoulder+(LeftGrip-Shoulder).GetClampedToMaxSize(218.),WindWeight);
-+                Out.Lean=-.17*Power*WindWeight;
++                const double Taut=Ease(Hero->Swing.DrawFraction());
++                const double ArmLength=124.+94.*Taut;
++                Hand(1,Shoulder+Reach.GetClampedToMaxSize(ArmLength),WindWeight);
++                Hand(0,Shoulder+(LeftGrip-Shoulder).GetClampedToMaxSize(ArmLength),WindWeight);
++                Out.Lean=-(.04+.18*Taut)*WindWeight;
++                Out.Length=1.+(.04+.16*Taut)*WindWeight;
 +            }
++            else Hand(1,Shoulder+Reach.GetClampedToMaxSize(218.),WindWeight);
              LastPress=0.;
          }
          // Cap twist velocity at the signed yaw seam when aiming behind

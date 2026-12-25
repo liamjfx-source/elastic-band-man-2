@@ -205,7 +205,7 @@ double FWeb::Rest(int32 I) const
 {
     const double L=Pin[I].Length;
     if(Count==1) return EBMElastic::RestLength(L);
-    const double Drawn=FMath::Clamp(Seconds/.84,0.,1.);
+    const double Drawn=DrawFraction();
     const double Bottom=FMath::Max(EBMElastic::MinRope,EBMElastic::RestLength(L)*.62);
     return FMath::Lerp(L,Bottom,Drawn*Drawn*(3.-2.*Drawn));
 }
@@ -243,6 +243,10 @@ bool FWeb::Update(AEBMCharacter& H,float Dt,bool Allowed)
             // Pump along the tangent. Gravity and collisions remain the
             // stock movement component's responsibility. A slack line
             // never pushes the player away from the anchor.
+            // Take up the last slack over a short high grip where ordinary
+            // spring tension alone would never overcome floor gravity.
+            if(Move->IsMovingOnGround() && Seconds<.24 && Unit.Z>.55 && Force>0.)
+                Accel+=Unit*FMath::Max(0.,(.86*Move->JumpZVelocity-Move->GetGravityZ())/Unit.Z-Force);
             const FVector Tangent=FVector::VectorPlaneProject(Input,Unit);
             if(Move->IsFalling() && Force>0. && FVector::DotProduct(V,Tangent)<1450.)
                 Accel+=Tangent*720.;
