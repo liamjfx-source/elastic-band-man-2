@@ -1,0 +1,29 @@
+{
+  "format": "UTF-8 LF",
+  "anchors": {
+    "Source/ElasticBandManV2/EBMStartMenuGuide.cpp": {
+      "before": "30284ab11d600867dfbe49e841c6778888186bb87e416639281126e34947bbe3",
+      "after": "bed58cc0d455ef7eb788a175efc396c3ef4fe115d6630543f97c53bc2b422ec6"
+    },
+    "Source/ElasticBandManV2/EBMStartMenu.h": {
+      "before": "df4d726cc647ded7d1a94828a0736d908a2847d49e7e3f47a8f14de2e1ceb078",
+      "after": "28c826cf9a8270e0e43ebc9229ad296de4d4b6f982560b237dade1a1fcb8f1ae"
+    },
+    "Source/ElasticBandManV2/EBMWoodlandGuide.cpp": {
+      "before": "d690458efde752c06f9dc4dd52a723c884d3eceb5966c3f1445cf146f837a6e4",
+      "after": "adcfe9e3eee6fefedddb3df7e245980548e05660c096e654a0d0e11eeb1fa6f5"
+    },
+    "Source/ElasticBandManV2/EBMPlayerHUD.cpp": {
+      "before": "53ba33535084a328cf204337213e7461d37994f699f41f960870a641b1489056",
+      "after": "014db6204d0453ec0289d21e1705805b9fa70d36c20a292960a1c7d635bdfd27"
+    },
+    "Source/ElasticBandManV2/EBMStartMenu.cpp": {
+      "before": "802b6f7cd872d4f3c7779d00fc294bd041eef7e16ee974d8df355fc9d6985b54",
+      "after": "5cf77370d630f383f7d1e75f38fb5718077aa2f7f7acc7086e9fccab4d235f5e"
+    },
+    "Source/ElasticBandManV2/EBMWoodlandGuide.h": {
+      "before": "edea38d643846307a22a39ebf6b8183cb09125bb350a3d3058eac4978684fcb9",
+      "after": "1463d2a60b75304722b7520d4fda5ede22300b2148b692b5dea0cb8357477758"
+    }
+  }
+}
