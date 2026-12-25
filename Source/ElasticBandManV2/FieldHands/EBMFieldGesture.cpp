@@ -53,6 +53,7 @@ bool FGesture::Prepare(AEBMCharacter& H,const AEBMNode* Node,bool Bench)
         // A recipe may be made at a verified home table as well. Its
         // accepted receipt is sufficient. Don't guess a second station.
         Task=ETask::Assemble;
+        if(IsValid(H.Target.Get()) && H.Target->Kind==EEBMKind::Workbench) Source=H.Target.Get();
         Spot=Origin+Forward*71.;
         Spot.Z=Floor+89.;
     }
@@ -124,7 +125,7 @@ bool FGesture::Current(AEBMCharacter& H) const
        !H.GetActorLocation().Equals(Origin,36.)) return false;
     const auto* Run=UEBMJourney::Find(H);
     if(bSession?(!Run || Run->Ticket().Session!=Session || !Run->Writable()):Run!=nullptr) return false;
-    if(H.Target && H.Target.Get()!=Source.Get()) return false;
+    if(IsValid(H.Target.Get()) && H.Target.Get()!=Source.Get()) return false;
     if(Task==ETask::Chop && (!H.bStarterAxe || H.Inventory.FindRef(TEXT("Basic axe"))<=0)) return false;
     if(Task==ETask::Sift && !H.Inventory.FindRef(EBMWorkshop::Sieve)) return false;
     if(Task==ETask::Retrieve && !H.Inventory.FindRef(EBMWorkshop::Magnet)) return false;

@@ -25,7 +25,7 @@ def build(project, out):
                 'void CancelElasticPowers(){UEBMFieldHands::Cancel(*this);Swing.Cancel(*this);')
         else:
             gather='EBMWorkshop::Gathered(*this,*Target);'
-            s=add(old,gather,gather+'\n        UEBMFieldHands::Worked(*this,*Target);')
+            s=add(old,gather,gather+'\n        if(IsValid(Target.Get())) UEBMFieldHands::Worked(*this,*Target);')
             # Both existing successes write their XP before the final notice.
             # This single routine is the only scope allowed to schedule work.
             a=s.index('void AEBMCharacter::Act()')
@@ -40,7 +40,7 @@ def build(project, out):
                     raise ValueError('Missing station success')
                 awards=re.findall(r'Award\(\s*EEBMSkill::Crafting\s*,\s*Result\.Xp\s*\);',part)
                 if len(awards)!=1:raise ValueError('Review axe or sawmill Crafting XP')
-                part=add(part,awards[0],awards[0]+'\n            UEBMFieldHands::Worked(*this,*Target);')
+                part=add(part,awards[0],awards[0]+'\n            if(IsValid(Target.Get())) UEBMFieldHands::Worked(*this,*Target);')
                 action=action[:start]+part+action[end:]
             s=s[:a]+action+s[b:]
         for line in difflib.unified_diff(old.splitlines(True),s.splitlines(True),'a/'+name,'b/'+name,n=2):
