@@ -1,0 +1,42 @@
+"""Author standalone, editable Wavefront objects using the UE source forms.
+
+Units are metres. The file uses +Y up, +Z back. Import with Y up and -Z
+forward. The pivots and component names also serve as the rigging manifest.
+"""
+from pathlib import Path
+from forms import GLOW,PAINT
+from watch import kit
+
+OUT=Path(__file__).resolve().parents[2]/'Art'/'Calderwick'/'Models'
+
+def obj(name,parts):
+    OUT.mkdir(exist_ok=True,parents=True)
+    target=OUT/(name+'.obj')
+    used=set()
+    base=1
+    count=0
+    with target.open('w',encoding='ascii',newline='\n') as out:
+        out.write('# EBM V2 original geometry, metres, Y up\nmtllib '+name+'.mtl\n')
+        for part,m in parts.items():
+            out.write('o '+part+'\n')
+            for x,y,z in m.points:out.write('v %.5f %.5f %.5f\n'%(x,z,-y))
+            for u,v in m.uv:out.write('vt %.5f %.5f\n'%(u,v))
+            active=None
+            for a,b,c in m.faces:
+                col=m.colours[a]
+                if col!=active:
+                    active=col;used.add(col)
+                    out.write('usemtl '+col+'\n')
+                out.write('f '+' '.join(f'{base+i}/{base+i}' for i in (a,b,c))+'\n')
+            count+=len(m.faces)
+            base+=len(m.points)
+    with target.with_suffix('.mtl').open('w',encoding='ascii',newline='\n') as out:
+        for k in sorted(used):
+            rgb=[(v/255)**2.2 for v in bytes.fromhex(PAINT[k])]
+            out.write('newmtl '+k+'\nKd %.5f %.5f %.5f\n'%tuple(rgb))
+            out.write('Ke %.5f %.5f %.5f\n'%tuple(a*GLOW.get(k,0.)*5 for a in rgb))
+            out.write('Ks 0.18 0.18 0.18\nNs 58\nd '+('0.33' if k=='glass' else '1')+'\n\n')
+    print(target.name,len(parts),'components,',count,'triangles')
+
+if __name__=='__main__':
+    obj('Watch',kit())
