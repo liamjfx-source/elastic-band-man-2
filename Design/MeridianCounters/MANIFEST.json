@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "task": "V2-025G",
+  "version": 1,
+  "base": "500cf852d4ab4d7b57f60f0cdf7e0b5291c963c2",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#139 fc395811196de3ba6670560fafe12ca4290962c6 Kite Post source and K01 originals",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef Forms and materials",
+    "#201 88e0ed60ba863838ff4a3c159b6343bc530ef5c6 H01 existing P02/S1 and E1 installations",
+    "#145 Adventure Book and #155 joined Village, optional #203/#204 passenger capture"
+  ],
+  "privateProducts": [
+    "H01Makers.inl, local receipt and original imported K01 library"
+  ],
+  "notes": [
+    "No edits to H01 or any deployed map, launcher or profile. Actor activation independent of old M02 and of transport."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianCounters/DOT.md",
+      "sha256": "7512065a4686a06b5cfd60b5fe6ec330114cdad676566c2849a7749c79f3e3b9"
+    },
+    {
+      "path": "Tools/MeridianCounters/Counters.patch",
+      "sha256": "82cb1e92cfed1af5505f8c4364239a88629c6548f6d72dac2ec455d446d71ca9"
+    },
+    {
+      "path": "Tools/MeridianCounters/Host.inc",
+      "sha256": "4c2719567f97e50ccadbed476fc9c782282cbc5b76fa0c382db04b9a25f9f0aa"
+    },
+    {
+      "path": "Tools/MeridianCounters/Menu.patch",
+      "sha256": "8c31cf79dcfee2d5fa008d478a71795aafd27347704ea36444ff2ada6908235c"
+    },
+    {
+      "path": "Tools/MeridianCounters/OpenCounter.inl",
+      "sha256": "036043081a2d96b9d013d349f8e6ca0638901e79a0d07401441ef08180dadf6d"
+    },
+    {
+      "path": "Tools/MeridianCounters/STAGE.json",
+      "sha256": "2adc2bd75126713c57b8cc988ba3ba9e47a9dd93946ad4f811962c09c462b4dc"
+    },
+    {
+      "path": "Tools/MeridianCounters/prepare.py",
+      "sha256": "eca8b7d7974f9844b09f7d6b5ccd0490a38b9f4130ebdb8ae641313450a35bd2"
+    }
+  ]
+}
