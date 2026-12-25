@@ -1,0 +1,166 @@
+"""Private staging pipeline for Dot. No editor import or map edits here.
+
+request -> read-only Unreal survey -> measured alignment -> bake
+The public repository contains the local city, never a made-up terrain level.
+"""
+from pathlib import Path
+from math import cos, sin, radians, isfinite, hypot
+import argparse, gzip, hashlib, json, re
+from plan import TARGET, ROOT, offset, rect
+from wards import ORIGIN
+from civil import approach_rows, approach, city_cells, entrance, squares
+from frontages import blocks
+from landmarks import public_rooms
+from dungeons import underground
+from depths import SOURCE, at
+from fell import geometry, lava, crater, rim
+from forms import PAINT,GLOW
+from watch import models
+from perimeter import edge
+
+MATERIAL={
+    'Structure':('Opaque',True),'Detail':('Opaque',False),'Glass':('Glass',True),
+    'Facade':('Facade',True),'Brick':('Brick',True),'Landing':('Opaque',True),
+    'Road':('Asphalt',True),'Cycle':('Asphalt',True),'Paving':('Paving',True),
+    'Ground':('Lawn',True),'Garden':('Opaque',False),'Lines':('Opaque',False),
+    'Part':('Metal',False),'Lava':('Lava',True),'Rock':('Basalt',True),'Water':('Water',True),
+}
+
+def read(path):return json.loads(path.read_text(encoding='utf-8-sig'))
+def write(path,obj):
+    path.write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf8')
+def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def request(data,work):
+    dst=work/'request.json'
+    if dst.exists():raise FileExistsError(dst)
+    work.mkdir(parents=True,exist_ok=True)
+    # The Z value specifies only the probe datum. Review the road profile
+    # and set the intended platform datum before surveying.
+    book=read(SOURCE)
+    anchors=[(h['name'],[*h['centre'],h['roof']]) for h in data['hubs']]
+    anchors.extend((h['name'],[*h['centre'],h['z']]) for h in book['levels'])
+    anchors.extend([('Crater',crater()),('Airspace',[2150,-160,640])])
+    write(dst,dict(schema=1,layout_sha256=digest(TARGET),route_sha256=digest(SOURCE),
+                   origin_cm=[ORIGIN[0]*100,ORIGIN[1]*100,0],yaw=0,anchors=anchors,
+                   outline=data['outline'],approach=approach_rows(data),
+                   note='Local X follows the road, local Y is right. Heights in local metres.'))
+
+def aligned(data,work):
+    proposal=read(work/'request.json')
+    survey=read(work/'survey.json')
+    site=read(work/'site.json')
+    if (survey['request_sha256']!=digest(work/'request.json') or
+        proposal['layout_sha256']!=digest(TARGET) or proposal['route_sha256']!=digest(SOURCE) or
+        site['survey_sha256']!=digest(work/'survey.json')):
+        raise ValueError('Site receipt does not describe the current local plan')
+    if any(site.get(k) is not True for k in ('meridian_clear','underground_clear','airspace_clear','freight_retained')):
+        raise ValueError('Review #37, Meridian, buried labs and aerial clearance with the native team')
+    if not survey.get('b1_lifts') or not survey.get('old_road_markers'):
+        raise ValueError('The surveyed source must retain Hostile Boulevard and the B1 lift')
+    if proposal['approach']!=approach_rows(data) or proposal['outline']!=data['outline']:
+        raise ValueError('Author any road change in wards.py, regenerate the layout and survey it')
+    if (site.get('corridor_reviewed') is not True or site.get('resort_clear') is not True or
+        site.get('footprint_clear') is not True or not site.get('reviewed_by')):
+        raise ValueError('Surveyed terrain and current-world clearance are outstanding')
+    if not re.fullmatch(r'[A-Za-z0-9_]{2,22}',site['revision']):
+        raise ValueError('Use a new short package suffix')
+    if not re.fullmatch(r'/Game/[A-Za-z0-9_/]+',survey['source']):
+        raise ValueError('Invalid editor package name')
+    if len(proposal['origin_cm'])!=3 or not all(isfinite(a) for a in (*proposal['origin_cm'],proposal['yaw'])):
+        raise ValueError('Missing site transform')
+    if len(site['approach'])!=len(proposal['approach']):raise ValueError('Missing cross-section')
+    for i,(s,r) in enumerate(zip(site['approach'],proposal['approach'])):
+        if s['at']!=r['at'] or s['heading']!=r['heading']:
+            raise ValueError(f'Row {i} moved after survey. Update request and remeasure.')
+        if any(not isinstance(s[k],(float,int)) or not isfinite(s[k]) for k in ('road_z','left_z','right_z')):
+            raise ValueError('Fill measured road and verge Z values')
+    seam=site['approach'][0].get('seam_z',[])
+    if len(seam)!=11 or any(not isinstance(z,(int,float)) or not isfinite(z) for z in seam):
+        raise ValueError('Missing a surveyed asphalt or shoulder station on the #37 seam')
+    for i,z in enumerate(seam):
+        measured=survey['samples'][0].get('seam'+str(i))
+        if measured is None or abs(measured['z']-z)>.035:
+            raise ValueError('Resurvey all eleven cross-section levels at the old boulevard')
+    first=survey['samples'][0]['centre']
+    if first is None or abs(first['z']-site['approach'][0]['road_z'])>.035:
+        raise ValueError('Unresolved native turn-in or road seam height')
+    if first['normal']<.84 or first['label']!=site.get('verified_surface'):
+        raise ValueError('Record the matched Hostile Boulevard actor label from the installed map')
+    return proposal,survey,site
+
+def bake(data,work,compact,preview):
+    proposal,survey,site=aligned(data,work)
+    book=read(SOURCE)
+    dst=work/('pack_'+site['revision'])
+    dst.mkdir(exist_ok=False)
+    manifest=dict(schema=1,layout_sha256=digest(TARGET),survey_sha256=digest(work/'survey.json'),
+                  fit_sha256=digest(work/'site.json'),source=survey['source'],
+                  source_sha256=survey['source_sha256'],origin_cm=proposal['origin_cm'],
+                  yaw=proposal['yaw'],revision=site['revision'],compact=compact,preview=preview,
+                  palette=PAINT,light=GLOW,meshes=[],service={k:book[k] for k in ('schema','ports','tools','units','danger','areas')},
+                  labels=[],lights=[],landmarks=[],roads=[],districts=[])
+    clock=next(h for h in data['hubs'] if h['id']=='clock')
+    manifest['route_sha256']=digest(SOURCE)
+    manifest['service'].update(crater=crater(),lava=lava(),impact=[dict(at=p) for p in book['targets']],
+             clock=at(clock,-18.18,0,96),clockYaw=clock['yaw'])
+    manifest['service']['tools'].append(dict(action='record',key='rim',at=rim(),
+          caption='Inspect the crater gauge',detail='The band signature returns from 124 metres below Crown Fell.'))
+    manifest['labels'].append(['CALDERWICK',[37.487,0,7.235],180,.484])
+    def emit(name,layer,centre,mesh):
+        if not mesh.faces:return
+        surface,collision=MATERIAL[layer]
+        tag=name+'_'+layer if layer!='Part' else name
+        # Compress each local chunk independently. A build does not hold the
+        # full district triangle set in memory.
+        payload=mesh.pack(centre)
+        path=dst/(tag+'.json.gz')
+        raw=json.dumps(payload,separators=(',',':'),allow_nan=False).encode('utf8')
+        with path.open('xb') as out:
+            with gzip.GzipFile(filename='',mode='wb',fileobj=out,mtime=0,compresslevel=3) as zipfile:
+                zipfile.write(raw)
+        manifest['meshes'].append(dict(name=tag,kind=layer,material=surface,solid=collision,
+            origin=centre,faces=len(mesh.faces),sha256=digest(path)))
+    def group(name,centre,parts):
+        for layer,mesh in parts.items():
+            if compact and layer=='Garden' and not name.startswith('Civic'):continue
+            emit(name,layer,centre,mesh)
+    for name,m in models().items():emit(name,'Part',(0,0,0),m)
+    group('Approach',(-240,0,0),approach(data,site))
+    labels=manifest['labels'];lights=manifest['lights']
+    for chunks in (city_cells(data,preview),entrance(data),squares(data),edge(data),
+                   blocks(data,preview,labels,lights),public_rooms(data,lights,labels),
+                   underground(book,lights,labels),geometry()):
+        for name,centre,parts in chunks:group(name,centre,parts)
+    for h in data['hubs']:
+        manifest['landmarks'].append([h['name'],at(h,-20,0,1.2),'City'])
+    manifest['landmarks'].append(['Crown Fell',rim(),'Landmark'])
+    for _,label,x,y,_ in data['quarters']:
+        manifest['districts'].append([label,[x,y,0]])
+    manifest['roads']=[dict(name=r['name'],half=r['half'],path=r['path']) for r in data['roads']]
+    manifest['roads'].append(dict(name='Hostile Boulevard extension',half=4.25,path=[s['at'] for s in site['approach']]))
+    # Export actual points in the adopted world frame rather than improvised map art.
+    c,s=cos(radians(proposal['yaw'])),sin(radians(proposal['yaw']))
+    ox,oy,oz=proposal['origin_cm']
+    def xyz(p):return [round(ox+100*(c*p[0]-s*p[1]),2),round(oy+100*(s*p[0]+c*p[1]),2),round(oz+100*p[2],2)]
+    write(dst/'atlas_cm.json',dict(units='UE cm',districts=[(label,xyz(pt)) for label,pt in manifest['districts']],
+        pins=[(label,xyz(pt),kind) for label,pt,kind in manifest['landmarks']],
+        roads=[dict(name=r['name'],path=[xyz([x,y,0]) for x,y in r['path']]) for r in data['roads']]+
+            [dict(name='Hostile Boulevard extension',path=[xyz([*r['at'],r['road_z']]) for r in site['approach']])],
+        buildings=[(p['id'],p['style'],xyz([*p['door'],.056])) for p in data['buildings']]))
+    manifest['atlas_sha256']=digest(dst/'atlas_cm.json')
+    write(dst/'manifest.json',manifest)
+    print('Calderwick staging folder',dst)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=['request','bake'])
+    parser.add_argument('work',type=Path)
+    parser.add_argument('--compact',action='store_true',help='omit tree clusters and reduce distant effects for device profiling')
+    parser.add_argument('--preview',action='store_true',
+                        help='all landmarks, combat decks and dungeons with secondary street shells outside the approach')
+    cli=parser.parse_args()
+    location=cli.work.resolve()
+    if location.is_relative_to(ROOT):raise SystemExit('Choose a private staging folder outside Git')
+    if cli.action=='request':request(read(TARGET),location)
+    else:bake(read(TARGET),location,cli.compact,cli.preview)

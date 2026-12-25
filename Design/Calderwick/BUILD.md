@@ -1,0 +1,65 @@
+# Load Calderwick into a preserved copy
+
+**V2-025A · Windows UE 5.9 · Integration and all QA with Dot**
+
+The package is a candidate. No compile, playtest or local level edit has been performed by Astra. Retain the current combined donor, its launcher, original level hash, previous loaded builds, real profile, private dependencies and all player edits. Start on a separate copy and use a disposable profile. Public main alone does not contain the F world.
+
+## 1. Review before staging
+
+The [site brief](FIT.md) and [street plan](../../Art/Calderwick/Calderwick.png) use the existing hostile freight entrance and the 220.2 m boulevard in #37. Keep the eight surface blocks and the B1 lift, original spawns and Overseer. No need to recreate those levels. Reconcile the current combined world with #99, #100 and #101 before adding the next district. Confirm the active game’s real controls, level name and terrain bounds.
+
+The existing project must have Geometry Script, Python and Editor Scripting Utilities enabled. Use Python 3.12 with Shapely 2.2.0 **outside** Unreal. Use the editor's own Python inside. No UE binaries, external textures, additional paid assets or external network dependency are required by the new forms.
+
+In PowerShell, start at the PR root. Replace both example paths. Keep the work folder outside the PR and donor.
+
+```powershell
+$Donor = 'D:\EBM\HostileIntegration'
+$Work = 'D:\EBM\CalderwickSurvey01'
+py -3.12 -m pip install shapely==2.2.0
+py -3.12 Tools/Calderwick/stage.py request $Work
+py -3.12 Tools/Calderwick/prepare_native.py $Donor "$Work\Overlay"
+```
+
+The public files already include the local plan. To re-author after altering layout, run `plan.py` and `depths.py` in that order, then `atlas.py` and `objects.py` from the same tool folder. Export the SVGs with Inkscape for PNG review. Neither map sheet is a fixed installation position.
+
+## 2. Fit the actual edge
+
+Review the proposed placement in `request.json`. The origin is an adjustable local platform datum in centimetres. Yaw rotates the new district about it. The first cross-section must meet the real boulevard heading and asphalt exactly. Reroute via `wards.py` if needed. The last cross-section meets the new level platform. Preserve paths to the existing freight quarter. Review existing terrain and introduce fill at the perimeter where required.
+
+Open the saved donor duplicate with affected cells loaded, with no PIE and no dirty map packages. In its Python console set the folder. Then run **Execute Python Script** on `Tools/Calderwick/survey_editor.py`.
+
+```python
+import os
+os.environ["EBM_CALDERWICK_WORK"] = r"D:\EBM\CalderwickSurvey01"
+```
+
+Inspect `survey.json`. It includes actor bounds, height probes, original map hash, old hostile markers, B1 lifts, civic sites, underground anchors, overhead clearance and the road profile. Unloaded cells and empty surface hits cannot establish clearance. Inspect Crown Fell through 640 m above datum, galleries through 124 m below and the outside banks to 36 m laterally. Retain adjacent air routes, Copper Dunes, Meridian and Zermatt.
+
+In `site.json` enter the reviewed surveyor, exact verified old road label, clearance decisions and an unused revision such as C01. Fit the road and both verge heights in **local metres**. The first row carries the 11 measured elevations across original asphalt and shoulders. The final row is level, at road Z zero. Use a maximum 6.5% centreline grade. Resolve all missing levels with measured or explicitly engineered support. If the alignment or map changes, repeat the survey in a fresh directory.
+
+## 3. Build geometry and native source separately
+
+```powershell
+py -3.12 Tools/Calderwick/stage.py bake $Work --preview
+```
+
+The preview includes the streets, main approach rooms, all 12 civic sites and their gameplay spaces, all 16 lower floors, Crown Fell and the security machine. Secondary addresses off the high street use sealed street fronts. A detailed bake omits `--preview` and opens public ground floors. Residential doors remain private and upper floors have exterior treatment. For a lower-cost variant try `--compact`. Use a fresh site revision for every import.
+
+Review `Overlay/controller.diff`. The existing Use handler retains priority for modal screens, other transport, active rides and the original B1 lift. The isolated overlay adds the class include and `AEBMCalderwick::TryCityUse(this)` at that dispatch. Copy the new Calderwick folder and reconcile only the two hook additions on the private integration branch. If the #37 anchor has changed, apply the same local call in the current equivalent handler. Keep all newer camera, menu, stretch, travel and save code. Cold-build the existing **ElasticBandManV2Editor / Win64 / Development** with the isolated editor closed.
+
+To see geometry independently before the build, use a different project copy and set `os.environ["EBM_CALDERWICK_STATIC"]="1"` for that pass. Never rebuild loaded binaries.
+
+## 4. Import and bind
+
+Reopen the same saved donor after building and set the pack folder in the editor. Run `Tools/Calderwick/install_editor.py`.
+
+```python
+import os
+os.environ["EBM_CALDERWICK_PACK"] = r"D:\EBM\CalderwickSurvey01\pack_C01"
+```
+
+The result is `/Game/Maps/Calderwick/AssetShowroomHostileCity_Calderwick_C01` with assets in `/Game/Generated/Calderwick/C01`. The name preserves the district substring used in the older B1 exposure and combat code. The donor remains separate. Audit newer map-name conditions, especially negative-Z fall protection and #37's old exact E/F smoke suffixes. Preserve the actual 26 earlier spawns independently of the district.
+
+If a static duplicate was created first, load that unchanged saved level after the build, set the pack folder again, clear the static flag and execute `calder_services.py`. It binds gameplay on a second `_Services` duplicate without a second geometry import. The regular import already places an inactive host. Keep **one** host. Review the fitted level, set **District Enabled** on the new host in this copy only, save the duplicate and use the existing game mode and hero. Consume `atlas_cm.json` in the private atlas for final road display. Preserve all import receipts privately.
+
+Rollback keeps the old launcher, donor, profile and source. Omit the Calderwick folder and its two dispatch edits together. A failed import gets a fresh revision. Do not reuse partly generated packages or publish private dependencies.

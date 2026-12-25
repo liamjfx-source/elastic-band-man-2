@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "EBMCalderwick.h"
-#include "EBMWorld.h"
+#include "../EBMWorld.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 
