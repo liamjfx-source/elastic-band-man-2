@@ -1,0 +1,16 @@
+// Named contact frames on the 144-interval Fit action. Remove reverses them.
+// The hands, poles, boards and boots use the same landmarks.
+COIL_SKI_MARK(Start, 0)
+COIL_SKI_MARK(ParkPoles, 14)
+COIL_SKI_MARK(ShareLoad, 24)
+COIL_SKI_MARK(Separate, 35)
+COIL_SKI_MARK(BoardsDown, 47)
+COIL_SKI_MARK(ReachBoots, 60)
+COIL_SKI_MARK(BootsReady, 76)
+COIL_SKI_MARK(LeftIn, 88)
+COIL_SKI_MARK(LeftLatch, 94)
+COIL_SKI_MARK(RightIn, 106)
+COIL_SKI_MARK(RightLatch, 112)
+COIL_SKI_MARK(Retrieve, 125)
+COIL_SKI_MARK(DividePoles, 133)
+COIL_SKI_MARK(Complete, 144)
