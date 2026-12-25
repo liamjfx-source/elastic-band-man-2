@@ -1,0 +1,53 @@
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -40,6 +40,33 @@
+ #include "UObject/StrongObjectPtrTemplates.h"
+ #include "Widgets/Layout/SBox.h"
+ 
++
++namespace
++{
++    constexpr int32 EBMDeveloperCredit = 10000;
++    bool EBMDevWalletEnabled()
++    {
++        const TCHAR* Args=FCommandLine::Get();
++        if(!FParse::Param(Args,TEXT("EBMDevWallet")) || !FParse::Param(Args,TEXT("EBMDevTravel"))) return false;
++        FString Saved=FPaths::ProjectSavedDir(); FPaths::NormalizeDirectoryName(Saved);
++        const FString Dir=FPaths::GetCleanFilename(Saved);
++        return Dir==TEXT("Saved_EBMDeveloper") ||
++            (Dir==TEXT("Saved_EBMDeveloperWalletQA2") && FParse::Param(Args,TEXT("EBMDevWalletNative")));
++    }
++    bool EBMRefillDevWallet(AEBMCharacter& H)
++    {
++        if(!EBMDevWalletEnabled()) return false;
++        auto* Journey=UEBMJourney::Find(H);
++        if(!Journey || !Journey->Writable() || H.GetAttachParentActor() || H.Bands<=0) return false;
++        if(H.Money<EBMDeveloperCredit)
++        {
++            EBMJourney::FChange Credit(H);
++            if(!Credit.Pay(EBMDeveloperCredit-H.Money)||!Credit.Commit())return false;
++        }
++        H.Notify(TEXT("Developer wallet: GBP 10,000 available. F12 to refill."));
++        return true;
++    }
++}
+ UEBMStartMenu::UEBMStartMenu()
+ {
+     PrimaryComponentTick.bCanEverTick = false;
+@@ -171,6 +198,8 @@
+     }
+ #include "KitePost/H01ShopNativeQA.inl"
+     if (Page != EPage::Playing) return true;
++    if (EBMDevWalletEnabled() && CanPause() && Active.Writable() && Local->WasInputKeyJustPressed(EKeys::F12) && (!Bridge.Busy || !Bridge.Busy(*Local,*Hero))) { EBMRefillDevWallet(*Hero); return true; }
++#include "KitePost/H01DevWalletNativeQA.inl"
+ #include "HandAndRoll/ReachRollNativeQA.inl"
+ #include "FieldHands/NativeFieldFlightQA.inl"
+ #include "TugGate/NativeTugBobbinQA.inl"
+@@ -458,6 +487,7 @@
+         Active.bCopyOnSave ? TEXT("Earlier adventure loaded. Save to start a separate Journey copy.") :
+         Active.bOlder ? TEXT("Earlier progress loaded. Save to keep a separate menu copy.") :
+                         TEXT("Welcome back. Unsecured loot is still at risk."));
++    if(Active.Writable()) EBMRefillDevWallet(*Hero);
+ }
+ 
+ bool UEBMStartMenu::SaveActive(FString& Result)
