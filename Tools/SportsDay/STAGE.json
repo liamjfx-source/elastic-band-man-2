@@ -1,0 +1,315 @@
+{
+  "schema": 1,
+  "pins": {
+    "165": "1aa8ade0362b54eda8dd2aa463f9144f57d3fc03",
+    "182": "f82750ef5a6d721f0a51bb4a3b1e968ad19bf142",
+    "184": "6d8ee0155dea0adf8f6cbf12f771bbb6a3f37f70",
+    "185": "143e5266a0f6cdf017360cbfc2b6082913850793",
+    "188": "37ea598ede846311519691eb3f4662b8cbd690bf",
+    "104": "3843b8a736fe376f4d3a74446e413ceb8fd020ef"
+  },
+  "rows": [
+    {
+      "pr": 165,
+      "file": "Source/ElasticBandManV2/InlineSkates/EBMInlineSkates.cpp",
+      "sha256": "a915cd097350246d54a9e38a573da013bf62c7649b240fdb2acc7e5ee65d07b1"
+    },
+    {
+      "pr": 165,
+      "file": "Source/ElasticBandManV2/InlineSkates/EBMInlineSkates.h",
+      "sha256": "1136c257b5c5f672b0261562f92ee7f35aed02a311814d0997932d28b046daea"
+    },
+    {
+      "pr": 165,
+      "file": "Source/ElasticBandManV2/InlineSkates/EBMSkateClub.cpp",
+      "sha256": "cc94e2de545030ef19133f69ca60723d0dd1d16f56c11d7624d7438c17eee653"
+    },
+    {
+      "pr": 165,
+      "file": "Source/ElasticBandManV2/InlineSkates/EBMSkateClub.h",
+      "sha256": "6b315c3d9c2f69b6bb2ae68d985143126bae250132d8a26af4d784c814f337c9"
+    },
+    {
+      "pr": 165,
+      "file": "Source/ElasticBandManV2/InlineSkates/EBMSkateStep.h",
+      "sha256": "0868689b29028d24055b161fdfd6d9d7229d0fc3496fbb2d6b3928fc865ace13"
+    },
+    {
+      "pr": 165,
+      "file": "Source/ElasticBandManV2/InlineSkates/stance.inl",
+      "sha256": "2c7393722545223866c84e86638f4b2b81bd792cb338d9b5387d4c4ad0d03e8b"
+    },
+    {
+      "pr": 165,
+      "file": "Tools/InlineSkates/boots.py",
+      "sha256": "b45b9c50359965710e52f2cd4bf1bcd4fcb7298c79fc4891040b8886793f300a"
+    },
+    {
+      "pr": 165,
+      "file": "Tools/InlineSkates/import_editor.py",
+      "sha256": "bd1c50911e3e85cc10c841c95b6e0ffcd6901b7dd664e71c39106ef0b257bb74"
+    },
+    {
+      "pr": 165,
+      "file": "Design/InlineSkates/DOT.md",
+      "sha256": "ac3e218de425d0272636f1e4a43ba7c7ab06d371282ceec02ce22057be494149"
+    },
+    {
+      "pr": 182,
+      "file": "Source/ElasticBandManV2/HopStick/EBMHopBody.cpp",
+      "sha256": "8afde89d43170cc27673cb2f1d31259c34dbb6c0c8f695c38d6f0d96178e97f0"
+    },
+    {
+      "pr": 182,
+      "file": "Source/ElasticBandManV2/HopStick/EBMHopClub.cpp",
+      "sha256": "cfd8ee9eee908083efcf8f8d1a42c307e0427db32e319affbe2da60586166aa0"
+    },
+    {
+      "pr": 182,
+      "file": "Source/ElasticBandManV2/HopStick/EBMHopRide.cpp",
+      "sha256": "d4a438b6da361e3464a6e1b147bce3a3a38954d6d912b93788830876accecec7"
+    },
+    {
+      "pr": 182,
+      "file": "Source/ElasticBandManV2/HopStick/EBMHopRide.h",
+      "sha256": "f388d0db56e5aecb393c77c37153bf6b90cda526e2a9abbb18304297f9e5a589"
+    },
+    {
+      "pr": 182,
+      "file": "Source/ElasticBandManV2/HopStick/EBMHopStick.cpp",
+      "sha256": "6b4c3228da36823efeef59fed46e5c98f35fbca00b0dbecd39d0c349dfd645f5"
+    },
+    {
+      "pr": 182,
+      "file": "Source/ElasticBandManV2/HopStick/EBMHopStick.h",
+      "sha256": "638a411722733be6bdcb4a938d11eafe9199c57c048093a1f700193ced85c856"
+    },
+    {
+      "pr": 182,
+      "file": "Source/ElasticBandManV2/HopStick/stance.inl",
+      "sha256": "27a2676755d794eebe26699533e765541f272c2f4572d28dfc5f1f1498bd29cb"
+    },
+    {
+      "pr": 182,
+      "file": "Tools/HopStick/spring.py",
+      "sha256": "b1c5440ab686925c547bf6519a65e3bca8464dad933e48db2e6d24d2c11a925f"
+    },
+    {
+      "pr": 182,
+      "file": "Tools/HopStick/import_editor.py",
+      "sha256": "784cb32a9996267334cf30b9fa1d42dacd427a97f0b780073cde547253ae5353"
+    },
+    {
+      "pr": 182,
+      "file": "Design/HopStick/DOT.md",
+      "sha256": "7237e04ed3082bcdda51e6ab48711fe768f45ab0100836eb483df2c647739c46"
+    },
+    {
+      "pr": 184,
+      "file": "Source/ElasticBandManV2/RideClub/EBMRideBook.cpp",
+      "sha256": "09252ca0581d5732d854fb9548c4a5939621d45cab3929ca7b7f5e9ee905934c"
+    },
+    {
+      "pr": 184,
+      "file": "Source/ElasticBandManV2/RideClub/EBMRideClub.cpp",
+      "sha256": "f106d60af4bacaf9ccff9d18cae641c86aedea45b73eb21bb56cb20b13e22547"
+    },
+    {
+      "pr": 184,
+      "file": "Source/ElasticBandManV2/RideClub/EBMRideClub.h",
+      "sha256": "a8cbca4f250e02b5937cb165177b9ad313e3772d8848140f996a251d441187c3"
+    },
+    {
+      "pr": 184,
+      "file": "Source/ElasticBandManV2/RideClub/EBMRideParts.cpp",
+      "sha256": "c4a9720129c1d146e3e8fb17c09d0200a4e66967468028de23ebb332e7acba41"
+    },
+    {
+      "pr": 184,
+      "file": "Source/ElasticBandManV2/RideClub/EBMRider.cpp",
+      "sha256": "03da33f79d73b3d952bb70e18d447e262658307a625331757e319c7fc1f78894"
+    },
+    {
+      "pr": 184,
+      "file": "Source/ElasticBandManV2/RideClub/EBMStreetRide.h",
+      "sha256": "2e24e686b07ac9732d70f4389f7a89cb714a4267ce23dc7310c8a46eb1aabd5b"
+    },
+    {
+      "pr": 184,
+      "file": "Source/ElasticBandManV2/RideClub/balance.inl",
+      "sha256": "f0c030c9789ae9113cd5c4073f6ec65c40893fd05a711a188c23c5888d943f37"
+    },
+    {
+      "pr": 184,
+      "file": "Tools/RideClub/cycles.py",
+      "sha256": "404d56814a5c58385e1db81a2d34de94367042ade42f4a9fbd75e13be086a02d"
+    },
+    {
+      "pr": 184,
+      "file": "Tools/RideClub/import_editor.py",
+      "sha256": "94712300c832f57e36b34d73b1fda6d844bef298a794c71e054273c07c252308"
+    },
+    {
+      "pr": 184,
+      "file": "Design/RideClub/DOT.md",
+      "sha256": "c991fcecb2896266b325303d24aabaded12b52da1c9817a68a1521d848e3c48c"
+    },
+    {
+      "pr": 185,
+      "file": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowBall.cpp",
+      "sha256": "6642344455f73f9ab75515a589fb06249fdf6ed05140eacf25da81826d43a0f1"
+    },
+    {
+      "pr": 185,
+      "file": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowCard.cpp",
+      "sha256": "65901a39549475b54ca1b55bc7cc2e78bd7952f94851a217a23f83db27543c80"
+    },
+    {
+      "pr": 185,
+      "file": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowGolf.cpp",
+      "sha256": "1c1054cf3af3fbee394b6c85b5d2b2f55e790e154e006682771ee22c4001f4d4"
+    },
+    {
+      "pr": 185,
+      "file": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowGolf.h",
+      "sha256": "e6141b51a236f31369e85af4a02e7e1ee46e74969aebceaf0277396c5260ad4f"
+    },
+    {
+      "pr": 185,
+      "file": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowRound.h",
+      "sha256": "8ec618041e0e697dd8ce87e24f14622b39328f3cc797dc0b7625fa8ad1508f69"
+    },
+    {
+      "pr": 185,
+      "file": "Source/ElasticBandManV2/MeadowGolf/EBMMeadowSwing.cpp",
+      "sha256": "2773886883d21100956a4273fcfc597db178902fd261ec23766af494ad45aec9",
+      "join": [
+        [
+          "#include \"EBMMeadowRound.h\"",
+          "#include \"EBMMeadowRound.h\"\n#include \"../SportsDay/EBMSportsDay.h\""
+        ],
+        [
+          "    if(!Match(H) || Index<0 || Index>=3 || !InPlay(Ball) || Shots>=Limit ||",
+          "    if(!Match(H) || !EBMSportsDay::OnFoot(H) || Index<0 || Index>=3 || !InPlay(Ball) || Shots>=Limit ||"
+        ]
+      ],
+      "joined_sha256": "532be69365c421b6abeda5501243be9dacac333c6f8a67f674bba70a7a0d563b"
+    },
+    {
+      "pr": 185,
+      "file": "Tools/MeadowGolf/kit.py",
+      "sha256": "2cdf0bc928db285006cf1121b8d090a4b7df6639aa6ef60721e54ac10d72e5a9"
+    },
+    {
+      "pr": 185,
+      "file": "Tools/MeadowGolf/import_editor.py",
+      "sha256": "51b475ef1d24d110cbac88cd279bd179ce2ac2913cd1ce997665a86c2f19d841"
+    },
+    {
+      "pr": 185,
+      "file": "Design/MeadowGolf/DOT.md",
+      "sha256": "a30dc6cd05a9ce0e23cdb4484c5a8a9e537094324a42cbf385545bfcf50ebfa5"
+    },
+    {
+      "pr": 188,
+      "file": "Source/ElasticBandManV2/CopperMX/EBMCopperBook.cpp",
+      "sha256": "b9acdfce99b4d477453d0915ff3227942a682bc8384cb7e7bc90b5721b60591b"
+    },
+    {
+      "pr": 188,
+      "file": "Source/ElasticBandManV2/CopperMX/EBMCopperCircuit.cpp",
+      "sha256": "eafb1b01e601b0a5a3ea30fc8e977c98b5d3299adb6b5cdc3f084d2d66a01cd7"
+    },
+    {
+      "pr": 188,
+      "file": "Source/ElasticBandManV2/CopperMX/EBMCopperMX.cpp",
+      "sha256": "56849ccf10d9bef141138a9827e79f6d239b58ebe62a72894634283a696dd499",
+      "join": [
+        [
+          "#include \"EBMCopperMeet.h\"",
+          "#include \"EBMCopperMeet.h\"\n#include \"../SportsDay/EBMSportsDay.h\""
+        ],
+        [
+          "    if(!Meet || Find(Hero)!=this || !Meet->Select(Hero))return false;",
+          "    if(!Meet || Find(Hero)!=this || EBMSportsDay::ShotUnderway(Hero) || !Meet->Select(Hero))return false;"
+        ]
+      ],
+      "joined_sha256": "1e593763c5eb1d6e81f18a8eed3cea63424225b68b795b6b60238a6cf5951541"
+    },
+    {
+      "pr": 188,
+      "file": "Source/ElasticBandManV2/CopperMX/EBMCopperMX.h",
+      "sha256": "e9ff067d4a1a350eb2ef517cadeff70fcf1b4bbfed16a845bbff62e606a6018f"
+    },
+    {
+      "pr": 188,
+      "file": "Source/ElasticBandManV2/CopperMX/EBMCopperMeet.h",
+      "sha256": "dfbdd114cf7ffba2a23f66c7e64acb4ab460b4c536678ff7b11bcc77f06493f7"
+    },
+    {
+      "pr": 188,
+      "file": "Source/ElasticBandManV2/CopperMX/EBMCopperPose.cpp",
+      "sha256": "5bfde1581ede41cd60573591f9bb72605162e38e6e3533ba33a17c8781e8b6a6"
+    },
+    {
+      "pr": 188,
+      "file": "Source/ElasticBandManV2/CopperMX/EBMCopperRun.cpp",
+      "sha256": "4958178861e4b5a88776560c377c4954b4291eeb95d990288c57f8036e21d490"
+    },
+    {
+      "pr": 188,
+      "file": "Tools/CopperMX/motor.py",
+      "sha256": "4144e5efeca69fc76fdebda20e694ffe7389050f33e463f1920fc506bd9e2e07"
+    },
+    {
+      "pr": 188,
+      "file": "Tools/CopperMX/import_editor.py",
+      "sha256": "b38e166875d77ceaf59fb19979c6d13d344f01e1e296268c8a3f31abe119cc49"
+    },
+    {
+      "pr": 188,
+      "file": "Design/CopperMX/DOT.md",
+      "sha256": "2e6e97decdf174395cbbafa726669048badf69ea8cec8ce4cfbcf205f4faf76c"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/forms.py",
+      "sha256": "761f79466127e681ece9b25871b23d59b609ac1e346c6d249c4c450866cff103"
+    },
+    {
+      "pr": 104,
+      "file": "Tools/Meridian/materials_editor.py",
+      "sha256": "db6fd61a88674ee528c658e76071b896f64654b805b8f1c5f551d5d737499768"
+    },
+    {
+      "pr": 0,
+      "file": "Source/ElasticBandManV2/SportsDay/EBMSportsDay.cpp",
+      "sha256": "92f7f193972874dca28271c4bb29a663785829cfbef145b07cbeb7e97041338f"
+    },
+    {
+      "pr": 0,
+      "file": "Source/ElasticBandManV2/SportsDay/EBMSportsDay.h",
+      "sha256": "e8c25ecefc3180a5d01d0f0932a232c43e98b3ad1eb69d3b48ed4b0c520f7815"
+    },
+    {
+      "pr": 0,
+      "file": "Tools/SportsDay/from_camp.patch",
+      "sha256": "99f973e86d9be2273171bd1822fc018f760f972039959f04796cfb3f322aef80"
+    },
+    {
+      "pr": 0,
+      "file": "Tools/SportsDay/from_skating.patch",
+      "sha256": "80305ddb5df628f81bc696cf960b9cd871cb84db4abdd716e9836b91e90a4c9d"
+    },
+    {
+      "pr": 0,
+      "file": "Tools/SportsDay/JOINS.json",
+      "sha256": "92138e8cad7b96c26bf41e277918be3e8b7ef5f92335960d836b039f21ddc4b1"
+    },
+    {
+      "pr": 0,
+      "file": "Tools/SportsDay/local_prompt.py",
+      "sha256": "21c4dadcf78bb3456eb3bee8764c8fa1cd498f8e7d4fa092bd2b7af2b24a6915"
+    }
+  ]
+}
