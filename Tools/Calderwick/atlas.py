@@ -101,7 +101,16 @@ def street_plate():
     for road in d['roads']:
         line(road['path'],'#decdc0' if road['kind']=='avenue' else '#82939d',3.9 if road['kind']=='avenue' else 2.4)
     line(d['roads'][0]['path'],gold,5.5)
-    line(d['approach'],gold,5,'10 7')
+    # The longer new road needs its own scale. Keep the city sheet at
+    # the previous scale and print a complete location key on the left.
+    line([p for p in d['approach'] if p[1]<770],gold,5,'10 7')
+    route=[(250+x*.174,445+y*.174) for x,y in d['approach']]
+    rect(87,418,197,340,'#10171f',9)
+    poly(route,'none',gold,3)
+    for point in [route[0],route[-1]]:disk(*point,4,cream)
+    txt(203,475,'City',15,cream)
+    txt(98,714,'Boulevard',15,cream)
+    txt(98,739,'Full approach',14,dim)
     for p in b['targets']:disk(*at(p),5,hot,ink,1.5)
     for x,y,name in [(173,104,'Ferry Gate'),(443,-476,'Penny Fold'),(594,372,'Chapel Cross'),
          (863,-668,'St Anne’s'),(827,-120,'Looking Glass'),(1087,202,'Queen’s Square'),
@@ -115,10 +124,10 @@ def street_plate():
     txt(95,350,'TO THE CITY',16,dim,True,space=2)
     poly([(96,378),(211,378),(194,369)],'none',gold,3)
     poly([(211,378),(194,387)],'none',gold,3)
-    txt(95,747,'HOSTILE',18,gold,True,space=2)
-    txt(95,776,'BOULEVARD',18,gold,True,space=2)
-    txt(94,810,'Existing world',18,dim)
-    txt(94,1043,'Proposed connection',16,dim)
+    txt(94,848,'HOSTILE',17,gold,True,space=2)
+    txt(94,877,'BOULEVARD',17,gold,True,space=2)
+    txt(94,913,'Approach',17,dim)
+    txt(94,942,'continues',17,dim)
     for i in range(2):rect(101+i*135,1327,135,9,(cream if i==0 else '#657277'))
     for i,s in enumerate(['0','250','500 m']):txt(102+i*135,1372,s,17,cream,anchor='middle')
     txt(1854,317,'CITY DIRECTORY',20,gold,True,space=2)

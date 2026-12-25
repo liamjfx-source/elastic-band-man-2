@@ -18,7 +18,7 @@ rev=manifest['revision']
 if not re.fullmatch(r'[A-Za-z0-9_]{2,22}',rev):raise ValueError('Unexpected package revision')
 src=manifest['source']
 asset_root='/Game/Generated/Calderwick/'+rev
-map_name='/Game/Maps/Calderwick/AssetShowroomHostileCity_Calderwick_'+rev
+map_name='/Game/Maps/WoodlandScenery/Calderwick/AssetShowroomHostileCity_Calderwick_'+rev
 if not re.fullmatch('/Game/[A-Za-z0-9_/]+',src):raise ValueError('Unexpected source level')
 root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))
 project=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()

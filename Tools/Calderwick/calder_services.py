@@ -42,7 +42,7 @@ def resume():
     l=u.get_editor_subsystem(u.LevelEditorSubsystem)
     w=u.get_editor_subsystem(u.UnrealEditorSubsystem)
     current=lambda:w.get_editor_world().get_path_name().split('.')[0]
-    src='/Game/Maps/Calderwick/AssetShowroomHostileCity_Calderwick_'+rev
+    src='/Game/Maps/WoodlandScenery/Calderwick/AssetShowroomHostileCity_Calderwick_'+rev
     dst=src+'_Services'
     if w.get_game_world() or u.EditorLoadingAndSavingUtils.get_dirty_map_packages():
         raise RuntimeError('Close PIE and load the saved geometry candidate')

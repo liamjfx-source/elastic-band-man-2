@@ -7,9 +7,15 @@ from math import ceil, hypot
 
 WIDTH, DEPTH = 2640, 2080
 BUILDINGS = 1277  # Meridian 4eee09c: 1271 ordinary plots plus six destinations
-ORIGIN = (2590, -45)
-APPROACH = [(-573,240.1),(-531,240.1),(-481,235),(-420,210),(-368,168),
-            (-314,114),(-260,75),(-191,38),(-121,12),(-67,1),(-33,0),(0,0)]
+# Keep the proposed footprint beyond the rectangular runtime #99 reserve
+# reported by Dot in #104 and east of Meridian's outermost planning points.
+# Local horizontal axes follow the same convention as the original boulevard.
+ORIGIN = (2730, -1430)
+STUDY = [(2017,195.1),(2069,195.1),(2132,191),(2202,177),(2276,145),(2345,103),
+         (2390,52),(2435,-20),(2465,-111),(2476,-193),(2483,-315),(2492,-474),
+         (2490,-642),(2502,-812),(2495,-986),(2492,-1152),(2516,-1285),
+         (2564,-1374),(2623,-1417),(2672,-1430),(2701,-1430),ORIGIN]
+APPROACH = [(round(x-ORIGIN[0],3),round(y-ORIGIN[1],3)) for x,y in STUDY]
 EDGE = [(0,-66),(26,-188),(87,-368),(233,-661),(427,-833),(689,-967),(952,-1018),
         (1352,-1040),(1603,-1010),(1823,-991),(2120,-966),(2318,-872),
         (2470,-721),(2594,-484),(2640,-180),(2628,146),(2560,385),

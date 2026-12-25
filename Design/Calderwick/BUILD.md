@@ -58,7 +58,7 @@ import os
 os.environ["EBM_CALDERWICK_PACK"] = r"D:\EBM\CalderwickSurvey01\pack_C01"
 ```
 
-The result is `/Game/Maps/Calderwick/AssetShowroomHostileCity_Calderwick_C01` with assets in `/Game/Generated/Calderwick/C01`. The name preserves the district substring used in the older B1 exposure and combat code. The donor remains separate. Audit newer map-name conditions, especially negative-Z fall protection and #37's old exact E/F smoke suffixes. Preserve the actual 26 earlier spawns independently of the district.
+The result is `/Game/Maps/WoodlandScenery/Calderwick/AssetShowroomHostileCity_Calderwick_C01` with assets in `/Game/Generated/Calderwick/C01`. The name preserves the district substring used in the older B1 exposure and combat code. The donor remains separate. Audit newer map-name conditions, especially negative-Z fall protection and #37's old exact E/F smoke suffixes. Preserve the actual 26 earlier spawns independently of the district.
 
 If a static duplicate was created first, load that unchanged saved level after the build, set the pack folder again, clear the static flag and execute `calder_services.py`. It binds gameplay on a second `_Services` duplicate without a second geometry import. The regular import already places an inactive host. Keep **one** host. Review the fitted level, set **District Enabled** on the new host in this copy only, save the duplicate and use the existing game mode and hero. Consume `atlas_cm.json` in the private atlas for final road display. Preserve all import receipts privately.
 
