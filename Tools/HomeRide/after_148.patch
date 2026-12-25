@@ -1,0 +1,29 @@
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
+@@ -29,7 +29,7 @@
+        Id==TEXT("companions") || Id==TEXT("festival")) return Shelves[0];
+     if(Id==TEXT("bench") || Id==TEXT("counter") || Id==TEXT("orders") || Id==TEXT("work")) return Shelves[1];
+     if(Id==TEXT("kit") || Id==TEXT("finds")) return Shelves[2];
+-    if(Id==TEXT("homes") || Id==TEXT("furniture")) return Shelves[3];
++    if(Id==TEXT("homeride") || Id==TEXT("homes") || Id==TEXT("furniture")) return Shelves[3];
+     // Later registered activities remain reachable without editing the menu.
+     return Shelves[4];
+ }
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -8,6 +8,7 @@
+ #include "../Seasons/EBMSeasonWeather.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
+ #include "../GoodTurn/EBMGoodTurn.h"
++#include "../HomeRide/EBMHomeRide.h"
+ #include "EngineUtils.h"
+ #if __has_include("../MeridianNight/EBMNightRoute.h")
+ #include "../MeridianNight/EBMNightRoute.h"
+@@ -51,6 +52,7 @@
+ #if __has_include("../KitePost/EBMKitePost.h")
+     if(Id==TEXT("kitepost")) return C.Hero.FindComponentByClass<UEBMKitePost>()!=nullptr;
+ #endif
++    if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
