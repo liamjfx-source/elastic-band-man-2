@@ -1,0 +1,193 @@
+--- a/Source/ElasticBandManV2/Environment/EBMDayNightCycle.h
++++ b/Source/ElasticBandManV2/Environment/EBMDayNightCycle.h
+@@ -93,6 +93,7 @@
+     };
+ 
+     TWeakObjectPtr<UDirectionalLightComponent> Sun;
++    TWeakObjectPtr<UDirectionalLightComponent> NightMoon;
+     TWeakObjectPtr<USkyLightComponent> SkyFill;
+     TWeakObjectPtr<UExponentialHeightFogComponent> Fog;
+ 
+--- a/Source/ElasticBandManV2/Environment/EBMDayNightCycle.cpp
++++ b/Source/ElasticBandManV2/Environment/EBMDayNightCycle.cpp
+@@ -1,6 +1,7 @@
+ #include "EBMDayNightCycle.h"
+ #include "../Seasons/EBMSeasonWeather.h"
+ #include "../OneDay/EBMDayLink.h"
++#include "../MeridianFuture/H01Night.h"
+ 
+ #include "Components/DirectionalLightComponent.h"
+ #include "Components/ExponentialHeightFogComponent.h"
+@@ -312,8 +313,42 @@
+     Sun->SetWorldRotation(FRotator(Frame.Pitch, NoonRotation.Yaw + Frame.YawOffset, NoonRotation.Roll));
+     Sun->SetIntensity(SunLux * static_cast<float>(Frame.Direct));
+     Sun->SetLightColor(EBMTint(NoonSun, Frame.SunTint), true);
+-    SkyFill->SetIntensity(SkyIntensity * static_cast<float>(Frame.Fill));
+-    SkyFill->SetLightColor(EBMTint(NoonSky, Frame.SkyTint));
++    // H01 uses an extra world-wide lunar key, never a pawn-attached floodlight.
++    // The existing atmosphere sun remains below the horizon; it still owns sky
++    // colour and the day clock. One shadowed directional key covers every biome.
++    const float Night = EBMH01Night::Enabled(GetWorld()) ?
++        static_cast<float>(EBMH01Night::Blend(Hours)) : 0.f;
++    if (Night > .001f)
++    {
++        auto* Moon = NightMoon.Get();
++        if (!Moon)
++        {
++            Moon = NewObject<UDirectionalLightComponent>(this, TEXT("EBMWorldMoonlight"), RF_Transient);
++            Moon->SetMobility(EComponentMobility::Movable);
++            Moon->SetAtmosphereSunLight(false);
++            Moon->SetCastShadows(true);
++            Moon->SetLightColor(FLinearColor(.68f,.80f,1.f), true);
++            Moon->SetupAttachment(GetRootComponent());
++            Moon->SetIntensity(0.f);
++            AddInstanceComponent(Moon);
++            Moon->RegisterComponent();
++            Moon->SetWorldRotation(FRotator(-42., NoonRotation.Yaw + 145., 0.));
++            NightMoon = Moon;
++        }
++        Moon->SetVisibility(true);
++        Moon->SetIntensity(200.f * Night);
++    }
++    else if (auto* Moon = NightMoon.Get())
++    {
++        Moon->SetIntensity(0.f);
++        Moon->SetVisibility(false);
++    }
++    // A moderate global ambient floor keeps shaded paths, trees and facades
++    // readable. At noon every authored value is unchanged.
++    const double Diffuse = FMath::Max(Frame.Fill, .52 * Night);
++    const auto Tint = EBMDayNight::Mix(Frame.SkyTint, {.72,.83,1.}, .65 * Night);
++    SkyFill->SetIntensity(SkyIntensity * static_cast<float>(Diffuse));
++    SkyFill->SetLightColor(EBMTint(NoonSky, Tint));
+     if (Fog.IsValid())
+     {
+         Fog->SetFogDensity(FogDensity * static_cast<float>(Frame.Haze));
+@@ -441,6 +476,8 @@
+         Fog->SetFogDensity(FogDensity);
+         Fog->SetFogInscatteringColor(NoonFog);
+     }
++    if (auto* Moon = NightMoon.Get()) { Moon->DestroyComponent(); }
++    NightMoon.Reset();
+     Sun.Reset();
+     SkyFill.Reset();
+     Fog.Reset();
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -26,6 +26,7 @@
+ #include "EBMInventory.h"
+ #include "EBMSaveGame.h"
+ #include "Environment/EBMDayNightCycle.h"
++#include "MeridianFuture/H01Night.h"
+ #include "UnrealClient.h"
+ #include "Containers/Ticker.h"
+ #include "Misc/Paths.h"
+@@ -428,7 +429,10 @@
+                 {184200,16210,1457.510},{188700,16210,1669.173},{193200,16210,1824.246},{197700,16210,1795.671}};
+             for(const FVector& Centre:Centres)if(FMath::Abs(Pos.X-Centre.X)<1350.&&FMath::Abs(Pos.Y-Centre.Y)<1050.&&Pos.Z>Centre.Z&&Pos.Z<Centre.Z+550.){HostileInterior=true;break;}
+         }
+-        const float DesiredExposure=Underground?-5.25f:HostileInterior?-6.4f:Room?-7.75f:-9.f;
++        const float Moon = static_cast<float>(EBMH01Night::CameraNight(GetWorld()));
++        // Full-world night visibility; keep authored room and subterranean grades.
++        const float OutdoorExposure=FMath::Lerp(-9.f,-4.85f,Moon);
++        const float DesiredExposure=Underground?-5.25f:HostileInterior?-6.4f:Room?-7.75f:OutdoorExposure;
+         auto& Bias=Camera->PostProcessSettings.AutoExposureBias;
+         // H01 exterior nighttime camera owns the bias while its local grade is active.
+         // Do not blend it back toward the generic old-town target every pawn tick.
+--- a/Source/ElasticBandManV2/MeridianFuture/H01Camera.h
++++ b/Source/ElasticBandManV2/MeridianFuture/H01Camera.h
+@@ -10,7 +10,7 @@
+     // Keep E1's tighter highlight protection close to the marquee district.
+     inline float Outdoor(float Original, double Night, float Approach)
+     {
+-        const float Floor = FMath::Lerp(-4.95f, -3.55f, Approach);
++        const float Floor = FMath::Lerp(-5.05f, -4.75f, Approach);
+         return FMath::Max(Original, FMath::Lerp(-9.5f, Floor, static_cast<float>(Night)));
+     }
+ 
+--- a/Source/ElasticBandManV2/EBMZermattExposure.cpp
++++ b/Source/ElasticBandManV2/EBMZermattExposure.cpp
+@@ -47,7 +47,7 @@
+     FVector Behind=Hero.Camera->GetComponentLocation()-Hero.GetActorLocation();
+     Behind.Z=0.;Behind=Behind.GetSafeNormal();
+     Fill->SetWorldLocation(Hero.GetActorLocation()+Behind*280.+FVector(0,0,310.));
+-    Fill->SetIntensity(24000.f*Strength);
++    Fill->SetIntensity(6000.f*Strength);
+     Fill->SetVisibility(true);
+ }
+ void Restore()
+@@ -63,7 +63,7 @@
+     SavedCamera.Reset();
+ }
+ }
+-bool OwnsH01NightCamera(const UCameraComponent* Camera){return Applied&&bH01GradeApplied&&Camera&&SavedCamera.Get()==Camera;}
++bool OwnsH01NightCamera(const UCameraComponent* Camera){return Applied&&Camera&&SavedCamera.Get()==Camera&&EBMH01Night::CameraNight(Camera->GetWorld())>.001;}
+ void Tick(AEBMController& PC){
+  auto* W=PC.GetWorld();if(!Enabled(W)){Restore();return;}if(ActiveWorld.Get()!=W){Restore();ActiveWorld=W;BaseSun=Sun(W);Last=0.;}
+  auto* Hero=Cast<AEBMCharacter>(PC.GetPawn());if(!Hero||!Hero->Camera){Restore();return;}
+@@ -87,8 +87,10 @@
+  if(!Region && !Exterior){Restore();return;}
+  const float Approach=Meridian?0.f:EBMH01Night::ApproachMix(P);
+  const float Base=Bias(W,Inside,Meridian);
++ // Snow and mountain scenery share the same lunar key; avoid blowing out white snow.
++ const float BroadNight = (!Covered) ? static_cast<float>(EBMH01Night::CameraNight(W)) : 0.f;
+  auto& Settings=CC->PostProcessSettings;
+- float Exposure=Base;
++ float Exposure=FMath::Min(Base,FMath::Lerp(-3.5f,-4.85f,BroadNight));
+  if(Exterior)
+  {
+      const float Target=EBMH01Night::Outdoor(Meridian?Base:Bias(W,false,true),Night,Approach);
+--- a/Source/ElasticBandManV2/AfterglowNativeQA.inl
++++ b/Source/ElasticBandManV2/AfterglowNativeQA.inl
+@@ -8,11 +8,14 @@
+     for(TActorIterator<AEBMMeridianLighting> It(GetWorld());It;++It)if(It->MountsCm.Num()==8082){Lighting=*It;break;}
+     if(!Clock||!Lighting||!Hero.Camera){Fail(TEXT("afterglow world owners"));return;}
+     struct FShot{const TCHAR* Name;P Point;double Hour;float Yaw;};
++    static const P Home=XY(Hero.GetActorLocation());
+     const FShot Shots[]={
++      {TEXT("WoodlandNight"),Home,23.,-90.f},
+       {TEXT("ApproachNight"),P(133343.614,19623.739),23.,-90.f},
+       {TEXT("MeridianNight"),P(133695.143,-51338.503),23.,-90.f},
+       {TEXT("MeridianDay"),P(133695.143,-51338.503),12.,-90.f},
+-      {TEXT("ApproachDay"),P(133343.614,19623.739),12.,-90.f}};
++      {TEXT("ApproachDay"),P(133343.614,19623.739),12.,-90.f},
++      {TEXT("WoodlandDay"),Home,12.,-90.f}};
+     static int32 Shot=0;static bool Positioned=false;static double Due=0.;
+     const bool Legacy=FParse::Param(FCommandLine::Get(),TEXT("EBMH01LegacyNight"));
+     if(Now<MiniMapTestEnd)return;
+@@ -20,6 +23,11 @@
+     const FShot& S=Shots[Shot];
+     if(!Positioned){
+       if(Now<MiniMapTestEnd)return;
++      if(Shot==0){
++        Clock->FreezeClock(true);Clock->SetHour(S.Hour);
++        Hero.SetActorRotation(FRotator(0,S.Yaw,0));SetControlRotation(FRotator(-10.,S.Yaw,0.));
++        Positioned=true;Due=Now+5.;return;
++      }
+       if(!bMiniMapExpanded){const FEBMMiniMapView View(W,H,GetControlRotation().Yaw,false);ClickAt(View.Centre.X,View.Centre.Y);}
+       AtlasCenter=S.Point;AtlasZoom=45.;AtlasPin.Reset();DevAtlasTarget.Reset();
+       const EBMAtlas::FView View(O,GetWorld(),AtlasCenter,AtlasZoom);
+@@ -38,7 +46,12 @@
+     for(const auto* Beam:Beams)if(Beam&&Beam->IsVisible()&&Beam->Intensity>0.f){++Live;Lumens+=Beam->Intensity;}
+     UE_LOG(LogTemp,Display,TEXT("H01 AFTERGLOW SHOT %s legacy=%d at=%s hour=%.2f bias=%.2f weight=%.2f beams=%d lumens=%.1f grounded=%d"),
+         S.Name,Legacy,*Hero.GetActorLocation().ToString(),Clock->GetHour(),Settings.AutoExposureBias,Hero.Camera->PostProcessBlendWeight,Live,Lumens,Hero.GetCharacterMovement()->IsMovingOnGround());
+-    if(!Legacy&&S.Hour==23.&&(Live==0||Hero.Camera->PostProcessBlendWeight<=.01f)){Fail(TEXT("active night visibility missing"));return;}
++    int32 MoonCount=0;float MoonLux=0.f;
++    TArray<UDirectionalLightComponent*> Keys;Clock->GetComponents<UDirectionalLightComponent>(Keys);
++    for(const auto* Key:Keys)if(Key && Key->IsVisible() && Key->Intensity>0){++MoonCount;MoonLux+=Key->Intensity;}
++    UE_LOG(LogTemp,Display,TEXT("WORLD MOONLIGHT %s keys=%d lux=%.1f fps=%.1f"),S.Name,MoonCount,MoonLux,1.f/FMath::Max(GetWorld()->GetDeltaSeconds(),.001f));
++    if(!Legacy&&S.Hour==23.&&(MoonCount!=1||MoonLux<199.f)){Fail(TEXT("global moonlight missing"));return;}
++    if(!Legacy&&S.Hour==12.&&MoonCount!=0){Fail(TEXT("lunar light leaked into day"));return;}
+     FString Filename=FString::Printf(TEXT("Afterglow_%s_%s.png"),Legacy?TEXT("Legacy"):TEXT("New"),S.Name);
+     FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),Filename),true,false);
+     ++Shot;Positioned=false;Due=Now+1.;
+--- a/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
++++ b/Source/ElasticBandManV2/EBMUnifiedAtlas.cpp
+@@ -5,6 +5,7 @@
+ #include "Environment/EBMDayNightCycle.h"
+ #include "MeridianFuture/EBMMeridianLighting.h"
+ #include "Components/SpotLightComponent.h"
++#include "Components/DirectionalLightComponent.h"
+ #include "Camera/CameraComponent.h"
+ #include "EBMCityCartography.h"
+ #include "Engine/Canvas.h"
