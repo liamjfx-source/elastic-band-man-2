@@ -15,7 +15,8 @@
     "material": "86c75e665e98d101e77dcc61b19d30db3b7e70c4d44443a9abaffcb6c05afe30",
     "items": 547,
     "cells": 161,
-    "hard_packages": 3577
+    "hard_packages": 3577,
+    "fitted_inventory": "a8ff0c9dbbf76da6d72e8823a2d50d5a3e8417ca336696680a76fbfb04dae667"
   },
   "evidence": {
     "time_utc": "2026-12-26T03:57:02Z",
@@ -72,5 +73,18 @@
     "EBMZermattStaticTiles.inl": "4e54f66c61fa85177b67566f89c7a6d609774782cd3a172359420cd9333e1f5f",
     "EBMZermattStaticRuntime.cpp": "219ec6d323f7b5c596c54779e14ee427f8302cbba4379653d61375abc6b580ed",
     "AlpineRail/R48Forest.cpp": "8ed6a5d61733fd78f7c10e366d895aa35037b2434a0aef9ac73c882c7caba3b0"
+  },
+  "protected_camera": [
+    "EBMZermattExposure.cpp",
+    "EBMZermattExposure.h",
+    "EBMWorld.cpp"
+  ],
+  "headless_comparison": {
+    "time_utc": "2026-12-26T04:00Z",
+    "log": "c713fd26a30db71c910d143ddf3073765936afc7bd43145f2f5086820c538c54",
+    "telemetry": "5b482e8104f2143c3bf989112fc41cf857538cb14f9e652eea4fb9ae733e5b48",
+    "min_available_physical_kib": 1088884,
+    "sampled_peak_private": 10603360256,
+    "status": "Dot reached D01 bind on NullRHI with the corrected camera, one active clock. No rendered, streaming, transport or device acceptance."
   }
 }

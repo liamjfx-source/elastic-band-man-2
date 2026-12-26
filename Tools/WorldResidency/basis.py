@@ -117,6 +117,31 @@ def tile_table(module):
     return tiles
 
 
+def donor_fit(project, upstream, stamp):
+    fit = upstream / "fit" / "inventory.json"
+    applied = read(upstream / "fitted.json")
+    ledger = read(fit)
+    require(applied["inventory"]==digest(fit) and applied["seal"]==stamp["seal"]==ledger["seal"],
+            "Expected the applied #213 native inventory")
+    require(Path(ledger["project"]).resolve()!=project and project.is_dir() and
+            (project / "Content").resolve().is_relative_to(project) and
+            (project / MODULE).resolve().is_relative_to(project), "Use an independent full private copy")
+    if stamp["tier"]=="Desktop":
+        require(digest(fit)==POLICY["desktop"]["fitted_inventory"], "Different #213 integration")
+    camera = {MODULE+"/"+name for name in POLICY["protected_camera"]}
+    for name,item in ledger["files"].items():
+        require(name.startswith(MODULE+"/") and
+                (project/name).resolve().is_relative_to(project/MODULE), "Bad parent source path")
+        if name not in camera:
+            verify_file(project/name,item["after"])
+    return dict(inventory=digest(fit),camera={key:digest(project/key) for key in sorted(camera)})
+
+
+def module_inventory(module):
+    return {p.relative_to(module).as_posix():digest(p) for p in sorted(module.rglob("*"))
+            if p.is_file() and p.suffix.lower() in (".cpp",".h",".inl",".cs",".hpp",".ipp")}
+
+
 def host_snapshot(project, parent):
     module = project / MODULE
     names = [POLICY["alpine_table"], POLICY["window_loader"], POLICY["tree_source"],
@@ -131,7 +156,9 @@ def host_snapshot(project, parent):
     game = source(module / "EBMWoodlandGameMode.cpp")
     require(all(k in game for k in ("EBMZermattStaticRuntime", "EBMZermattTownPreview", "InstallStaticTiles")),
             "Review current Zermatt activation")
-    return {name:digest(module / name) for name in names}
+    sources = module_inventory(module)
+    require(set(names)<=set(sources), "Missing native source")
+    return sources
 
 
 def start(folder, project, upstream, phase, phone_review):
@@ -145,13 +172,14 @@ def start(folder, project, upstream, phase, phone_review):
     root = "/Game/WorldResidency/" + rev
     require(not asset(project / "Content", target, True).exists() and
             not (project / "Content" / root[6:]).exists(), "Existing output. Use another isolated copy.")
+    fit = donor_fit(project,upstream,stamp)
     snapshot = host_snapshot(project, stamp)
     windows = tile_table(project / MODULE)
     request = dict(schema=1, project=project.as_posix(), parent=upstream.as_posix(),
                    parent_freeze=digest(upstream / "freeze.json"), parent_plan=stamp["plan"],
                    parent_map=plan["map"], parent_sha=audit["sha256"], tier=tier, phase=phase,
                    revision=rev, map=target, root=root, files=snapshot, table=windows,
-                   approval=phone_review, recipe=recipe())
+                   approval=phone_review, fit=fit, recipe=recipe())
     write(folder / "request.json", request)
     print("WR_REQUEST", target, digest(folder / "request.json"))
 
@@ -179,7 +207,8 @@ class Context:
                 (self.tier, self.base["map"], self.audit["sha256"], r["revision"],
                  self.base["map"][:-3] + rev, "/Game/WorldResidency/" + rev), "Crossed stages")
         if not fitted:
-            require(r["files"] == host_snapshot(self.project, self.stamp), "Private host drift")
+            require(r["fit"] == donor_fit(self.project,self.parent,self.stamp) and
+                    r["files"] == host_snapshot(self.project, self.stamp), "Private host drift")
         self.items = {row["uid"]:row for row in self.base["items"]}
 
     def path(self, key):
