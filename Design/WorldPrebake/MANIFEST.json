@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "task": "V2-210C",
+  "issue": 210,
+  "branch": "ai/codex/v2-210c",
+  "source_only": true,
+  "engine": "Unreal Engine 5.9 for Windows",
+  "parent": {
+    "pr": 215,
+    "sha": "f8fe93b55c2a2045b95da81fd8a88e1b43c374ee",
+    "manifest": "aa6305bf10a3a405241d2526b8076e25c319ae11dd8588f442af369228dd0258",
+    "pilot_manifest": "274923bb962b76bf77b7b8dd05811639e4047e562f6259a4dc4a1a37bda8f964"
+  },
+  "input": {
+    "request": "88b8359f5771ae6029ea2ad82d64cd700c9c45e56587dcb427d986067888eccd",
+    "plan": "a52e394f409180e5816386f3f22eb876d1aa8b52deb5a5f09541565eb2459938",
+    "map": "eee83ee6d40e8ab61fecd24bf2c63b5c1de5faa5e857a736d8c8b826bf868b5f",
+    "protected": "efa760627d7e6f491f82490c7bb90e835f06dc9be04381f9d54a2aa297334005",
+    "audit": "623c6fbe75a6cdfea43efd2e2565a3999583e1544d67a8bae6423b09ac4f9da0",
+    "freeze": "2c212dc1ba60b24af8972d39724a345da3e6e7a5159485800f20f881d83a7cb2",
+    "material": "86c75e665e98d101e77dcc61b19d30db3b7e70c4d44443a9abaffcb6c05afe30",
+    "items": 547,
+    "cells": 161,
+    "hard_packages": 3577,
+    "fitted_inventory": "a8ff0c9dbbf76da6d72e8823a2d50d5a3e8417ca336696680a76fbfb04dae667"
+  },
+  "scope": "D01 to Q01 alpine only. 161 grouped Meridian proxies and 37 original window source rows with one proxy and provisional map per window. No scene or service mutation in preparation.",
+  "private_only": [
+    "Intake, donor project, metadata and native window table",
+    "Content-only index, worker, dependency inventory and results",
+    "235 packages with sidecars, bundle and recipient stage",
+    "Private native commandlet logs, memory measurements and fitting evidence"
+  ],
+  "hashes": "SHA-256 of repository bytes excluding this manifest. The Git commit pins the manifest.",
+  "files": [
+    {
+      "path": "Design/WorldPrebake/DOT.md",
+      "sha256": "2bbcfcb98ab13dce6788b8a4dfb8a7cfebb8a45bba5b4e57cc685d0fc5b9a314"
+    },
+    {
+      "path": "Tools/WorldPrebake/pb_contract.py",
+      "sha256": "8d4286f58064d3febe270910a8fb37fa28a91bacb55e50ce8d4eecd4055440ab"
+    },
+    {
+      "path": "Tools/WorldPrebake/pb_inputs.py",
+      "sha256": "b837b5dedefa06822f9f7eab2a7f9cff30817064ee6826a1284f9ce7fe05662d"
+    },
+    {
+      "path": "Tools/WorldPrebake/pb_layout.py",
+      "sha256": "8f6be0303f39693e3234eb07a6869790cf05a472447ac4a8c77352bfc11cf98f"
+    }
+  ]
+}
