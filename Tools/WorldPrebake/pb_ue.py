@@ -20,7 +20,7 @@ def engine():
 
 def disk_class(reg, name):
     # Inspect on-disk metadata only. Never ask an AssetData to load its asset.
-    entries = reg.api.get_assets_by_package_name(u.Name(name), True) or []
+    entries = reg.api.get_assets_by_package_name(u.Name(name), include_only_on_disk_assets=True) or []
     require(len(entries) == 1 and str(entries[0].package_name) == name and
             str(entries[0].asset_name) == name.rsplit("/",1)[1], "Unknown or ambiguous package " + name)
     return str(entries[0].asset_class_path.asset_name)
@@ -99,6 +99,7 @@ def detail(cell, row, wanted):
             "Extra, missing or scripted actor in Alpine detail")
     a = other[0]
     require(a.get_outer().get_outer() == W.get_editor_world() and not a.get_attach_parent_actor() and
+            not a.get_attached_actors() and not a.get_editor_property("is_editor_only_actor") and
             not a.get_actor_enable_collision() and not a.get_editor_property("hidden") and
             matching(a, row) and tags(a) == sorted(wanted), "Unexpected actor, pose or plan tag")
     components = a.get_components_by_class(u.StaticMeshComponent)
@@ -106,6 +107,10 @@ def detail(cell, row, wanted):
             "Unexpected visual or gameplay component")
     c = components[0]
     require(c.get_class().get_path_name() == "/Script/Engine.StaticMeshComponent" and
+            c == a.get_editor_property("static_mesh_component") and not c.is_simulating_physics() and
+            c.get_editor_property("mobility") == u.ComponentMobility.STATIC and
+            not c.get_editor_property("render_custom_depth") and not c.get_editor_property("overlay_material") and
+            not c.get_editor_property("hidden_in_game") and
             mesh_of(c) == verify_source(row) and materials(c) == row["materials"] and
             not c.get_editor_property("override_materials") and
             not c.get_editor_property("component_tags") and not c.get_editor_property("visible") and

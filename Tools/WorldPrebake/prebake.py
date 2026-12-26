@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 
 from pb_inputs import Batch, FIRST_INTAKE, init
-from basis import code, digest, private, require, verify_file, write
+from basis import code, digest, private, require, write
 from pb_contract import (FORMAT, LIMITS, LOCAL, PARENT, copy_files, expected, far_jobs,
                          low_key, only_files, separate, sha, validate_files)
 from pb_layout import approved, project, schedule
@@ -88,6 +88,7 @@ def seal(b, token, destination):
           identity=b.ticket["identity"], intake=b.ticket["reviewed"], preparation=b.token,
           schedule=token, measurements=b.take("schedule")["measurements"], projection=layout,
           inputs=index["inputs"], deps=index["edges"], outputs=outputs, cold=cold["hard_game"],
+          physical=index["physical"],
           provenance=proof_rows, provisional=True))
     value = digest(record)
     b.put("sealed", bundle=value, schedule=token, outputs=len(outputs))

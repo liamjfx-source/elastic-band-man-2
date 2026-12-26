@@ -16,6 +16,21 @@ from pb_ue import (DEFAULTS, byte_count, check_mesh, detail, disk_class, engine,
                    input_closure, verify_edges, verify_source)
 
 
+def physical_index(b, content):
+    # These 122 are always physical. Registry lookup only, never load the
+    # terrain, buildings, masks or volumes as part of a scenery job.
+    reg = graph(content)
+    solids = [t["mesh"] for t in b.req["table"] if not t["window"]]
+    require(len(solids) == 122 and all(disk_class(reg, k) == "StaticMesh" for k in solids),
+            "Unknown solid or terrain root")
+    report = reg.report(solids)
+    forbid = {w["key"] for w in b.windows} | {r[k] for r in b.items.values() for k in ("low","high")}
+    require(not forbid.intersection(report), "Permanent dependencies already pin deferred art")
+    game = {k:n for k,n in report.items() if k.startswith("/Game/")}
+    require(all(game.values()), "Unknown physical package bytes")
+    return game
+
+
 def index(b):
     # No E.load_asset calls during indexing. The worker is a strict subset.
     content = b.index/"Content"
@@ -29,7 +44,7 @@ def index(b):
         group = set(edges[key] + edges[b.material])
         require(byte_count({k: inputs[k] for k in group}) <= LIMITS["game_hard_mib"]*MIB,
                 "Window and Meridian material too large " + key)
-    return dict(inputs=inputs, edges=edges)
+    return dict(inputs=inputs, edges=edges, physical=physical_index(b, content))
 
 
 def guard(b, key=None):

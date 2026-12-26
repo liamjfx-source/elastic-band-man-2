@@ -19,7 +19,7 @@ LOCAL = "WorldResidency/Q01"
 FORMAT = "EBM-PB-Q01-1"
 SIDECARS = (".uexp", ".ubulk", ".uptnl", ".m.ubulk", ".upayload")
 # Authoring ceilings, never claims about RAM, frame time or phone residency.
-LIMITS = dict(index_assets=180000, index_disk_mib=128*1024,
+LIMITS = dict(index_assets=12000, index_disk_mib=16384,
               game_hard_files=512, game_hard_mib=192, all_inputs_mib=1024,
               max_source_faces=220000, max_far_groups=4, max_far_faces=12000,
               max_far_decoded_mib=16, max_archive_mib=512,
@@ -219,3 +219,34 @@ def view(plan, owners):
                 source_assets=plan["source_assets"], shared=plan["shared"],
                 removed=plan["expected_removed"], stats={k: v for k,v in plan["stats"].items()
                                                         if k != "estimated_removed_asset_bytes"})
+
+
+def portable(folder, approved, recipes, deep=True):
+    """Read only the explicitly approved private payload in a separate location."""
+    import hashlib
+    from basis import encode
+    regular(folder, True)
+    file = folder/"bundle.json"
+    regular(file)
+    verify_file(file, sha(approved))
+    require({p.name for p in folder.iterdir()} == {"bundle.json", "Content"},
+            "Unexpected sibling of private payload")
+    data = read(file)
+    require(data["format"] == FORMAT and data["parent"] == PARENT and data["source"] == recipes and
+            data["limits"] == LIMITS and data["provisional"] is True, "Different adapter or recipe")
+    for key in ("identity", "preparation", "measurements", "intake", "schedule"):
+        sha(data[key])
+    record = dict(preparation=data["preparation"], projection=data["projection"],
+                  measurements=data["measurements"])
+    require(hashlib.sha256(encode(record)+b"\n").hexdigest() == data["schedule"],
+            "Portable schedule digest changed")
+    cells = data["projection"]["cells"]
+    require([c["key"] for c in cells[:161]] == ["D01_S%04d" % i for i in range(161)],
+            "Wrong D01 identity or order")
+    validate_files(cells, data["outputs"])
+    require(set(data["cold"]) == set(data["outputs"]) and
+            set(data["inputs"]) == {k for group in data["deps"].values() for k in group} and
+            len(data["deps"]) == 38, "Incomplete private dependency inventory")
+    if deep:
+        only_files(folder/"Content", data["outputs"])
+    return data

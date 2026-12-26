@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 BASE = HERE.parents[1]
 Q = HERE.parent / "WorldResidency"
 sys.path.insert(0, str(Q))
-from basis import Context, MIB, POLICY, code, digest, private, read, require, verify_file, write
+from basis import Context, MIB, POLICY, digest, private, read, require, verify_file, write
 from selection import literal_audit
 from pb_contract import (FIRST_INTAKE, FORMAT, LIMITS, LOCAL, PARENT, PARENT_MANIFEST,
                          SIDECARS, copy_files, far_jobs, fingerprint, identity, independent,

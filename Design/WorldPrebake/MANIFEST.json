@@ -34,20 +34,28 @@
   "hashes": "SHA-256 of repository bytes excluding this manifest. The Git commit pins the manifest.",
   "files": [
     {
+      "path": "Design/WorldPrebake/DECISIONS.md",
+      "sha256": "df2ed3e61f995f876746dd1b7e8b51880d81f0cbfe349963f7d603418b5b1cad"
+    },
+    {
       "path": "Design/WorldPrebake/DOT.md",
       "sha256": "2bbcfcb98ab13dce6788b8a4dfb8a7cfebb8a45bba5b4e57cc685d0fc5b9a314"
     },
     {
+      "path": "Tools/WorldPrebake/pb_admit.py",
+      "sha256": "2f5724b45691271d9eb3dfb146e81ca1acac1794afe0bc97a6ff9b64db97091e"
+    },
+    {
       "path": "Tools/WorldPrebake/pb_contract.py",
-      "sha256": "b4394c2c36696655687c8b2f877d4461cbefd7ce5a9c24f471fcb52c876b0982"
+      "sha256": "380ed8601bf383bd689c66193d206b80816f1cd42139b6b804dce50eaa37bf2e"
     },
     {
       "path": "Tools/WorldPrebake/pb_editor.py",
-      "sha256": "460599b11b5a687afc2311cf9fe4df7a683ec90f540dd8ebeadc2a650a9da2fc"
+      "sha256": "ca5f40b9634f27d47c904e4f461573e9cbce3dc73837ca7637d8ccb5ab603ed5"
     },
     {
       "path": "Tools/WorldPrebake/pb_inputs.py",
-      "sha256": "43dc4bb21bd03a2d1c250367a2f4159c919c864779caeecd4fbe7c10f8d695de"
+      "sha256": "a6147cc7fb6d481eaf943198abc1756a074f45ca8b8d609bb711b86eb7fd1ef8"
     },
     {
       "path": "Tools/WorldPrebake/pb_layout.py",
@@ -59,11 +67,15 @@
     },
     {
       "path": "Tools/WorldPrebake/pb_ue.py",
-      "sha256": "0036a3b03d1e21b4a62fc0068e8a940a7db429cdb26ef8018dc2c25326fabdea"
+      "sha256": "7f7db509e041cb7760b947054ad3df23f131e645f8591998f2f6917508b28424"
     },
     {
       "path": "Tools/WorldPrebake/prebake.py",
-      "sha256": "7013250bd693d4d17216c352e371842bbdd1a59e43243d2fd0900e0a6d9cfadb"
+      "sha256": "bd97e0fa1dac80be38037513862532d0157aa84a4be7cbb68dbf520fba7217b5"
+    },
+    {
+      "path": "Tools/WorldPrebake/recipient.py",
+      "sha256": "c96c8d2be266b74abe742d62ae248737e05f4388f9356d99606445a7eb3dc3fe"
     }
   ]
 }
