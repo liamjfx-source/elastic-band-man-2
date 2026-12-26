@@ -26,8 +26,19 @@ def binding(ctx, deep=False):
     separate(kit, folder, ctx.out, ctx.parent, ctx.project)
     data = portable(folder, config["bundle"], config["source"], deep)
     require(data["identity"] == config["identity"] == identity(ctx, deep) and
+            data["labels"] == ctx.req["labels"] and data["camera"] == ctx.req["fit"]["camera"] and
             data["intake"] == config["intake"], "Different original project, native module or tile table")
     return config, data
+
+
+def before_survey(ctx, editor):
+    # Avoid spending a full load on a recipient that cannot accept the payload.
+    _, data = binding(ctx, True)
+    verify_file(editor, data["provenance"]["editor"])
+    far_jobs(ctx)
+    for key, stamp in data["inputs"].items():
+        require(fingerprint(ctx.content, key) == stamp, "Changed dependency before survey " + key)
+    print("PB_RECIPIENT_MATCH", ctx.token, data["schedule"], flush=True)
 
 
 def install(stage, approved, bundle):
@@ -84,7 +95,8 @@ def install(stage, approved, bundle):
     (temporary/LOCAL).rename(target)
     only_files(ctx.content, data["outputs"], LOCAL)
     ctx.done("pb_import", bundle=bundle, schedule=data["schedule"], actor_inventory=code(survey["protected"]),
-             assets=code(data["outputs"]), dependencies=code(data["inputs"]), source=cfg["source"])
+             assets=code(data["outputs"]), dependencies=code(data["inputs"]), source=cfg["source"],
+             input_files=data["inputs"], far_files={k:v for k,v in data["outputs"].items() if ".uasset" in v})
     print("PB_IMPORTED_PENDING", digest(ctx.path("pb_import")), "requires pack and cold reopen")
 
 
@@ -180,7 +192,11 @@ def bake(ctx, first, count):
 def confirmed(ctx, plan, complete, count):
     """Before clone, assembly, audit and catalog seal, require all real cold receipts."""
     imported = digest(ctx.path("pb_import"))
-    ctx.receipt("pb_import")
+    imported_row = ctx.receipt("pb_import")
+    for key, stamp in imported_row["input_files"].items():
+        require(fingerprint(ctx.content,key) == stamp, "Dependency or sidecar drift " + key)
+    only_files(ctx.content, imported_row["far_files"], LOCAL+"/Far")
+    pending_files = {}
     for first in range(0,len(plan["cells"]),count):
         group = plan["cells"][first:first+count]
         hashes = {cell["key"]:digest(ctx.path("cells/"+cell["key"])) for cell in group}
@@ -194,6 +210,10 @@ def confirmed(ctx, plan, complete, count):
             rec = ctx.receipt("cells/"+cell["key"])
             require(fingerprint(ctx.content,cell["package"],True) == rec["level_files"],
                     "Detail world or sidecars changed after verification")
+            if rec["new"]:
+                pending_files[cell["package"]] = rec["level_files"]
+    require(len(pending_files) == 37, "Missing bound maps")
+    only_files(ctx.content, pending_files, LOCAL+"/Cells")
 
 
 if __name__ == "__main__":

@@ -24,6 +24,30 @@
     "hard_packages": 3577,
     "fitted_inventory": "a8ff0c9dbbf76da6d72e8823a2d50d5a3e8417ca336696680a76fbfb04dae667"
   },
+  "prior_stops": [
+    {
+      "stage": "original Q01 survey",
+      "source": "Dot 2026-12-26T04:56Z",
+      "receipt": false,
+      "available_physical_kib": 1045408,
+      "available_commit_kib": 6716392,
+      "working_set_bytes": 9663721472,
+      "private_bytes": 10264379392,
+      "log": "9769674da90d75f5d1a5dd6ac7d7b30509e5acd5d9544f5abe71ed7dd4484eae",
+      "telemetry": "9ba9a27e9c4ce47ca6cd6057dc894bc2dc89050961da9dc0e7c9ec61f245d16b"
+    },
+    {
+      "stage": "second isolated survey",
+      "source": "Dot 2026-12-26T04:57Z",
+      "receipt": false,
+      "available_physical_kib": 1281652,
+      "available_commit_kib": 6956288,
+      "working_set_bytes": 8879489024,
+      "private_bytes": 9421983744,
+      "log": "60b4eae1e412a53d0cc562b1d58ecd2f105b71b135ea66ec20903ef6708964bf",
+      "telemetry": "a82b7a888cef9130ac7a52b3ed733d59c695cd45c1808f022d824e1b432a15ef"
+    }
+  ],
   "scope": "D01 to Q01 alpine only. 161 grouped Meridian proxies and 37 original window source rows with one proxy and provisional map per window. No scene or service mutation in preparation.",
   "private_only": [
     "Intake, donor project, metadata and native window table",
@@ -39,15 +63,15 @@
     },
     {
       "path": "Design/WorldPrebake/DOT.md",
-      "sha256": "2bbcfcb98ab13dce6788b8a4dfb8a7cfebb8a45bba5b4e57cc685d0fc5b9a314"
+      "sha256": "8a4e967db3e95c8b7d2eddc50fa5c0ecf10452b13a03ac339a4d27f173fe6948"
     },
     {
       "path": "Tools/WorldPrebake/pb_admit.py",
-      "sha256": "2f5724b45691271d9eb3dfb146e81ca1acac1794afe0bc97a6ff9b64db97091e"
+      "sha256": "7cc185f708db6527d4310bacc4466b8a3310cf7488e264af1f279c8ba050ad4b"
     },
     {
       "path": "Tools/WorldPrebake/pb_contract.py",
-      "sha256": "380ed8601bf383bd689c66193d206b80816f1cd42139b6b804dce50eaa37bf2e"
+      "sha256": "c0f95e4b0e5aac47a86dd8cf4072ae9e62c40c3739aeba1db06278b3f6faffb6"
     },
     {
       "path": "Tools/WorldPrebake/pb_editor.py",
@@ -55,7 +79,7 @@
     },
     {
       "path": "Tools/WorldPrebake/pb_inputs.py",
-      "sha256": "a6147cc7fb6d481eaf943198abc1756a074f45ca8b8d609bb711b86eb7fd1ef8"
+      "sha256": "79b7a35651d081a648bc27ed99e94b37d161b24645fcd9354ddd46783c3ed100"
     },
     {
       "path": "Tools/WorldPrebake/pb_layout.py",
@@ -71,11 +95,11 @@
     },
     {
       "path": "Tools/WorldPrebake/prebake.py",
-      "sha256": "bd97e0fa1dac80be38037513862532d0157aa84a4be7cbb68dbf520fba7217b5"
+      "sha256": "3a7a8d390e464d18b4e61490c77fb07091b64b442062ce3ff50c8e1c0de0cfcd"
     },
     {
       "path": "Tools/WorldPrebake/recipient.py",
-      "sha256": "c96c8d2be266b74abe742d62ae248737e05f4388f9356d99606445a7eb3dc3fe"
+      "sha256": "19c6e417e1de9ba0b1dba7ffd323667ce0575d41c24db4664029a1be28647984"
     }
   ]
 }

@@ -86,6 +86,7 @@ def seal(b, token, destination):
     record = destination/"bundle.json"
     write(record, dict(format=FORMAT, parent=PARENT, source=b.ticket["source"], limits=LIMITS,
           identity=b.ticket["identity"], intake=b.ticket["reviewed"], preparation=b.token,
+          labels=b.req["labels"], camera=b.req["fit"]["camera"],
           schedule=token, measurements=b.take("schedule")["measurements"], projection=layout,
           inputs=index["inputs"], deps=index["edges"], outputs=outputs, cold=cold["hard_game"],
           physical=index["physical"],

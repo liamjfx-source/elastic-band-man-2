@@ -22,6 +22,11 @@ def adapt(name, text):
         return edit(text, "            from pack import bake\n", "            from pb_admit import bake\n")
     if name != "stage.py":
         return text
+    text = edit(text, '    if args.action=="survey":\n        invoke(ctx, args)\n',
+        '    if args.action=="survey":\n'
+        '        from pb_admit import before_survey\n'
+        '        before_survey(ctx, args.editor.resolve())\n'
+        '        invoke(ctx, args)\n')
     text = edit(text, 'policy.update(min_available_mib=8192,commit_headroom_mib=12288)',
                 'policy.update(min_available_mib=16384,commit_headroom_mib=18432)')
     text = edit(text, "        room(policy)\n",

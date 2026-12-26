@@ -9,7 +9,7 @@ import shutil
 import stat
 
 from basis import (MIB, POLICY, asset, code, digest, read, require, tile_table,
-                   verify_file, write)
+                   verify_file)
 
 PARENT = "f8fe93b55c2a2045b95da81fd8a88e1b43c374ee"
 PARENT_MANIFEST = "aa6305bf10a3a405241d2526b8076e25c319ae11dd8588f442af369228dd0258"
@@ -40,9 +40,18 @@ def separate(*locations):
             require(not (a.is_relative_to(b) or b.is_relative_to(a)), "Overlapping private roots")
 
 
+def extended(path):
+    # The sealed long H01/D01 filenames can exceed MAX_PATH even when the
+    # project root is short. Do not resolve symlinks before inspecting them.
+    if os.name != "nt" or str(path).startswith("\\\\?\\"):
+        return path
+    full = str(path.absolute())
+    return Path("\\\\?\\UNC\\" + full[2:] if full.startswith("\\\\") else "\\\\?\\" + full)
+
+
 def regular(path, directory=False):
     """Disallow symlinks, junctions, placeholders and shared output inodes."""
-    s = path.lstat()
+    s = extended(path).lstat()
     require(not getattr(s, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT and
             (stat.S_ISDIR(s.st_mode) if directory else stat.S_ISREG(s.st_mode) and s.st_nlink == 1),
             "Expected independent local file or folder " + str(path))
@@ -52,8 +61,9 @@ def walk(root):
     regular(root, True)
     def failed(exc):
         raise exc
-    for folder, children, files in os.walk(root, onerror=failed, followlinks=False):
-        base = Path(folder)
+    scan = extended(root)
+    for folder, children, files in os.walk(scan, onerror=failed, followlinks=False):
+        base = root/Path(folder).relative_to(scan)
         for d in children:
             regular(base/d, True)
         for name in files:
@@ -63,6 +73,7 @@ def walk(root):
 
 
 def independent(source, dest, expected):
+    source, dest = extended(source), extended(dest)
     regular(source)
     verify_file(source, sha(expected))
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -91,7 +102,7 @@ def fingerprint(content, key, world=False):
 
 def relative_files(records):
     for key, stamps in sorted(records.items()):
-        require(re.fullmatch(r"/Game/[A-Za-z0-9_/]+", key) and len(key) < 260, "Invalid package name")
+        require(re.fullmatch(r"/Game/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+", key) and len(key) < 260, "Invalid package name")
         require(set(stamps) <= {".uasset", ".umap", *SIDECARS} and
                 len({".umap", ".uasset"} & set(stamps)) == 1, "Bad package extensions")
         for ext, (size, value) in sorted(stamps.items()):
@@ -101,7 +112,7 @@ def relative_files(records):
 
 def copy_files(source, dest, records):
     for path, size, value in relative_files(records):
-        require((source/path).stat().st_size == size, "Missing package bytes")
+        require(extended(source/path).stat().st_size == size, "Missing package bytes")
         independent(source/path, dest/path, value)
 
 

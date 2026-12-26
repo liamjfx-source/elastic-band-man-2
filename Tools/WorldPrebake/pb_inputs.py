@@ -12,7 +12,7 @@ sys.path.insert(0, str(Q))
 from basis import Context, MIB, POLICY, digest, private, read, require, verify_file, write
 from selection import literal_audit
 from pb_contract import (FIRST_INTAKE, FORMAT, LIMITS, LOCAL, PARENT, PARENT_MANIFEST,
-                         SIDECARS, copy_files, far_jobs, fingerprint, identity, independent,
+                         SIDECARS, copy_files, extended, far_jobs, fingerprint, identity, independent,
                          only_files, regular, relative_files, separate, sha, walk, windows)
 
 PROJECT = "EBMPrebake.uproject"
@@ -59,6 +59,7 @@ def index_copy(project, origin):
     """No project code, redirecting configs, plugin mounts, startup Python or maps.
     This local copy trades disk for a cold registry index. Never redistribute it.
     """
+    origin = extended(origin)
     inputs, size, mains = [], 0, set()
     for path in walk(origin):
         relative = path.relative_to(origin)
@@ -172,7 +173,7 @@ class Batch:
                     "Unexpected index package")
             if deep:
                 for key, value in names.items():
-                    verify_file(content/key, value)
+                    verify_file(extended(content/key), value)
             return
         snapshot = self.take("worker")
         require(snapshot["index"] == digest(self.path("results/index")) and
