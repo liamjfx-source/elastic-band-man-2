@@ -2,13 +2,11 @@
 from __future__ import annotations
 
 import gzip
-import math
 import os
 from pathlib import Path
 import re
 import shutil
 import stat
-import sys
 
 from basis import (MIB, POLICY, asset, code, digest, read, require, tile_table,
                    verify_file, write)

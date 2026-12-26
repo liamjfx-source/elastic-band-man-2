@@ -161,7 +161,8 @@ class Batch:
         regular(folder, True)
         require(read(folder/PROJECT) == DESCRIPTOR and
                 {p.name for p in folder.glob("*.uproject")} == {PROJECT} and
-                not any((folder/name).exists() for name in ("Config", "Source", "Binaries", "Plugins")),
+                not any(any(walk(folder/name)) for name in ("Config", "Source", "Binaries", "Plugins")
+                        if (folder/name).exists()),
                 "Scratch is no longer a plain content-only project")
         content = folder/"Content"
         if action == "index":
@@ -193,8 +194,8 @@ class Batch:
         protected = {t["mesh"] for t in self.req["table"] if not t["window"]}
         allowed = {r["key"] for r in self.windows} | {material}
         stamps = {}
-        require(not protected.intersection(keys) and allowed.issuperset(set(keys) &
-                ({r["high"] for r in self.items.values()} | {r["low"] for r in self.items.values()})),
+        meridian = {r["high"] for r in self.items.values()} | {r["low"] for r in self.items.values()}
+        require(not (protected | meridian).intersection(keys),
                 "Unexpected detail or permanent mesh dependency")
         for key in sorted(keys):
             record = fingerprint(content, key)

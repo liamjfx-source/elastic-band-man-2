@@ -39,15 +39,31 @@
     },
     {
       "path": "Tools/WorldPrebake/pb_contract.py",
-      "sha256": "8d4286f58064d3febe270910a8fb37fa28a91bacb55e50ce8d4eecd4055440ab"
+      "sha256": "b4394c2c36696655687c8b2f877d4461cbefd7ce5a9c24f471fcb52c876b0982"
+    },
+    {
+      "path": "Tools/WorldPrebake/pb_editor.py",
+      "sha256": "460599b11b5a687afc2311cf9fe4df7a683ec90f540dd8ebeadc2a650a9da2fc"
     },
     {
       "path": "Tools/WorldPrebake/pb_inputs.py",
-      "sha256": "b837b5dedefa06822f9f7eab2a7f9cff30817064ee6826a1284f9ce7fe05662d"
+      "sha256": "43dc4bb21bd03a2d1c250367a2f4159c919c864779caeecd4fbe7c10f8d695de"
     },
     {
       "path": "Tools/WorldPrebake/pb_layout.py",
       "sha256": "8f6be0303f39693e3234eb07a6869790cf05a472447ac4a8c77352bfc11cf98f"
+    },
+    {
+      "path": "Tools/WorldPrebake/pb_runner.py",
+      "sha256": "4b76aa8332d5146a54880f9faa9c69352565cfb19cfc2e07621760bfa6be33e6"
+    },
+    {
+      "path": "Tools/WorldPrebake/pb_ue.py",
+      "sha256": "0036a3b03d1e21b4a62fc0068e8a940a7db429cdb26ef8018dc2c25326fabdea"
+    },
+    {
+      "path": "Tools/WorldPrebake/prebake.py",
+      "sha256": "7013250bd693d4d17216c352e371842bbdd1a59e43243d2fd0900e0a6d9cfadb"
     }
   ]
 }
