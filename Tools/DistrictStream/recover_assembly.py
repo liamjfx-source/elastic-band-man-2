@@ -3,6 +3,8 @@ Never relax any ownership invariant, never run on an assembled map.
 """
 from pathlib import Path
 import os
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import district_editor as d
 
 def main():
