@@ -112,7 +112,13 @@ def run(args):
                    EBM_DS_COUNT=str(args.batch), PYTHONDONTWRITEBYTECODE="1")
         log = logdir / (receipt.replace("/", "_") + "_" + str(time.time_ns()) + ".log")
         command = [str(editor), str(project), "-run=pythonscript", "-script=" + str(HERE / "district_editor.py"),
-                   "-unattended", "-nosound", "-nullrhi", "-nop4", "-nosplash", "-abslog=" + str(log)]
+                   "-unattended", "-nosound", "-nop4", "-nosplash", "-abslog=" + str(log)]
+        # Only initial material creation needs a renderer. Empty-cell baking, no H01 load.
+        # All later cells and large-world survey/assembly/audit stay NullRHI.
+        if action == "levels" and first == 0 and not (stage / "material.json").is_file():
+            command += ["-AllowCommandletRendering", "-d3d12"]
+        else:
+            command += ["-nullrhi"]
         print("Running", action, first, log, flush=True)
         result = subprocess.run(command, cwd=root, env=env, check=False)
         verify_file(donor, plan["source_sha256"])
