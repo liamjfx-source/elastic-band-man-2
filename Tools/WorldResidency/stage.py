@@ -10,6 +10,10 @@ import time
 from basis import (Context, HERE, POLICY, digest, private, require, start, verify_file)
 from bake_native import known_pair, room
 from selection import propose, request
+from layout import build
+
+SAMPLE = 8
+PACK = 10
 
 
 def invoke(ctx, args, record=None, **settings):
@@ -66,6 +70,23 @@ def complete(ctx, name):
     return ctx.take(name)
 
 
+def measured(ctx, proposal):
+    output = []
+    for first in range(0,len(proposal["selected"]),SAMPLE):
+        rec = complete(ctx,"measure/%05d" % first)
+        require(rec["proposal"]==digest(ctx.path("proposed")) and rec["first"]==first and
+                rec["count"]==SAMPLE, "Old sampling batch")
+        output.extend(rec["results"])
+    return output
+
+
+def packed(ctx, plan):
+    for first in range(0,len(plan["cells"]),PACK):
+        rec = complete(ctx,"pack/%05d" % first)
+        require(rec["plan"]==digest(ctx.path("plan")) and
+                rec["keys"]==[c["key"] for c in plan["cells"][first:first+PACK]], "Incomplete output")
+
+
 def parse():
     cli = argparse.ArgumentParser()
     subs = cli.add_subparsers(dest="action", required=True)
@@ -83,6 +104,9 @@ def parse():
     init.add_argument("--phone-review", help="SHA-256 of private D02 freeze.json")
     action("survey", True)
     action("propose").add_argument("--nominations", type=Path)
+    for name in ("measure","plan"):
+        action(name,name=="measure").add_argument("--approve",required=True,help="Reviewed proposed.json SHA-256")
+    action("pack",True).add_argument("--plan",required=True,help="Reviewed plan.json SHA-256")
     return cli.parse_args()
 
 
@@ -97,6 +121,24 @@ def main(args):
     elif args.action=="propose":
         complete(ctx, "survey")
         propose(ctx, args.nominations)
+    elif args.action in ("measure","plan"):
+        complete(ctx,"survey")
+        proposal = request(ctx,args.approve)
+        if args.action=="measure":
+            for first in range(0,len(proposal["selected"]),SAMPLE):
+                invoke(ctx,args,"measure/%05d" % first,first=first,count=SAMPLE,approve=args.approve)
+        else:
+            build(ctx,measured(ctx,proposal),proposal)
+    else:
+        verify_file(ctx.path("plan"),args.plan)
+        plan = ctx.plan()
+        complete(ctx,"survey")
+        proposal = request(ctx,plan["proposal"])
+        measured(ctx,proposal)
+        if args.action=="pack":
+            for first in range(0,len(plan["cells"]),PACK):
+                invoke(ctx,args,"pack/%05d" % first,first=first,count=PACK,plan=args.plan)
+            packed(ctx,plan)
 
 
 if __name__=="__main__":

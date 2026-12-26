@@ -18,8 +18,17 @@ def main():
     ctx.donor()
     if action=="survey":
         survey(ctx)
+    elif action=="measure":
+        from selection import request
+        from extract import measure
+        measure(ctx,request(ctx,os.environ["WR_APPROVE"]),int(os.environ["WR_FIRST"]),int(os.environ["WR_COUNT"]))
     else:
-        raise RuntimeError("Unknown authoring step")
+        require(digest(ctx.path("plan"))==os.environ["WR_PLAN"], "Wrong reviewed plan")
+        if action=="pack":
+            from pack import bake
+            bake(ctx,int(os.environ["WR_FIRST"]),int(os.environ["WR_COUNT"]))
+        else:
+            raise RuntimeError("Unknown authoring step")
     ctx.donor()
     u.log("WR_COMPLETE " + action + " " + ctx.token + " " + os.environ["WR_RECORD"])
 
