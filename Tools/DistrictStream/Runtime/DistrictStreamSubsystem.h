@@ -25,6 +25,7 @@ private:
     TSharedPtr<FEBMDistrictRun> Data;
     FDelegateHandle Added;
     FDelegateHandle Removed;
+    FDelegateHandle ResourceWarning;
     void LevelAdded(ULevel* Level, UWorld* World);
     void LevelRemoved(ULevel* Level, UWorld* World);
 };

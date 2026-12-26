@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "task": "V2-210",
+  "pull_request": 211,
+  "branch": "ai/codex/v2-210",
+  "base": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
+  "scope": "Private native reproduction kit for the first Meridian pilot. No distributable maps, private masters, native test or measured device results.",
+  "inputs": {
+    "map": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01",
+    "map_sha256": "8a0c892cd995538ff08535fb45c638d1a685e6e0b1aa1ee9ee47b4bafbf8aa50",
+    "procedural_manifests": {
+      "P02": "fe981f019187794bd721e55fd56db8a4ab48e711b55667803d1a61411e6c20f2",
+      "C1": "8873a250c273998989ee5a52c2e831788d6382d210ad7ee271d5190cc1a4c2d1",
+      "E1": "4040fc054a820ba14581802dfc2d35249c4e9f33a8dad075d06582ca7b1aabc8"
+    },
+    "service_references": "Tools/DistrictStream/STAGE.json native_reference, from Tools/MeridianRoadPassage/STAGE.json outputs and unchanged, Tools/MeridianCounters/STAGE.json outputs",
+    "engine": "Unreal Engine 5.9, private fitted #208 Editor and Game projects",
+    "excluded": "Independent #209 and #212, V1, saves, live launchers and old releases"
+  },
+  "revisions": {
+    "Desktop": {
+      "world": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_D01",
+      "root": "/Game/DistrictStream/D01"
+    },
+    "Phone": {
+      "world": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_D02",
+      "root": "/Game/DistrictStream/D02"
+    }
+  },
+  "private_outputs": {
+    "geometry": "plan.json and geometry/<batch>_{Far,Near}.json.gz, exact batch IDs and digests assigned by author.py",
+    "ue": "levels/<cell>.json, material.json, assembled.json, audit.json including individual maps, original and generated asset digests",
+    "seal": "freeze.json, maps.txt and DistrictStreamCatalog.inl, one per target and project",
+    "fit": "fit/inventory.json including per-source hashes and new files, delta.patch, fitted.json, unfit/ originals",
+    "deployment": "cook_<platform>/receipt.json, comparison.json, private native binary receipts and evidence/<name>.json required from Dot"
+  },
+  "file_hashing": "SHA-256 on repository bytes. This manifest is excluded. The commit identifies the manifest itself.",
+  "files": [
+    {
+      "path": "Design/DistrictStream/ARCHITECTURE.md",
+      "sha256": "025c3fac977445e3465486fbfc3f44e36a44578219f7d9ef9cd8b43979429eec"
+    },
+    {
+      "path": "Design/DistrictStream/DOT.md",
+      "sha256": "38e8f10ca7ec884e7289dc0ebda8150ede56ebaeb9b5fadfc27cd8a60fd34172"
+    },
+    {
+      "path": "Tools/DistrictStream/Runtime/DistrictStreamAPI.h",
+      "sha256": "b1482479d97fb4d0bf70271a021858932d77140a82bc0a94fb461b3d91569605"
+    },
+    {
+      "path": "Tools/DistrictStream/Runtime/DistrictStreamModel.h",
+      "sha256": "acac0299a0e523758a4586849314f15a523caaa8bd7fbca1c5e4c6b0c323db76"
+    },
+    {
+      "path": "Tools/DistrictStream/Runtime/DistrictStreamSubsystem.cpp",
+      "sha256": "4010c602ce8b0be2e25f92e59e5c472065326d93e953fd04b9a5b414820d193f"
+    },
+    {
+      "path": "Tools/DistrictStream/Runtime/DistrictStreamSubsystem.h",
+      "sha256": "67c0ba5fdb98e93b14b3ce8307e349e68989c7670dc6dc6095c76b2fcdd50e74"
+    },
+    {
+      "path": "Tools/DistrictStream/STAGE.json",
+      "sha256": "8baac118a89933ef57a20aec0366787fa18ab6b6feb804bd286f8d0d49206a29"
+    },
+    {
+      "path": "Tools/DistrictStream/author.py",
+      "sha256": "4e74cbd83e4a6c1f7eb2595e367bb746fdcb5cdb13b2d5d3be2bc4e16d4a3cb0"
+    },
+    {
+      "path": "Tools/DistrictStream/bake_native.py",
+      "sha256": "e103bb47e5e49d347f9140a342d7f4de52e72c8efdfb3b9b0aecab7323373a9d"
+    },
+    {
+      "path": "Tools/DistrictStream/cook_inputs.py",
+      "sha256": "cf95cd7d5bdcfc5221456a7d4f56f32c004948248aac6ef1ade956c7cd1121c5"
+    },
+    {
+      "path": "Tools/DistrictStream/district_editor.py",
+      "sha256": "b03613e23954c0a584623e5034ed3bcd4f6357f958f78520ea0a070a4ea84f85"
+    },
+    {
+      "path": "Tools/DistrictStream/freeze.py",
+      "sha256": "25e9f9b1a7029b89d5ec54b9db9f74a74625687cc5e32265986a36a14187ade6"
+    },
+    {
+      "path": "Tools/DistrictStream/native_fit.py",
+      "sha256": "c2b0db74ba129642e5f88a31f7688947ceb15eee2b6d7298c7b1c7c8787c35cb"
+    },
+    {
+      "path": "Tools/DistrictStream/residency_report.py",
+      "sha256": "76f95ca93d098af7b9a94b4f4cef206e41a39da133b315cc622b2bb4750f3571"
+    },
+    {
+      "path": "Tools/DistrictStream/streamkit.py",
+      "sha256": "6527790afd1bb3312d2e636a9bcec6152f6b358f724c8edb629367feba47cfbf"
+    }
+  ]
+}

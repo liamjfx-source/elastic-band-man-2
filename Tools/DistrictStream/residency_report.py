@@ -25,6 +25,8 @@ def report(stage, log):
     latency, reclaim, p95s, stalls, issues = [], [], [], [], []
     room_min = {}
     bound = False
+    elapsed_ms = 0.
+    mode = None
     with log.open(encoding="utf-8-sig", errors="replace") as source:
         for number, line in enumerate(source, 1):
             if "LogEBMDistrict:" not in line or "DS " not in line:
@@ -37,6 +39,8 @@ def report(stage, log):
                 require(d["plan"] == "EBM_DS_PLAN_" + rec["plan"] and d["map"] == rec["map"] and
                         d["tier"] == rec["tier"].lower() and int(d["cells"]) == len(cells) and
                         int(d["proxies"]) == len(plan["items"]), "Log belongs to a different build")
+                mode = d["mode"]
+                require(mode in ("stream", "baseline"), "Unknown comparison mode")
                 bound = True
                 continue
             if not bound:
@@ -68,15 +72,18 @@ def report(stage, log):
                     shown.discard(k)
                     reclaim.append(float(d["after_ms"]))
             elif action == "budget":
-                for key in ("pending", "draining", "charged", "resident_mib", "used_virtual_mib", "errors"):
+                for key in ("pending", "draining", "charged", "resident_mib", "used_virtual_mib",
+                            "process_peak_ram_mib", "process_peak_virtual_mib", "errors"):
                     peaks[key] = max(peaks[key], int(d[key]))
                 for key in ("available_ram_mib", "available_commit_mib"):
-                    room_min[key] = min(room_min.get(key, int(d[key])), int(d[key]))
+                    if int(d[key]) >= 0:
+                        room_min[key] = min(room_min.get(key, int(d[key])), int(d[key]))
                 stats["pressure_windows"] += int(d["pressure"])
                 if int(d["charged"]) != len(current):
                     issues.append([number, "reservation counter mismatch"])
             elif action == "frames":
                 stats["sampled_frames"] += int(d["count"])
+                elapsed_ms += float(d["window_ms"])
                 p95s.append(float(d["wall_p95"]))
                 stalls.append(float(d["wall_max"]))
             elif action in ("still", "quarantined", "missing", "invalid"):
@@ -86,12 +93,15 @@ def report(stage, log):
                    ("estimated_bytes", policy["detail_mib"] * MIB), ("triangles", policy["detail_faces"])):
         if peaks[k] > cap:
             issues.append([0, "observed policy overrun", k])
-    if not reentered:
+    if mode == "baseline" and (stats["request"] or peaks["charged"]):
+        issues.append([0, "the proxy baseline requested detail"])
+    if mode == "stream" and not reentered:
         issues.append([0, "no visible -> GC release -> visible sequence for the same key"])
     if not stats["frames"]:
         issues.append([0, "no frame windows"])
-    return {"schema":1, "plan":rec["plan"], "tier":plan["tier"], "log_sha256":digest(log),
+    return {"schema":1, "plan":rec["plan"], "tier":plan["tier"], "mode":mode, "log_sha256":digest(log),
             "status":"investigate" if issues or peaks["errors"] else "counters only",
+            "wall_frames_per_second":1000. * stats["sampled_frames"] / elapsed_ms if elapsed_ms else None,
             "observations":stats, "peaks":peaks, "minimum_sampled_headroom":room_min,
             "load_ms_p50":percentile(latency,.5), "load_ms_p95":percentile(latency,.95),
             "load_ms_max":percentile(latency,1), "release_ms_p95":percentile(reclaim,.95),

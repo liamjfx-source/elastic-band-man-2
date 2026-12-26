@@ -20,6 +20,8 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameters.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
+#include <atomic>
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -108,6 +110,8 @@ namespace EBMDS
         int64 FreeCommit = 0;
         int64 Physical = 0;
         int64 Virtual = 0;
+        int64 PeakPhysical = 0;
+        int64 PeakVirtual = 0;
 
         void Sample()
         {
@@ -115,6 +119,8 @@ namespace EBMDS
             FreePhysical = static_cast<int64>(Stats.AvailablePhysical);
             Physical = static_cast<int64>(Stats.UsedPhysical);
             Virtual = static_cast<int64>(Stats.UsedVirtual);
+            PeakPhysical = static_cast<int64>(Stats.PeakUsedPhysical);
+            PeakVirtual = static_cast<int64>(Stats.PeakUsedVirtual);
             // Virtual address space on mobile is not a page-file commitment limit.
             FreeCommit = -1;
 #if PLATFORM_WINDOWS
@@ -162,15 +168,18 @@ struct FEBMDistrictRun
     EBMDayNight::Room Schedule;
     EBMDS::FHint Hints[EBMDS::IntentCount];
     EBMDS::FStreamHeadroom Memory;
+    TSharedRef<std::atomic<bool>, ESPMode::ThreadSafe> Trim =
+        MakeShared<std::atomic<bool>, ESPMode::ThreadSafe>(false);
     FVector2D Previous = FVector2D::ZeroVector;
     FVector2D PreviousView = FVector2D::ZeroVector;
     TWeakObjectPtr<AActor> PreviousTarget;
     double LastSample = 0., Next = 0., NextClock = 0., NextReport = 0., NextMemory = 0.;
-    double ResumeAfter = 0., NextGC = 0.;
+    double ResumeAfter = 0., NextGC = 0., NextOwnerCheck = 0.;
     float WindowLevel = 0.f;
     bool bValid = false;
     bool bPressure = false;
     bool bProfile = false;
+    bool bProxyOnly = false;
     bool bRequestGC = false;
     bool bAdmissionBlocked = false;
     int32 Accepted = 0, Retired = 0, Failed = 0;
@@ -213,11 +222,27 @@ struct FEBMDistrictRun
             ++Seen;
         }
         if (Seen != BatchCount) return false;
+        // A cold process can still preload art through a CDO, manager rule or
+        // synchronous gameplay cache outside the persistent map's hard graph.
+        // Do not charge that memory twice or hide the unexpected resident.
+        int32 Preloaded = 0;
+        for (const FBatch& Batch : Catalog::Items)
+            if (FSoftObjectPath(FString(Batch.High)).ResolveObject())
+            {
+                if (++Preloaded <= 6)
+                    UE_LOG(LogEBMDistrict, Warning, TEXT("DS preloaded batch=%s"), Batch.Tag);
+            }
+        if (Preloaded)
+        {
+            UE_LOG(LogEBMDistrict, Error, TEXT("DS invalid initial residency count=%d"), Preloaded);
+            return false;
+        }
         bProfile = FParse::Param(FCommandLine::Get(), TEXT("EBMStreamStats"));
+        bProxyOnly = FParse::Param(FCommandLine::Get(), TEXT("EBMStreamProxiesOnly"));
         bRequestGC = FParse::Param(FCommandLine::Get(), TEXT("EBMStreamReclaim"));
-        UE_LOG(LogEBMDistrict, Display, TEXT("DS bound map=%s tier=%s cells=%d proxies=%d plan=%s"),
+        UE_LOG(LogEBMDistrict, Display, TEXT("DS bound map=%s tier=%s cells=%d proxies=%d plan=%s mode=%s"),
                Catalog::Map, Catalog::IsPhone ? TEXT("phone") : TEXT("desktop"),
-               Count, Seen, Catalog::PlanTag);
+               Count, Seen, Catalog::PlanTag, bProxyOnly ? TEXT("baseline") : TEXT("stream"));
         return true;
     }
 
@@ -232,8 +257,9 @@ struct FEBMDistrictRun
     {
         if (Now < NextClock) return;
         NextClock = Now + (EBMDS::Catalog::IsPhone ? 1. : .4);
-        if (!Clock.IsValid() || !Clock->IsActorTickEnabled())
+        if (!Clock.IsValid() || !Clock->IsActorTickEnabled() || Now >= NextOwnerCheck)
         {
+            NextOwnerCheck = Now + 3.;
             Clock = EBMDS::FindClock(W);
             if (!Clock.IsValid())
             {
@@ -561,7 +587,7 @@ struct FEBMDistrictRun
             if (S.Phase == EPhase::Loading) { ++Pending; PendingBytes += C.Bytes; }
             if (S.Phase == EPhase::Visible) ++Shown;
             if (S.Phase == EPhase::Draining) { ++Draining; continue; }
-            if (S.Phase == EPhase::Rejected || bPressure || !Clock.IsValid()) continue;
+            if (bProxyOnly || S.Phase == EPhase::Rejected || bPressure || !Clock.IsValid()) continue;
             const double Score = Rank(C, Limits, Eye, Hints, IntentCount, Now, S.Charged(), S.Near);
             if (Score < 1.e11) Choices.Add(FChoice{I, Score});
         }
@@ -618,25 +644,28 @@ struct FEBMDistrictRun
             NextReport = Now + 2.;
             if (FrameMs.Num() > 1)
             {
+                double ElapsedMs = 0.;
+                for (float Ms : FrameMs) ElapsedMs += Ms;
                 FrameMs.Sort();
                 const int32 P95 = FMath::Clamp(FMath::CeilToInt(FrameMs.Num() * .95) - 1, 0, FrameMs.Num()-1);
                 UE_LOG(LogEBMDistrict, Display,
-                    TEXT("DS frames count=%d wall_p50=%.2f wall_p95=%.2f wall_max=%.2f"),
-                    FrameMs.Num(), FrameMs[FrameMs.Num()/2], FrameMs[P95], FrameMs.Last());
+                    TEXT("DS frames count=%d wall_p50=%.2f wall_p95=%.2f wall_max=%.2f window_ms=%.2f"),
+                    FrameMs.Num(), FrameMs[FrameMs.Num()/2], FrameMs[P95], FrameMs.Last(), ElapsedMs);
             }
             FrameMs.Reset();
             UE_LOG(LogEBMDistrict, Display,
-                TEXT("DS budget shown=%d pending=%d draining=%d charged=%d estimate=%lld peak_estimate=%lld triangles=%d accepted=%d released=%d errors=%d max_ms=%.1f resident_mib=%lld used_virtual_mib=%lld available_ram_mib=%lld available_commit_mib=%lld pressure=%d"),
+                TEXT("DS budget shown=%d pending=%d draining=%d charged=%d estimate=%lld peak_estimate=%lld triangles=%d accepted=%d released=%d errors=%d max_ms=%.1f resident_mib=%lld used_virtual_mib=%lld process_peak_ram_mib=%lld process_peak_virtual_mib=%lld available_ram_mib=%lld available_commit_mib=%lld pressure=%d"),
                 Shown, Pending, Draining, Committed.Levels, Committed.Bytes, PeakCharge, Committed.Triangles,
                 Accepted, Retired, Failed, WorstLatency * 1000., Memory.Physical / MiB, Memory.Virtual / MiB,
-                Memory.FreePhysical / MiB, Memory.FreeCommit / MiB, int32(bPressure));
+                Memory.PeakPhysical / MiB, Memory.PeakVirtual / MiB, Memory.FreePhysical / MiB,
+                Memory.FreeCommit < 0 ? -1LL : Memory.FreeCommit / MiB, int32(bPressure));
         }
     }
 
     void Hint(FVector2D XY, EBMDS::EIntent Intent, bool bRequired)
     {
         const int32 Index = static_cast<int32>(Intent);
-        if (!bValid || Index >= EBMDS::IntentCount || XY.ContainsNaN()) return;
+        if (!bValid || bProxyOnly || Index >= EBMDS::IntentCount || XY.ContainsNaN()) return;
         const double Wait = Intent == EBMDS::EIntent::Stretch ? 1.5 :
                             (Intent == EBMDS::EIntent::Route ? 1.2 : 12.);
         const bool bChanged = (Hints[Index].XY - XY).SizeSquared() > 1000.*1000. ||
@@ -695,6 +724,10 @@ void UEBMDistrictStreamSubsystem::OnWorldBeginPlay(UWorld& InWorld)
         UE_LOG(LogEBMDistrict, Error, TEXT("DS invalid proxy ledger. Keep persistent world. Services closed."));
         return;
     }
+    // Platform notifications can arrive outside game tick. Never touch a
+    // world, allocate a package or issue a synchronous purge in the callback.
+    ResourceWarning = FCoreDelegates::ApplicationShouldUnloadResourcesDelegate.AddLambda(
+        [Signal = Data->Trim]() { Signal->store(true, std::memory_order_relaxed); });
     Added = FWorldDelegates::LevelAddedToWorld.AddUObject(this, &UEBMDistrictStreamSubsystem::LevelAdded);
     Removed = FWorldDelegates::LevelRemovedFromWorld.AddUObject(this, &UEBMDistrictStreamSubsystem::LevelRemoved);
 }
@@ -735,6 +768,14 @@ void UEBMDistrictStreamSubsystem::Tick(float DeltaTime)
             Data->FrameMs.Add(static_cast<float>((Now - Data->PreviousTick) * 1000.));
         Data->PreviousTick = W->IsPaused() ? 0. : Now;
     }
+    if (Data->Trim->exchange(false, std::memory_order_relaxed))
+    {
+        Data->ResumeAfter = Now + 12.;
+        Data->Next = Data->NextMemory = 0.;
+        Data->bPressure = true;
+        if (Data->AtlasAction) Data->AtlasDeadline = Now;
+        UE_LOG(LogEBMDistrict, Warning, TEXT("DS resource_warning returning to resident proxies"));
+    }
     if (Now < Data->Next) return;
     Data->Next = Now + (EBMDS::Catalog::IsPhone ? .18 : .09);
     Data->ClockSample(*W, Now);
@@ -750,6 +791,8 @@ TStatId UEBMDistrictStreamSubsystem::GetStatId() const
 
 void UEBMDistrictStreamSubsystem::Deinitialize()
 {
+    if (ResourceWarning.IsValid())
+        FCoreDelegates::ApplicationShouldUnloadResourcesDelegate.Remove(ResourceWarning);
     FWorldDelegates::LevelAddedToWorld.Remove(Added);
     FWorldDelegates::LevelRemovedFromWorld.Remove(Removed);
     if (Data && Data->bValid && GetWorld() && !GetWorld()->bIsTearingDown)
@@ -773,7 +816,7 @@ namespace EBMDS
         static const bool Approved = Ticket(TEXT("EBMDistrictServices="));
         if (!Approved || !Pilot(W)) return false;
         const auto* Sub = W->GetSubsystem<UEBMDistrictStreamSubsystem>();
-        return Sub && Sub->Run() && Sub->Run()->bValid;
+        return Sub && Sub->Run() && Sub->Run()->bValid && !Sub->Run()->bProxyOnly;
     }
 
     void Prime(UWorld* W, FVector2D XY, EIntent Intent)
@@ -793,7 +836,7 @@ namespace EBMDS
 
     void AwaitPin(UWorld* W, FVector2D Point, TFunction<bool(EAtlasState)> Callback)
     {
-        if (auto* R = Current(W); R && R->bValid)
+        if (auto* R = Current(W); R && R->bValid && !R->bProxyOnly)
         {
             R->Hint(Point, EIntent::Atlas, true);
             R->AtlasDeadline = FPlatformTime::Seconds() + 11.;
@@ -806,8 +849,17 @@ namespace EBMDS
     {
         if (!Candidate(W)) return true;
         auto* R = Current(W);
-        if (!R || !R->bValid) return false;
-        R->Hint(Destination, Intent, true);
-        return R->CanEnter(Destination);
+        if (!R || !R->bValid || R->bProxyOnly) return false;
+        if (R->bPressure) return false;
+        const bool Ready = R->CanEnter(Destination);
+        if (Ready)
+        {
+            // After the handoff the pawn becomes the source. Do not reserve a
+            // second mandatory footprint if the next journey starts promptly.
+            Clear(W, Intent);
+            R->Hint(Destination, Intent, false);
+        }
+        else R->Hint(Destination, Intent, true);
+        return Ready;
     }
 }

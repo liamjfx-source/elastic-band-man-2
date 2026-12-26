@@ -156,7 +156,9 @@ def survey():
     require(L.load_level(BASE) and current() == BASE, "Open reviewed H01")
     proof, _, _ = inventory()
     verify_parent()
-    stamp("survey", protected=proof, count=len(ROWS))
+    stamp("survey", protected=proof, project=CONTENT.parent.as_posix(), count=len(ROWS),
+          baseline=BASE, donor_sha256=PLAN["source_sha256"], removal_count=len(PLAN["retired"]),
+          detail=PLAN["stats"], landing=PLAN["arrival"], pinned=PLAN["pinned"])
     u.log("EBM_DS_SURVEY " + digest(STAGE / "survey.json"))
 
 
@@ -351,6 +353,11 @@ def audit():
     for flag in ("hard_package_references", "soft_package_references", "hard_management_references",
                  "soft_management_references", "searchable_names"):
         opts.set_editor_property("include_" + flag, flag == "hard_package_references")
+    # Newer engines split game dependencies from editor-only dependencies.
+    # A preview thumbnail or the editor's source reference is not a game pin.
+    if hasattr(opts, "include_game_package_references"):
+        opts.set_editor_property("include_game_package_references", True)
+        opts.set_editor_property("include_editor_only_package_references", False)
     cache = {}
     def closure(name):
         found = {name}
@@ -394,7 +401,8 @@ def main():
     verify_parent()
     action = os.environ["EBM_DS_ACTION"]
     if action != "survey":
-        verify_record(STAGE, PLAN, "survey")
+        info = verify_record(STAGE, PLAN, "survey")
+        require(Path(info["project"]).resolve() == CONTENT.parent, "Different project")
         require(os.environ.get("EBM_DS_APPROVE") == digest(STAGE / "survey.json"), "Review survey stamp")
     {"survey": survey, "levels": levels, "assemble": assemble, "audit": audit}[action]()
     verify_parent()

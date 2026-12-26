@@ -14,7 +14,13 @@ def checked(stage, project):
     plan = contract(stage)
     content = project / "Content"
     require((project / "ElasticBandManV2.uproject").is_file(), "Expected isolated native project")
+    survey = verify_record(stage, plan, "survey")
+    require(Path(survey["project"]).resolve() == project, "Unexpected candidate")
     rec = verify_record(stage, plan, "audit")
+    require(rec["protected"] == survey["protected"], "Ownership mismatch")
+    if (stage / "runs").exists():
+        require(verify_record(stage, plan, "runs/audit")["receipt"] == digest(stage / "audit.json"),
+                "Audit process did not report success")
     require(rec["hard_pins"] == 0 and rec["parked"] == 112 and
             rec["registry"] == "fresh-process-hard-package-closure", "Complete cold editor audit first")
     require(set(rec["packages"]) == {c["package"] for c in plan["cells"]}, "Missing maps")

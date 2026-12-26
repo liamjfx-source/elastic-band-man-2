@@ -193,6 +193,15 @@ def movement(edit, source, notes):
     cab.insert(r'^[ \t]*bReturn=true;\s*(?=if\(bBus\))',
                r'''EBMDS::Prime(GetWorld(),EBMDS::XY(Start.GetLocation()),EBMDS::EIntent::Stop);
     ''', "never disable the collision-verified free escape", False)
+    cab.insert(r'^[ \t]*const FTransform& Destination=Stops\[Port\]\.Stand;',
+               r'''
+    // A continuous journey can arrive between two pressure samples. Hold
+    // the seat and existing quote through the last door frame as well.
+    if(!bReturn && !EBMDS::CanArrive(GetWorld(),EBMDS::XY(Destination.GetLocation()),EBMDS::EIntent::Stop))
+    {
+        Blocked(TEXT("Preparing the stop. Wait or return free."));
+        return;
+    }''', "normal and express dismount before door, floor and payment checks", False)
     require("Receipt.Settle" in cab.src and "Quote.Current" in cab.src and
             "Bus->Drive" in cab.src and "TryAlight()" in cab.src, "Use the joined #204 host")
 
