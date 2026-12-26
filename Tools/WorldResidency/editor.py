@@ -1,0 +1,28 @@
+"""Editor entry point. Native owner only, in a private disposable copy."""
+import os
+from pathlib import Path
+import sys
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from basis import Context, digest, require
+from survey import W, survey
+
+
+def main():
+    ctx = Context(os.environ["WR_FOLDER"])
+    content = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir())).resolve()
+    require(content == ctx.content and not W.get_game_world() and
+            not u.EditorLoadingAndSavingUtils.get_dirty_map_packages(), "Wrong or dirty project")
+    action = os.environ["WR_STEP"]
+    ctx.donor()
+    if action=="survey":
+        survey(ctx)
+    else:
+        raise RuntimeError("Unknown authoring step")
+    ctx.donor()
+    u.log("WR_COMPLETE " + action + " " + ctx.token + " " + os.environ["WR_RECORD"])
+
+
+if __name__ == "__main__":
+    main()
