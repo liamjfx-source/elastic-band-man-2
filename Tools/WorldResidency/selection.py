@@ -28,6 +28,8 @@ def blocked(tags):
     if not tags:
         return "no authored identity"
     for tag in tags:
+        if tag in {"RideId=GhostStation", "RideId=AlpineExpress", "RideId=SpiralHelterSkelter"}:
+            return "fixed ride path, rails or slide"
         if tag=="EBM_RIVERCREST_DRY_RIDE_ART" or tag.startswith("RideId="):
             continue
         # No site can move these via a supplementary nomination.
@@ -88,7 +90,9 @@ def scope(ctx, survey, nominations=None):
             name = item["actor"]
             row = survey["candidates"][name]
             require(row["region"]=="unassigned" and row["fingerprint"]==item["fingerprint"] and
-                    row["tags"]==item["tags"] and not blocked(row["tags"]) and item["reason"].strip() and
+                    row["tags"]==item["tags"] and row["selector"]==item["selector"] and
+                    (not row["tags"] or not blocked(row["tags"])) and item["reason"].strip() and
+                    item.get("reviewed_no_gameplay_or_loader") is True and
                     name not in extras and name not in excluded and
                     re.fullmatch(r"[a-z][a-z0-9_]{1,25}", item["region"]) and
                     item["region"] not in ("alpine","meridian","unassigned","park") and
@@ -114,13 +118,11 @@ def scope(ctx, survey, nominations=None):
                 or mesh in literals or not ledger["bytes"] or not ledger["triangles"]):
             reasons["shared, protected or loaded from code"]+=1
             continue
-        if len(names)>32 or not re.fullmatch(r"/Game/[A-Za-z0-9_/]+",mesh):
+        if len(names)>2048 or not re.fullmatch(r"/Game/[A-Za-z0-9_/]+",mesh):
             reasons["high fanout or unsupported path"]+=1
             continue
-        lo = [min(r["centre"][i]-r["extent"][i] for r in rows) for i in range(2)]
-        hi = [max(r["centre"][i]+r["extent"][i] for r in rows) for i in range(2)]
-        if max(b-a for a,b in zip(lo,hi)) > ctx.budget["slot_range_cm"]:
-            reasons["scattered users or broad artwork"]+=1
+        if any(2*max(r["extent"][:2]) > ctx.budget["slot_range_cm"] for r in rows):
+            reasons["single piece too broad"]+=1
             continue
         approved.append(dict(key=mesh, region=region, actors=rows))
     # All masks and volumes stay in the persistent map. Only the exact visual

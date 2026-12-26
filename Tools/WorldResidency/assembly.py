@@ -21,7 +21,9 @@ def inventory(ctx, plan):
     for cell in plan["cells"]:
         rec = check(ctx,cell)
         levels[cell["package"]] = rec["sha"]
-        require(not set(rec["assets"]).intersection(assets), "A mesh spans multiple batches")
+        for key in set(rec["assets"]).intersection(assets):
+            require(key in plan["shared"] and assets[key]==rec["assets"][key],
+                    "Unapproved shared package or divergent bytes")
         assets.update(rec["assets"])
         faces += rec["faces"]
     require(faces==plan["stats"]["total_far"] and len(levels)==len(plan["cells"]) and
@@ -69,6 +71,7 @@ def original_tags(a):
 
 def expected_tags(ctx, row, original):
     return sorted(original + ["EBM_DS_PROXY",item_tag(row["uid"]),annotation(ctx)] +
+                  ([row["selector"]] if row.get("selector") else []) +
                   ([] if row["lead"] else ["EBM_WR_MEMBER"]) +
                   (["EBM_WR_WINDOW"] if row["region"]=="alpine" else []))
 
@@ -143,6 +146,11 @@ def assemble(ctx):
         c = plain(a)
         c.set_editor_property("override_materials",[])
         c.set_static_mesh(loaded(row["low"]))
+        if not window and uid not in ctx.items:
+            # An aggregate is wider than its lead. Never inherit a per-prop
+            # fade distance that can remove an adjacent silhouette.
+            c.set_editor_property("ld_max_draw_distance",0.0)
+            c.set_editor_property("never_distance_cull",True)
         if not row["lead"] or window:
             c.set_editor_property("component_tags",[])
         # Non-leads retain their original service-facing tags and transform,
@@ -182,6 +190,7 @@ def hard_edges(ctx,plan,survey):
     unexpected = resident.keys() - before.keys() - lows - {ctx.map}
     require(not unexpected, "Unexpected new host dependencies " + str(sorted(unexpected)[:8]))
     cell_reach = {}
+    shared = {p:[] for p in plan["shared"]}
     for cell in plan["cells"]:
         key = cell["package"]
         reach = registry.closure([key])
@@ -190,8 +199,11 @@ def hard_edges(ctx,plan,survey):
                 not reach.intersection(lows | hosts | obsolete | old_lows | (originals-needed)),
                 "Cross-cell hard pin or parent dependency " + key)
         require(ctx.tier!="Phone" or not reach.intersection(originals),"Phone references full desktop art")
+        for shared_key in needed & shared.keys():
+            shared[shared_key].append(len(cell_reach))
         cell_reach[key] = dict(count=len(reach), hard=code(sorted(reach)),
                                exclusive=sorted(reach-resident.keys()))
+    require(shared==plan["shared"], "Cell users of shared native meshes differ from the catalog")
     released = before.keys()-resident.keys()-hosts
     added = resident.keys()-before.keys()-hosts
     require(all(before[p] for p in removed) and all(resident[p] for p in lows),

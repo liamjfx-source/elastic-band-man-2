@@ -44,6 +44,13 @@ def packed_header(ctx,plan):
     require(plan["cells"][:inherited]==ctx.base["cells"] and inherited==len(ctx.base["cells"]),
             "Parent cell order changed")
     packed = []
+    owners = []
+    declared = {}
+    for group_id,(path,indices) in enumerate(sorted(plan["shared"].items())):
+        require(len(indices)>1 and sorted(set(indices))==indices and indices[0]>=inherited and
+                indices[-1]<len(plan["cells"]),"Invalid shared ownership")
+        declared[path]=(group_id,len(owners),len(indices))
+        owners.extend(indices)
     for i,cell in enumerate(plan["cells"]):
         for j,uid in enumerate(cell["items"]):
             row = table[uid]
@@ -53,11 +60,14 @@ def packed_header(ctx,plan):
             require((i<inherited)==(uid in ctx.items) and row["lead"]==(j==0) and
                     (not window or len(cell["items"])==1) and len(pose)==6 and
                     all(math.isfinite(x) for x in pose) and min(row["scale"])>0, "Invalid packed slot")
-            fields = [original,str(row["lead"]).lower(),str(window).lower(),*map(str,pose)]
+            shared = declared.get(row["high"],(-1,0,0))
+            fields = [original,str(row["lead"]).lower(),str(window).lower(),*map(str,pose),*map(str,shared)]
             packed.append("    {" + ", ".join(fields) + "},")
     fingerprint = text("EBM_DS_PLAN_"+ctx.req["parent_plan"])
     lines = ["namespace EBMDS::Packed","{",
-             "struct FSlot { const TCHAR* Source; bool Lead, Window; double Pitch,Yaw,Roll,X,Y,Z; };",
+             "struct FSlot { const TCHAR* Source; bool Lead, Window; double Pitch,Yaw,Roll,X,Y,Z; int32 Shared,First,Users; };",
+             "static constexpr int32 SharedCount = " + str(len(declared)) + ";",
+             "static constexpr int32 Owners[] = {"+",".join(map(str,owners or [-1]))+"};",
              "static constexpr TCHAR ParentTag[] = " + fingerprint + ";",
              "static constexpr int32 Inherited = " + str(inherited) + ";",
              "static constexpr int32 FineLimit = " + str(ctx.budget["forest_rows"]) + ";",

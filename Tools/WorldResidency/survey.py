@@ -165,7 +165,7 @@ def exclusions(a, comps):
     if len(comps)!=1 or comps[0].get_class().get_path_name()!="/Script/Engine.StaticMeshComponent":
         return "compound or instanced visual"
     c = comps[0]
-    if a.get_attach_parent_actor() or a.get_attached_actors() or a.get_root_component()!=c:
+    if a.get_attach_parent_actor() or a.get_attached_actors() or a.get_editor_property("static_mesh_component")!=c:
         return "attached"
     if len(a.get_components_by_class(u.ActorComponent)) != 1:
         return "additional actor components"
@@ -234,7 +234,9 @@ def survey(ctx):
         if not comps:
             reasons["non-mesh owner"]+=1
             continue
-        why = exclusions(a, comps) or blocked(actor_tags)
+        # No tag never grants automatic eligibility. Record a deterministic
+        # survey identity for a private, explicit Q03 nomination only.
+        why = exclusions(a, comps) or (blocked(actor_tags) if actor_tags else "")
         if why:
             reasons[why]+=1
             for c in comps:
@@ -245,7 +247,8 @@ def survey(ctx):
         centre,extent = a.get_actor_bounds(False)
         require(mesh in resident, "Mesh missing in registry " + name)
         region = region_for(actor_tags)
-        candidates[name] = dict(name=name, tags=actor_tags, region=region, mesh=mesh,
+        selector = "EBM_WR_SURVEY_" + code([ctx.req["parent_sha"],proofs[name]])[:24]
+        candidates[name] = dict(name=name, tags=actor_tags, region=region, mesh=mesh, selector=selector,
                 pose=pose(a), centre=coords(centre), extent=coords(extent),
                 materials=materials(c), shadow=bool(c.get_editor_property("cast_shadow")),
                 actor_collision=bool(a.get_actor_enable_collision()), fingerprint=proofs[name])

@@ -33,7 +33,8 @@ def prepare_group(ctx, group, survey):
                            high_faces=rec["faces"] if rec else group["raw"],
                            near=rec, far=group["far"], palette=group["colours"][palette],
                            materials=owner["materials"], shadow=owner["shadow"],
-                           actor_collision=owner["actor_collision"], tags=owner["tags"]))
+                           actor_collision=owner["actor_collision"], tags=owner["tags"],
+                           selector=owner.get("selector","")))
     # Count rendered faces per actor and a mesh payload per distinct asset.
     # Always add package overhead and charge referenced game assets even
     # when more than one active level could legitimately share the texture.
@@ -53,6 +54,31 @@ def prepare_group(ctx, group, survey):
 def selection_cost(groups):
     dependencies = {k:n for g in groups for k,n in g["charges"].items()}
     return sum(g["memory"] for g in groups) + sum(dependencies.values())
+
+
+def partition(ctx,row,survey):
+    """All users of one mesh must leave together, but can load independently.
+
+    Use small spatial batches, billing at least one complete mesh to each
+    bucket that can request it. Never put remote stands in the same cell.
+    """
+    if row["region"]=="alpine":
+        return [prepare_group(ctx,row,survey)]
+    spatial=defaultdict(list)
+    for owner in row["actors"]:
+        spatial[tuple(math.floor(v/12000.) for v in owner["centre"][:2])].append(owner)
+    groups=[]
+    for tile in sorted(spatial):
+        chunk=[]
+        for item in sorted(spatial[tile],key=lambda r:r["name"]):
+            bounds=rectangle(chunk+[item])
+            if chunk and (len(chunk)>=32 or
+                          max(bounds[i+2]-bounds[i] for i in range(2))>ctx.budget["slot_range_cm"]):
+                groups.append(prepare_group(ctx,dict(row,actors=chunk),survey))
+                chunk=[]
+            chunk.append(item)
+        groups.append(prepare_group(ctx,dict(row,actors=chunk),survey))
+    return groups
 
 
 def build(ctx, records, proposal):
@@ -79,34 +105,38 @@ def build(ctx, records, proposal):
     running = 0
     keys = {r["key"] for r in records}
     used = set()
+    # Stable priorities keep every earlier region ahead of later extensions.
     # Prefer cold-map assets over new runtime-only detail after the Alpine pass.
-    ordered = sorted(records, key=lambda g:(g["region"]!="alpine",
+    ordered = sorted(records, key=lambda g:({"alpine":0,"park":1}.get(g["region"],2),
                      -int(g["dependencies"].get(g["key"]) or 0), g["key"]))
     for row in ordered:
-        group = prepare_group(ctx, row, survey)
+        pieces = partition(ctx,row,survey)
         reason = ""
-        key = group["key"]
+        key = row["key"]
+        total = sum(g["far_faces"] for g in pieces)
         if set(row["dependencies"]) & (keys - {key}):
             reason = "cross-linked source group"
-        if selection_cost([group]) > cfg["cell_mib"]*MIB or group["triangles"]>cfg["detail_faces"]:
+        if any(selection_cost([g])>cfg["cell_mib"]*MIB or g["triangles"]>cfg["detail_faces"]
+               for g in pieces):
             reason = "oversize single asset group"
-        if running + group["far_faces"]>far_limit:
+        if running + total>far_limit:
             reason = "proxy ceiling"
-        if group["region"]=="alpine":
+        if row["region"]=="alpine":
             require(not reason, "Do not partially substitute Zermatt's window set: " + reason)
         if reason:
             plan["rejected"].append([key,reason])
             continue
-        require(not group["high"].intersection(used), "High package assigned to multiple cells")
-        used.update(group["high"])
+        near = {p for piece in pieces for p in piece["high"]}
+        require(not near.intersection(used), "Different originals aliased a near asset")
+        used.update(near)
         plan["source_assets"][key] = row["sha"]
-        running += group["far_faces"]
-        x,y,X,Y = group["bounds"]
-        # Window identity is also a native installation contract. Each gets
-        # its own exact proxy at its original origin, even on a shared boundary.
-        bucket = (group["region"], math.floor((x+X)/24000.), math.floor((y+Y)/24000.),
-                  key if group["region"]=="alpine" else "")
-        bins[bucket].append(group)
+        running += total
+        for group in pieces:
+            x,y,X,Y = group["bounds"]
+            # Each native Alpine window gets an exact, independent socket.
+            bucket = (group["region"], math.floor((x+X)/24000.), math.floor((y+Y)/24000.),
+                      key if group["region"]=="alpine" else "")
+            bins[bucket].append(group)
 
     def add(groups):
         actors = [i for g in groups for i in g["layers"]]
@@ -134,6 +164,13 @@ def build(ctx, records, proposal):
             pending.append(group)
         if pending:
             add(pending)
+    near_by_id={r["uid"]:r["high"] for r in plan["items"]}
+    owners=defaultdict(list)
+    for ix,cell in enumerate(plan["cells"]):
+        for path in {near_by_id[uid] for uid in cell["items"]}:
+            owners[path].append(ix)
+    plan["shared"]={p:idx for p,idx in sorted(owners.items()) if len(idx)>1}
+    require(all(idx[0]>=plan["inherited"] for idx in plan["shared"].values()),"Cross-pilot alias")
     stats = Counter(row["region"] for row in plan["items"])
     require(stats["alpine"]==37 and stats["meridian"]==len(ctx.items), "Unexpected tile ownership")
     require(ctx.req["phase"]=="alpine" or stats["park"], "No eligible park groups. Inspect real tags and pinned assets.")
@@ -152,7 +189,7 @@ def build(ctx, records, proposal):
     cfg["proxy_faces"] = ctx.budget["max_far_triangles"]
     plan["expected_removed"] = sorted(removed)
     plan["arrival"] = arrival_envelope(plan["cells"], target["arrival"]["radius_cm"], cfg)
-    plan["stats"] = dict(by_region=stats, old_far=original_far, added_far=running,
+    plan["stats"] = dict(by_region=stats, shared_near=len(plan["shared"]), old_far=original_far, added_far=running,
                          total_far=original_far+running, proxy_estimate=far_bytes, packed_meshes=len(plan["cells"]),
                          expected_static_mesh_delta=predicted, deferred_original_meshes=len(plan["source_assets"]),
                          estimated_removed_asset_bytes=sum(survey["resident"][p] for p in removed))

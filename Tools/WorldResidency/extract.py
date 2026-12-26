@@ -16,7 +16,7 @@ from survey import E, Registry, coords, package
 # Linear RGB fallback tints for surfaces that have no constant colour parameter.
 # No borrowed textures, additive lights, per-window ticks or exposure updates.
 TINT = {
-    "alpine": (.32,.49,.63,.18), "park": (.54,.27,.17,0.),
+    "alpine": (.013,.027,.038,0.), "park": (.54,.27,.17,0.),
     "hospital": (.48,.61,.62,0.), "woodland": (.135,.235,.115,0.)
 }
 
@@ -77,15 +77,25 @@ def triangles(dm, target, slots):
     for i in ids:
         valid,a,b,c = u.GeometryScript_MeshQueries.get_triangle_positions(dm,i)
         slot,ok = u.GeometryScript_Materials.get_triangle_material_id(dm,i)
-        require(valid and (ok or slots==1) and 0 <= (slot if ok else 0) < slots, "Invalid face or slot")
+        if slots==1:
+            slot=0
+        require(valid and (ok or slots==1) and 0 <= slot < slots, "Invalid face or slot")
         x,y,z = b.x-a.x,b.y-a.y,b.z-a.z
         l,m,h = c.x-a.x,c.y-a.y,c.z-a.z
         if math.hypot(y*h-z*m,z*l-x*h,x*m-y*l) < .001:
             continue
         faces = [[round(float(v),5) for v in (p.x,p.y,p.z)] for p in (a,b,c)]
-        result.append([slot if ok else 0, *faces])
+        result.append([slot, *faces])
     require(result and len(result)<=target, "Bad simplified mesh")
     return result
+
+
+def reduced(mesh, goal, slots, window):
+    # The authored window finish is two-sided. M_StreetColour is not.
+    # Duplicate the back face with its own vertices to keep valid normals
+    # and include it in the plan's face and memory cost.
+    faces=triangles(read_mesh(mesh),goal//2 if window else goal,slots)
+    return faces+[[slot,a,c,b] for slot,a,b,c in faces] if window else faces
 
 
 def output(ctx, key, suffix, payload):
@@ -138,11 +148,13 @@ def sample(ctx, row, reg):
     goal = ctx.budget["far_mesh_goal"]
     if row["region"]=="alpine":
         goal *= 2
-    far = output(ctx, group, "_far", triangles(read_mesh(mesh), goal, slots))
+    if len(entries)>32:
+        goal=min(goal,max(8,ctx.budget["extra_far_triangles"]//(4*len(entries))))
+    far = output(ctx, group, "_far", reduced(mesh, goal, slots, row["region"]=="alpine"))
     medium = None
     if ctx.tier=="Phone":
         cap = min(12000, max(4*goal, int(raw*.32)))
-        medium = output(ctx, group, "_near", triangles(read_mesh(mesh), cap, slots))
+        medium = output(ctx, group, "_near", reduced(mesh, cap, slots, row["region"]=="alpine"))
     dependencies = reg.report({key}|mat_packages)
     verify_file(file, fingerprint)
     return dict(key=key,sha=fingerprint, group=group, raw=raw, far=far, medium=medium,

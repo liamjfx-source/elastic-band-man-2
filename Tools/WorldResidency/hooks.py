@@ -49,7 +49,10 @@ def lookup(api,rt):
     rt.edit(marker,'#include "WindowOwners.inl"\n\n'+marker,"read sealed transforms and verify Alpine transaction")
     rt.after("    bool bValid = false;", """
     bool bTownReady = false;
+    TArray<TArray<TWeakObjectPtr<UObject>>> SharedMeshes;
     EBMDS::FCanopyUpdate Canopy;""","per-world readiness and weak visual callback")
+    rt.after("        Proxies.SetNum(BatchCount);","\n        SharedMeshes.SetNum(Packed::SharedCount);",
+             "weak mesh ledger for shared visual groups")
     rt.edit("            Proxies[Slot] = Mesh;", """            if (!Packed::ShellOwner(**It,Slot)) return false;
             Proxies[Slot] = Mesh;""","match every packed proxy pose and owner")
     rt.edit("            if (auto* Mesh = Proxies[N].Get()) Mesh->SetVisibility(bShow);",
@@ -62,6 +65,33 @@ def lookup(api,rt):
     rt.edit("""!Art->GetActorRotation().Equals(FRotator(0., -90., 0.), .01) ||
                 !Art->GetActorScale3D().Equals(FVector::OneVector, .001)""",
             "!Packed::Pose(*Art,Owner)","validate surveyed rotation and scale")
+    rt.edit("            S.Witnesses.Emplace(Mesh->GetStaticMesh());", """            const int32 Shared = Packed::Slots[Owner].Shared;
+            if (Shared==INDEX_NONE) S.Witnesses.Emplace(Mesh->GetStaticMesh());
+            else
+            {
+                auto& Refs=SharedMeshes[Shared];
+                Refs.RemoveAll([](const auto& Weak){ return !Weak.IsValid(true,true); });
+                Refs.AddUnique(TWeakObjectPtr<UObject>(Mesh->GetStaticMesh()));
+            }""","observe each shared mesh generation without pinning the level")
+    marker="            // ResolveObject never loads a package. Catch a mesh pinned outside"
+    rt.edit(marker,"""            const auto& Slot=Packed::Slots[N];
+            if (Slot.Shared!=INDEX_NONE)
+            {
+                // Every user pays the full mesh charge. While there are
+                // several retiring users, the highest index remains charged.
+                // A live, separately charged user always takes precedence.
+                bool Paid=false;
+                for (int32 Ix=Slot.First; Ix<Slot.First+Slot.Users; ++Ix)
+                {
+                    const int32 J=Packed::Owners[Ix];
+                    if (J!=I && Active[J].Charged() &&
+                        (Active[J].Phase!=EPhase::Draining || J>I)) { Paid=true; break; }
+                }
+                if (Paid) continue;
+                for (const auto& Weak:SharedMeshes[Slot.Shared])
+                    if (Weak.IsValid(true,true)) return false;
+            }
+"""+marker,"hold the last shared charge until GC and path resolution both clear")
     rt.edit("""        for (auto* Mesh : Ready)
         {""","""        if (I < Packed::Inherited)
         for (auto* Mesh : Ready)

@@ -126,7 +126,7 @@ def loaded(key):
     return mesh
 
 
-def build_cell(ctx,cell,rows,mat):
+def build_cell(ctx,cell,rows,mat,plan):
     new = rows[0]["region"]!="meridian"
     if new:
         fresh(cell["package"])
@@ -154,9 +154,15 @@ def build_cell(ctx,cell,rows,mat):
             high = row["high"]
             if high not in meshes:
                 if row["near"]:
-                    near = Geometry()
-                    near.add_surveyed(ctx,row,None,True)
-                    meshes[high] = near.save(high,mat)
+                    owners=plan["shared"].get(high)
+                    parent=plan["cells"][owners[0]] if owners else cell
+                    if parent["key"]!=cell["key"]:
+                        require(high in check(ctx,parent)["assets"], "Missing first shared mesh")
+                        meshes[high] = loaded(high)
+                    else:
+                        near = Geometry()
+                        near.add_surveyed(ctx,row,None,True)
+                        meshes[high] = near.save(high,mat)
                 else:
                     meshes[high] = loaded(high)
                 assets[high] = digest(asset(ctx.content,high))
@@ -206,7 +212,7 @@ def bake(ctx, first, count):
         if ctx.path("cells/"+cell["key"]).exists():
             check(ctx,cell)
         else:
-            build_cell(ctx,cell,[lookup[k] for k in cell["items"]],mat)
+            build_cell(ctx,cell,[lookup[k] for k in cell["items"]],mat,plan)
         keys.append(cell["key"])
     require(keys, "Missing packing batch")
     ctx.done("pack/%05d" % first, keys=keys)
