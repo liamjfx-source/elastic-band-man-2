@@ -27,6 +27,9 @@ def main():
         if action=="pack":
             from pack import bake
             bake(ctx,int(os.environ["WR_FIRST"]),int(os.environ["WR_COUNT"]))
+        elif action in {"clone","assemble","audit"}:
+            from assembly import clone, assemble, audit
+            {"clone":clone,"assemble":assemble,"audit":audit}[action](ctx)
         else:
             raise RuntimeError("Unknown authoring step")
     ctx.donor()

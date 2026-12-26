@@ -106,7 +106,8 @@ def parse():
     action("propose").add_argument("--nominations", type=Path)
     for name in ("measure","plan"):
         action(name,name=="measure").add_argument("--approve",required=True,help="Reviewed proposed.json SHA-256")
-    action("pack",True).add_argument("--plan",required=True,help="Reviewed plan.json SHA-256")
+    for name in ("pack","clone","assemble","audit"):
+        action(name,True).add_argument("--plan",required=True,help="Reviewed plan.json SHA-256")
     return cli.parse_args()
 
 
@@ -139,6 +140,14 @@ def main(args):
             for first in range(0,len(plan["cells"]),PACK):
                 invoke(ctx,args,"pack/%05d" % first,first=first,count=PACK,plan=args.plan)
             packed(ctx,plan)
+        else:
+            packed(ctx,plan)
+            for key in ("clone","assemble","audit"):
+                if key==args.action:
+                    invoke(ctx,args,plan=args.plan)
+                    break
+                complete(ctx,key)
+                ctx.receipt(key)
 
 
 if __name__=="__main__":
