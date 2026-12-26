@@ -237,7 +237,11 @@ def make_cell(cell, material):
     package = cell["package"]
     fresh(package)
     require(L.new_level(package, is_partitioned_world=False) and current() == package, "New isolated cell")
-    require(not A.get_all_level_actors(), "Cell default content. Use an empty native map")
+    defaults = A.get_all_level_actors()
+    require(all(a.get_class().get_path_name() in {
+        "/Script/Engine.WorldSettings", "/Script/Engine.Brush",
+        "/Script/Engine.LevelScriptActor", "/Script/Engine.DefaultPhysicsVolume"
+    } for a in defaults), "Unexpected default content. Use an empty native map")
     assets = {}
     for uid in cell["items"]:
         row = ROWS[uid]
@@ -260,7 +264,7 @@ def make_cell(cell, material):
         require(mesh_key(part) == row["high"], "Mesh assignment " + uid)
         for name in (row["low"], row["high"]):
             assets[name] = digest(package_path(CONTENT, name, ".uasset"))
-    require(len(A.get_all_level_actors()) == len(cell["items"]) and L.save_current_level(), "Save clean cell")
+    require(len(A.get_all_level_actors()) == len(defaults) + len(cell["items"]) and L.save_current_level(), "Save clean cell")
     stamp("levels/" + cell["key"], package=package, items=cell["items"], assets=assets,
           sha256=digest(package_path(CONTENT, package)))
 
@@ -287,7 +291,11 @@ def levels():
             check_cell(cell)
         else:
             make_cell(cell, mat)
-    stamp("batches/at_%04d_%02d" % (first, count), first=first, count=count)
+    batch = "batches/at_%04d_%02d" % (first, count)
+    if (STAGE / (batch + ".json")).exists():
+        verify_record(STAGE, PLAN, batch)
+    else:
+        stamp(batch, first=first, count=count)
 
 
 def assemble():

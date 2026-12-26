@@ -17,6 +17,8 @@
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformTime.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialParameters.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -93,6 +95,7 @@ namespace EBMDS
         bool bWanted = false;
         bool bFault = false;
         bool bWarned = false;
+        bool bRenderReady = false;
         bool Charged() const
         {
             return Phase == EPhase::Loading || Phase == EPhase::Visible || Phase == EPhase::Draining;
@@ -150,6 +153,8 @@ struct FEBMDistrictRun
     TArray<TWeakObjectPtr<UStaticMeshComponent>> Proxies;
     TWeakObjectPtr<AEBMDayNightCycle> Clock;
     TWeakObjectPtr<AActor> Track;
+    TFunction<bool(EBMDS::EAtlasState)> AtlasAction;
+    double AtlasDeadline = 0.;
     EBMDayNight::Room Schedule;
     EBMDS::FHint Hints[EBMDS::IntentCount];
     EBMDS::FStreamHeadroom Memory;
@@ -164,6 +169,8 @@ struct FEBMDistrictRun
     int32 Accepted = 0, Retired = 0, Failed = 0;
     int64 PeakCharge = 0;
     double WorstLatency = 0.;
+    double PreviousTick = 0.;
+    TArray<float> FrameMs;
 
     bool Bind(UWorld& World)
     {
@@ -218,7 +225,15 @@ struct FEBMDistrictRun
     {
         if (Now < NextClock) return;
         NextClock = Now + (EBMDS::Catalog::IsPhone ? 1. : .4);
-        if (!Clock.IsValid() || !Clock->IsActorTickEnabled()) Clock = EBMDS::FindClock(W);
+        if (!Clock.IsValid() || !Clock->IsActorTickEnabled())
+        {
+            Clock = EBMDS::FindClock(W);
+            if (!Clock.IsValid())
+            {
+                NextClock = Now + 3.;
+                if (bProfile) UE_LOG(LogEBMDistrict, Warning, TEXT("DS waiting for one active clock"));
+            }
+        }
         if (!Clock.IsValid()) return;
         const float Value = static_cast<float>(EBMDayNight::Window(Schedule, Clock->GetHour()));
         if (FMath::Abs(Value - WindowLevel) < .0001f) return;
@@ -226,6 +241,24 @@ struct FEBMDistrictRun
         for (auto& S : Active)
             for (const auto& Ref : S.Materials)
                 if (auto* MID = Ref.Get()) MID->SetScalarParameterValue(TEXT("EBM_Night"), Value);
+    }
+
+    static bool Drawable(ULevel* Level)
+    {
+        if (!Level) return false;
+        for (AActor* Actor : Level->Actors)
+        {
+            auto* Art = Cast<AStaticMeshActor>(Actor);
+            if (!Art || !Art->ActorHasTag(TEXT("EBM_DS_DETAIL"))) continue;
+            const auto* Part = Art->GetStaticMeshComponent();
+            UStaticMesh* Mesh = Part ? Part->GetStaticMesh() : nullptr;
+            if (!Part || !Part->IsRegistered() || !Mesh) return false;
+#if WITH_EDITOR
+            if (Mesh->IsCompiling()) return false;
+#endif
+            if (!Mesh->HasValidRenderData(false, 0)) return false;
+        }
+        return true;
     }
 
     bool Accept(int32 I, ULevel* Level, double Now)
@@ -277,6 +310,12 @@ struct FEBMDistrictRun
         if (Ready.Num() != C.Count) return false;
         for (auto* Mesh : Ready)
         {
+            UMaterialInterface* Surface = Mesh->GetMaterial(0);
+            float Baseline = 0.f;
+            if (!Surface) return false;
+            const FName Parameter(TEXT("EBM_Night"));
+            if (!Surface->GetScalarParameterValue(FHashedMaterialParameterInfo(Parameter), Baseline, false) ||
+                Baseline != 0.f) continue;
             if (auto* MID = Mesh->CreateDynamicMaterialInstance(0))
             {
                 MID->SetScalarParameterValue(TEXT("EBM_Night"), WindowLevel);
@@ -362,6 +401,7 @@ struct FEBMDistrictRun
                 else if (L->IsLevelVisible())
                 {
                     if (!S.bWanted) Retire(I, Now, false);
+                    else if (!S.bRenderReady) S.bRenderReady = Drawable(L->GetLoadedLevel());
                     else if (!Accept(I, L->GetLoadedLevel(), Now)) Retire(I, Now, true);
                 }
             }
@@ -390,9 +430,12 @@ struct FEBMDistrictRun
                 }
             }
         }
-        // Optional profiling lever. Never flush streaming, block for a package
+        // A measured GC backlog, pressure or a stalled arrival may request the next
+        // ordinary collection. Never flush streaming, block for a package
         // or issue a full purge on a movement/arrival path.
-        if (bWaiting && bRequestGC && Now >= NextGC && GEngine && !W.bIsTearingDown)
+        const bool bStalledArrival = AtlasAction && Now + 7. >= AtlasDeadline;
+        if (bWaiting && (bRequestGC || bStalledArrival || bPressure) &&
+            Now >= NextGC && GEngine && !W.bIsTearingDown)
         {
             NextGC = Now + 20.;
             GEngine->ForceGarbageCollection(false);
@@ -437,15 +480,23 @@ struct FEBMDistrictRun
         if (!IsValid(Body)) return O;
         // A transport can disable CharacterMovement or leave an attached
         // pawn's velocity at zero. Follow the physical root and sample deltas.
-        AActor* Root = Body->GetAttachmentRootActor();
-        if (!IsValid(Root)) Root = Body;
+        AActor* Root = Body;
+        for (int32 Depth = 0; Depth < 8; ++Depth)
+        {
+            AActor* Parent = Root->GetAttachParentActor();
+            if (!IsValid(Parent) || Parent == Root) break;
+            Root = Parent;
+        }
         FVector Eye;
         FRotator Aim;
         PC->GetPlayerViewPoint(Eye, Aim);
         if (Eye.ContainsNaN() || Aim.ContainsNaN() || Root->GetActorLocation().ContainsNaN()) return O;
-        O.Position = Ground(Root->GetActorLocation());
+        // A taxi moves its Hull under a stationary network actor. The pawn
+        // is attached to the seat and is the authoritative passenger position.
+        O.Position = Ground(Body->GetActorLocation());
+        if (O.Position.ContainsNaN()) return FObserver();
         O.Camera = Ground(Eye);
-        O.Zoom = FMath::Min(90000., FVector::Dist(Eye, Root->GetActorLocation()));
+        O.Zoom = FMath::Min(90000., FVector::Dist(Eye, Body->GetActorLocation()));
         O.Look = O.Camera + Ground(Aim.Vector()) * FMath::Clamp(O.Zoom, 4500., 21000.);
         O.Velocity = Ground(Root->GetVelocity());
         if (O.Velocity.ContainsNaN()) O.Velocity = FVector2D::ZeroVector;
@@ -537,6 +588,15 @@ struct FEBMDistrictRun
         if (bProfile && Now >= NextReport)
         {
             NextReport = Now + 2.;
+            if (FrameMs.Num() > 1)
+            {
+                FrameMs.Sort();
+                const int32 P95 = FMath::Clamp(FMath::CeilToInt(FrameMs.Num() * .95) - 1, 0, FrameMs.Num()-1);
+                UE_LOG(LogEBMDistrict, Display,
+                    TEXT("DS frames count=%d wall_p50=%.2f wall_p95=%.2f wall_max=%.2f"),
+                    FrameMs.Num(), FrameMs[FrameMs.Num()/2], FrameMs[P95], FrameMs.Last());
+            }
+            FrameMs.Reset();
             UE_LOG(LogEBMDistrict, Display,
                 TEXT("DS budget shown=%d pending=%d draining=%d charged=%d estimate=%lld peak_estimate=%lld triangles=%d accepted=%d released=%d errors=%d max_ms=%.1f resident_mib=%lld used_virtual_mib=%lld available_ram_mib=%lld available_commit_mib=%lld pressure=%d"),
                 Shown, Pending, Draining, Committed.Levels, Committed.Bytes, PeakCharge, Committed.Triangles,
@@ -553,8 +613,32 @@ struct FEBMDistrictRun
                             (Intent == EBMDS::EIntent::Route ? 1.2 : 12.);
         const bool bChanged = (Hints[Index].XY - XY).SizeSquared() > 1000.*1000. ||
                               (bRequired && !Hints[Index].bRequired);
-        Hints[Index] = EBMDS::FHint{XY, FPlatformTime::Seconds() + Wait, bRequired};
+        const bool bKeep = Hints[Index].bRequired && Hints[Index].Until > FPlatformTime::Seconds() &&
+                           (XY - Hints[Index].XY).SizeSquared() < 650.*650.;
+        Hints[Index] = EBMDS::FHint{XY, FPlatformTime::Seconds() + Wait, bRequired || bKeep};
         if (bChanged) Next = FMath::Min(Next, FPlatformTime::Seconds() + .04);
+    }
+
+    void CheckPin(double Now)
+    {
+        using namespace EBMDS;
+        if (!AtlasAction) return;
+        const int32 Slot = static_cast<int32>(EIntent::Atlas);
+        auto Action = MoveTemp(AtlasAction);
+        AtlasAction = nullptr;
+        if (!Action(EAtlasState::Check)) { Hints[Slot] = FHint(); return; }
+        if (Now >= AtlasDeadline)
+        {
+            Hints[Slot] = FHint();
+            Action(EAtlasState::Expired);
+        }
+        else if (CanEnter(Hints[Slot].XY))
+        {
+            // Clear before dispatch. The real controller handles any renewed
+            // floor refusal and is the only owner allowed to teleport.
+            Action(EAtlasState::Ready);
+        }
+        else AtlasAction = MoveTemp(Action);
     }
 
     bool CanEnter(const FVector2D& XY) const
@@ -616,11 +700,19 @@ void UEBMDistrictStreamSubsystem::Tick(float DeltaTime)
     if (!Data || !Data->bValid) return;
     UWorld* W = GetWorld();
     const double Now = FPlatformTime::Seconds();
-    if (!W || W->bIsTearingDown || Now < Data->Next) return;
+    if (!W || W->bIsTearingDown) return;
+    if (Data->bProfile)
+    {
+        if (!W->IsPaused() && Data->PreviousTick > 0. && Data->FrameMs.Num() < 2048)
+            Data->FrameMs.Add(static_cast<float>((Now - Data->PreviousTick) * 1000.));
+        Data->PreviousTick = W->IsPaused() ? 0. : Now;
+    }
+    if (Now < Data->Next) return;
     Data->Next = Now + (EBMDS::Catalog::IsPhone ? .18 : .09);
     Data->ClockSample(*W, Now);
     Data->Poll(*W, Now);
     Data->Plan(*W, Now);
+    Data->CheckPin(Now);
 }
 
 TStatId UEBMDistrictStreamSubsystem::GetStatId() const
@@ -664,7 +756,22 @@ namespace EBMDS
     void Clear(UWorld* W, EIntent Intent)
     {
         if (static_cast<int32>(Intent) >= IntentCount) return;
-        if (auto* R = Current(W)) R->Hints[static_cast<int32>(Intent)] = FHint();
+        if (auto* R = Current(W))
+        {
+            R->Hints[static_cast<int32>(Intent)] = FHint();
+            if (Intent == EIntent::Atlas) R->AtlasAction = nullptr;
+        }
+    }
+
+    void AwaitPin(UWorld* W, FVector2D Point, TFunction<bool(EAtlasState)> Callback)
+    {
+        if (auto* R = Current(W); R && R->bValid)
+        {
+            R->Hint(Point, EIntent::Atlas, true);
+            R->AtlasDeadline = FPlatformTime::Seconds() + 11.;
+            R->AtlasAction = MoveTemp(Callback);
+        }
+        else Callback(EAtlasState::Expired);
     }
 
     bool CanArrive(UWorld* W, FVector2D Destination, EIntent Intent)
