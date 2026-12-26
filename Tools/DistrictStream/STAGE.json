@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "base": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
+  "host": "/Game/Maps/WoodlandScenery/Utilities/Dressed/Hospital/EastReaches/InteractiveAmenities/SouthLink/Sports/RockWorks/ForecourtGrade/HostileReach/DT/AlpineSkiTradeRivercrestResortArcadeAllRidesAssetShowroomHostileCityFWaitingRoom_Meridian_EastReachesM02_P02_H01",
+  "host_sha256": "8a0c892cd995538ff08535fb45c638d1a685e6e0b1aa1ee9ee47b4bafbf8aa50",
+  "packs": {
+    "P02": "fe981f019187794bd721e55fd56db8a4ab48e711b55667803d1a61411e6c20f2",
+    "C1": "8873a250c273998989ee5a52c2e831788d6382d210ad7ee271d5190cc1a4c2d1",
+    "E1": "4040fc054a820ba14581802dfc2d35249c4e9f33a8dad075d06582ca7b1aabc8"
+  },
+  "tiers": {
+    "Desktop": {
+      "revision": "D01",
+      "detail_mib": 384,
+      "proxy_mib": 48,
+      "cell_mib": 40,
+      "active_levels": 24,
+      "concurrent_loads": 2,
+      "admit_m": 185,
+      "evict_m": 290,
+      "grace_s": 6,
+      "lead_s": 5,
+      "look_m": 490,
+      "min_available_mib": 1024,
+      "commit_headroom_mib": 2048,
+      "proxy_faces": 140000,
+      "detail_faces": 2800000
+    },
+    "Phone": {
+      "revision": "D02",
+      "detail_mib": 96,
+      "proxy_mib": 24,
+      "cell_mib": 18,
+      "active_levels": 12,
+      "concurrent_loads": 1,
+      "admit_m": 110,
+      "evict_m": 185,
+      "grace_s": 4,
+      "lead_s": 4,
+      "look_m": 320,
+      "min_available_mib": 448,
+      "commit_headroom_mib": 0,
+      "proxy_faces": 72000,
+      "detail_faces": 620000
+    }
+  }
+}
