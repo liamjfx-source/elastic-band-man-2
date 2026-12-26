@@ -11,7 +11,7 @@ from basis import (HERE, MODULE, POLICY, Context, code, digest, module_inventory
 from catalog import validated
 from hooks import API, CAT, RUN, edits
 
-INCLUDES = ("WindowOwners.inl","LocalCanopy.inl")
+INCLUDES = ("WindowOwners.inl","LocalCanopy.inl","ResidencyWatch.inl")
 
 
 def output(ctx,stamp):

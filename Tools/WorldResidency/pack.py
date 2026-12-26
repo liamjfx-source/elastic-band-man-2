@@ -216,3 +216,32 @@ def bake(ctx, first, count):
         keys.append(cell["key"])
     require(keys, "Missing packing batch")
     ctx.done("pack/%05d" % first, keys=keys)
+
+def cook_label(ctx,first,count):
+    """Optional exact packaging roots for code-loaded solids. Never label all
+    of a directory, edit packaging defaults or pin the labels to the host."""
+    fresh(ctx.map)
+    require(ctx.req["labels"],"No approval for cook labels")
+    paths=[t["mesh"] for t in ctx.req["table"] if not t["window"]][first:first+count]
+    require(paths and len(paths)<=8,"Unexpected tile label size")
+    group=ctx.root+"/Cook"
+    label_name="PAL_"+ctx.rev+"_Native_%03d"%first
+    key=group+"/"+label_name
+    fresh(key)
+    factory=u.DataAssetFactory()
+    factory.set_editor_property("data_asset_class",u.PrimaryAssetLabel.static_class())
+    label=u.AssetToolsHelpers.get_asset_tools().create_asset(label_name,group,u.PrimaryAssetLabel,factory)
+    require(label and label.get_path_name()==object_path(key),"Unable to create editor-only label")
+    label.set_editor_property("is_runtime_label",False)
+    label.set_editor_property("label_assets_in_my_directory",False)
+    rules=u.PrimaryAssetRules()
+    rules.set_editor_property("cook_rule",u.PrimaryAssetCookRule.ALWAYS_COOK)
+    label.set_editor_property("rules",rules)
+    for path in paths:
+        verify_file(asset(ctx.content,path),ctx.req["tiles"][path])
+    label.set_editor_property("explicit_assets",[loaded(path) for path in paths])
+    require([package(obj) for obj in label.get_editor_property("explicit_assets")]==paths and
+            not label.get_editor_property("is_runtime_label") and
+            not label.get_editor_property("label_assets_in_my_directory") and
+            E.save_loaded_asset(label,False),"Bad explicit label")
+    ctx.done("labels/%05d"%first,package=key,paths=paths,sha=digest(asset(ctx.content,key)))

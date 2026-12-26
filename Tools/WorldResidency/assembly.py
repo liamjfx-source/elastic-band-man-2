@@ -181,7 +181,10 @@ def hard_edges(ctx,plan,survey):
     removed = set(plan["expected_removed"])
     old_lows = {r["low"] for r in ctx.items.values()}
     refuse = highs | originals | obsolete | maps | removed | (hosts-{ctx.map})
-    pins = refuse & resident.keys()
+    physical = registry.report([t["mesh"] for t in ctx.req["table"] if not t["window"]])
+    require(physical==survey["runtime"],"Runtime terrain dependencies changed")
+    hot = resident.keys() | physical.keys()
+    pins = refuse & hot
     require(not pins, "Persistent hard pins " + str(sorted(pins)[:10]))
     require(lows|{ctx.material} <= resident.keys() and removed <= before.keys() and
             len(lows)==len(maps),"Missing persistent proof")
@@ -191,6 +194,7 @@ def hard_edges(ctx,plan,survey):
     require(not unexpected, "Unexpected new host dependencies " + str(sorted(unexpected)[:8]))
     cell_reach = {}
     shared = {p:[] for p in plan["shared"]}
+    dependencies = {}
     for cell in plan["cells"]:
         key = cell["package"]
         reach = registry.closure([key])
@@ -201,8 +205,11 @@ def hard_edges(ctx,plan,survey):
         require(ctx.tier!="Phone" or not reach.intersection(originals),"Phone references full desktop art")
         for shared_key in needed & shared.keys():
             shared[shared_key].append(len(cell_reach))
-        cell_reach[key] = dict(count=len(reach), hard=code(sorted(reach)),
-                               exclusive=sorted(reach-resident.keys()))
+        deferred=sorted(reach-hot)
+        for p in deferred:
+            if p.startswith("/Game/") and p not in maps and p not in highs:
+                dependencies.setdefault(p,[]).append(len(cell_reach))
+        cell_reach[key] = dict(count=len(reach), hard=code(sorted(reach)),exclusive=deferred)
     require(shared==plan["shared"], "Cell users of shared native meshes differ from the catalog")
     released = before.keys()-resident.keys()-hosts
     added = resident.keys()-before.keys()-hosts
@@ -216,7 +223,16 @@ def hard_edges(ctx,plan,survey):
                  fewer_meshes=direct==plan["stats"]["expected_static_mesh_delta"] and
                                direct>=ctx.budget["extra_static_floor"],
                  smaller_mesh_files=delta>0)
+    watch = {}
+    for p,indices in sorted(dependencies.items()):
+        assets=registry.api.get_assets_by_package_name(u.Name(p),include_only_on_disk_assets=True)
+        require(assets,"Cannot establish asset identity for "+p)
+        for entry in assets:
+            object_id=str(entry.package_name)+"."+str(entry.asset_name)
+            require(str(entry.package_name)==p,"Unexpected deferred asset")
+            watch[object_id]=indices
     return dict(before_packages=len(before),after_packages=len(resident),detached=sorted(released),
+                monitored_objects=watch,permanent_runtime=physical,
                 new=sorted(added),persistent=resident,cells=cell_reach,hard_pins=len(pins),
                 static_mesh_reduction=direct,loose_mesh_bytes_reduction=delta,
                 before_static_direct=survey["static_mesh_packages"],gates=gates)

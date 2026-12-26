@@ -49,9 +49,11 @@ def lookup(api,rt):
     rt.edit(marker,'#include "WindowOwners.inl"\n\n'+marker,"read sealed transforms and verify Alpine transaction")
     rt.after("    bool bValid = false;", """
     bool bTownReady = false;
+    bool bClockObserved = false;
     TArray<TArray<TWeakObjectPtr<UObject>>> SharedMeshes;
-    EBMDS::FCanopyUpdate Canopy;""","per-world readiness and weak visual callback")
-    rt.after("        Proxies.SetNum(BatchCount);","\n        SharedMeshes.SetNum(Packed::SharedCount);",
+    EBMDS::FCanopyUpdate Canopy;
+    #include "ResidencyWatch.inl"""","per-world readiness and weak visual callback")
+    rt.after("        Proxies.SetNum(BatchCount);","\n        SharedMeshes.SetNum(Packed::SharedCount);\n        IndexExports();",
              "weak mesh ledger for shared visual groups")
     rt.edit("            Proxies[Slot] = Mesh;", """            if (!Packed::ShellOwner(**It,Slot)) return false;
             Proxies[Slot] = Mesh;""","match every packed proxy pose and owner")
@@ -77,21 +79,17 @@ def lookup(api,rt):
     rt.edit(marker,"""            const auto& Slot=Packed::Slots[N];
             if (Slot.Shared!=INDEX_NONE)
             {
-                // Every user pays the full mesh charge. While there are
-                // several retiring users, the highest index remains charged.
-                // A live, separately charged user always takes precedence.
-                bool Paid=false;
-                for (int32 Ix=Slot.First; Ix<Slot.First+Slot.Users; ++Ix)
-                {
-                    const int32 J=Packed::Owners[Ix];
-                    if (J!=I && Active[J].Charged() &&
-                        (Active[J].Phase!=EPhase::Draining || J>I)) { Paid=true; break; }
-                }
-                if (Paid) continue;
+                if (OtherPayer(I,Slot.First,Slot.Users)) continue;
                 for (const auto& Weak:SharedMeshes[Slot.Shared])
                     if (Weak.IsValid(true,true)) return false;
             }
 """+marker,"hold the last shared charge until GC and path resolution both clear")
+    rt.after("        if (Ready.Num() != C.Count) return false;","\n        ObserveExports(I);",
+             "capture weak object witnesses for cell-only native exports")
+    rt.after("        if (S.Stream.IsValid(true, true) || S.Scene.IsValid(true, true)) return false;",
+             "\n        if (!ExportsReleased(I)) return false;","retain the final material and texture charge")
+    rt.after("                    S.bWarned = true;","\n                    ExplainHold(I);",
+             "locate a pinned export by private ledger index")
     rt.edit("""        for (auto* Mesh : Ready)
         {""","""        if (I < Packed::Inherited)
         for (auto* Mesh : Ready)
@@ -99,11 +97,11 @@ def lookup(api,rt):
     rt.after("    if (!W || W->bIsTearingDown) return;", """
     if (!Data->bTownReady)
     {
-        Data->bTownReady = EBMDS::Packed::Installed(*W);
+        Data->bTownReady = EBMDS::Packed::Installed(*W) && Data->ColdAfterStart();
         if (!Data->bTownReady)
         {
             Data->bValid = false;
-            UE_LOG(LogEBMDistrict, Error, TEXT("WR hold missing complete native terrain/town transaction"));
+            UE_LOG(LogEBMDistrict, Error, TEXT("WR hold incomplete Alpine installation or late startup pin"));
             if (Data->AtlasAction) Data->AtlasAction(EBMDS::EAtlasState::Expired);
             Data->AtlasAction = nullptr;
             return;
@@ -111,6 +109,12 @@ def lookup(api,rt):
         UE_LOG(LogEBMDistrict, Display,
             TEXT("WR installed ground=55 solid=67 windows=37 seal=%s"), EBMDS::Catalog::Seal);
     }""","require complete ground and town transaction before movement pins or streaming")
+    rt.edit("            Clock = EBMDS::FindClock(W);",'''            Clock = EBMDS::FindClock(W);
+            if (bClockObserved != Clock.IsValid())
+            {
+                bClockObserved=Clock.IsValid();
+                UE_LOG(LogEBMDistrict,Display,TEXT("WR clock single=%d"),int32(bClockObserved));
+            }''',"report actual clock ownership transitions without creating a clock")
     rt.edit("        if (R->bPressure) return false;",
             "        if (!R->bTownReady || R->bPressure) return false;","hold travel until support installed")
     rt.edit("            if (FreeCommit <= L.CommitReserve + Pending) return false;",

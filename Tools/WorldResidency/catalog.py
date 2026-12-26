@@ -8,7 +8,7 @@ from pathlib import Path
 from basis import (Context, MIB, POLICY, asset, code, digest, header, item_tag,
                    object_path, require, verify_file)
 from freeze import text
-from stage import complete, packed
+from stage import ROOTS, complete, packed
 
 
 def trace_inputs(ctx,plan):
@@ -51,6 +51,14 @@ def packed_header(ctx,plan):
                 indices[-1]<len(plan["cells"]),"Invalid shared ownership")
         declared[path]=(group_id,len(owners),len(indices))
         owners.extend(indices)
+    watched=[]
+    for key,indices in sorted(ctx.receipt("graph")["monitored_objects"].items()):
+        require(key.startswith("/Game/") and key.count(".")==1 and
+                not any(ch in key for ch in ('"','\\','\n','\r','\x00')) and indices and
+                indices==sorted(set(indices)) and 0<=indices[0]<=indices[-1]<len(plan["cells"]),
+                "Malformed asset registry export")
+        watched.append('    {TEXT("'+key+'"), '+str(len(owners))+', '+str(len(indices))+'},')
+        owners.extend(indices)
     for i,cell in enumerate(plan["cells"]):
         for j,uid in enumerate(cell["items"]):
             row = table[uid]
@@ -72,6 +80,9 @@ def packed_header(ctx,plan):
              "static constexpr int32 Inherited = " + str(inherited) + ";",
              "static constexpr int32 FineLimit = " + str(ctx.budget["forest_rows"]) + ";",
              "static constexpr int64 CanopyReserve = " + str(ctx.budget["forest_mib"]*MIB) + "LL;",
+             "struct FWatch { const TCHAR* Path; int32 First,Users; };",
+             "static constexpr int32 WatchCount = "+str(len(watched))+";",
+             "static constexpr FWatch Watch[] = {",*watched,'    {TEXT(""),0,0}',"};",
              "static constexpr FSlot Slots[] = {",*packed,"};",
              "static_assert(UE_ARRAY_COUNT(Slots)==UE_ARRAY_COUNT(Catalog::Items));","}",""]
     return "\n".join(lines)
@@ -88,18 +99,31 @@ def payload(ctx):
     # The 122 original, runtime-only solid/terrain paths are not visible to
     # the host registry. Require their original cook rules as well.
     tiles = {t["mesh"]:digest(asset(ctx.content,t["mesh"])) for t in ctx.req["table"]}
-    excluded = {ctx.base["source"],ctx.base["map"]}|{r["mesh"] for r in ctx.base["retired"]} | {
+    require(tiles==ctx.req["tiles"],"Native terrain or visual path changed")
+    physical=[t["mesh"] for t in ctx.req["table"] if not t["window"]]
+    labels={}
+    if ctx.req["labels"]:
+        for first in range(0,len(physical),ROOTS):
+            key="labels/%05d"%first
+            complete(ctx,key)
+            label=ctx.receipt(key)
+            path=label["package"]
+            require(path.startswith(ctx.root+"/Cook/PAL_"+ctx.rev+"_Native_") and path not in labels and
+                    label["paths"]==physical[first:first+ROOTS],"Wrong cook label root")
+            verify_file(asset(ctx.content,path),label["sha"])
+            labels[path]=label["sha"]
+    excluded = set(labels)|{ctx.base["source"],ctx.base["map"]}|{r["mesh"] for r in ctx.base["retired"]} | {
                 r["low"] for r in ctx.items.values()}
     if ctx.tier=="Phone":
         excluded.update(r["source"] for r in ctx.items.values())
         excluded.update(plan["source_assets"])
     require(not required.intersection(excluded), "Conflicting cook list")
-    files = {"DistrictStreamCatalog.inl":cpp, "maps.txt":"\n".join(maps)+"\n",
+    files = {"DistrictStreamCatalog.inl":cpp, "runtime_roots.txt":"\n".join(physical)+"\n", "maps.txt":"\n".join(maps)+"\n",
              "required.txt":"\n".join(sorted(required))+"\n",
              "excluded.txt":"\n".join(sorted(excluded))+"\n"}
     outputs = {name:content.encode("utf-8") for name,content in files.items()}
     info = dict(schema=1,seal=seal, map=ctx.map, tier=ctx.tier, parent=ctx.req["parent_freeze"],
-                audit=digest(ctx.path("audit")), plan=digest(ctx.path("plan")), tiles=tiles,
+                audit=digest(ctx.path("audit")), plan=digest(ctx.path("plan")), tiles=tiles, labels=labels,
                 files={name:hashlib.sha256(b).hexdigest() for name,b in outputs.items()})
     return info,outputs
 

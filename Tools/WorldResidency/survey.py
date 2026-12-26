@@ -262,13 +262,21 @@ def survey(ctx):
     windows = [t for t in ctx.req["table"] if t["window"]]
     require(not set(resident).intersection(t["mesh"] for t in windows),
             "Window tiles are already serialized. Do not mix static and runtime owners.")
+    # The static installer is invisible to the host's serialized graph.
+    # Trace its actual native roots separately. Preserve every dependency of
+    # the 55 terrain and 67 solid town packages, even under an additional tag.
+    physical = reg.report([t["mesh"] for t in ctx.req["table"] if not t["window"]])
+    require(not set(physical).intersection({t["mesh"] for t in windows} | highs | set(base_lows)),
+            "An always-loaded terrain package depends on deferred art")
+    for key in assets:
+        assets[key]["runtime_root"] = key in physical
     groups = defaultdict(list)
     for name,row in candidates.items():
         groups[row["mesh"]].append(name)
     biggest = sorted(((n or 0,k) for k,n in resident.items()), reverse=True)
     ctx.donor()
     ctx.put("survey", map=ctx.base["map"], protected=proofs, census=all_tags,
-            owners=owners, resident=resident, assets=assets, candidates=candidates,
+            owners=owners, resident=resident, runtime=physical, assets=assets, candidates=candidates,
             groups=groups, exclusions=reasons, top_packages=biggest[:100],
             static_mesh_packages=len(uses), actor_count=len(actors),
             parent_manifest=ctx.req["parent_freeze"])

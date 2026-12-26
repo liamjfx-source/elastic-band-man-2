@@ -14,6 +14,7 @@ from layout import build
 
 SAMPLE = 8
 PACK = 10
+ROOTS = 8
 
 
 def invoke(ctx, args, record=None, **settings):
@@ -31,7 +32,10 @@ def invoke(ctx, args, record=None, **settings):
     logs.mkdir(exist_ok=True)
     if not ctx.path(attempt).exists():
         require(not ctx.path(name).exists(), "Unconfirmed partial output " + name)
-        room(ctx.base["policy"])
+        policy = dict(ctx.base["policy"])
+        if args.action in ("survey","clone","assemble","audit"):
+            policy.update(min_available_mib=8192,commit_headroom_mib=12288)
+        room(policy)
         log = logs / (name.replace("/", "_") + "_" + str(time.time_ns()) + ".log")
         env = dict(os.environ, WR_FOLDER=str(ctx.out), WR_STEP=args.action, WR_RECORD=name,
                    PYTHONDONTWRITEBYTECODE="1")
@@ -101,12 +105,14 @@ def parse():
     init.add_argument("project", type=Path)
     init.add_argument("parent", type=Path)
     init.add_argument("phase", choices=tuple(POLICY["phases"]))
+    init.add_argument("--labels",action="store_true",
+                      help="Also author explicit cook labels for the 122 runtime-only solid tiles")
     init.add_argument("--phone-review", help="SHA-256 of private D02 freeze.json")
     action("survey", True)
     action("propose").add_argument("--nominations", type=Path)
     for name in ("measure","plan"):
         action(name,name=="measure").add_argument("--approve",required=True,help="Reviewed proposed.json SHA-256")
-    for name in ("pack","clone","assemble","audit"):
+    for name in ("pack","labels","clone","assemble","audit"):
         action(name,True).add_argument("--plan",required=True,help="Reviewed plan.json SHA-256")
     return cli.parse_args()
 
@@ -114,7 +120,7 @@ def parse():
 def main(args):
     folder = private(args.stage)
     if args.action=="init":
-        start(folder, args.project.resolve(), private(args.parent), args.phase, args.phone_review)
+        start(folder, args.project.resolve(), private(args.parent), args.phase, args.phone_review,args.labels)
         return
     ctx = Context(folder)
     if args.action=="survey":
@@ -142,6 +148,15 @@ def main(args):
             packed(ctx,plan)
         else:
             packed(ctx,plan)
+            if args.action=="labels":
+                require(ctx.req["labels"],"No labels requested for this stage")
+                for first in range(0,122,ROOTS):
+                    invoke(ctx,args,"labels/%05d"%first,first=first,count=ROOTS,plan=args.plan)
+                return
+            if ctx.req["labels"]:
+                for first in range(0,122,ROOTS):
+                    complete(ctx,"labels/%05d"%first)
+                    ctx.receipt("labels/%05d"%first)
             for key in ("clone","assemble","audit"):
                 if key==args.action:
                     invoke(ctx,args,plan=args.plan)

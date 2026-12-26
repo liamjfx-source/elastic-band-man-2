@@ -161,7 +161,7 @@ def host_snapshot(project, parent):
     return sources
 
 
-def start(folder, project, upstream, phase, phone_review):
+def start(folder, project, upstream, phase, phone_review, cook_labels):
     verify_kit()
     require(not folder.exists() and not folder.is_relative_to(upstream) and
             not project.is_relative_to(folder), "Fresh separate output outside the pilot and project required")
@@ -175,11 +175,12 @@ def start(folder, project, upstream, phase, phone_review):
     fit = donor_fit(project,upstream,stamp)
     snapshot = host_snapshot(project, stamp)
     windows = tile_table(project / MODULE)
+    tiles = {t["mesh"]:digest(asset(project/"Content",t["mesh"])) for t in windows}
     request = dict(schema=1, project=project.as_posix(), parent=upstream.as_posix(),
                    parent_freeze=digest(upstream / "freeze.json"), parent_plan=stamp["plan"],
                    parent_map=plan["map"], parent_sha=audit["sha256"], tier=tier, phase=phase,
                    revision=rev, map=target, root=root, files=snapshot, table=windows,
-                   approval=phone_review, fit=fit, recipe=recipe())
+                   approval=phone_review, fit=fit, recipe=recipe(), labels=cook_labels, tiles=tiles)
     write(folder / "request.json", request)
     print("WR_REQUEST", target, digest(folder / "request.json"))
 

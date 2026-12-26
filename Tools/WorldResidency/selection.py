@@ -114,7 +114,7 @@ def scope(ctx, survey, nominations=None):
         if ctx.req["phase"]=="alpine" or (ctx.req["phase"]=="park" and region!="park"):
             reasons["later stage"]+=1
             continue
-        if (ledger["fixed_users"] or ledger["other_referencers"] or ledger["users"]!=sorted(names)
+        if (ledger["fixed_users"] or ledger["runtime_root"] or ledger["other_referencers"] or ledger["users"]!=sorted(names)
                 or mesh in literals or not ledger["bytes"] or not ledger["triangles"]):
             reasons["shared, protected or loaded from code"]+=1
             continue

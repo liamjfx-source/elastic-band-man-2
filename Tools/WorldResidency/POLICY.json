@@ -86,5 +86,23 @@
     "min_available_physical_kib": 1088884,
     "sampled_peak_private": 10603360256,
     "status": "Dot reached D01 bind on NullRHI with the corrected camera, one active clock. No rendered, streaming, transport or device acceptance."
+  },
+  "targets": {
+    "windows": {
+      "min_physical_mib": 1280,
+      "min_commit_mib": 2048,
+      "peak_working_set_mib": 8960,
+      "peak_private_mib": 10240
+    },
+    "device": {
+      "min_budget_margin": 0.2
+    },
+    "render": {
+      "max_sample_gap_ms": 1500,
+      "max_rolling_p95_ms": 40,
+      "max_stream_latency_ms_p95": 2000,
+      "max_reclaim_ms_p95": 45000
+    },
+    "comment": "Proposed private screening targets only. NullRHI must also beat the earlier D01 headless private high-water mark. Use actual device-specific footprint and GPU budgets."
   }
 }
