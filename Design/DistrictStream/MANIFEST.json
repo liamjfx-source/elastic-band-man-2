@@ -70,7 +70,7 @@
     },
     {
       "path": "Tools/DistrictStream/bake_native.py",
-      "sha256": "0b9216c1fb1562ff139ce99dff2806ec0d243ac35c5fa12229c4517dcc7d58af"
+      "sha256": "a462ffc924b082cc14d26af109cf13f283e47a6cd4a0b6a53595efabd81e33ee"
     },
     {
       "path": "Tools/DistrictStream/cook_inputs.py",
@@ -95,6 +95,10 @@
     {
       "path": "Tools/DistrictStream/streamkit.py",
       "sha256": "6527790afd1bb3312d2e636a9bcec6152f6b358f724c8edb629367feba47cfbf"
+    },
+    {
+      "path": "Tools/DistrictStream/recover_assembly.py",
+      "sha256": "fcdc86be72c6b88971bde79151684acd300fb2bc9e3c85d02a4989bf8ad11be8"
     }
   ]
 }

@@ -56,6 +56,7 @@ def known_pair(log):
 
 def run(args):
     require(sys.platform == "win32", "Use the isolated Windows native host")
+    require(not args.resume_copy_sha or (args.phase == "assemble" and re.fullmatch(r"[a-f0-9]{64}", args.resume_copy_sha)), "Use a reviewed child SHA only during assembly")
     stage = private(args.stage)
     plan = contract(stage)
     root = args.project.resolve()
@@ -110,8 +111,11 @@ def run(args):
         env.update(EBM_DS_ACTION=action, EBM_DS_STAGE=str(stage), EBM_DS_PROJECT=str(root),
                    EBM_DS_APPROVE=args.approve or "", EBM_DS_FIRST=str(first),
                    EBM_DS_COUNT=str(args.batch), PYTHONDONTWRITEBYTECODE="1")
+        if args.resume_copy_sha:
+            env["EBM_DS_RESUME_COPY_SHA"] = args.resume_copy_sha
+        script = "recover_assembly.py" if args.resume_copy_sha else "district_editor.py"
         log = logdir / (receipt.replace("/", "_") + "_" + str(time.time_ns()) + ".log")
-        command = [str(editor), str(project), "-run=pythonscript", "-script=" + str(HERE / "district_editor.py"),
+        command = [str(editor), str(project), "-run=pythonscript", "-script=" + str(HERE / script),
                    "-unattended", "-nosound", "-nop4", "-nosplash", "-abslog=" + str(log)]
         # Only initial material creation needs a renderer. Empty-cell baking, no H01 load.
         # All later cells and large-world survey/assembly/audit stay NullRHI.
@@ -160,5 +164,6 @@ if __name__ == "__main__":
     cli.add_argument("phase", choices=["survey", "levels", "assemble", "audit"])
     cli.add_argument("--approve", help="Digest printed after the survey")
     cli.add_argument("--reviewed-fire-log", help="SHA-256 of an inspected two-error FireSafety log in this stage")
+    cli.add_argument("--resume-copy-sha", help="Explicit SHA of backed-up, cold-reviewed unassembled child")
     cli.add_argument("--batch", type=int, choices=range(1,33), default=12)
     run(cli.parse_args())
