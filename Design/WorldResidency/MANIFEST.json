@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "task": "V2-210B",
+  "issue": 210,
+  "branch": "ai/codex/v2-210b",
+  "source_only": true,
+  "engine": "Unreal Engine 5.9",
+  "base": "4dd59d83544103c3ea02cee4d80c02cef195deee",
+  "scope": "Isolated Q district streaming authoring, native overlay and measured gate inputs. No distributable native content.",
+  "inputs": {
+    "schema": 1,
+    "upstream": {
+      "208": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
+      "211": "798e61e94f6517a924688578c92de60f6c9a2d4a",
+      "213": "4dd59d83544103c3ea02cee4d80c02cef195deee",
+      "zermatt_archive": "6d6329e1d7b3b3dd080501676ba3488545f27abe",
+      "manifest_sha256": "274923bb962b76bf77b7b8dd05811639e4047e562f6259a4dc4a1a37bda8f964"
+    },
+    "desktop": {
+      "plan": "a52e394f409180e5816386f3f22eb876d1aa8b52deb5a5f09541565eb2459938",
+      "map": "eee83ee6d40e8ab61fecd24bf2c63b5c1de5faa5e857a736d8c8b826bf868b5f",
+      "protected": "efa760627d7e6f491f82490c7bb90e835f06dc9be04381f9d54a2aa297334005",
+      "audit": "623c6fbe75a6cdfea43efd2e2565a3999583e1544d67a8bae6423b09ac4f9da0",
+      "freeze": "2c212dc1ba60b24af8972d39724a345da3e6e7a5159485800f20f881d83a7cb2",
+      "material": "86c75e665e98d101e77dcc61b19d30db3b7e70c4d44443a9abaffcb6c05afe30",
+      "items": 547,
+      "cells": 161,
+      "hard_packages": 3577,
+      "fitted_inventory": "a8ff0c9dbbf76da6d72e8823a2d50d5a3e8417ca336696680a76fbfb04dae667"
+    },
+    "evidence": {
+      "time_utc": "2026-12-26T03:57:02Z",
+      "waiting_static": 2126,
+      "total_static": 2193,
+      "working_set_bytes": 10023100416,
+      "private_bytes": 12022730752,
+      "available_physical_kib": 497556,
+      "available_commit_kib": 4920140,
+      "log": "da990e024bb22b85f03c37e0ff02912fc4dba5bfeaa2cf6aee3ad8c9d74a7dd6",
+      "telemetry": "388e24663923134aace6d8ebc5c8d48eb7d933fc6d74921cd016ef3338bdf636",
+      "status": "Dot stopped the isolated D01 offscreen process at the physical reserve before BeginPlay. No gameplay or frame evidence."
+    },
+    "phases": {
+      "alpine": [
+        "Q01",
+        "Q11"
+      ],
+      "park": [
+        "Q02",
+        "Q12"
+      ],
+      "regions": [
+        "Q03",
+        "Q13"
+      ]
+    },
+    "tiers": {
+      "Desktop": {
+        "extra_far_triangles": 55000,
+        "max_far_triangles": 195000,
+        "far_mesh_goal": 96,
+        "slot_range_cm": 27000,
+        "near_geometry_per_face": 192,
+        "extra_static_floor": 250,
+        "forest_rows": 1400,
+        "forest_mib": 12
+      },
+      "Phone": {
+        "extra_far_triangles": 26000,
+        "max_far_triangles": 98000,
+        "far_mesh_goal": 48,
+        "slot_range_cm": 23000,
+        "near_geometry_per_face": 192,
+        "extra_static_floor": 160,
+        "forest_rows": 0,
+        "forest_mib": 0
+      }
+    },
+    "tree_source": "AlpineRail/R48Forest.cpp",
+    "alpine_table": "EBMZermattStaticTiles.inl",
+    "window_loader": "EBMZermattStaticRuntime.cpp",
+    "reviewed_reference_sha256": {
+      "EBMZermattStaticTiles.inl": "4e54f66c61fa85177b67566f89c7a6d609774782cd3a172359420cd9333e1f5f",
+      "EBMZermattStaticRuntime.cpp": "219ec6d323f7b5c596c54779e14ee427f8302cbba4379653d61375abc6b580ed",
+      "AlpineRail/R48Forest.cpp": "8ed6a5d61733fd78f7c10e366d895aa35037b2434a0aef9ac73c882c7caba3b0"
+    },
+    "protected_camera": [
+      "EBMZermattExposure.cpp",
+      "EBMZermattExposure.h",
+      "EBMWorld.cpp"
+    ],
+    "headless_comparison": {
+      "time_utc": "2026-12-26T04:00Z",
+      "log": "c713fd26a30db71c910d143ddf3073765936afc7bd43145f2f5086820c538c54",
+      "telemetry": "5b482e8104f2143c3bf989112fc41cf857538cb14f9e652eea4fb9ae733e5b48",
+      "min_available_physical_kib": 1088884,
+      "sampled_peak_private": 10603360256,
+      "status": "Dot reached D01 bind on NullRHI with the corrected camera, one active clock. No rendered, streaming, transport or device acceptance."
+    },
+    "targets": {
+      "windows": {
+        "min_physical_mib": 1280,
+        "min_commit_mib": 2048,
+        "peak_working_set_mib": 8960,
+        "peak_private_mib": 10240
+      },
+      "device": {
+        "min_budget_margin": 0.2
+      },
+      "render": {
+        "max_sample_gap_ms": 1500,
+        "max_rolling_p95_ms": 40,
+        "max_stream_latency_ms_p95": 2000,
+        "max_reclaim_ms_p95": 45000
+      },
+      "comment": "Proposed private screening targets only. NullRHI must also beat the earlier D01 headless private high-water mark. Use actual device-specific footprint and GPU budgets."
+    }
+  },
+  "reproduction": "Design/WorldResidency/DOT.md",
+  "measurement": "Design/WorldResidency/MEMORY.md",
+  "private_outputs": [
+    "request.json / survey.json / proposed.json / plan.json / shape and batch receipts",
+    "Sibling map suffix _P02_Q01, _P02_Q02, _P02_Q03 or _P02_Q11, _P02_Q12, _P02_Q13",
+    "/Game/WorldResidency/<revision>/{Far,Cells,Near,Cook}",
+    "pristine_child.umap / graph.json / audit.json / sealed.json / DistrictStreamCatalog.inl",
+    "fit/inventory.json / fit/delta.patch / before / fitted.json",
+    "maps.txt / required.txt / excluded.txt / runtime_roots.txt / cook_<platform> / reports"
+  ],
+  "rollback": "Retain the original H01 release from #208, the original pilot and all prior artifacts. Isolate the Q copy. No default map or launcher is altered.",
+  "acceptance": "Dot runs native generation, compilation, instrumentation, gameplay and device acceptance. No Q runtime or device result claimed.",
+  "files": [
+    {
+      "path": "Design/WorldResidency/ARCHITECTURE.md",
+      "sha256": "d49aa0965630e61beddec8f986a438e6cb0d84d3b36a7f88603641ac3b44e8c7"
+    },
+    {
+      "path": "Design/WorldResidency/DOT.md",
+      "sha256": "eb508756247ffef7ad1958d5cc83c7b5ab93904e9e52161e8a11df316eb7c0c1"
+    },
+    {
+      "path": "Design/WorldResidency/MEMORY.md",
+      "sha256": "b26527af4c387f5b3a3fbb4b40119e6cda962d08e80cff63991bc76b63cfd499"
+    },
+    {
+      "path": "Tools/WorldResidency/POLICY.json",
+      "sha256": "18ba7e0601d429df0ec7c09699e4b3aee8dbedab85ba6a320a5e4aaf22a7e53d"
+    },
+    {
+      "path": "Tools/WorldResidency/Runtime/LocalCanopy.inl",
+      "sha256": "963a0d682ffaebab7c3ac31e426cca168c33a6ae098d311eed774b1979bce628"
+    },
+    {
+      "path": "Tools/WorldResidency/Runtime/ResidencyWatch.inl",
+      "sha256": "b6cd47b5e7ad6da5e3267704c4ae1cb8a2f840fa7a336ea2d0a2ba7fa9685974"
+    },
+    {
+      "path": "Tools/WorldResidency/Runtime/WindowOwners.inl",
+      "sha256": "817081867804e78997b0f1ff8bcf55ce4e24319a1f5b0f1afc480419b77e0a56"
+    },
+    {
+      "path": "Tools/WorldResidency/assembly.py",
+      "sha256": "226d486e7c09e647523f8366b0ef8db8e97aaca877da3841686cd765589c6cf8"
+    },
+    {
+      "path": "Tools/WorldResidency/basis.py",
+      "sha256": "70a12850b6a6cdb37b154a6d94944e78b28ba992a77b74ea3d881c1d3c83e0e3"
+    },
+    {
+      "path": "Tools/WorldResidency/catalog.py",
+      "sha256": "ee4e5baf3646a89c99657794a940dfdb2b6fd6c3f88cf6eae9d3486e87656942"
+    },
+    {
+      "path": "Tools/WorldResidency/cook.py",
+      "sha256": "ff01d9600139308168936c8f482c14d5e33de328c85d7f70b8171c42adf5a564"
+    },
+    {
+      "path": "Tools/WorldResidency/editor.py",
+      "sha256": "1a89f1ba1aa4ce40dacf3024f97c0de5ab5b84cffb2c91da1e22a96f8a685b64"
+    },
+    {
+      "path": "Tools/WorldResidency/evidence.py",
+      "sha256": "7ccb67fcf7535e1cb95934e495d0e4e6c58da772e9c5ed436fcada0bb4a8c290"
+    },
+    {
+      "path": "Tools/WorldResidency/extract.py",
+      "sha256": "af0024c4e93f8daa1c6935bebff551e455806ddc8d384afc9cc3a4308e6251aa"
+    },
+    {
+      "path": "Tools/WorldResidency/hooks.py",
+      "sha256": "74aa5daefd36a005ebad4d613e07786c62d9dfe77ed17c17394bd7006a9a1790"
+    },
+    {
+      "path": "Tools/WorldResidency/layout.py",
+      "sha256": "d806c456163e84cb8710270454e9a55c5653490b8e5a8915dae6b26261b242c2"
+    },
+    {
+      "path": "Tools/WorldResidency/overlay.py",
+      "sha256": "86573e3865ed66747810fe3f727a2d68824dab45ffdc54b3d18f3da9fca771ec"
+    },
+    {
+      "path": "Tools/WorldResidency/pack.py",
+      "sha256": "b02e5d631ba9d30ccf15bb46a978886a864876142c20d31f2ee8ac13accaba4a"
+    },
+    {
+      "path": "Tools/WorldResidency/preflight.py",
+      "sha256": "37811c38287f21fcb2a1599131267ce8e90e4fbf08d0299c978557eb7d0e3d24"
+    },
+    {
+      "path": "Tools/WorldResidency/selection.py",
+      "sha256": "497c324fe19cd34d12069d1d5c9be62c5cc28e93c6a5b8f65c3c3d61683560b3"
+    },
+    {
+      "path": "Tools/WorldResidency/stage.py",
+      "sha256": "cdc3ec4de7a5f16f52489c27f28030ba4afd8130b9cfccd0e419592cf835a6d1"
+    },
+    {
+      "path": "Tools/WorldResidency/survey.py",
+      "sha256": "b22a1a71506ba2bc6cdc73cb1f559502ad872debd2aeeeb6da59d7288d13abf5"
+    }
+  ]
+}
