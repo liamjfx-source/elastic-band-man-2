@@ -1,6 +1,7 @@
 """Generate a reviewable #208 private overlay, refusing ambiguous host anchors.
 
-No direct writing to the project, no repo checkout and no Unreal invocation.
+The default emits a private overlay. Only --apply fits the reviewed project.
+No repo checkout or Unreal invocation.
 """
 from __future__ import annotations
 
@@ -280,13 +281,41 @@ def stage_overlay(stage, project):
     # Report private drift instead of guessing how any additional package gate
     # is intended to work. Static labels, QA fixtures and generated tickets
     # can legitimately mention the original map.
-    review = {}
-    for file in source.rglob("*"):
+    review, risks, reference = {}, {}, {}
+    # The latest public native receipts precede the private #208 build.
+    # Distinguish line endings from true drift. Never reset private improvements.
+    for path, expected in read(HERE / "STAGE.json")["native_reference"].items():
+        local = project / path
+        actual = digest(local) if local.is_file() else None
+        normalized = None
+        if actual and actual != expected:
+            import hashlib
+            normalized = hashlib.sha256(local.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if actual != expected:
+            reference[path] = dict(expected=expected, actual=actual,
+                                   status="line endings" if normalized == expected else "review native drift")
+    # A line index for the incoming owner, never an automatic rewrite.
+    # Include global scans that do not use a recognisable Meridian tag.
+    kinds = {
+        "world_search": r"TActorIterator\s*<|GetAllActors|GetAllComponents|\bGetActorOfClass|PersistentLevel->Actors",
+        "loader_or_root": r"\b(?:LoadObject|StaticLoadObject|LoadSynchronous|TryLoad|RequestAsyncLoad|AddToRoot|FStreamableHandle|FObjectFinder|AddReferencedObjects)\b",
+        "long_lived": r"(?:UPROPERTY|static\s+|TStrongObjectPtr|TObjectPtr|TSharedPtr|TArray<|TMap<).*(?:AActor|AStaticMeshActor|UStaticMesh|UObject|UPrimitiveComponent|UMaterial|ULevel)",
+        "package_gate": r"GetMapName\(|GetCurrentLevelName\(|GetPackage\(\)->GetName\(|_P02_|EastReachesM02|H01(?:Plan|Makers|RoadPlan)::",
+        "arrival": r"\bTeleportTo\(|\bOpenLevel\(|\bClientTravel\(|\bSetActorLocationAndRotation\(",
+        "lifetime": r"LevelAddedToWorld|LevelRemovedFromWorld|OnLevelShown|OnLevelHidden|OnWorldCleanup|RefreshRooms\(",
+    }
+    searches = {k: re.compile(p) for k,p in kinds.items()}
+    for file in sorted(source.rglob("*")):
         if file.suffix not in (".h", ".inl", ".cpp"):
             continue
         name = file.relative_to(source).as_posix()
         value = file.read_text(encoding="utf-8-sig", errors="replace")
-        lines = [n for n, line in enumerate(value.splitlines(), 1)
+        rows = value.splitlines()
+        for group, rx in searches.items():
+            hits = [i for i,line in enumerate(rows, 1) if rx.search(line)]
+            if hits:
+                risks.setdefault(group, {})[name] = hits
+        lines = [n for n, line in enumerate(rows, 1)
                  if any(key in line for key in ("_P02_H01", "H01Plan::Package", "H01Makers::Package",
                                                 "EBMH01Road=", "EBM_INTERIOR_STREET",
                                                 "EBM_MERIDIAN_FUTURE", "EBM_MARQUEE_E1"))]
@@ -313,7 +342,8 @@ def stage_overlay(stage, project):
         inventory[MODULE + "DistrictStream/" + name] = dict(before=None, after=digest(dst))
     (out / "delta.patch").write_bytes("".join(deltas).encode("utf-8"))
     write(out / "inventory.json", dict(seal=report["seal"], project=project.resolve().as_posix(),
-          files=inventory, review=review, notes=notes, patch=digest(out / "delta.patch")))
+          files=inventory, review=review, notes=notes, native_drift=reference,
+          audit_lines=risks, patch=digest(out / "delta.patch")))
     print("EBM_DS_OVERLAY", digest(out / "inventory.json"), *notes, sep="\n")
 
 

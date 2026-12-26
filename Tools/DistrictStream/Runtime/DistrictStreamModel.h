@@ -36,7 +36,7 @@ namespace EBMDS
     {
         int64 Bytes;
         int32 Triangles, Levels, Parallel;
-        double Admit, Evict, Delay, Horizon, Lead;
+        double Admit, Evict, Delay, Horizon, Lead, Landing;
         int64 PhysicalReserve, CommitReserve;
     };
 
@@ -77,6 +77,7 @@ namespace EBMDS
         FVector2D Velocity = FVector2D::ZeroVector;
         FVector2D Camera = FVector2D::ZeroVector;
         FVector2D Look = FVector2D::ZeroVector;
+        FVector2D ViewMotion = FVector2D::ZeroVector;
         double Zoom = 0.;
         bool bValid = false;
     };
@@ -102,7 +103,7 @@ namespace EBMDS
             if (D <= Range)
             {
                 LastNear = Now;
-                Score = D <= 650. ? -200000. + D : D;
+                Score = D <= L.Landing ? -200000. + D : D;
             }
             else if (bResident && (D <= L.Evict || Now - LastNear <= L.Delay))
                 Score = 60000. + D;
@@ -118,6 +119,15 @@ namespace EBMDS
             // A map pan is not an interest source. Use the actual render camera.
             const double View = FMath::Min(C.Distance(O.Camera), C.Distance(O.Look));
             if (View < Range * .85) Score = FMath::Min(Score, 18000. + View);
+            // A remote driving camera can follow a vehicle with a stationary
+            // or unpossessed driver. Sample only finite continuous motion.
+            const FVector2D Travel = LimitVector(O.ViewMotion * L.Horizon, L.Lead);
+            if (Travel.SizeSquared() > 400. * 400.)
+            {
+                const double Along = FMath::Min(C.Distance(O.Camera + Travel * .5),
+                                                C.Distance(O.Camera + Travel));
+                if (Along < Range) Score = FMath::Min(Score, 11000. + Along);
+            }
         }
         for (int32 I = 0; I < HintCount; ++I)
         {
@@ -125,7 +135,7 @@ namespace EBMDS
             if (Now >= Hint.Until) continue;
             const double D = C.Distance(Hint.XY);
             if (D > L.Admit * .75) continue;
-            const double Cost = Hint.bRequired && D <= 650. ? -300000. : (D <= 650. ? -40000. : 7800.);
+            const double Cost = Hint.bRequired && D <= L.Landing ? -300000. : (D <= L.Landing ? -40000. : 7800.);
             Score = FMath::Min(Score, Cost + D);
         }
         if (bResident && Score < 1.e11) Score -= 900.;

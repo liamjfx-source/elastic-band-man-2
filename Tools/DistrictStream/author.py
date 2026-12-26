@@ -155,6 +155,46 @@ def cells(items, policy, root):
     return result
 
 
+def arrival_envelope(groups, radius, policy):
+    """Upper bound on simultaneously mandatory levels at ANY single destination.
+
+    Expand each rectangle by a square, covering the runtime's rounded corners.
+    Every maximum is attained at a left boundary and a bottom boundary. Add
+    touching intervals before removing them so an edge shared by cells counts.
+    """
+    rects = [(r["bounds"][0]-radius, r["bounds"][1]-radius,
+              r["bounds"][2]+radius, r["bounds"][3]+radius, r) for r in groups]
+    limits = dict(levels=policy["active_levels"], faces=policy["detail_faces"],
+                  bytes=policy["detail_mib"] * MIB)
+    peaks = {key:0 for key in limits}
+    witness = {}
+    for x in sorted({r[0] for r in rects}):
+        events = []
+        for left, bottom, right, top, cell in rects:
+            if left <= x <= right:
+                events.extend([(bottom, 0, cell["key"], cell), (top, 1, cell["key"], cell)])
+        active = set()
+        use = {key:0 for key in limits}
+        for y, end, key, cell in sorted(events):
+            delta = -1 if end else 1
+            use["levels"] += delta
+            use["bytes"] += delta*cell["cost"]
+            use["faces"] += delta*cell["faces"]
+            if end:
+                active.remove(key)
+                continue
+            active.add(key)
+            for measure in limits:
+                if use[measure] > peaks[measure]:
+                    peaks[measure] = use[measure]
+                    witness[measure] = {"xy":[x,y], "keys":sorted(active)}
+    for measure in limits:
+        require(peaks[measure] <= limits[measure], "Arrival budget cannot be guaranteed for " +
+                measure + " " + repr((peaks[measure], limits[measure], witness[measure])) +
+                ". Rebatch the cited footprints. Do not relax the arrival gate.")
+    return dict(radius_cm=radius, upper_bounds=peaks, limits=limits, witness=witness)
+
+
 def build(packs, stage, tier):
     cfg = read(HERE / "STAGE.json")
     policy = cfg["tiers"][tier]
@@ -213,6 +253,7 @@ def build(packs, stage, tier):
     write(stage / "plan.json", dict(schema=1, source=cfg["host"], source_sha256=cfg["host_sha256"],
           tier=tier, policy=policy, root=root, map=cfg["host"][:-3] + rev, packs=cfg["packs"],
           recipe=recipe(), items=items, cells=groups, retired=retired, pinned=pinned,
+          arrival=arrival_envelope(groups, cfg["arrival_radius_cm"], policy),
           stats=dict(items=len(items), groups=len(groups), sources=counts, proxy_faces=proxy_faces,
                      proxy_estimate=proxy_cost, original_faces=sum(i["source_faces"] for i in items),
                      detail_faces=sum(i["near_faces"] for i in items))))

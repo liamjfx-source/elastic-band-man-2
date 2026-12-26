@@ -115,7 +115,8 @@ namespace EBMDS
             FreePhysical = static_cast<int64>(Stats.AvailablePhysical);
             Physical = static_cast<int64>(Stats.UsedPhysical);
             Virtual = static_cast<int64>(Stats.UsedVirtual);
-            FreeCommit = static_cast<int64>(Stats.AvailableVirtual);
+            // Virtual address space on mobile is not a page-file commitment limit.
+            FreeCommit = -1;
 #if PLATFORM_WINDOWS
             MEMORYSTATUSEX Status = {};
             Status.dwLength = sizeof(Status);
@@ -126,8 +127,11 @@ namespace EBMDS
         bool RoomFor(int64 Pending) const
         {
             const FLimits& L = Catalog::Budget;
-            return FreePhysical > L.PhysicalReserve + Pending &&
-                (L.CommitReserve == 0 || FreeCommit > L.CommitReserve + Pending);
+#if PLATFORM_WINDOWS
+            // Also protect Windows D02 emulation. Failed queries return zero.
+            if (FreeCommit <= L.CommitReserve + Pending) return false;
+#endif
+            return FreePhysical > L.PhysicalReserve + Pending;
         }
     };
 
@@ -159,6 +163,8 @@ struct FEBMDistrictRun
     EBMDS::FHint Hints[EBMDS::IntentCount];
     EBMDS::FStreamHeadroom Memory;
     FVector2D Previous = FVector2D::ZeroVector;
+    FVector2D PreviousView = FVector2D::ZeroVector;
+    TWeakObjectPtr<AActor> PreviousTarget;
     double LastSample = 0., Next = 0., NextClock = 0., NextReport = 0., NextMemory = 0.;
     double ResumeAfter = 0., NextGC = 0.;
     float WindowLevel = 0.f;
@@ -166,6 +172,7 @@ struct FEBMDistrictRun
     bool bPressure = false;
     bool bProfile = false;
     bool bRequestGC = false;
+    bool bAdmissionBlocked = false;
     int32 Accepted = 0, Retired = 0, Failed = 0;
     int64 PeakCharge = 0;
     double WorstLatency = 0.;
@@ -434,7 +441,7 @@ struct FEBMDistrictRun
         // ordinary collection. Never flush streaming, block for a package
         // or issue a full purge on a movement/arrival path.
         const bool bStalledArrival = AtlasAction && Now + 7. >= AtlasDeadline;
-        if (bWaiting && (bRequestGC || bStalledArrival || bPressure) &&
+        if (bWaiting && (bRequestGC || bStalledArrival || bPressure || bAdmissionBlocked) &&
             Now >= NextGC && GEngine && !W.bIsTearingDown)
         {
             NextGC = Now + 20.;
@@ -477,6 +484,7 @@ struct FEBMDistrictRun
         if (!PC || !PC->IsLocalController()) return O;
         AActor* Body = PC->GetPawn();
         AActor* ViewTarget = PC->GetViewTarget();
+        if (!IsValid(Body)) Body = ViewTarget;
         if (!IsValid(Body)) return O;
         // A transport can disable CharacterMovement or leave an attached
         // pawn's velocity at zero. Follow the physical root and sample deltas.
@@ -508,7 +516,14 @@ struct FEBMDistrictRun
             if (Measured.SizeSquared() < 90000. * 90000. &&
                 Measured.SizeSquared() > O.Velocity.SizeSquared()) O.Velocity = Measured;
         }
-        if (ViewTarget && ViewTarget != Body && ViewTarget != Root)
+        if (IsValid(ViewTarget) && PreviousTarget.Get() == ViewTarget && Dt > .005 && Dt < .75)
+        {
+            const FVector2D ViewSpeed = (O.Camera - PreviousView) / Dt;
+            if (ViewSpeed.SizeSquared() < 90000.*90000.) O.ViewMotion = ViewSpeed;
+        }
+        PreviousTarget = ViewTarget;
+        PreviousView = O.Camera;
+        if (IsValid(ViewTarget) && ViewTarget != Body && ViewTarget != Root)
         {
             const FVector2D TargetVelocity = Ground(ViewTarget->GetVelocity());
             if (!TargetVelocity.ContainsNaN() && TargetVelocity.SizeSquared() > O.Velocity.SizeSquared())
@@ -584,6 +599,19 @@ struct FEBMDistrictRun
                 ++Pending;
             }
         }
+        // Otherwise a full budget of invisible, already detached cells can
+        // force the player to wait an entire platform GC interval at a border.
+        bAdmissionBlocked = false;
+        if (Draining && Pending < Limits.Parallel)
+            for (const FChoice& Choice : Choices)
+            {
+                const FResident& S = Active[Choice.Index];
+                if (S.bWanted && S.Phase == EPhase::Cold && !Committed.Fits(Catalog::Cells[Choice.Index], Limits))
+                {
+                    bAdmissionBlocked = true;
+                    break;
+                }
+            }
         PeakCharge = FMath::Max(PeakCharge, Committed.Bytes);
         if (bProfile && Now >= NextReport)
         {
@@ -614,7 +642,7 @@ struct FEBMDistrictRun
         const bool bChanged = (Hints[Index].XY - XY).SizeSquared() > 1000.*1000. ||
                               (bRequired && !Hints[Index].bRequired);
         const bool bKeep = Hints[Index].bRequired && Hints[Index].Until > FPlatformTime::Seconds() &&
-                           (XY - Hints[Index].XY).SizeSquared() < 650.*650.;
+                           (XY - Hints[Index].XY).SizeSquared() < FMath::Square(EBMDS::Catalog::Budget.Landing);
         Hints[Index] = EBMDS::FHint{XY, FPlatformTime::Seconds() + Wait, bRequired || bKeep};
         if (bChanged) Next = FMath::Min(Next, FPlatformTime::Seconds() + .04);
     }
@@ -647,7 +675,7 @@ struct FEBMDistrictRun
         if (!bValid || XY.ContainsNaN()) return false;
         for (int32 I = 0; I < Count; ++I)
         {
-            if (Catalog::Cells[I].Distance(XY) > 650.) continue;
+            if (Catalog::Cells[I].Distance(XY) > Catalog::Budget.Landing) continue;
             const FResident& S = Active[I];
             if (S.Phase != EPhase::Visible || !S.Scene.IsValid() ||
                 !S.Stream.IsValid() || !S.Stream->IsLevelVisible()) return false;

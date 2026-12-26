@@ -84,7 +84,8 @@ def contract(stage):
     require(plan["schema"] == 1 and plan["source"] == cfg["host"] and
             plan["source_sha256"] == cfg["host_sha256"] and plan["policy"] == tier and
             plan["map"] == cfg["host"][:-3] + rev and plan["root"] == "/Game/DistrictStream/" + rev
-            and plan["recipe"] == recipe() and plan["packs"] == cfg["packs"],
+            and plan["recipe"] == recipe() and plan["packs"] == cfg["packs"] and
+            plan["arrival"]["radius_cm"] == cfg["arrival_radius_cm"],
             "Stage belongs to a different revision or target")
     return plan
 

@@ -26,7 +26,7 @@ CONTENT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir
 A = u.get_editor_subsystem(u.EditorActorSubsystem)
 L = u.get_editor_subsystem(u.LevelEditorSubsystem)
 W = u.get_editor_subsystem(u.UnrealEditorSubsystem)
-E = u.EditorAssetLibrary
+E = u.get_editor_subsystem(u.EditorAssetSubsystem)
 V = u.Vector
 MATERIAL = ROOT + "/Common/M_StreetColour"
 PLAN_TAG = "EBM_DS_PLAN_" + digest(STAGE / "plan.json")
@@ -113,6 +113,8 @@ def inventory(child=False):
                     not part.get_editor_property("hidden_in_game") and
                     not actor.get_editor_property("hidden"), "Changed batch " + uid)
             sm = part.get_editor_property("static_mesh")
+            require([str(t) for t in part.get_editor_property("component_tags")] ==
+                    ["ebm_night=public.meridianfuture"], "Changed night owner " + key)
             require(part.get_num_materials() == 1 and part.get_material(0) == sm.get_material(0),
                     "Custom material requires review " + key)
             actual[uid] = (actor, part)
