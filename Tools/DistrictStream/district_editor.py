@@ -29,6 +29,7 @@ W = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 E = u.EditorAssetLibrary
 V = u.Vector
 MATERIAL = ROOT + "/Common/M_StreetColour"
+PLAN_TAG = "EBM_DS_PLAN_" + digest(STAGE / "plan.json")
 
 
 def current():
@@ -107,7 +108,7 @@ def inventory(child=False):
                     not tags.intersection({"EBM_INTERIOR_MAKER", "EBM_FUTURE_STRUCTURE",
                                            "EBM_FUTURE_BEAMS", "EBM_INTERIOR_FURNITURE",
                                            "EBM_HORIZON_H01", "EBM_HELIX_ROAD"}) and
-                    (item_tag(uid) in tags) == child and
+                    (item_tag(uid) in tags) == child and (PLAN_TAG in tags) == child and
                     bool(part.get_editor_property("visible")) and
                     not part.get_editor_property("hidden_in_game") and
                     not actor.get_editor_property("hidden"), "Changed batch " + uid)
@@ -247,13 +248,14 @@ def make_cell(cell, material):
         actor = A.spawn_actor_from_class(u.StaticMeshActor, V(*row["at"]), u.Rotator(yaw=-90.))
         require(actor and actor.get_outer().get_outer() == W.get_editor_world(), "Unexpected external owner")
         actor.set_actor_label("District detail | " + uid)
-        actor.set_editor_property("tags", [u.Name("EBM_DS_DETAIL"), u.Name(item_tag(uid))])
+        actor.set_editor_property("tags", [u.Name("EBM_DS_DETAIL"), u.Name(item_tag(uid)), u.Name(PLAN_TAG)])
         part = actor.get_component_by_class(u.StaticMeshComponent)
         part.set_static_mesh(mesh)
         # Runtime binds the surface to the one live clock. Do not add it to
         # the global day/night actor scan or to any service's actor inventory.
         part.set_editor_property("component_tags", [])
         no_collision(actor, part)
+        part.set_visibility(False)
         check_pure(actor, part, row)
         require(mesh_key(part) == row["high"], "Mesh assignment " + uid)
         for name in (row["low"], row["high"]):
@@ -308,7 +310,7 @@ def assemble():
         part.set_static_mesh(proxy)
         no_collision(actor, part)
         actor.set_editor_property("tags", list(actor.get_editor_property("tags")) +
-                                  [u.Name("EBM_DS_PROXY"), u.Name(item_tag(uid))])
+                                  [u.Name("EBM_DS_PROXY"), u.Name(item_tag(uid)), u.Name(PLAN_TAG)])
     # Only the original, inactive P02 retirement ledger, only in this copy.
     for actor in old.values():
         require(current() == DEST and A.destroy_actor(actor), "Cannot detach dormant preview")

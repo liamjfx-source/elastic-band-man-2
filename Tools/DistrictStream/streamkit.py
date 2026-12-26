@@ -55,7 +55,11 @@ def private(path):
 
 def package_path(content, package, ext=".umap"):
     require(re.fullmatch(r"/Game/[A-Za-z0-9_/]+", package) and len(package) < 260, "Bad package")
-    return Path(content) / (package[6:] + ext)
+    location = Path(content).resolve() / (package[6:] + ext)
+    if os.name == "nt" and not str(location).startswith("\\\\?\\"):
+        name = str(location)
+        return Path("\\\\?\\UNC\\" + name[2:] if name.startswith("\\\\") else "\\\\?\\" + name)
+    return location
 
 
 def object_path(package):
