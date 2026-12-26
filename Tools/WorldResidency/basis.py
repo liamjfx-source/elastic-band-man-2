@@ -40,7 +40,9 @@ def asset(content, package, world=False):
 def verify_kit():
     # All of #211 plus Dot's cold-process and renderer changes. Do not import
     # district_editor, which runs its own action when executed as a commandlet.
-    files = read(DS.parents[1] / "Design/DistrictStream/MANIFEST.json")["files"]
+    manifest = DS.parents[1] / "Design/DistrictStream/MANIFEST.json"
+    verify_file(manifest,POLICY["upstream"]["manifest_sha256"])
+    files = read(manifest)["files"]
     for row in files:
         if row["path"].startswith("Tools/DistrictStream/"):
             verify_file(DS.parents[1] / row["path"], row["sha256"])

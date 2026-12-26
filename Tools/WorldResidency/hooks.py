@@ -45,6 +45,22 @@ def lookup(api,rt):
             FParse::Param(FCommandLine::Get(), TEXT("EBMZermattStaticRuntime")) &&
             FParse::Param(FCommandLine::Get(), TEXT("EBMZermattTownPreview"));''',
             "additional Q flags, exact package and ticket still required")
+    rt.after('#include "Misc/CommandLine.h"', '\n#include "Misc/App.h"', "identify headless captures")
+    rt.after("    Data->bValid = Data->Bind(InWorld);",'''
+    {
+#if PLATFORM_ANDROID
+        const TCHAR* Device = TEXT("Android");
+#elif PLATFORM_IOS
+        const TCHAR* Device = TEXT("IOS");
+#elif PLATFORM_WINDOWS
+        const TCHAR* Device = TEXT("Windows");
+#else
+        const TCHAR* Device = TEXT("Other");
+#endif
+        const bool Headless = !FApp::CanEverRender() || FParse::Param(FCommandLine::Get(),TEXT("nullrhi"));
+        UE_LOG(LogEBMDistrict,Display,TEXT("WR native platform=%s headless=%d cooked=%d"),
+            Device,int32(Headless),int32(FPlatformProperties::RequiresCookedData()));
+    }''',"prevent headless and emulated captures being treated as device results")
     marker = "// No world or UObject is strongly owned here."
     rt.edit(marker,'#include "WindowOwners.inl"\n\n'+marker,"read sealed transforms and verify Alpine transaction")
     rt.after("    bool bValid = false;", """
@@ -58,8 +74,8 @@ def lookup(api,rt):
     rt.edit("            Proxies[Slot] = Mesh;", """            if (!Packed::ShellOwner(**It,Slot)) return false;
             Proxies[Slot] = Mesh;""","match every packed proxy pose and owner")
     rt.edit("            if (auto* Mesh = Proxies[N].Get()) Mesh->SetVisibility(bShow);",
-            """            if (EBMDS::Packed::Slots[N].Lead)
-                if (auto* Mesh = Proxies[N].Get()) Mesh->SetVisibility(bShow);""",
+            """            if (auto* Mesh = Proxies[N].Get(); Mesh && EBMDS::Packed::Slots[N].Lead)
+                Mesh->SetVisibility(bShow);""",
             "only one persistent draw per cell")
     rt.edit("!Art->ActorHasTag(FName(Catalog::PlanTag))",
             "!Art->ActorHasTag(FName(I<Packed::Inherited ? Packed::ParentTag : Catalog::PlanTag))",
@@ -91,9 +107,9 @@ def lookup(api,rt):
     rt.after("                    S.bWarned = true;","\n                    ExplainHold(I);",
              "locate a pinned export by private ledger index")
     rt.edit("""        for (auto* Mesh : Ready)
-        {""","""        if (I < Packed::Inherited)
-        for (auto* Mesh : Ready)
-        {""","only Meridian participates in the Meridian material clock")
+        {""","""        for (auto* Mesh : Ready)
+        {
+            if (I >= Packed::Inherited) break;""","only Meridian participates in the Meridian material clock")
     rt.after("    if (!W || W->bIsTearingDown) return;", """
     if (!Data->bTownReady)
     {

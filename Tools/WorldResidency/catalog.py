@@ -8,11 +8,19 @@ from pathlib import Path
 from basis import (Context, MIB, POLICY, asset, code, digest, header, item_tag,
                    object_path, require, verify_file)
 from freeze import text
-from stage import ROOTS, complete, packed
+from stage import ROOTS, complete, measured, packed
+from selection import request
 
 
 def trace_inputs(ctx,plan):
     complete(ctx,"survey")
+    for row in ctx.items.values():
+        verify_file(ctx.parent/"geometry"/row["proxy"]["file"],row["proxy"]["sha256"])
+    proposal=request(ctx,plan["proposal"])
+    for source in measured(ctx,proposal):
+        for shape in (source["far"],source["medium"]):
+            if shape:
+                verify_file(ctx.out/"shapes"/shape["file"],shape["sha"])
     packed(ctx,plan)
     for key in ("clone","assemble","audit"):
         complete(ctx,key)

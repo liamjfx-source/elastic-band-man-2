@@ -58,23 +58,73 @@ def read_mesh(mesh):
     return dm
 
 
+def whole_parts(faces,areas,target):
+    """Prefer complete islands distributed through the source bounds.
+
+    Geometry Script can stop above the requested count for disconnected
+    windows, shrubs and trim. Never assume neighbouring IDs form a quad.
+    """
+    if len(faces)<=target:
+        return faces
+    parent=list(range(len(faces)))
+    def root(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]]
+            i=parent[i]
+        return i
+    edge={}
+    for i,(_,a,b,c) in enumerate(faces):
+        for left,right in ((a,b),(b,c),(c,a)):
+            pair=tuple(sorted((tuple(left),tuple(right))))
+            if pair in edge:
+                parent[root(i)]=root(edge[pair])
+            else:
+                edge[pair]=i
+    islands={}
+    for i in range(len(faces)):
+        islands.setdefault(root(i),[]).append(i)
+    viable=[ids for ids in islands.values() if len(ids)<=target]
+    if not viable:
+        return []
+    weights=[sum(areas[i] for i in ids) for ids in viable]
+    if sum(weights)<.55*sum(areas):
+        return [] # Never replace the main body with a few disconnected chips.
+    centres=[]
+    for ids in viable:
+        centres.append([sum(sum(v[k] for v in faces[i][1:]) for i in ids)/(3*len(ids))
+                        for k in range(3)])
+    lo=[min(c) for c in zip(*centres)]
+    hi=[max(c) for c in zip(*centres)]
+    cells={}
+    for i,c in enumerate(centres):
+        slot=tuple(min(5,math.floor(6*(p-a)/max(.001,b-a))) for a,b,p in zip(lo,hi,c))
+        cells.setdefault(slot,[]).append(i)
+    selected=[]
+    # Stratify by position and fill each pass in descending surface area.
+    ranking=[]
+    for key,candidates in cells.items():
+        for n,i in enumerate(sorted(candidates,key=lambda j:(-weights[j],j))):
+            ranking.append((n,-weights[i],key,i))
+    for _,_,_,i in sorted(ranking):
+        part=viable[i]
+        if len(selected)+len(part)<=target:
+            selected.extend(part)
+        if len(selected)==target:
+            break
+    return [faces[i] for i in sorted(selected)]
+
+
 def triangles(dm, target, slots):
-    # Preserve complete local pairs when a disconnected window or trim surface
-    # prevents a topology simplifier reaching its requested face ceiling.
     if dm.get_triangle_count() > target:
         options = u.GeometryScriptSimplifyMeshOptions()
         options.set_editor_property("allow_seam_collapse", True)
         u.GeometryScript_MeshSimplification.apply_simplify_to_triangle_count(dm, target, options)
     u.GeometryScript_MeshRepair.compact_mesh(dm)
     n = dm.get_triangle_count()
-    require(n>0 and target>=2, "Empty simplified art")
-    count = min(n, target)
-    ids = range(n)
-    if n>count:
-        pairs = max(1, count//2)
-        ids = [2*(k*(n//2)//pairs)+j for k in range(pairs) for j in range(2)]
-    result = []
-    for i in ids:
+    if n<=0 or target<2 or n>100000:
+        return []
+    result,areas = [],[]
+    for i in range(n):
         valid,a,b,c = u.GeometryScript_MeshQueries.get_triangle_positions(dm,i)
         slot,ok = u.GeometryScript_Materials.get_triangle_material_id(dm,i)
         if slots==1:
@@ -82,12 +132,13 @@ def triangles(dm, target, slots):
         require(valid and (ok or slots==1) and 0 <= slot < slots, "Invalid face or slot")
         x,y,z = b.x-a.x,b.y-a.y,b.z-a.z
         l,m,h = c.x-a.x,c.y-a.y,c.z-a.z
-        if math.hypot(y*h-z*m,z*l-x*h,x*m-y*l) < .001:
+        weight=math.hypot(y*h-z*m,z*l-x*h,x*m-y*l)
+        if weight < .001:
             continue
         faces = [[round(float(v),5) for v in (p.x,p.y,p.z)] for p in (a,b,c)]
         result.append([slot, *faces])
-    require(result and len(result)<=target, "Bad simplified mesh")
-    return result
+        areas.append(weight)
+    return whole_parts(result,areas,target)
 
 
 def reduced(mesh, goal, slots, window):
@@ -155,6 +206,9 @@ def sample(ctx, row, reg):
     if ctx.tier=="Phone":
         cap = min(12000, max(4*goal, int(raw*.32)))
         medium = output(ctx, group, "_near", reduced(mesh, cap, slots, row["region"]=="alpine"))
+    if row["region"]=="alpine":
+        require(far["faces"] and (not medium or medium["faces"]),
+                "Incomplete native window shape. Keep the original installation.")
     dependencies = reg.report({key}|mat_packages)
     verify_file(file, fingerprint)
     return dict(key=key,sha=fingerprint, group=group, raw=raw, far=far, medium=medium,

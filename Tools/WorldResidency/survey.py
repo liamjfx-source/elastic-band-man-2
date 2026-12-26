@@ -249,6 +249,7 @@ def survey(ctx):
         region = region_for(actor_tags)
         selector = "EBM_WR_SURVEY_" + code([ctx.req["parent_sha"],proofs[name]])[:24]
         candidates[name] = dict(name=name, tags=actor_tags, region=region, mesh=mesh, selector=selector,
+                review_label=a.get_actor_label(),review_folder=str(a.get_folder_path()),
                 pose=pose(a), centre=coords(centre), extent=coords(extent),
                 materials=materials(c), shadow=bool(c.get_editor_property("cast_shadow")),
                 actor_collision=bool(a.get_actor_enable_collision()), fingerprint=proofs[name])

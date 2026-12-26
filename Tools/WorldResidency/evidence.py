@@ -79,7 +79,7 @@ def assess(samples,platform,rhi,policy,flags):
                 worst_device_ratio=worst_app or None,worst_gpu_ratio=worst_gpu or None)
 
 
-def events(ctx,stamp,log,mode,rendered,issues):
+def events(ctx,stamp,log,mode,rendered,platform,issues):
     plan=ctx.plan()
     expected_graph=ctx.receipt("graph")
     policy=plan["policy"]
@@ -103,6 +103,11 @@ def events(ctx,stamp,log,mode,rendered,issues):
                 body=line.split("WR ",1)[1].strip()
                 action=body.split(" ",1)[0]
                 fields=dict(re.findall(r"(\w+)=([^\s]+)",body))
+                if action=="native":
+                    stats["native"]+=1
+                    if (fields.get("platform")!=platform or fields.get("headless")!=str(int(not rendered)) or
+                        (platform!="Windows" and fields.get("cooked")!="1")):
+                        issues.append("runtime platform, RHI class or cook mismatch")
                 if action=="installed":
                     stats["installed"]+=1
                     if not (fields.get("seal")==stamp["seal"] and fields.get("ground")=="55" and
@@ -187,7 +192,7 @@ def events(ctx,stamp,log,mode,rendered,issues):
                 worst.append(float(fields["wall_max"]))
     if warnings:
         issues.append("inspect engine errors at the recorded line numbers")
-    if not (stats["bound"]==stats["startup"]==stats["installed"]==1 and clock and not last_clock_loss):
+    if not (stats["bound"]==stats["native"]==stats["startup"]==stats["installed"]==1 and clock and not last_clock_loss):
         issues.append("missing or repeated cold bind, installed world, startup proof or single clock")
     if not stats["budget"] or not wall or elapsed<=0:
         issues.append("missing budget or frame intervals")
@@ -235,7 +240,7 @@ def capture(args):
                 cook.get("platform")==args.platform and args.device and args.device.strip()):
             issues.append("missing matching cook and physical device identity")
     resource=assess(metrics,args.platform,args.rhi,ctx.plan()["policy"],issues)
-    stream=events(ctx,stamp,log,args.mode,args.rhi!="NullRHI",issues)
+    stream=events(ctx,stamp,log,args.mode,args.rhi!="NullRHI",args.platform,issues)
     if resource["maximum"].get("elapsed_ms",0)+1500<stream["elapsed_frame_ms"]:
         issues.append("telemetry shorter than frame intervals")
     if win and stream["peaks"]["process_peak_mib"]>TARGET["windows"]["peak_working_set_mib"]:

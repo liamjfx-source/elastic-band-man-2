@@ -110,6 +110,9 @@ def build(ctx, records, proposal):
     ordered = sorted(records, key=lambda g:({"alpine":0,"park":1}.get(g["region"],2),
                      -int(g["dependencies"].get(g["key"]) or 0), g["key"]))
     for row in ordered:
+        if not row["far"]["faces"] or (row["medium"] and not row["medium"]["faces"]):
+            plan["rejected"].append([row["key"],"no intact representation within proxy budget"])
+            continue
         pieces = partition(ctx,row,survey)
         reason = ""
         key = row["key"]

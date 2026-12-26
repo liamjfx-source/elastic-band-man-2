@@ -70,7 +70,13 @@ def invoke(ctx, args, record=None, **settings):
 def complete(ctx, name):
     ticket = ctx.take("runs/" + name)
     verify_file(ctx.path(name), ticket["receipt"])
-    verify_file(ctx.path("attempts/" + name), ticket["attempt"])
+    attempt="attempts/"+name
+    verify_file(ctx.path(attempt),ticket["attempt"])
+    rec=ctx.take(attempt)
+    require(rec["exit"]==ticket["exit"] and rec["receipt"]==ticket["receipt"] and
+            (rec["exit"]==0 or (rec["exit"]==1 and ticket["reviewed_hint_log"])),
+            "Unapproved editor result "+name)
+    verify_file(ctx.out/"logs"/rec["file"],rec["log"])
     return ctx.take(name)
 
 
