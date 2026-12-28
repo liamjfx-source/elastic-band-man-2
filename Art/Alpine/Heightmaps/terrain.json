@@ -1,0 +1,60 @@
+{
+  "credits": "Federal Office of Topography swisstopo. Contains modified Copernicus DEM data. See Design/Alpine/SOURCES.md for full attribution.",
+  "crs": "EPSG:2056",
+  "north_m": 1104500.0,
+  "west_m": 2614000.0,
+  "base_m": 2800.0,
+  "spacing_m": 5.0,
+  "resolution": [
+    4033,
+    4033
+  ],
+  "scale_cm": [
+    500.0,
+    500.0,
+    920.0
+  ],
+  "x_axis": "east",
+  "y_axis": "south",
+  "elevation_m": [
+    1414.0020751953125,
+    4632.04248046875
+  ],
+  "maximum_round_trip_error_m": 0.035937500000045475,
+  "matterhorn": [
+    2617050.0,
+    1091675.0,
+    4477.059375
+  ],
+  "swiss_samples": 14038800,
+  "total_samples": 16265089,
+  "digest": "a4e3d90e51cd88f39d5a95cf6f79062c5ace18b8276af8e08a0a80565d14d45d",
+  "sources": {
+    "swiss": "1d86577c2725c0940ee2f31c2d43536df91db669acb2a4cfa2691e2b270011af",
+    "cop45.tif": "638c155dd9a5f0b7ee818146def740093da33cee4606071b2bbf7ce3fa00ab95",
+    "cop46.tif": "426e3d1492d94e4f23d444843f852ff5be675da5c4c14e661b5642006864047d"
+  },
+  "schema": 1,
+  "tile_size": 1009,
+  "grid": 4,
+  "shared_edge": 1,
+  "height_sha256": "2fd74f13df1195cc8cb5f7f280e77c3f12b8199439a3e9c5c017fc1b26ca5d79",
+  "tiles": {
+    "Zermatt_x0_y0.png": "0049afdc004ac19ecf3fca3055497eeb34aacdb79e11308b95a5273699a7016b",
+    "Zermatt_x1_y0.png": "75269e5e4418efc4afe507931aa1db841491096f1b2c666c8b3256da66bf670a",
+    "Zermatt_x2_y0.png": "a2d603ed2ecdefbd0c5406d1e35836508f8bdf75db7189fc372f9bad81533579",
+    "Zermatt_x3_y0.png": "e4c2ea0505c13499f0b42fe2b8c648d4eac9681501d355d25a7f2b9b1b673d3a",
+    "Zermatt_x0_y1.png": "b0d2d87f3d41dbeb28dfeb3053c62e5c0e04b00b825b89c0e81ab6b02eaf5aca",
+    "Zermatt_x1_y1.png": "877998ec1bcf34dfeb4dd1c1c6eff084d43c53dd2fe4021eb3e79ca70af651bf",
+    "Zermatt_x2_y1.png": "6259a6ec597eb3c8921e49a00d606e19fedb723504eba7a5c119f04767935de0",
+    "Zermatt_x3_y1.png": "a81ad0f31782ff0ea57d4fb31bbe1d83fec1d8ebd52c09a4a629885a2c940cb1",
+    "Zermatt_x0_y2.png": "d8cbb7411cbe2055b10c6ef69a81a3fe914e846d4481773f8f7a456fbaf60ca3",
+    "Zermatt_x1_y2.png": "70d22b70f69e3030d8200bcc95f8ecdf7132d370640cd7fe024d61e20b02ae14",
+    "Zermatt_x2_y2.png": "b871e4257c60a428abe7822687b70fa9851f416d69a5e4804a43aa3c8f2bfff7",
+    "Zermatt_x3_y2.png": "b5455c7c44a11b50c07c39d5f959a05340aa861de0e14231b80813c51d505f7d",
+    "Zermatt_x0_y3.png": "fce4791435e5af9ce284f51a03e55cab346958c471ca16dd5e76f3838c734988",
+    "Zermatt_x1_y3.png": "42486a706d5788d1128035cb1778206dde509f5142bb3687cc327b7f7185f792",
+    "Zermatt_x2_y3.png": "87da194a7cb3104e03a18c46b941a8c44941f0d30f41681cc063414fdd4578cc",
+    "Zermatt_x3_y3.png": "7a12ff0e7c70ebdcf2e052270403f50fba05eec818f42ce361ce9f21dbb10adf"
+  }
+}

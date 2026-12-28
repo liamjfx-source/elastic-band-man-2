@@ -1,0 +1,25 @@
+{
+  "meshes": 101,
+  "triangles": 329224,
+  "bounds_m": [
+    [
+      -17.3,
+      -1.325,
+      -0.027
+    ],
+    [
+      17.3,
+      1.325,
+      4.8
+    ]
+  ],
+  "seats": 104,
+  "wheelchair_places": 2,
+  "doors": 8,
+  "wheelsets": 6,
+  "pinions": 5,
+  "model": "Bhe 4/6 3091 • original visual approximation",
+  "units": "m",
+  "GLB": "raised collectors, doors shut, editable individual parts, no display track",
+  "blend": "straight rail test, 24 fps, 241 frames, doors and rolling gears"
+}

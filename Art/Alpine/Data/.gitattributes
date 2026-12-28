@@ -1,0 +1,2 @@
+# The operating profile and survey manifest retain canonical bytes on Windows.
+*.json text eol=lf

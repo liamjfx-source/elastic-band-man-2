@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "source_height_sha256": "2fd74f13df1195cc8cb5f7f280e77c3f12b8199439a3e9c5c017fc1b26ca5d79",
+  "height_sha256": "bef2810a729726226beb6984d6df8336862f361312e9967d7cabc184dbb4f5b4",
+  "changed_vertices": 23127,
+  "total": 16265089,
+  "track_samples": 381248,
+  "landing_samples": 1560,
+  "rail_clearance_cm": [
+    51.561,
+    5214.9
+  ],
+  "max_ramp_mismatch_cm": {
+    "Zermatt GGB": 1.062,
+    "Findelbach": 1.905,
+    "Riffelalp": 2.092,
+    "Riffelberg": 2.875,
+    "Rotenboden": 2.518,
+    "Gornergrat": 2.402
+  },
+  "rail_datum_cm": -58.0,
+  "notice": "Federal Office of Topography swisstopo. See SOURCES.md. Route \u00a9 OpenStreetMap contributors under ODbL 1.0.",
+  "png_sha256": "efc3474c0f80da023453cf0eb17de030eaafad927dfccbe1a4465e6749647801",
+  "profile_sha256": "f0ad88e9e4085b1c62f9fc90b93117f19c727acf3174557b703ac1769ddb9c7f"
+}
