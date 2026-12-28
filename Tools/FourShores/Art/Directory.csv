@@ -1,0 +1,61 @@
+ID,NearestLandmark,AreaOrFloor,PublicSpace,ProposedHours,ProposedActivity
+D01,B02,Crown Arcade G,Crown Caps,09–20,Fit a cap and pin a patch to the brim.
+D02,B02,Crown Arcade G,Lace Up,09–20,Try trainers on the three-step bounce mat.
+D03,B02,Crown Arcade G,Tuck Shop,08–21,Pack a picnic for the beach.
+D04,B02,Crown Arcade G,Colour Room,09–20,Match a jacket to the hero’s band colours.
+D05,B02,Crown Arcade G,Arcade Goods,08–21,"Buy a torch, an umbrella or a picnic rug."
+D06,B02,Crown Arcade G,Photo Booth,08–21,Pose beneath a model of the clock.
+D07,B02,Crown Arcade 1,High Tops,10–19,Compare high-top trainers and ankle styles.
+D08,B02,Crown Arcade 1,Brim Works,10–19,Shape and embroider a cap brim.
+D09,B02,Crown Arcade 1,Rain or Shine,09–20,Pick a waterproof coat and matching boots.
+D10,B02,Crown Arcade 1,Little Loom,10–19,Weave scarf stripes from spare fabric.
+D11,B02,Crown Arcade 1,Watch House,10–19,Get a watch valued or swap the strap.
+D12,B02,Crown Arcade 1,Glasshouse Café,08–21,Serve a table beside the clock tower.
+D13,B03,Quayside G,Volt Yard,09–20,Try an electric scooter on the quay circuit.
+D14,B03,Quayside G,Thread & Timber,07–22,Deliver timber or use a free public bench.
+D15,B03,Quayside G,Offcut Counter,08–20,"Sell spare timber, metal or fabric."
+D16,B03,Quayside G,Fix & Fit,09–20,Change scooter grips and wheel colours.
+D17,B03,Quayside G,Tool Store,08–20,Compare tools before gathering materials.
+D18,B03,Quayside G,Quay Café,07–22,Take a delivery shift along the water.
+D19,B03,Quayside 1,Circuit Corner,09–19,Build a small lamp from recovered parts.
+D20,B03,Quayside 1,Ink & Stitch,10–19,Stitch a crest earned on Rivercrest Pier.
+D21,B03,Quayside 1,The Model Loft,10–19,Make a miniature of a visiting aircraft.
+D22,B03,Quayside 1,Rebound,10–19,Make rubber grips with a simple mould.
+D23,B03,Quayside 1,Woodcut Studio,09–20,Turn spare timber into a home shelf.
+D24,B03,Quayside 1,Parcel Deck,08–21,Sort orders and earn a delivery fee.
+D25,B04,Old Terrace,Terrace Stores,06–23,Buy supplies or stack the morning shelves.
+D26,B04,Old Terrace,Front Door Homes,09–18,View houses with the local estate agent.
+D27,B04,Old Terrace,Bun & Butter,06–17,Collect a bakery order for the market.
+D28,B04,Old Terrace,The Cobbler,08–18,Choose contrasting soles for trainers.
+D29,B04,Old Terrace,Sunday Best,09–19,Try on a flat cap and tweed coat.
+D30,B04,Old Terrace,Community Library,08–20,Find a map of hidden public walkways.
+D31,B01,Clock Square,Civic Hall,08–20,Take the public lift to the clock deck.
+D32,B01,Clock Square,Bellford Post,08–18,Send a parcel to the craft workshop.
+D33,B01,Clock Square,Phone Exchange,09–19,Value a phone or buy electronics.
+D34,B01,Clock Square,The Gold Finch,09–18,Trade jewellery at the valuation desk.
+D35,B01,Clock Square,Flower Market,07–18,Choose plants for a first home.
+D36,B01,Clock Square,Corner News,06–22,Read the latest Evening Press headline.
+D37,B15,Royal Quay,Chain & Bell,08–20,Rent a bike or fit a new basket.
+D38,B15,Royal Quay,Skate Shed,09–21,Fit rollerblades before heading outside.
+D39,B15,Royal Quay,The Marina Hall,07–22,Take a table at the waterfront food hall.
+D40,B15,Royal Quay,Signal Workshop,08–19,Repair a lantern for the port warden.
+D41,B15,Royal Quay,The Boat House,08–20,Repair a dinghy with cut timber.
+D42,B15,Royal Quay,Seafront Games,10–22,Try the wheel of timing for a pennant.
+D43,B14,The Crescent,Bellford Furnishers,09–19,Try a sofa or preview a new bed.
+D44,B14,The Crescent,Wallpaper Works,09–18,Choose a pattern for a room.
+D45,B14,The Crescent,Motor House,08–20,View a small car and pick its paint.
+D46,B14,The Crescent,Sunrise Caravans,09–18,Tour a starter caravan with the agent.
+D47,B14,The Crescent,Garden Room,08–18,Choose a planter for a new garden.
+D48,B14,The Crescent,Bandstand Bakery,07–18,Deliver a cake to the gardens.
+D49,B05,Borough Ground,Community Club,07–22,Sign up for a five-a-side match.
+D50,B05,Borough Ground,Club Shop,09–20,Match a club cap to a scarf.
+D51,B05,Borough Ground,Indoor Pool,06–22,Start a gentle swimming challenge.
+D52,B06,Bandstand Gardens,Greenhouse,08–19,Help plant the flowerbeds.
+D53,B06,Bandstand Gardens,Bounce Hall,09–21,Practise landings on trampolines.
+D54,B06,Bandstand Gardens,Garden Café,07–20,Meet the gardener for a new errand.
+D55,B07,F111,Hospital reception,24 h,"Find the lift, waiting area and treatment desk."
+D56,B11,Market landing,Ferry shelter,24 h,Read the free crossing board in the dry.
+D57,B11,Market landing,Quay Outfitters,08–20,Buy a rain cap for the walk to the mill.
+D58,B08,Bellford Airport,Public terminal,24 h,Check the destinations and bus timetable.
+D59,B08,Bellford Airport,Runway Café,07–22,Watch the apron from the viewing gallery.
+D60,B08,Bellford Airport,Postcard Counter,08–20,Collect a stamp from each district.

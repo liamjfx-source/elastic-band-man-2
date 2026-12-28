@@ -1,0 +1,10 @@
+{
+  "FileVersion": 3,
+  "Category": "Games",
+  "Description": "Four Shores FS01. Isolated authoring project for Unreal Engine 5.9",
+  "Plugins": [
+    {"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]},
+    {"Name":"EditorScriptingUtilities","Enabled":true,"TargetAllowList":["Editor"]},
+    {"Name":"GeometryScripting","Enabled":true,"TargetAllowList":["Editor"]}
+  ]
+}
