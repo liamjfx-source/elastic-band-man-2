@@ -52,28 +52,9 @@ def build():
         (1494, 120, 16, 83),
     ]:
         spire(x, y, r, h)
-    scene.set("09 - Meridian Spires - Halo Line", solid=True)
-    cx, cy = 1214, 190
-    ringline(cx, cy, 216, 299, 32, 6, "chrome", n=96)
-    for r, z, col in [
-        (281, 221, "aqua"),
-        (315, 218, "seaGlass"),
-        (311, 222, "white"),
-        (304, 222, "leaf"),
-        (289, 222, "lapis"),
-    ]:
-        ringline(cx, cy, z, r, 4, 2, col, n=96)
-    for j in range(12):
-        a = 2 * pi * j / 12
-        x = cx + 299 * cos(a) / sx
-        y = cy + 299 * sin(a) / sy
-        disk(x, y, 6, 9, 211, "chrome", 5.5, 10)
-        tube((x, y, 160), (x + 21 * sin(a), y - 18 * cos(a), 216), 3.4, "white")
-        tube((x, y, 160), (x - 21 * sin(a), y + 18 * cos(a), 216), 3.4, "white")
-    for j in range(54):
-        a = 2 * pi * j / 54
-        disk(cx + 304 * cos(a) / sx, cy + 304 * sin(a) / sy, 224, 3.25, 5.2, "leaf", 1, n=5)
-    scene.set("09 - Meridian Spires - gardens, quays and air taxis", solid=True)
+    from skyline import halo
+
+    halo()
     scene.set("Meridian garden terraces", solid=True)
     for x, y, r, n in [
         (1165, 345, 61, 5),
@@ -117,7 +98,9 @@ def build():
         with scene.moving("WheelSpokes" + str(j), (1056, 640, 68), "wheel", period=92.0):
             tube((1056, 640, 68), (x, 640, z), 0.73, "ivory", 5)
             tube((x, 637, z), (x, 644, z), 1.3, "white")
-        with scene.moving("Cabin" + str(j), (x, 640, z), "gondola", period=92.0, center=ue(1056, 640, 68)):
+        with scene.moving(
+            "Cabin" + str(j), (x, 640, z), "gondola", period=92.0, center=ue(1056, 640, 68)
+        ):
             box(x, 640, z - 5, 6.5, 9.5, 5, "red" if j % 2 else "gold")
             box(x, 640, z - 3.8, 6.6, 9.6, 2.7, "glass")
     tube((1056, 632, 68), (1056, 650, 68), 5.6, "gold", 12)

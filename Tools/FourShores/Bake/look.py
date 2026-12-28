@@ -146,6 +146,25 @@ def build(key):
         if hasattr(m, "is_sky"):
             m.set_editor_property("is_sky", True)
         output(custom(DOME, dict(Eye=eye, Night=night)), p.MP_EMISSIVE_COLOR)
+    elif kind == "Vapour":
+        m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+        m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+        colour = node(u.MaterialExpressionVertexColor, -1020, -385)
+        uv = node(u.MaterialExpressionTextureCoordinate, -1020, 0)
+        clock = node(u.MaterialExpressionTime, -1020, 210)
+        output(
+            custom("return (.24+Tint.rgb*.63)*(1.-Night*.7);", dict(Tint=colour, Night=night), -210),
+            p.MP_EMISSIVE_COLOR,
+        )
+        output(
+            custom(
+                "float2 q=UV*.34-float2(.37,.66)*T; return .074+.043*sin(q.y+sin(q.x)*1.39)+.021*cos(dot(q,float2(1.,1.67)));",
+                dict(UV=uv, T=clock),
+                155,
+                True,
+            ),
+            p.MP_OPACITY,
+        )
     elif kind == "Pane":
         m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
         m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)

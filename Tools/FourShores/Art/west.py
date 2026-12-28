@@ -3,6 +3,7 @@
 from math import sin, cos, pi, atan2, degrees, radians
 from layout import sx, sy, coasts, routes, landmarks, length, coords, ue
 from surfaces import scene
+from relief import crown, cloud
 from draw import (
     rng,
     trace,
@@ -81,7 +82,10 @@ def build():
         cy = 625 + diry * 14.6 / sy
         tube((cx, cy, 63), (cx + dirx * 0.55, cy + diry * 0.55, 63), 8.3, "ivory", 20)
         tube(
-            (cx + dirx * 0.85, cy + diry * 0.85, 63), (cx + dirx * 0.85, cy + diry * 0.85, 69), 0.86, "black"
+            (cx + dirx * 0.85, cy + diry * 0.85, 63),
+            (cx + dirx * 0.85, cy + diry * 0.85, 69),
+            0.86,
+            "black",
         )
         tube(
             (cx + dirx * 0.85, cy + diry * 0.85, 63),
@@ -146,26 +150,7 @@ def build():
     disk(264, 815, 6.24, 14, 7, "ivory", n=8)
     disk(264, 815, 13.24, 19, 10, "roof", 1, n=8)
     scene.set("08 - Calderwick - Crater and Crown Fell", solid=True)
-    for x, y, r, h in [
-        (231, 80, 97, 66),
-        (281, 85, 125, 94),
-        (491, 59, 131, 98),
-        (549, 76, 104, 71),
-        (327, 78, 147, 132),
-        (381, 63, 216, 175),
-    ]:
-        disk(x, y, 6, r, h, "ash", r * 0.18, n=11, ell=0.51)
-    disk(381, 63, 181, 39, 4, "lava", 24, 11, 0.51)
-    for i in (0, 0.83, 2.89):
-        pts = [
-            (
-                381 + (19 + 9 * j) * cos(i + j * 0.065),
-                63 + (9 + 4.36 * j) * sin(i + j * 0.095),
-                186 - 15.9 * j,
-            )
-            for j in range(11)
-        ]
-        string(pts, 3.8, "lava")
+    crown()
     for x, y, r, h in [(404, 123, 11, 23), (436, 121, 19, 32), (476, 117, 17, 35), (508, 122, 10, 20)]:
         box(x, y, 6, r * 3, r * 2.2, h, "ivory")
         box(x, y, 6 + h * 0.65, r * 3 + 0.4, r * 2.2 + 0.4, 3, "lapis")
@@ -189,7 +174,9 @@ def build():
                 or not clear(x, y, 14, "West")
             ):
                 continue
-            cottage(x, y, 48, 38, rng.randint(15, 33), rng.choice(["brick", "rust", "tile", "copper"]), -6)
+            cottage(
+                x, y, 48, 38, rng.randint(15, 33), rng.choice(["brick", "rust", "tile", "copper"]), -6
+            )
             if rng.random() < 0.34:
                 h = rng.randint(35, 67)
                 disk(x + 9, y - 8, 6, 5, h, "rust", 3.5, 7)
@@ -217,6 +204,7 @@ def build():
         disk(x, y, 33, 15, 19, "pave", 16, 16)
         disk(x, y, 52, 16, 12, "ivory", 20, 16)
         disk(x, y, 64, 17, 0.2, "black", n=16)
+        cloud(x, y, 63.69, 12, 6, "milk")
     for x, y in [(533, 268), (576, 263), (603, 248)]:
         disk(x, y, 6, 34, 0.36, "acid", n=24, ell=0.59)
         ringline(x, y, 6, 34, 3.3, 3.1, "slate", 0.59, 24)
@@ -233,6 +221,7 @@ def build():
         h = rng.randint(48, 79)
         disk(x, y, 6, 8, h, "rust", 5.5, 9)
         disk(x, y, h + 2, 6, 5, "black", n=9)
+        cloud(x, y, h + 6, 7, 6, "cream")
     for x, y in [(162, 276), (207, 315), (70, 249)]:
         disk(x, y, 4, 5, 41, "gold", n=8)
         tube((x, y, 43), (x - 22, y + 9, 66), 2.7, "gold")

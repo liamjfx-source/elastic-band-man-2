@@ -159,8 +159,12 @@ def build():
     ):
         lane("Foundry yard " + str(i + 1), "lane", f"{s},{yy} {e},{yy}", 5, "road")
     lane("Observatory way", "walk", "432,150 427,144 430,137 439,132", 7, "ivory")
-    lane("Industrial wharf", "walk", "103,258 132,270 180,274 236,284 277,309 300,326 320,328", 10, "pave")
-    lane("South yard", "walk", "263,374 287,379 322,387 346,379 359,367 373,349 377,330 361,311", 7, "pave")
+    lane(
+        "Industrial wharf", "walk", "103,258 132,270 180,274 236,284 277,309 300,326 320,328", 10, "pave"
+    )
+    lane(
+        "South yard", "walk", "263,374 287,379 322,387 346,379 359,367 373,349 377,330 361,311", 7, "pave"
+    )
     for x, y, ang in [
         (283, 370, -10),
         (312, 362, -6),

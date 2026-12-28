@@ -1,7 +1,7 @@
 """District colour, paths, animated landmark parts and the approved view."""
 
 from __future__ import annotations
-from math import sin, cos, pi, atan2, degrees, hypot
+from math import sin, cos, pi, atan2, degrees, hypot, asin
 from buildings import Place, glass_vault
 from layout import sx, sy, ue, routes
 from surfaces import scene
@@ -65,7 +65,10 @@ def streets():
                 if r["mode"] in ("road", "road_bridge"):
                     with scene.draw(kind="light" if sky else "marking"):
                         road(
-                            [t.p(0, side * (w - 0.39), z1 + 0.024), t.p(ln, side * (w - 0.39), z2 + 0.024)],
+                            [
+                                t.p(0, side * (w - 0.39), z1 + 0.024),
+                                t.p(ln, side * (w - 0.39), z2 + 0.024),
+                            ],
                             0.17,
                             "neon" if sky else "cream",
                             0.018,
@@ -87,7 +90,10 @@ def streets():
                                     t.block(e - 2, d, 6.64, 2.7, 0.53, 0.12, "tan")
                                     for leg in (-0.96, 0.96):
                                         t.block(e - 2 + leg, d, 6.24, 0.14, 0.52, 0.41, "night")
-                            if rid in ("R01", "R02", "R03", "R06", "R07", "R08", "R13") and (i + j) % 3 == 1:
+                            if (
+                                rid in ("R01", "R02", "R03", "R06", "R07", "R08", "R13")
+                                and (i + j) % 3 == 1
+                            ):
                                 scene.lamp(*t.p(e, d, 10.45), 5700 if sky else 3200, 4850, 11, 62)
         if rid in ("R01", "R02", "R03", "R07", "R08", "R13"):
             for i in range(1, len(r["xy"]) - 1, 4):
@@ -219,9 +225,18 @@ def specialty():
                 120,
             )
     # Proposed camera positions are not game teleports.
+    # A 3:2 orthographic composition reproduces the drawing frame at ground
+    # level without moving a vertex. Tall silhouettes keep their physical height.
+    pitch = asin((2640 / 1.5) / 2080)
     scene.vistas.extend(
         [
-            dict(name="Aerial - airport edition", at=[-389000, 0, 421000], rotation=[-46.65, 0, 0], fov=31.5),
+            dict(
+                name="Aerial - airport edition",
+                at=[round(-360000 * cos(pitch)), 0, round(600 + 360000 * sin(pitch))],
+                rotation=[-degrees(pitch), 0, 0],
+                ortho_cm=264000,
+            ),
+            dict(name="Southern approach", at=[-389000, 0, 421000], rotation=[-46.65, 0, 0], fov=31.5),
             dict(name="Meridian - waterfront", at=ue(1060, 388, 22), rotation=[10, 33, 0]),
             dict(name="Calderwick - Brass Docks", at=ue(90, 326, 32), rotation=[5, 33, 0]),
             dict(name="Rivercrest - beach", at=ue(1150, 810, 14), rotation=[7, -23, 0]),
@@ -269,7 +284,7 @@ def vehicles():
         )
     rings.append(
         [
-            (1228 + 146 * cos(i * pi / 64), 181 + 112 * sin(i * pi / 64), 241 + 5 * sin(i * pi / 16))
+            (1228 + 146 * cos(i * pi / 64), 181 + 112 * sin(i * pi / 64), 258 + 5 * sin(i * pi / 16))
             for i in range(129)
         ]
     )

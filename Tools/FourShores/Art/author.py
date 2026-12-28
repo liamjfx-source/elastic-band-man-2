@@ -3,6 +3,8 @@
 from pathlib import Path
 import sys
 import layout
+import relief
+import skyline
 import coast
 import west
 import east
@@ -17,6 +19,8 @@ def emit(output):
     # Everything is authored in a fresh process, making the fixed art seed local.
     for module in (coast, west, east, streets, buildings, island, vistas):
         module.build()
+    relief.margin()
+    skyline.connect()
     return scene.emit(output, layout)
 
 

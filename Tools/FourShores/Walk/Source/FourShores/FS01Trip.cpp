@@ -224,7 +224,7 @@ bool FFS01Trip::Open(UWorld& World)
         }
     }
     if (!Sun.IsValid() || !Fill.IsValid() || Rides.Num()!=Root->GetIntegerField(TEXT("motion_parts")) ||
-        Seen.Num()!=Anim.Num() || Materials.Num()!=4) return false;
+        Seen.Num()!=Anim.Num() || Materials.Num()!=5) return false;
     for (const auto& Camera : Cameras) if (!Camera.IsValid()) return false;
     Goal=Book[0];
     return true;

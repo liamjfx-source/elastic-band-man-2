@@ -262,6 +262,13 @@ def assemble(stage):
         )
         cam = a.get_component_by_class(u.CameraComponent)
         cam.set_editor_property("field_of_view", float(view.get("fov", 72.0)))
+        if "ortho_cm" in view:
+            cam.set_editor_property("projection_mode", u.CameraProjectionMode.ORTHOGRAPHIC)
+            cam.set_editor_property("ortho_width", float(view["ortho_cm"]))
+            if hasattr(cam, "auto_calculate_ortho_planes"):
+                cam.set_editor_property("auto_calculate_ortho_planes", False)
+            cam.set_editor_property("ortho_near_clip_plane", 5.0)
+            cam.set_editor_property("ortho_far_clip_plane", 850000.0)
         cam.set_editor_property("aspect_ratio", 1.5)
         cam.set_editor_property("constrain_aspect_ratio", True)
     lanterns(d["lights"])

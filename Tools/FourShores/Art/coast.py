@@ -95,7 +95,7 @@ def build():
         if m in ["foot", "foot_bridge", "skywalk", "pier"]:
             co = {"pier": "tan", "skywalk": "chrome"}.get(m, "cream")
             road(a, wid, co, 1.1 if m != "foot" else 0.25)
-            if m != "foot":
+            if m not in ("foot", "skywalk"):
                 for x, y, z in a:
                     disk(
                         x,

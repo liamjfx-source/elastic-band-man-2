@@ -131,7 +131,9 @@ def trainer(t, e, d, z, co):
 
 def scooter(t, e, d, z, co):
     for side in (-1, 1):
-        t.rod((e + side * 0.49, d - 0.045, z + 0.14), (e + side * 0.49, d + 0.045, z + 0.14), 0.14, "night")
+        t.rod(
+            (e + side * 0.49, d - 0.045, z + 0.14), (e + side * 0.49, d + 0.045, z + 0.14), 0.14, "night"
+        )
         t.rod((e + side * 0.49, d - 0.048, z + 0.14), (e + side * 0.49, d + 0.048, z + 0.14), 0.067, co)
     t.block(e, d, z + 0.134, 0.84, 0.19, 0.052, co)
     t.rod((e + 0.49, d, z + 0.14), (e + 0.35, d, z + 1.16), 0.045, co)
@@ -164,7 +166,13 @@ def dress(t, num, z, w, d):
         if num == 14:
             for i in range(7):
                 t.block(
-                    -w * 0.17 + i * 0.45, -d * 0.27, z + 1.05, 0.32, 0.57, 0.17, "tan" if i % 2 else "brick"
+                    -w * 0.17 + i * 0.45,
+                    -d * 0.27,
+                    z + 1.05,
+                    0.32,
+                    0.57,
+                    0.17,
+                    "tan" if i % 2 else "brick",
                 )
         for i in range(3):
             t.block((i - 1) * 2.35, 0, z + 4.02, 1.45, 0.32, 0.07, "goldlit")
@@ -209,7 +217,12 @@ def room(t, num, z=6.34, w=12, d=10, own=True, upper=False, front=True):
                     co if i % 2 == 0 else "ivory",
                 )
             t.sign(
-                name, 0, d / 2 + 0.36, z + 3.61, min(0.53, (w - 0.8) / (len(name) * 0.87)), zone="Shopping"
+                name,
+                0,
+                d / 2 + 0.36,
+                z + 3.61,
+                min(0.53, (w - 0.8) / (len(name) * 0.87)),
+                zone="Shopping",
             )
             t.block(0, -d / 2 + 0.20, z + 2.54, w * 0.81, 0.1, 1.4, co)
             t.sign(
@@ -308,14 +321,18 @@ def mall(x, y, first, title, site, clockside):
         t.block(0, side * 22.45, z + 8.8, w, 0.58, 1.6, "honey" if clockside else "azure")
         t.block(0, side * 22.5, z + 9.9, w, 0.68, 0.55, "goldlit")
         t.block(0, side * 22.75, z + 6.1, 39, 0.42, 2.2, "ink")
-        t.sign(title.upper(), 0, side * 23.06, z + 7.12, 1.4, 180 if side < 0 else 0, "Malls", "goldlit", 210)
+        t.sign(
+            title.upper(), 0, side * 23.06, z + 7.12, 1.4, 180 if side < 0 else 0, "Malls", "goldlit", 210
+        )
     glass_vault(t, w, d, z + 10.12, 11 if clockside else 6)
     if not clockside:
         for ix in (-1, 1):
             for j in range(8):
                 t.block(26 * ix, -10, z + 12 + j * 3.4, 28, 20, 3.3, "glass")
                 t.block(26 * ix, -10, z + 11.65 + j * 3.4, 28.8, 21, 0.5, "ivory")
-    scene.vistas.append(dict(name=site + " - " + title, at=ue(*t.p(-62, 0, z + 2.2)), rotation=[-2, 90, 0]))
+    scene.vistas.append(
+        dict(name=site + " - " + title, at=ue(*t.p(-62, 0, z + 2.2)), rotation=[-2, 90, 0])
+    )
 
 
 def airport():
@@ -395,7 +412,13 @@ def hospital():
         ward = t.from_here(21.8 * side, 7.0)
         ward.entry(z, 21.3, 15, 4.2, "ivory", 5)
         ward.sign(
-            "TREATMENT" if side > 0 else "WAITING ROOM", 0, 7.78, z + 3.66, 0.53, zone="Hospital", ink="ink"
+            "TREATMENT" if side > 0 else "WAITING ROOM",
+            0,
+            7.78,
+            z + 3.66,
+            0.53,
+            zone="Hospital",
+            ink="ink",
         )
         ward.block(0, 0, z + 4.2, 21.3, 15, 0.36, "ivory")
         if side < 0:

@@ -10,7 +10,7 @@ from pathlib import Path
 PROJECT = "FourShores.uproject"
 PREFIX = "/Game/FourShores"
 MAP = PREFIX + "/Maps/FS01"
-MATERIALS = ["City", "Pane", "Sea", "Sky"]
+MATERIALS = ["City", "Pane", "Sea", "Sky", "Vapour"]
 BASE = "FS01-UE59"
 ITEM_MAX_TRIANGLES = 8000
 MIB = 1024 * 1024
@@ -57,7 +57,7 @@ def mat_key(mat):
 def file_key(pkg):
     check(
         re.fullmatch(
-            r"/Game/FourShores/(Maps/FS01|Palette/M_(City|Pane|Sea|Sky)|(Shapes|Nearby)/SM_FS_[0-9]{4})",
+            r"/Game/FourShores/(Maps/FS01|Palette/M_(City|Pane|Sea|Sky|Vapour)|(Shapes|Nearby)/SM_FS_[0-9]{4})",
             pkg,
         ),
         "unrecognised package " + pkg,
@@ -168,7 +168,7 @@ class Stage:
             "world package or shader set changed",
         )
         check(
-            len(data["markers"]) == 52 and len(data["doors"]) == 60 and len(data["roads"]) == 111,
+            len(data["markers"]) == 52 and len(data["doors"]) == 60 and len(data["roads"]) == 113,
             "incomplete layout",
         )
         self.data = data

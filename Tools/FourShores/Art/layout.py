@@ -50,7 +50,11 @@ route(
 )
 route("R02", "King Street", "road", 14, "472,712 518,699 560,685 622,665 659,666 710,660 744,668 761,675")
 route(
-    "R03", "Esplanade", "road", 15, "472,712 436,739 406,783 408,812 424,835 452,855 485,866 532,864 553,862"
+    "R03",
+    "Esplanade",
+    "road",
+    15,
+    "472,712 436,739 406,783 408,812 424,835 452,855 485,866 532,864 553,862",
 )
 route(
     "R04",
@@ -125,8 +129,12 @@ route(
     "304,495 362,497 423,513 468,539 534,542 591,528 616,506 611,482 583,456 555,421 548,400 573,383 635,375 707,368 762,354 778,336 762,310 733,300 690,303 644,294 598,276",
 )
 route("R15", "West Quays", "road", 11, "518,699 544,658 550,618 559,581 534,542")
-route("F01", "Waterwheel Walk", "foot", 5, "772,484 785,491 805,489 835,497 862,501 894,499 922,474 949,460")
-route("F02", "Mill Bridge", "foot_bridge", 6, "949,460 978,448 1000,439 1025,436 1047,432", [6, 8, 9, 8, 6])
+route(
+    "F01", "Waterwheel Walk", "foot", 5, "772,484 785,491 805,489 835,497 862,501 894,499 922,474 949,460"
+)
+route(
+    "F02", "Mill Bridge", "foot_bridge", 6, "949,460 978,448 1000,439 1025,436 1047,432", [6, 8, 9, 8, 6]
+)
 route("F03", "Lakeside Fork", "foot", 6, "1047,432 1074,425 1096,418 1121,429")
 route("F04", "Makers’ Bridge", "foot_bridge", 6, "761,675 786,680 812,685 841,701", [6, 11, 10, 6])
 route("F05", "Tide Pier", "pier", 14, "1174,773 1202,790 1253,806 1304,828 1369,853 1407,872")
@@ -221,8 +229,25 @@ def mill(*args):
 
 
 mill("I01", "Woodland camp", 765, 484, 4, "Free start, gathering trail and tent.", (766, 476))
-mill("I02", "Waterwheel Mill", 866, 499, 18, "Process a log into timber and take the first job.", (873, 480))
-mill("I03", "Mill landing", 836, 517, 3, "Free skiff to Bellford. The bridge east stays open.", (840, 513), 6)
+mill(
+    "I02",
+    "Waterwheel Mill",
+    866,
+    499,
+    18,
+    "Process a log into timber and take the first job.",
+    (873, 480),
+)
+mill(
+    "I03",
+    "Mill landing",
+    836,
+    517,
+    3,
+    "Free skiff to Bellford. The bridge east stays open.",
+    (840, 513),
+    6,
+)
 mill("I04", "Mill Bridge", 1000, 439, 3, "Walk to the east fork above the narrow lake.", (1000, 439), 9)
 bell(
     "B01",
@@ -298,7 +323,15 @@ bell(
     "One local aircraft stand. Leave the west approach open.",
     (371, 937),
 )
-bell("B11", "Market landing", 643, 576, 4, "Free island crossing and a level walk to the arcade.", (655, 570))
+bell(
+    "B11",
+    "Market landing",
+    643,
+    576,
+    4,
+    "Free island crossing and a level walk to the arcade.",
+    (655, 570),
+)
 bell(
     "B12",
     "Crown Bridge",
@@ -320,7 +353,13 @@ bell(
     10,
 )
 bell(
-    "B14", "The Crescent", 372, 867, 14, "Terraces, semis, show homes and a path to the terminal.", (374, 860)
+    "B14",
+    "The Crescent",
+    372,
+    867,
+    14,
+    "Terraces, semis, show homes and a path to the terminal.",
+    (374, 860),
 )
 bell("B15", "Royal Quay", 673, 685, 27, "Food hall, bicycle repair and a riverside walk.", (676, 682))
 cald(
@@ -436,7 +475,7 @@ mero(
     "M01",
     "Halo Line",
     1214,
-    190,
+    156,
     214,
     "Plant-lined ring around the tallest spires, with independent support columns.",
     (1220, 111),
@@ -450,7 +489,9 @@ mero(
     "Sky-taxi terminal and an elevated market with glass lifts.",
     (1321, 169),
 )
-mero("M03", "Cloud Walk", 1183, 216, 78, "Helical garden promenade around the central towers.", (1175, 211))
+mero(
+    "M03", "Cloud Walk", 1183, 216, 78, "Helical garden promenade around the central towers.", (1175, 211)
+)
 mero(
     "M04",
     "Kite Harbour",
@@ -550,14 +591,34 @@ park(
     "Flumes run down into sheltered pools with a dry path around them.",
     (1331, 584),
 )
-park("P05", "Storybook Keep", 1199, 617, 66, "Courtyard, gentle rides and a rooftop lookout.", (1193, 581))
-park("P06", "Copper Gull", 1381, 714, 36, "A galleon and treasure trail on the lagoon.", (1381, 683))
-park("P07", "Lantern Pier", 1406, 872, 14, "Bandstand at the end of a long, free seafront walk.", (1404, 858))
-park("P08", "East Light", 1487, 735, 42, "Red-and-white striped lighthouse marking the beach.", (1489, 701))
 park(
-    "P09", "Carousel Green", 980, 685, 19, "Quiet rides for first visits and a shaded rest area.", (977, 660)
+    "P05", "Storybook Keep", 1199, 617, 66, "Courtyard, gentle rides and a rooftop lookout.", (1193, 581)
 )
-park("P10", "Saltwater Sands", 1154, 810, 2, "Seafront picnic space outside the ride queues.", (1151, 810))
+park("P06", "Copper Gull", 1381, 714, 36, "A galleon and treasure trail on the lagoon.", (1381, 683))
+park(
+    "P07",
+    "Lantern Pier",
+    1406,
+    872,
+    14,
+    "Bandstand at the end of a long, free seafront walk.",
+    (1404, 858),
+)
+park(
+    "P08", "East Light", 1487, 735, 42, "Red-and-white striped lighthouse marking the beach.", (1489, 701)
+)
+park(
+    "P09",
+    "Carousel Green",
+    980,
+    685,
+    19,
+    "Quiet rides for first visits and a shaded rest area.",
+    (977, 660),
+)
+park(
+    "P10", "Saltwater Sands", 1154, 810, 2, "Seafront picnic space outside the ride queues.", (1151, 810)
+)
 # Approach lines and theatre sight lines are instructions for the concept modeller.
 zones = [
     ("Bellford", "SW", [0, 512, 768, 1024], "#FFC555"),

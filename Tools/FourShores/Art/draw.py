@@ -146,7 +146,9 @@ def disk(x, y, z, r, h, co, r2=None, n=14, ell=1, ell2=None, a=0):
     if r2 > 0:
         face(q, co, up=1)
     for j in range(n):
-        face([p[j - 1], p[j], q[j], q[j - 1]] if r2 > 0 else [p[j - 1], p[j], q[j]], co, (x, y, z + h / 2))
+        face(
+            [p[j - 1], p[j], q[j], q[j - 1]] if r2 > 0 else [p[j - 1], p[j], q[j]], co, (x, y, z + h / 2)
+        )
 
 
 def road(pts, width, co, depth=0.4, rounded=True):
@@ -216,7 +218,9 @@ def string(ps, r, co, n=6):
 
 
 def ellipsepath(x, y, z, rx, ry, n=48):
-    return [(x + rx * cos(2 * pi * i / n) / sx, y + ry * sin(2 * pi * i / n) / sy, z) for i in range(n + 1)]
+    return [
+        (x + rx * cos(2 * pi * i / n) / sx, y + ry * sin(2 * pi * i / n) / sy, z) for i in range(n + 1)
+    ]
 
 
 def area2(p, q, r):
@@ -389,7 +393,11 @@ def cottage(x, y, w, d, h, co, a=0):
             up=1,
         )
         face(
-            [local(k * w * 0.5, d * 0.5, h), local(k * w * 0.5, -d * 0.5, h), local(k * w * 0.5, 0, h + 4)],
+            [
+                local(k * w * 0.5, d * 0.5, h),
+                local(k * w * 0.5, -d * 0.5, h),
+                local(k * w * 0.5, 0, h + 4),
+            ],
             co,
             (x, y, 6 + h),
         )
@@ -443,10 +451,14 @@ def reserved(x, y, slack=0):
 
 
 def blocks_street(x, y, r):
+    if 1047 - r / sx < x < 1070 + r / sx and 244 - r / sy < y < 308 + r / sy:
+        return True
+    if hypot((x - 1183) * sx, (y - 228.8) * sy) < 31 + r:
+        return True
     return any(
         distseg(x * sx, y * sy, (ax * sx, ay * sy), (bx * sx, by * sy)) < r + m["width_m"] * 0.5 + 1.5
         for m in routes.values()
-        if m["mode"] in ("road", "foot", "road_bridge", "foot_bridge", "passenger_rail")
+        if m["mode"] in ("road", "foot", "road_bridge", "foot_bridge", "passenger_rail", "skywalk")
         for (ax, ay), (bx, by) in zip(m["xy"], m["xy"][1:])
     )
 
