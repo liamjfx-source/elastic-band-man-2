@@ -1,0 +1,15 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -202,6 +202,12 @@
+             PC->PingDriver.State()==EBMStretchTarget::Phase::Charging;
+         if(!bFlight && !bHook && !bAiming)
+         {
++            if(!bGround && Hero->WallSpring.Sample(*Hero,*Mesh,Pose))
++            {
++                Wind=LastPress=Recovery=Relax=TimeInAir=0.;
++                bHeading=bLaunched=bPostFlight=false;
++                return;
++            }
+             Wind=0.;
+             LastPress=0.;
+             if(bLaunched) {bPostFlight=true;bLaunched=false;TimeInAir=0.;}

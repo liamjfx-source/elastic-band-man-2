@@ -1,0 +1,17 @@
+# Two-palm wall spring
+
+## Scope
+
+Source candidate for the private UE 5.9 adventure branch. The same jump key or A gives a new push while falling towards a vertical wall. Aim, free-grip, roof, cabin and ski priorities stay intact. No additional control, profile field, reward or replacement movement component. No map changes. All dimensions are centimetres.
+
+## Native handover
+
+1. Copy Source/ElasticBandManV2/WallSpring to a **duplicate** containing the merged #110 and #113 Classic Coil driver, #103 UEBMPingMovement and Dot's #114 layout. Keep Dot's approved Hero.Anchor hanging adjustment. Include `WallSpring/EBMWallSpring.h` above EBMWorld.generated.h. Add `EBMWallSpring::FSpring WallSpring;` to the public section of AEBMCharacter. Do not use the older public EBMWorld pair to replace the private pawn.
+2. In the ordinary on-foot path after the atlas early return and the existing right-grip release, replace only `if(!EBMAlpineSkiGear::Mounted(*P)){if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();}` with Tools/WallSpring/space_edge.inl. Preserve local passenger and interaction gates. #120 is compatible but optional. Keep its existing StartGrab. Jump release still checks bCharging in ReleaseJump. If the native build has another touch jump owner, route just its rising edge to the same Update in place of the Space edge. Do not call Update twice. This candidate does not add a mobile button.
+3. Call `WallSpring.Clear();` on actual landing, recovery, respawn, warp, pawn or profile changes, mount and roof handoff. Cancel pending input before services that skip the on-foot tick. Do not use Clear to permit another kick from the same face while still falling. Returning a false free gate to Update cancels the pending request while retaining the airborne face lock. The state is disposable.
+4. Apply Tools/WallSpring/brace.patch in CoilStretchPlayer.h inside the plain falling branch only. Its context is the same with #113 inserted. The approved Hang and #103 arc return earlier. Sample stores only the #110 value pose on the game thread. No other layer may resolve movement from the wrists.
+5. Enable `-EBMWallSpring` alongside the current native options. On an ordinary jump, face or steer towards a solid, flat wall and tap jump again near contact. Press early by up to 160 ms when moving in. Steer towards another wall for a second push. Landing resets the face lock. A level-one kick gives 885 cm/s vertical speed. At 1,000 Elasticity this becomes 1,395. These values are provisional. The aimed destination and the beginner reach in #103 stay as they are.
+
+Only a static, collidable, visible surface wide enough for two palms counts. Use EBM_NO_GRIP on decorative surfaces. A first full-body sweep rejects an obstructed departure. Normal CharacterMovement resolves all subsequent motion. Moving walls, narrow posts, very sloped walls, scenery split across different components at a hand and low ceilings may reject the action. Press buffering can expire without a kick. A held jump alone never loops. Confirm the early-press window, two hands, ceiling, alternating contacts, orientation and transitions natively before promotion.
+
+No native, portable or visual checks were run by Astra. Dot owns acceptance and the actual private join. Disable the flag for normal play or remove the listed hooks and folder to roll back completely. No content or saved data migration.
