@@ -5,6 +5,8 @@ import sys
 import layout
 import relief
 import skyline
+import undercity
+import proms
 import coast
 import west
 import east
@@ -21,6 +23,8 @@ def emit(output):
         module.build()
     relief.margin()
     skyline.connect()
+    undercity.build()
+    proms.build()
     return scene.emit(output, layout)
 
 

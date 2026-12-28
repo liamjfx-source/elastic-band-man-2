@@ -107,6 +107,18 @@ class Piece:
         code = KIND[style] * 16
         # Dominant-plane architectural UVs in metres, continuous across chunks.
         dominant = max(range(3), key=lambda i: abs(n[i]))
+        # Half UVs can lose a whole metre on the far quays. Rebase the small,
+        # repeating patterns by a whole number of tiles on each planar face.
+        # Preserve shared world coordinates for the large water and soil masks.
+        period = {
+            "brick": (0.24 * 32, 0.092 * 96),
+            "paving": (0.67 * 16, 0.42 * 24),
+            "roof": (0.36 * 32, 0.23 * 48),
+            "timber": (0.22 * 48, 2.5 * 4),
+            "glass": (2.6 * 8, 3.28 * 8),
+            "window": (2.6 * 8, 3.28 * 8),
+        }.get(style)
+        origin = None
         for p in points:
             coords = as_cm(p)
             for i, v in enumerate(coords):
@@ -114,6 +126,10 @@ class Piece:
                 self.maxpos[i] = max(self.maxpos[i], v)
             xyz = [v - k for v, k in zip(coords, self.pivot)]
             u, v = (p[0], p[2]) if dominant == 1 else (p[2] if dominant == 0 else p[0], p[1])
+            if period:
+                if origin is None:
+                    origin = (round(u / period[0]) * period[0], round(v / period[1]) * period[1])
+                u, v = u - origin[0], v - origin[1]
             self.vertices.extend(STRIDE.pack(*xyz, u, v, *colour, code))
         for i in range(1, len(points) - 1):
             self.indices.extend(TRI.pack(start, start + i, start + i + 1))
@@ -149,6 +165,7 @@ class Studio:
         self.motion = {}
         self.signs = []
         self.entries = []
+        self.complexes = []
         self.vistas = []
         self.doors = []
         self.day = []
@@ -268,6 +285,7 @@ class Studio:
             lights=self.lights,
             doors=self.doors,
             entries=self.entries,
+            complexes=self.complexes,
             vistas=self.vistas,
             animation=self.motion,
             markers=list(layout.landmarks.values()),

@@ -139,10 +139,20 @@ void FFS01Trip::Advance()
     else if (Goal==TEXT("ToIsland")) Goal=TEXT("camp");
 }
 
-bool AFS01Visitor::Land(const FVector& Floor,double Yaw)
+bool AFS01Visitor::Land(const FVector& Floor,double Yaw,const FString& LowerSite)
 {
     if (!Trip || !Trip->bLoaded || !GetWorld() || Floor.ContainsNaN() ||
-        FMath::Abs(Floor.X)>104000 || FMath::Abs(Floor.Y)>132000 || Floor.Z<400.) return false;
+        FMath::Abs(Floor.X)>104000 || FMath::Abs(Floor.Y)>132000) return false;
+    if (LowerSite.IsEmpty())
+    {
+        if (Floor.Z<400.) return false;
+    }
+    else
+    {
+        const auto* Approved=Trip->Stop(LowerSite+TEXT("Down"));
+        if (!Approved || Approved->Kind!=TEXT("lift") || !Trip->Below.IsEmpty() ||
+            !Floor.Equals(Approved->Landing,.01) || Floor.Z!=-3050.) return false;
+    }
     FCollisionQueryParams Query(SCENE_QUERY_STAT(FS01Landing),true,this);
     FHitResult Hit;
     if (!GetWorld()->LineTraceSingleByChannel(Hit,Floor+FVector(0,0,76),Floor-FVector(0,0,66),
@@ -162,6 +172,7 @@ bool AFS01Visitor::Land(const FVector& Floor,double Yaw)
     auto* Move=GetCharacterMovement();
     Move->StopMovementImmediately();
     Move->SetMovementMode(MOVE_Walking);
+    Trip->Below=LowerSite;
     Trip->bBike=false;
     Trip->At=INDEX_NONE;
     Trip->NextDetail=0.;
@@ -207,6 +218,21 @@ void AFS01Visitor::Use(int32 Index)
         if (!Land(S.Landing,S.Heading)) {T.Say(TEXT("The landing is blocked. You are still on this quay."));return;}
         T.Say(S.Id==TEXT("ToBellford")?TEXT("Welcome to Bellford. Thread & Timber is in the Quayside Exchange."):
               TEXT("Back at Mill Island wharf."));
+    }
+    else if (S.Kind==TEXT("lift"))
+    {
+        const bool Down=S.Id.EndsWith(TEXT("Down"));
+        if ((Down && !T.Below.IsEmpty()) || (!Down && T.Below!=S.Data)) return;
+        if (!Land(S.Landing,S.Heading,Down?S.Data:FString()))
+        {
+            T.Say(TEXT("Lift held. The other landing is blocked."));
+            return;
+        }
+        T.Say(Down?TEXT("Two floors. Follow the side ramp down, then the green signs back up."):
+                   TEXT("Back on the streets of Calderwick."),6.);
+        if (Down) T.Goal=S.Data+TEXT("Up");
+        else T.Goal=S.Data+TEXT("Down");
+        return;
     }
     else if (S.Kind==TEXT("gate"))
     {
@@ -325,7 +351,8 @@ void AFS01Visitor::Walk(APlayerController& PC,float Dt)
     if (Pressed(EKeys::Home)) {Recover();return;}
     if (Pressed(EKeys::V) || Pressed(EKeys::Gamepad_FaceButton_Top))
     {
-        if (!T.Purchases.Contains(TEXT("D13"))) T.Say(TEXT("Visit Volt Yard at Quayside for a scooter."));
+        if (!T.Below.IsEmpty()) T.Say(TEXT("Walk inside Calderwick labs."));
+        else if (!T.Purchases.Contains(TEXT("D13"))) T.Say(TEXT("Visit Volt Yard at Quayside for a scooter."));
         else if (GetCharacterMovement()->IsMovingOnGround())
         {
             T.bBike=!T.bBike;
@@ -361,7 +388,7 @@ void AFS01Visitor::Tick(float DeltaSeconds)
     if (!PC || !PC->IsLocalController()) return;
     FFS01Trip& T=*Trip;
     const FVector Here=GetActorLocation();
-    if ((Here.Z<80. || FMath::Abs(Here.X)>105000. || FMath::Abs(Here.Y)>133000.) &&
+    if ((Here.Z<(T.Below.IsEmpty()?80.:-4140.) || FMath::Abs(Here.X)>105000. || FMath::Abs(Here.Y)>133000.) &&
         GetCharacterMovement()->MovementMode!=MOVE_None)
     {
         Tour(*PC,INDEX_NONE);

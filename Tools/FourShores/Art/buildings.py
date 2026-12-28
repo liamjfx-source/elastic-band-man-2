@@ -54,8 +54,8 @@ class Place:
     def post(self, e, d, z, r, h, co, r2=None, n=10):
         disk(*self.p(e, d, z), r, h, co, r2, n=n)
 
-    def rod(self, a, b, w, co):
-        tube(self.p(*a), self.p(*b), w, co, 6)
+    def rod(self, a, b, w, co, n=6):
+        tube(self.p(*a), self.p(*b), w, co, n)
 
     def sign(self, caption, e, d, z, h=0.42, rot=0, zone="Bellford", ink="ivory", far=85):
         scene.signal(caption, *self.p(e, d, z), self.a + 180 + rot, h, zone, ink, far)

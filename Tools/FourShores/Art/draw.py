@@ -425,6 +425,13 @@ def cottage(x, y, w, d, h, co, a=0):
 
 # Keep open halls and path connections clear of procedural scenery. Sizes in plate units.
 RESERVES = [
+    (148, 247, 180, 282),
+    (431, 311, 467, 341),
+    (224, 229, 256, 259),
+    (339, 242, 368, 270),
+    (470, 224, 498, 255),
+    (541, 209, 570, 235),
+    (423, 119, 449, 146),
     (374, 582, 538, 685),
     (530, 690, 653, 772),
     (195, 899, 338, 955),

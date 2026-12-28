@@ -13,8 +13,8 @@ float scale=max(fwidth(xy.x),fwidth(xy.y));
 float fine=1-smoothstep(.036,.25,scale);
 float medium=1-smoothstep(.45,2.4,scale);
 float k=floor(Tag*15.9375+.5);
-float2 noise=floor(xy*4.4);
-float g=frac(sin(dot(noise,float2(11.8,53.6)))*594.36);
+float2 grainCoord=floor(xy*4.4);
+float g=frac(sin(dot(grainCoord,float2(11.8,53.6)))*594.36);
 float3 c=Tint.rgb;
 if(k==1 || k==2 || k==10 || k==11){
     float2 tile=xy/(k==1?float2(.24,.092):(k==2?float2(.67,.42):
@@ -22,10 +22,10 @@ if(k==1 || k==2 || k==10 || k==11){
     if(k!=11) tile.x+=.5*fmod(abs(floor(tile.y)),2.);
     float2 st=frac(tile);
     float2 di=min(st,1-st);
-    float line=smoothstep(.021,.046,min(di.x,di.y));
+    float seamMix=smoothstep(.021,.046,min(di.x,di.y));
     float seed=frac(sin(dot(floor(tile),float2(39.4,7.32)))*269.22);
     float3 joint=k==1?float3(.41,.317,.237):c*.5;
-    return lerp(c,lerp(joint,c*(.87+.22*seed),line),k==1?fine:1-smoothstep(.11,.44,scale));
+    return lerp(c,lerp(joint,c*(.87+.22*seed),seamMix),k==1?fine:1-smoothstep(.11,.44,scale));
 }
 if(k==3 || k==12 || k==13 || k==14){
     float wave=cos(.072*xy.x+sin(xy.y*.061))*sin(.096*xy.y+.23)+.54*cos(dot(xy,float2(.011,.043)));

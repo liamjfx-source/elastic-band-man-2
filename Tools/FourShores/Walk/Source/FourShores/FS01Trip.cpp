@@ -137,11 +137,18 @@ static bool ReadGuide(FFS01Trip& Trip, FObject& Root)
         Stop.Radius=Obj->GetNumberField(TEXT("radius"));
         if (Stop.Radius<20 || Stop.Radius>1000 || StopIds.Contains(Stop.Id)) return false;
         StopIds.Add(Stop.Id);
-        if (Stop.Kind==TEXT("ferry"))
+        if (Stop.Kind==TEXT("ferry") || Stop.Kind==TEXT("lift"))
         {
             const FObject Payload=Obj->GetObjectField(TEXT("payload"));
             if (!Point(Payload,TEXT("landing"),Stop.Landing)) return false;
             Stop.Heading=Payload->GetNumberField(TEXT("yaw"));
+            if (Stop.Kind==TEXT("lift"))
+            {
+                Stop.Data=Payload->GetStringField(TEXT("site"));
+                const bool Down=Payload->GetBoolField(TEXT("lower"));
+                if (Stop.Id!=Stop.Data+(Down?TEXT("Down"):TEXT("Up")) ||
+                    (Down ? Stop.Landing.Z!=-3050. : Stop.Landing.Z!=633.)) return false;
+            }
         }
         else Stop.Data=Obj->GetStringField(TEXT("payload"));
         if (Stop.Kind==TEXT("shop") && !Trip.Rooms.Contains(Stop.Id)) return false;
@@ -172,13 +179,33 @@ static bool ReadGuide(FFS01Trip& Trip, FObject& Root)
     {
         const int32 I=Trip.CameraLabels.Add(Value->AsObject()->GetStringField(TEXT("name")));
         if (Trip.CameraLabels[I].StartsWith(TEXT("Aerial"))) Trip.Aerial=I;
+        FString Follow;
+        if (Value->AsObject()->TryGetStringField(TEXT("follow"),Follow))
+        {
+            auto& Camera=Trip.Mounts.AddDefaulted_GetRef();
+            Camera.Target=Follow;
+            Camera.Index=I;
+            FVector Relative;
+            if (!Point(Value->AsObject(),TEXT("relative"),Camera.Offset) ||
+                !Point(Value->AsObject(),TEXT("rotation"),Relative)) return false;
+            Camera.Look=FRotator(Relative.X,Relative.Y,Relative.Z).Quaternion();
+        }
     }
     Trip.Cameras.SetNum(Trip.CameraLabels.Num());
     if (Trip.Aerial==INDEX_NONE || Trip.Rooms.Num()!=60 || Trip.Pins.Num()!=52 ||
-        Trip.Stops.Num()!=71 || Trip.Details.Num()>128 || Trip.Lines.Num()<111) return false;
+        Trip.Stops.Num()!=87 || Trip.Details.Num()>128 || Trip.Lines.Num()!=116) return false;
     Trip.Book={TEXT("wood"),TEXT("sawmill"),TEXT("ToBellford"),TEXT("D14"),TEXT("D01"),TEXT("D02"),
                TEXT("D13"),TEXT("square"),TEXT("mags"),TEXT("canal"),TEXT("arcade"),TEXT("D60"),
                TEXT("gate1"),TEXT("ToIsland"),TEXT("camp")};
+    for (int32 I=1; I<=8; ++I)
+    {
+        const FString Site=FString::Printf(TEXT("C%02d"),I);
+        const auto* Down=Trip.Stop(Site+TEXT("Down"));
+        const auto* Up=Trip.Stop(Site+TEXT("Up"));
+        if (!Up || !Down || Up->Kind!=TEXT("lift") || Down->Kind!=TEXT("lift") ||
+            FVector::Dist(Up->Landing,Down->Point)>400. || FVector::Dist(Down->Landing,Up->Point)>400.) return false;
+        Trip.Book.Add(Down->Id);
+    }
     for (const auto& Name : Trip.Book) if (!StopIds.Contains(Name)) return false;
     for (const auto& Pair : Trip.Rooms)
         if (!Trip.Book.Contains(Pair.Key)) Trip.Book.Add(Pair.Key);
@@ -219,6 +246,9 @@ bool FFS01Trip::Open(UWorld& World)
                 auto& Ride=Rides.AddDefaulted_GetRef();
                 if (!FS01Read::Path((*Spec)->AsObject(),Ride)) return false;
                 Ride.Actor=Shape;
+                Ride.Key=Key;
+                for (auto& Attachment : Mounts)
+                    if (Attachment.Target==Key) Attachment.Body=Shape;
                 Seen.Add(Key);
             }
         }
@@ -226,6 +256,7 @@ bool FFS01Trip::Open(UWorld& World)
     if (!Sun.IsValid() || !Fill.IsValid() || Rides.Num()!=Root->GetIntegerField(TEXT("motion_parts")) ||
         Seen.Num()!=Anim.Num() || Materials.Num()!=5) return false;
     for (const auto& Camera : Cameras) if (!Camera.IsValid()) return false;
+    for (const auto& Camera : Mounts) if (!Camera.Body.IsValid()) return false;
     Goal=Book[0];
     return true;
 }
@@ -388,4 +419,11 @@ void FFS01Trip::Update(UWorld& World,const FVector& Observer,const FVector& Velo
         NextDetail=Seconds+.16;
     }
     for (auto& Ride : Rides) Ride.Play(Seconds);
+    for (const auto& Camera : Mounts)
+    {
+        if (Camera.Index!=View || !Camera.Body.IsValid() || !Cameras[View].IsValid()) continue;
+        const auto& Xf=Camera.Body->GetActorTransform();
+        Cameras[View]->SetActorLocationAndRotation(Xf.TransformPosition(Camera.Offset),
+            Xf.GetRotation()*Camera.Look,false,nullptr,ETeleportType::TeleportPhysics);
+    }
 }

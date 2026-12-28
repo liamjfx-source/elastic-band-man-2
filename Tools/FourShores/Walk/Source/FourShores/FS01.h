@@ -35,7 +35,7 @@ private:
     void Walk(APlayerController& PC, float DeltaSeconds);
     void Tour(APlayerController& PC, int32 Index);
     void Recover();
-    bool Land(const FVector& DesiredFloor, double Yaw);
+    bool Land(const FVector& DesiredFloor, double Yaw, const FString& LowerSite = FString());
     void Use(int32 Index);
 };
 

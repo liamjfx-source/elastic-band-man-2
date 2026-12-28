@@ -168,7 +168,11 @@ class Stage:
             "world package or shader set changed",
         )
         check(
-            len(data["markers"]) == 52 and len(data["doors"]) == 60 and len(data["roads"]) == 113,
+            len(data["markers"]) == 52
+            and len(data["doors"]) == 60
+            and len(data["roads"]) == 113
+            and len(data["entries"]) == 87
+            and len(data["complexes"]) == 8,
             "incomplete layout",
         )
         self.data = data

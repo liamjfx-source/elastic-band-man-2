@@ -8,7 +8,7 @@ class UDirectionalLightComponent;
 class USkyLightComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
-class FStreamableHandle;
+struct FStreamableHandle;
 class AFS01Visitor;
 
 struct FFS01Stop
@@ -40,7 +40,7 @@ struct FFS01Pin
 
 struct FFS01Motion
 {
-    FString Type;
+    FString Type, Key;
     TWeakObjectPtr<AStaticMeshActor> Actor;
     FVector Pivot = FVector::ZeroVector, Center = FVector::ZeroVector;
     TArray<FVector> Points;
@@ -61,6 +61,15 @@ struct FFS01Detail
     void Unload();
 };
 
+struct FFS01Mount
+{
+    FString Target;
+    int32 Index = INDEX_NONE;
+    FVector Offset = FVector::ZeroVector;
+    FQuat Look = FQuat::Identity;
+    TWeakObjectPtr<AStaticMeshActor> Body;
+};
+
 struct FFS01Trip
 {
     TArray<FFS01Stop> Stops;
@@ -74,12 +83,13 @@ struct FFS01Trip
     TWeakObjectPtr<USkyLightComponent> Fill;
     TArray<TWeakObjectPtr<ACameraActor>> Cameras;
     TArray<FString> CameraLabels;
+    TArray<FFS01Mount> Mounts;
     TArray<FString> Book;
     TSet<FString> Purchases, Stamps;
     FVector Refuge = FVector::ZeroVector;
     FVector Home = FVector::ZeroVector;
     FRotator HomeLook = FRotator::ZeroRotator;
-    FString Notice, Goal, Cap, Shoes;
+    FString Notice, Goal, Cap, Shoes, Below;
     double Seconds = 0, Night = 0, Until = 0, NextDetail = 0, NextCut = 0, LastLook = -1;
     int32 View = INDEX_NONE, Aerial = INDEX_NONE, At = INDEX_NONE, Page = 0;
     // Trial credit belongs only to this disposable session.

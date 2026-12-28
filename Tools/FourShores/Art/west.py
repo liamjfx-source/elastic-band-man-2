@@ -181,12 +181,10 @@ def build():
                 h = rng.randint(35, 67)
                 disk(x + 9, y - 8, 6, 5, h, "rust", 3.5, 7)
                 disk(x + 9, y - 8, 5 + h, 4.2, 3, "black", n=7)
-    for p in ["C01", "C02", "C03", "C04", "C05", "C06", "C07", "C11"]:
+    for p in ["C11"]:
         l = landmarks[p]
         x, y = l["foot_xy"]
         h = l["height_guide_m"]
-        if p == "C01":
-            continue
         cottage(x, y, 49, 35, h, "brick" if p != "C06" else "ivory", -11)
         for j in (-1, 1):
             box(x + j * 11, y + 8, 6, 6, 9, h + 5, "copper", -11)
@@ -222,7 +220,7 @@ def build():
         disk(x, y, 6, 8, h, "rust", 5.5, 9)
         disk(x, y, h + 2, 6, 5, "black", n=9)
         cloud(x, y, h + 6, 7, 6, "cream")
-    for x, y in [(162, 276), (207, 315), (70, 249)]:
+    for x, y in [(143, 276), (207, 315), (70, 249)]:
         disk(x, y, 4, 5, 41, "gold", n=8)
         tube((x, y, 43), (x - 22, y + 9, 66), 2.7, "gold")
         tube((x - 22, y + 9, 66), (x - 22, y + 9, 20), 0.68, "black")

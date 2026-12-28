@@ -29,7 +29,7 @@ coasts = {
         "677,489 693,471 701,457 733,451 756,435 792,430 815,418 854,425 898,431 934,445 964,467 969,486 952,495 915,504 884,510 856,514 830,523 819,540 774,560 753,559 760,545 742,529 717,515 695,505"
     ),
 }
-# Centre lines. Only the reserved strips below are represented. Local doors and trail spurs still need fitting.
+# Principal centre lines. The local lanes, doors and high spiral are authored in their district files.
 routes = {}
 
 
@@ -365,7 +365,7 @@ bell("B15", "Royal Quay", 673, 685, 27, "Food hall, bicycle repair and a riversi
 cald(
     "C01",
     "Ferry Gate Market",
-    252,
+    243,
     382,
     17,
     "Mags, the grocer, knows about Cold Stores and the Counting House.",
@@ -401,8 +401,8 @@ cald(
 cald(
     "C05",
     "Crown Records Office",
-    369,
-    255,
+    353,
+    256,
     37,
     "Find a hidden lift to the evidence vaults and detention block.",
     (366, 228),

@@ -33,6 +33,7 @@ def author(path):
             "coasts",
             "doors",
             "entries",
+            "complexes",
             "vistas",
             "animation",
             "markers",

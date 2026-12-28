@@ -91,8 +91,8 @@ def build():
                 "road" if j in [481, 565, 649, 705, 817, 873] else "cream",
             )
     lane("Clock steps", "walk", "207,606 212,632 264,640 310,642 355,646 366,647", 10, "ivory")
-    lane("Arcade threshold", "walk", "472,712 481,690 520,676 527,659", 8, "ivory")
-    lane("Exchange entrance", "walk", "560,685 574,701 580,717 580,728", 7, "ivory")
+    lane("Arcade threshold", "walk", "472,712 481,690 520,676 518,640 494,639", 8, "ivory")
+    lane("Exchange entrance", "walk", "560,685 548,701 548,730 558,730", 7, "ivory")
     lane("Hospital entrance", "walk", "468,539 478,538 492,532", 7, "ivory")
     lane(
         "Garden cycle path",
@@ -191,6 +191,8 @@ def build():
         box(x, yy, 6, 15.5, 6, 6, rng.choice(["azure", "brick", "gold", "tile", "roof"]), 14)
     for i in range(6):
         y = 151 + 15 * i
+        if 207 < y < 238:
+            continue
         tube((527, y, 10), (610, y + 1, 10), 1.7, "slate")
     for k in range(3):
         x = 242 + k * 13

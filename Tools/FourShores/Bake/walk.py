@@ -35,6 +35,9 @@ def create(request):
     ]:
         cfg = (ROOT / "Config" / key).read_text(encoding="utf-8-sig")
         check(cfg.count(old) == 1, "config source mismatch")
+        if key == "DefaultEngine.ini":
+            check(cfg.count("GameDefaultMap=/Engine/Maps/Entry") == 1, "wrong authoring level")
+            cfg = cfg.replace("GameDefaultMap=/Engine/Maps/Entry", "GameDefaultMap=" + MAP)
         (dest / "Config" / key).write_text(cfg.replace(old, new), encoding="utf-8")
     source = ROOT / "Kit/Walk/Source"
     check((source / "FourShores/FourShores.Build.cs").is_file(), "walk source missing")

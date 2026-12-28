@@ -261,6 +261,10 @@ def assemble(stage):
             ("FS01_Camera", "FS01_View_" + str(i)),
         )
         cam = a.get_component_by_class(u.CameraComponent)
+        if "follow" in view:
+            check(view["follow"] in d["animation"], "unknown camera target")
+            cam.set_mobility(u.ComponentMobility.MOVABLE)
+            a.get_root_component().set_mobility(u.ComponentMobility.MOVABLE)
         cam.set_editor_property("field_of_view", float(view.get("fov", 72.0)))
         if "ortho_cm" in view:
             cam.set_editor_property("projection_mode", u.CameraProjectionMode.ORTHOGRAPHIC)
