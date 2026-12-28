@@ -343,7 +343,7 @@ def airport():
     for j, (i, e) in enumerate([(58, -38), (59, -14), (60, 9)]):
         room(t.from_here(e, 9.6, 180), i, z, 20, 10.6, upper=False)
     for j in (1, 2):
-        e = 18 + 13 * (j - 1)
+        e = 28 + 15 * (j - 1)
         t.block(e, 14.87, z, 8, 0.63, 3.7, "ink")
         t.sign("GATE 0" + str(j), e, 14.46, z + 2.75, 0.66, 180, "Airport", "goldlit", 65)
         t.sign("FUTURE ROUTE", e, 14.46, z + 1.89, 0.4, 180, "Airport", "ivory", 55)

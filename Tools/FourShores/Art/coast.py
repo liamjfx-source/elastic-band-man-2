@@ -30,6 +30,9 @@ from draw import (
 
 
 def build():
+    # Stable sky backdrop. No player tracking, global flash or exposure animation.
+    scene.set("00 - Daylight dome", solid=False, material="Sky")
+    box(768, 512, -520, 14800, 14800, 8250, "blue")
     scene.set("00 - Water and shallows", solid=False, material="Sea")
     box(768, 512, -18, 10400, 10400, 18, "blue")
     for nm, ps in coasts.items():
@@ -56,7 +59,9 @@ def build():
     for rid, l in routes.items():
         m = l["mode"]
         scene.streets.append(
-            dict(id=rid, name=l["title"], mode=m, line=[ue(x, y, z) for (x, y), z in zip(l["xy"], l["zs"])])
+            dict(
+                id=rid, name=l["title"], mode=m, line=[ue(x, y, z) for (x, y), z in zip(l["xy"], l["zs"])]
+            )
         )
         if m in ["air_taxi", "boat"]:
             continue

@@ -216,7 +216,9 @@ class Studio:
 
     def action(self, key, name, where, radius, kind, payload=""):
         self.entries.append(
-            dict(id=key, label=name, at=ue(*where), radius=round(radius * 100), kind=kind, payload=payload)
+            dict(
+                id=key, label=name, at=ue(*where), radius=round(radius * 100), kind=kind, payload=payload
+            )
         )
 
     def moving(self, key, pivot, kind, **options):
@@ -272,6 +274,7 @@ class Studio:
             roads=self.streets,
             spawn=self.spawn,
             refuge=self.refuge,
+            coasts={name: [ue(x, y, 6) for x, y in polygon] for name, polygon in layout.coasts.items()},
             framing=dict(
                 windows=layout.zones,
                 full_m=[2640, 2080],
