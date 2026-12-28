@@ -1,0 +1,138 @@
+--- a/Source/ElasticBandManV2/ReachHand/EBMReachHand.h
++++ b/Source/ElasticBandManV2/ReachHand/EBMReachHand.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include "CoreMinimal.h"
+ 
++class AActor;
+ class AEBMCharacter;
+ class AEBMLooseBand;
+ class USkeletalMeshComponent;
+@@ -17,12 +18,12 @@
+ 
+ class FHand
+ {
+-    // Only a #118 band or #102 wheel can be selected. No saved references.
++    // Named slot only. Band, Calderwick wheel or optional River Signal wheel.
+     TWeakObjectPtr<AActor> Fixture;
+     FGuid Session;
+     FVector Origin=FVector::ZeroVector,End=FVector::ZeroVector;
+     FVector Wrist=FVector::ZeroVector;
+-    double Start=-1.,Phase=0.;
++    double Start=-1.,Phase=0.,ReturnAt=-1.;
+     int32 Valve=INDEX_NONE;
+     bool bTurned=false,bRight=true;
+ 
+@@ -36,6 +37,7 @@
+     bool Select(AEBMCharacter& Hero,const FVector& Eye,const FVector& Ray,bool Free);
+     void Tick(AEBMCharacter& Hero,bool Free);
+     bool Carry(AEBMCharacter& Hero,AEBMLooseBand& Item,FVector& Here) const;
++    bool Presses(AEBMCharacter& H,const AActor* Face,int32 Wheel) const;
+     bool Sample(AEBMCharacter& Hero,USkeletalMeshComponent& Mesh,EBMCoilReach::FFrame& Pose) const;
+ };
+ }
+--- a/Source/ElasticBandManV2/ReachHand/EBMReachHand.cpp
++++ b/Source/ElasticBandManV2/ReachHand/EBMReachHand.cpp
+@@ -15,6 +15,8 @@
+ #include "Misc/CommandLine.h"
+ #include "Misc/Parse.h"
+ 
++#include "../HandAndRoll/Pumps.inl"
++
+ namespace EBMReach
+ {
+ namespace
+@@ -69,7 +71,7 @@
+ 
+ bool FHand::Select(AEBMCharacter& H,const FVector& Eye,const FVector& Ray,bool Free)
+ {
+-    if(!Enabled() || !Free || !Standing(H) || Eye.ContainsNaN() || Ray.ContainsNaN() ||
++    if(!Enabled() || !Free || !Standing(H) || H.CoilRoll.Busy() || Eye.ContainsNaN() || Ray.ContainsNaN() ||
+        !Ray.IsNormalized()) return false;
+     auto* Run=UEBMJourney::Find(H);
+     if(!Run || !Run->Writable()) return false;
+@@ -120,6 +122,13 @@
+         }
+     }
+ #endif
++    for(const int32 Id:{Pump::Lab,Pump::Works})
++    {
++        AActor* Actor=nullptr;
++        FVector Hub;
++        bool Done=false;
++        if(Pump::Point(H,Id,Actor,Hub,Done) && !Done) Candidate(Actor,Id,Hub,45.);
++    }
+     if(!Pick) return false;
+     Fixture=Pick;
+     Session=Run->Ticket().Session;
+@@ -151,15 +160,29 @@
+ {
+     if(!Active()) return;
+     if(!Free || !Still(H)){Cancel();return;}
+-    const double T=H.GetWorld()->GetTimeSeconds()-Start;
+-    if(!FMath::IsFinite(T) || T<0. || T>=.76){Cancel();return;}
++    const double Now=H.GetWorld()->GetTimeSeconds();
++    double T=Now-Start;
++    if(!FMath::IsFinite(T) || T<0. || T>4.5){Cancel();return;}
++    if(Pump::Is(Valve))
++    {
++        // Rest the wrist on the switch until its own authoritative dwell
++        // commits. The hand neither turns the lock nor issues the reward.
++        AActor* Face=nullptr;
++        FVector Hub;
++        bool Done=false;
++        if(!Pump::Point(H,Valve,Face,Hub,Done) || Face!=Fixture.Get() || !End.Equals(Hub,.5))
++            {Cancel();return;}
++        if(Done && ReturnAt<0.) ReturnAt=Now;
++        T=ReturnAt<0.?FMath::Min(T,.373):.389+(Now-ReturnAt);
++    }
++    if(T>=.76){Cancel();return;}
+     Phase=T;
+     const FVector Base=Chest(H)+H.GetActorRightVector()*(bRight?17.:-17.);
+     const FVector Aim=(End-Base).GetSafeNormal();
+     const double CastOut=Smooth((T-.035)/.225);
+     const double Back=Smooth((T-.389)/.315);
+     Wrist=FMath::Lerp(Base+Aim*38.,End,CastOut*(1.-Back));
+-    if(Valve!=INDEX_NONE && T>=.26 && !bTurned)
++    if(Valve>=0 && T>=.26 && !bTurned)
+     {
+ #if defined(EBM_WHEEL_REACH_V1)
+         auto* District=Cast<AEBMCalderwick>(Fixture.Get());
+@@ -183,7 +206,8 @@
+ 
+ bool FHand::Sample(AEBMCharacter& H,USkeletalMeshComponent& Mesh,EBMCoilReach::FFrame& Out) const
+ {
+-    if(!Active() || !Fixture.IsValid() || H.GetMesh()!=&Mesh || !Standing(H)) return false;
++    if(!Active() || !Fixture.IsValid() || H.GetMesh()!=&Mesh || !Standing(H) ||
++       !AEBMController::CanReach(H)) return false;
+     const FTransform X=Mesh.GetComponentTransform();
+     if(X.ContainsNaN() || X.GetScale3D().GetMin()<=0.) return false;
+     const FVector Up=FVector::UpVector;
+--- a/Source/ElasticBandManV2/CoilRoll/EBMCoilRoll.cpp
++++ b/Source/ElasticBandManV2/CoilRoll/EBMCoilRoll.cpp
+@@ -74,6 +74,7 @@
+     if(!bOwns || !M) return;
+     bLeaving=true;
+     bManual=false;
++    M->MaxWalkSpeedCrouched=295.f;
+     // UnCrouch requests the ordinary CharacterMovement floor/ceiling test.
+     // Keep our movement settings until it actually grants a standing body.
+     H.UnCrouch();
+@@ -98,7 +99,7 @@
+ {
+     if(!Enabled()) return;
+     auto* M=H.GetCharacterMovement();
+-    if(!Free || !MayFold(H)){Leave(H);return;}
++    if(!Free || !MayFold(H) || H.ReachHand.Active()){Leave(H);return;}
+     auto* Cap=H.GetCapsuleComponent();
+     const double Now=H.GetWorld()->GetTimeSeconds();
+     const FVector Requested=H.GetPendingMovementInputVector().GetSafeNormal2D();
+@@ -106,7 +107,7 @@
+     const bool Press=Run && !bSprint;
+     bSprint=Run;
+     const bool DoubleTap=Press && Moving && Now>LastTap && Now-LastTap<=.38;
+-    if(Press) LastTap=Now;
++    if(Press) LastTap=Moving?Now:-10.;
+     if(!bOwns)
+     {
+         if(H.bIsCrouched || M->bWantsToCrouch || !Moving ||

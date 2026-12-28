@@ -1,0 +1,96 @@
+{
+  "pins": {
+    "127": "8975746e306abf9438da23708d60831cba5beda9",
+    "128": "86157f49e5ba1c9acf73510b6f10a6f3517360dc",
+    "152": "00b1faacd5f97b6bd176365f9fa8ca991798bac5",
+    "114": "60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "103": "6d6329e1d7b3b3dd080501676ba3488545f27abe",
+    "145": "e73a3562116b29451de782217a69974252e81784",
+    "main": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374"
+  },
+  "parts": {
+    "modules": [
+      {
+        "pr": 127,
+        "file": "Source/ElasticBandManV2/ReachHand/EBMReachHand.h",
+        "sha256": "427d73202743ae450939364a368a46d2f1bdc69ee62c65816187fd2ae5e5f7e3",
+        "joined": "f3eb7cb46b6eaf35b5fe5eba293d618f2560c281843d415802923f72ab4611af"
+      },
+      {
+        "pr": 127,
+        "file": "Source/ElasticBandManV2/ReachHand/EBMReachHand.cpp",
+        "sha256": "9f3fd6c1f0fa5f34928f0cd68f4d7b8faccaeff25796b4ee328532ec518556f7",
+        "joined": "6c0847f45aea7fda88a620478952bfc8565b78e84337aaac99616d9f3bb91f0f"
+      },
+      {
+        "pr": 128,
+        "file": "Source/ElasticBandManV2/CoilRoll/EBMCoilRoll.h",
+        "sha256": "8102af2fb71f3155153da504cc7618986b96163ea2a753c8f0eee5593e4d0ba4",
+        "joined": "8102af2fb71f3155153da504cc7618986b96163ea2a753c8f0eee5593e4d0ba4"
+      },
+      {
+        "pr": 128,
+        "file": "Source/ElasticBandManV2/CoilRoll/EBMCoilRoll.cpp",
+        "sha256": "09a56af75265888f168a84bae348b92ceeb5f84adc512eb4ac954ad5cb1b0875",
+        "joined": "ca2e0fa72ab1c76c817f2fb35034740fea256e3086a2954f13f4994eee0a4d20"
+      },
+      {
+        "pr": 128,
+        "file": "Source/ElasticBandManV2/CoilRoll/tuck.inl",
+        "sha256": "8389d7e50c0a999ad0bb0434fd7aeb769ba48f4684905afa6842870f48ea64d4",
+        "joined": "8389d7e50c0a999ad0bb0434fd7aeb769ba48f4684905afa6842870f48ea64d4"
+      }
+    ],
+    "instructions": [],
+    "optional": [
+      {
+        "pr": 127,
+        "file": "Tools/ReachHand/wheel.patch",
+        "sha256": "b08ce960831bc3248910a1bb78e2c79f23b852403a96b11d735276bc5aa5385b"
+      }
+    ]
+  },
+  "helpers": {
+    "Source/ElasticBandManV2/HandAndRoll/Body.inl": "030af2b1b8480019de06d278ffd44fd5475bcce44984c4a14eebb6441d5d1ff1",
+    "Source/ElasticBandManV2/HandAndRoll/Pumps.inl": "89041ef6ad981a44e112d9d8ec8a8300ef02c55adad344f6f0c3a6960c89572c",
+    "Tools/HandAndRoll/modules.patch": "e555c34fae1228ff4e3f3923fe6209781028b0040e2e74564989aa6d5b74ed9f",
+    "Tools/HandAndRoll/host.py": "d497585b8cc5a5e9b506a719fe9a82539f61372cc7df494035a41951a0aef754",
+    "Tools/HandAndRoll/rig.patch": "c23aa0f481420ff5ef2db85ca4960fd00232dd39a35579d671ed00ac2ec3dbca",
+    "Tools/HandAndRoll/book.patch": "fb956bbf1f6bcef965fe7c126022563a3c915469b18ead81701d0738156d9d65",
+    "Tools/HandAndRoll/river.patch": "dc269ca20682b3a552e22049754aae21291d80507c04144f14b7f3fe1737bcbb"
+  },
+  "nativeReferences": {
+    "Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h": {
+      "before": "53d09cb8dfb554194a69f74c9aaed446159cac4ab239d40476ba8c50e6d75fb0",
+      "after": "383d421aff20a8d3cda02593f38512892f63ad06eef7a5dae302e3f58a33c97d"
+    },
+    "Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h": {
+      "before": "199bb533264ebdc09badfb482bf33857281a6b28620db4c7ee6b241f5e463508",
+      "after": "e523819019e862497c2e604a7c650d98150e5b7341c27abd723f2917a912b44b"
+    },
+    "Source/ElasticBandManV2/FieldBook/EBMLooseBand.h": {
+      "before": "de37e0dba623c78c01a3d738c911d498b054af1421cec6e7397398671e97a98e",
+      "after": "2fdfe3d0f13f11cc82a9044dca63c05dfffcd8fa7b2ab99d7904395bbf1bc988"
+    },
+    "Source/ElasticBandManV2/FieldBook/EBMLooseBand.cpp": {
+      "before": "b4d13bf776492aea3790ecd5016da1fc2e793589d463158f7f045f4ce8b1776a",
+      "after": "aac4e80322ee343d68b85942e80d73a2d393f697054f12bdf505166bc6a707bd"
+    },
+    "Source/ElasticBandManV2/Storybook/EBMStorybook.cpp": {
+      "before": "7fdfc83964de4a319fe6c126f92df1ff338a9f5174479be5d263a72da2b5185e",
+      "after": "c9bb842deb2a3bcce626c4887e719ae99bf9de74ef9474ead1dd3ed2a323da3c"
+    },
+    "Source/ElasticBandManV2/RiverSignal/EBMRiverWork.h": {
+      "before": "7c360d62cb5229bfeeeb4236eacd58a65204a6333d29602b2f35af447b39f630",
+      "after": "c6cc9da13d6eea116c644e5d927ecca901dd7b1ad511786e73d7716134759be4"
+    },
+    "Source/ElasticBandManV2/RiverSignal/EBMRiverSignal.cpp": {
+      "before": "ec361bdc360864353aa23a3c80980ff149ee24845d868badb7c2d6f78824e3b7",
+      "after": "ba36fc9f455fa145dac64e9d31b361fd044e083a853834fdfb1fd429cbd1d776"
+    },
+    "Source/ElasticBandManV2/RiverSignal/EBMRiverStory.cpp": {
+      "before": "27eefd7cacacc1157be982268a8036a327b881fc0fd9ff7138491070b37e0034",
+      "after": "e0f6a1289544b56f1b0d270a50f8a4eb4e582ff65b03e41321c0ff7cf300ea53"
+    }
+  }
+}

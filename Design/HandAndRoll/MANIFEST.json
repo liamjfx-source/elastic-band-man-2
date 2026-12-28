@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task": "V2-012P",
+  "version": 1,
+  "base": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#127 8975746e306abf9438da23708d60831cba5beda9 and #128 86157f49e5ba1c9acf73510b6f10a6f3517360dc via STAGE.json",
+    "Native #103, #110 Anchor Hang, #113, #114, #115/#121, #135 and #145",
+    "Optional #152 00b1faacd5f97b6bd176365f9fa8ca991798bac5 and/or #102 Calderwick with joined Case"
+  ],
+  "privateProducts": [
+    "Private review patch only. No content, files from Home or maps in this handover."
+  ],
+  "notes": [
+    "prepare.py collects the seven additions. host.py writes a diff only from local source.",
+    "Keep free swing held. No separate earlier #127/#128 host inserts.",
+    "Guard any later private action and fit the existing C++ service signatures in a duplicate."
+  ],
+  "files": [
+    {
+      "path": "Design/HandAndRoll/DOT.md",
+      "sha256": "cf9a5b0e564607a8bb67cac15ea2800c433772e8489d2874d3a1e8479d5f5681"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HandAndRoll/Body.inl",
+      "sha256": "030af2b1b8480019de06d278ffd44fd5475bcce44984c4a14eebb6441d5d1ff1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HandAndRoll/Pumps.inl",
+      "sha256": "89041ef6ad981a44e112d9d8ec8a8300ef02c55adad344f6f0c3a6960c89572c"
+    },
+    {
+      "path": "Tools/HandAndRoll/STAGE.json",
+      "sha256": "f21d50f320af4465de5e719cf40bee2d940b5f25fe83f731c5e40b00a5b189f9"
+    },
+    {
+      "path": "Tools/HandAndRoll/book.patch",
+      "sha256": "fb956bbf1f6bcef965fe7c126022563a3c915469b18ead81701d0738156d9d65"
+    },
+    {
+      "path": "Tools/HandAndRoll/host.py",
+      "sha256": "d497585b8cc5a5e9b506a719fe9a82539f61372cc7df494035a41951a0aef754"
+    },
+    {
+      "path": "Tools/HandAndRoll/modules.patch",
+      "sha256": "e555c34fae1228ff4e3f3923fe6209781028b0040e2e74564989aa6d5b74ed9f"
+    },
+    {
+      "path": "Tools/HandAndRoll/prepare.py",
+      "sha256": "f8882b2d4315826f8ea4bd1c1e41dbc7877bfa98d30b2af287945b7a8b33f816"
+    },
+    {
+      "path": "Tools/HandAndRoll/rig.patch",
+      "sha256": "c23aa0f481420ff5ef2db85ca4960fd00232dd39a35579d671ed00ac2ec3dbca"
+    },
+    {
+      "path": "Tools/HandAndRoll/river.patch",
+      "sha256": "dc269ca20682b3a552e22049754aae21291d80507c04144f14b7f3fe1737bcbb"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+--- a/Source/ElasticBandManV2/FieldBook/EBMLooseBand.h
++++ b/Source/ElasticBandManV2/FieldBook/EBMLooseBand.h
+@@ -15,6 +15,7 @@
+     AEBMLooseBand();
+     static void Drop(AEBMCharacter& Player,AEBMNode& Source,const FGuid& Session);
+     void Tick(float DeltaSeconds) override;
++    bool CanPull(const AEBMCharacter& Hero,const FGuid& Session,FVector& Point) const;
+ 
+ private:
+     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Loop;
+--- a/Source/ElasticBandManV2/FieldBook/EBMLooseBand.cpp
++++ b/Source/ElasticBandManV2/FieldBook/EBMLooseBand.cpp
+@@ -65,6 +65,14 @@
+     B->SetLifeSpan(12.f);
+ }
+ 
++bool AEBMLooseBand::CanPull(const AEBMCharacter& Hero,const FGuid& Session,FVector& Point) const
++{
++    if(bSpent || GetOwner()!=&Hero || !Session.IsValid() || Session!=Origin ||
++       Hero.Bands<=0 || Hero.Bands>=Hero.MaxBands() || Rest.ContainsNaN()) return false;
++    Point=Rest;
++    return true;
++}
++
+ void AEBMLooseBand::Tick(float DeltaSeconds)
+ {
+     Super::Tick(DeltaSeconds);
+@@ -77,7 +85,8 @@
+         return;
+     }
+     Age+=DeltaSeconds;
+-    const FVector Here=Rest+FVector(0,0,5.*FMath::Sin(Age*4.5));
++    FVector Here=Rest+FVector(0,0,5.*FMath::Sin(Age*4.5));
++    H->ReachHand.Carry(*H,*this,Here);
+     SetActorLocationAndRotation(Here,FRotator(0,Age*110.,0));
+     if(H->Bands>=H->MaxBands() || H->GetAttachParentActor() || !H->GetActorEnableCollision() ||
+        H->IsHidden() || FVector::DistSquared(H->GetActorLocation(),Here)>145.*145.) return;
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
+@@ -54,7 +54,8 @@
+ {
+     const auto* M=Hero.GetCharacterMovement();
+     auto* Run=UEBMJourney::Find(Hero);
+-    return Run && Run->Writable() && Hero.Bands>0 && !Hero.IsHidden() && Hero.GetActorEnableCollision() &&
++    return Run && Run->Writable() && Hero.Bands>0 && !Hero.CoilRoll.Busy() &&
++        !Hero.IsHidden() && Hero.GetActorEnableCollision() &&
+         !Hero.GetAttachParentActor() && !Hero.bCharging && !Hero.bGrappling &&
+         !Hero.PendingSpecial.IsValid() && !Hero.Target && Hero.Aggro.IsEmpty() && M &&
+         M->IsMovingOnGround() && Hero.GetVelocity().SizeSquared()<100.;
