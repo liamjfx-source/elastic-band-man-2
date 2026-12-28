@@ -1,0 +1,1010 @@
+{
+  "schema": 1,
+  "group": 111194,
+  "credit": "Federal Office of Topography swisstopo. Proposed fit-out by Elastic Band Man V2.",
+  "survey_year": 2012,
+  "scope": "Illustrative ground floor. No real tenant, door, interior or entrance approval.",
+  "frame": "Local metres X right along front, Y inward, Z up. glTF x,z,-y. R48 cm east,south,up.",
+  "r48_origin_m": [
+    2624080,
+    1094420,
+    2800
+  ],
+  "width_m": 12.73374,
+  "depth_m": 11.81833,
+  "floor_LN02_m": 1604.14,
+  "anchors": [
+    {
+      "local_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "r48_cm": [
+        2514.3,
+        -248594.3,
+        -119586.0
+      ]
+    },
+    {
+      "local_m": [
+        12.73374,
+        0.0,
+        0.0
+      ],
+      "r48_cm": [
+        3562.1,
+        -247870.7,
+        -119586.0
+      ]
+    },
+    {
+      "local_m": [
+        0.0,
+        11.81833,
+        0.0
+      ],
+      "r48_cm": [
+        3185.88,
+        -249566.77,
+        -119586.0
+      ]
+    },
+    {
+      "local_m": [
+        4.77515,
+        0.0,
+        0.0
+      ],
+      "r48_cm": [
+        2907.23,
+        -248322.95,
+        -119586.0
+      ]
+    }
+  ],
+  "entrance_clear_m": [
+    1.8,
+    2.4
+  ],
+  "hide_for_plan": [
+    "Upper_Survey",
+    "Roof_Survey",
+    "Upper_Trim",
+    "Ceiling"
+  ],
+  "proposed_points": {
+    "threshold_m": [
+      4.77515,
+      0.0,
+      0.0
+    ],
+    "inside_m": [
+      4.77515,
+      2.29,
+      0.0
+    ],
+    "hire_m": [
+      4.77515,
+      7.66,
+      0.0
+    ],
+    "fit_m": [
+      5.74,
+      4.97,
+      0.0
+    ],
+    "return_m": [
+      8.3,
+      7.66,
+      0.0
+    ]
+  },
+  "site_ready": false,
+  "groups": 12,
+  "triangles": 38336,
+  "materials": 25,
+  "sha256": "5be9736a401bb549a7e4e444b93b18af843e92cbe35a78a8bb16c364c02d46d7",
+  "proposed_boxes": [
+    {
+      "group": "Ground_Slab",
+      "role": "floor",
+      "centre_m": [
+        6.36687,
+        5.90916,
+        -0.25
+      ],
+      "size_m": [
+        12.73374,
+        11.81833,
+        0.5
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ceiling",
+      "role": "ceiling",
+      "centre_m": [
+        6.36687,
+        5.90916,
+        2.929
+      ],
+      "size_m": [
+        12.05574,
+        11.14033,
+        0.062
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ceiling",
+      "role": "beam",
+      "centre_m": [
+        0.89,
+        5.90916,
+        2.8185
+      ],
+      "size_m": [
+        0.166,
+        11.13633,
+        0.159
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ceiling",
+      "role": "beam",
+      "centre_m": [
+        3.08075,
+        5.90916,
+        2.8185
+      ],
+      "size_m": [
+        0.166,
+        11.13633,
+        0.159
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ceiling",
+      "role": "beam",
+      "centre_m": [
+        5.2715,
+        5.90916,
+        2.8185
+      ],
+      "size_m": [
+        0.166,
+        11.13633,
+        0.159
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ceiling",
+      "role": "beam",
+      "centre_m": [
+        7.46225,
+        5.90916,
+        2.8185
+      ],
+      "size_m": [
+        0.166,
+        11.13633,
+        0.159
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ceiling",
+      "role": "beam",
+      "centre_m": [
+        9.65299,
+        5.90916,
+        2.8185
+      ],
+      "size_m": [
+        0.166,
+        11.13633,
+        0.159
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ceiling",
+      "role": "beam",
+      "centre_m": [
+        11.84374,
+        5.90916,
+        2.8185
+      ],
+      "size_m": [
+        0.166,
+        11.13633,
+        0.159
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "wall",
+      "centre_m": [
+        0.22586,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        0.45172,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "glazed_wall",
+      "centre_m": [
+        1.59172,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        2.28,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "wall",
+      "centre_m": [
+        3.25344,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        1.04344,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "wall",
+      "centre_m": [
+        4.77515,
+        0.17,
+        2.73
+      ],
+      "size_m": [
+        2.0,
+        0.34,
+        0.46
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "door_jamb",
+      "centre_m": [
+        3.82515,
+        0.1635,
+        1.2
+      ],
+      "size_m": [
+        0.1,
+        0.423,
+        2.4
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "door_jamb",
+      "centre_m": [
+        5.72515,
+        0.1635,
+        1.2
+      ],
+      "size_m": [
+        0.1,
+        0.423,
+        2.4
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "lintel",
+      "centre_m": [
+        4.77515,
+        0.1635,
+        2.45
+      ],
+      "size_m": [
+        2.0,
+        0.423,
+        0.1
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "wall",
+      "centre_m": [
+        6.29687,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        1.04344,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "glazed_wall",
+      "centre_m": [
+        7.95859,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        2.28,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "wall",
+      "centre_m": [
+        9.55031,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        0.90344,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "glazed_wall",
+      "centre_m": [
+        11.14202,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        2.28,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Front",
+      "role": "wall",
+      "centre_m": [
+        12.50788,
+        0.17,
+        1.48
+      ],
+      "size_m": [
+        0.45172,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        12.56374,
+        0.48365,
+        1.48
+      ],
+      "size_m": [
+        0.28729,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        12.56374,
+        1.47729,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        12.56374,
+        2.95458,
+        1.48
+      ],
+      "size_m": [
+        1.25458,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        12.56374,
+        4.43187,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        12.56374,
+        5.90916,
+        1.48
+      ],
+      "size_m": [
+        1.25458,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        12.56374,
+        7.38645,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        12.56374,
+        8.86375,
+        1.48
+      ],
+      "size_m": [
+        1.25458,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        12.56374,
+        10.34104,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        12.56374,
+        11.33468,
+        1.48
+      ],
+      "size_m": [
+        0.28729,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        12.36288,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        0.74172,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        11.14202,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        9.55031,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        1.48344,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        7.95859,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        6.36687,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        1.48344,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        4.77515,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        3.18344,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        1.48344,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        1.59172,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        0.37086,
+        11.64833,
+        1.48
+      ],
+      "size_m": [
+        0.74172,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 180.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        0.17,
+        11.33468,
+        1.48
+      ],
+      "size_m": [
+        0.28729,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        0.17,
+        10.34104,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        0.17,
+        8.86375,
+        1.48
+      ],
+      "size_m": [
+        1.25458,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        0.17,
+        7.38645,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        0.17,
+        5.90916,
+        1.48
+      ],
+      "size_m": [
+        1.25458,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        0.17,
+        4.43187,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        0.17,
+        2.95458,
+        1.48
+      ],
+      "size_m": [
+        1.25458,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "glazed_wall",
+      "centre_m": [
+        0.17,
+        1.47729,
+        1.48
+      ],
+      "size_m": [
+        1.7,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Ground_Walls",
+      "role": "wall",
+      "centre_m": [
+        0.17,
+        0.48365,
+        1.48
+      ],
+      "size_m": [
+        0.28729,
+        0.34,
+        2.96
+      ],
+      "yaw_deg": 270.0
+    },
+    {
+      "group": "Hire_Skis",
+      "role": "display",
+      "centre_m": [
+        1.591,
+        1.275,
+        1.005
+      ],
+      "size_m": [
+        1.92,
+        0.43,
+        2.01
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Skis",
+      "role": "display",
+      "centre_m": [
+        7.87,
+        1.275,
+        1.005
+      ],
+      "size_m": [
+        1.92,
+        0.43,
+        2.01
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Skis",
+      "role": "display",
+      "centre_m": [
+        11.89874,
+        8.45,
+        1.005
+      ],
+      "size_m": [
+        3.18,
+        0.43,
+        2.01
+      ],
+      "yaw_deg": -90.0
+    },
+    {
+      "group": "Hire_Poles",
+      "role": "pole_rack",
+      "centre_m": [
+        10.845,
+        1.275,
+        0.76
+      ],
+      "size_m": [
+        1.91,
+        0.41,
+        1.52
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Boots",
+      "role": "boot_shelf",
+      "centre_m": [
+        2.379,
+        11.12633,
+        0.945
+      ],
+      "size_m": [
+        2.838,
+        0.44,
+        1.89
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Boots",
+      "role": "boot_shelf",
+      "centre_m": [
+        6.039,
+        11.12633,
+        0.945
+      ],
+      "size_m": [
+        2.838,
+        0.44,
+        1.89
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Boots",
+      "role": "boot_shelf",
+      "centre_m": [
+        10.122,
+        11.12633,
+        0.945
+      ],
+      "size_m": [
+        3.304,
+        0.44,
+        1.89
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Boots",
+      "role": "boot_shelf",
+      "centre_m": [
+        0.818,
+        5.219,
+        0.945
+      ],
+      "size_m": [
+        2.838,
+        0.44,
+        1.89
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Hire_Fitting",
+      "role": "bench",
+      "centre_m": [
+        2.6985,
+        5.11,
+        0.24
+      ],
+      "size_m": [
+        3.34,
+        0.563,
+        0.48
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Hire_Fitting",
+      "role": "bench",
+      "centre_m": [
+        6.9085,
+        4.89,
+        0.24
+      ],
+      "size_m": [
+        3.34,
+        0.563,
+        0.48
+      ],
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "Hire_Fitting",
+      "role": "bench",
+      "centre_m": [
+        10.1,
+        5.0315,
+        0.24
+      ],
+      "size_m": [
+        1.96,
+        0.563,
+        0.48
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Desk",
+      "role": "counter",
+      "centre_m": [
+        5.2345,
+        9.1195,
+        0.5175
+      ],
+      "size_m": [
+        4.869,
+        0.899,
+        1.035
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "group": "Hire_Desk",
+      "role": "return",
+      "centre_m": [
+        8.2495,
+        9.13,
+        0.3775
+      ],
+      "size_m": [
+        1.161,
+        0.74,
+        0.755
+      ],
+      "yaw_deg": 0.0
+    }
+  ]
+}
