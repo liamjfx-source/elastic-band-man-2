@@ -1,0 +1,28 @@
+# Platform Zero
+
+V2-025F • Astra source for Dot • independent local B1 chapter
+
+A dark listening booth turns the Woodland letter's three sounds into a physical lock. Solve it at the wall, walk in under a rising shutter and take the tape. A little paper bird glides away. The recording explains how Elastic Band Man used his arms to hold the door open for another escapee. Take it to the Woodland tent for a private reply, or the mill for a public one. Either ending pays £22 once.
+
+## Add to an isolated connected copy
+
+1. Preserve the private build, original campaign, lift, hostile encounter actors and backups. Start with local #145 Adventure Book (`e73a3562116b29451de782217a69974252e81784`) and #155 Village (`abcf0ffd353194d19a5dd02ffb82d18c2bd9744d`) or later. No level file is included, edited or imported. The geometry reference is `Tools/HostileCity/build_underground_lab.py` at `4b319db56c1ae712c9e8dddd6a9edead192c445a`, blob `aeec1eab2b7554ac86a419f7b4aec29014107b54`. **Do not run the builder.** Use the real tagged Restricted B1 Laboratory in the existing connected candidate. Retain the privately licensed content in place.
+2. Copy the five files under `Source/ElasticBandManV2/QuietRoom` and apply `Tools/QuietRoom/after_155.patch` once from the host root. On a newer combined shelf keep the other changes. The entire binding is the header include and the `firstflight` availability line in `VillageJoin/EBMShelves.cpp`. Default grouping is **Out and about**. The tickable world subsystem supplies the scene. Build the normal Development Editor target with UE 5.9 and UHT.
+3. Stage `Tools/QuietRoom/archive.py` and `import_editor.py` beside the two original #104 art utilities in `Tools/Meridian` at `3843b8a736fe376f4d3a74446e413ceb8fd020ef`. The importer pins `forms.py` to blob `db9b41e0551ab549a147d9e6b7942a281bca6a7a` and `materials_editor.py` to `6c3e83d5c1a323d34856c33fd4ee2d9e4bed5f3b`. No Meridian service, route, import or map dependency.
+4. Execute the QuietRoom importer once in the disposable editor with the usual Python and Geometry Script plugins, outside PIE. It refuses an existing target. Expect eight meshes (Vault, Shutter, Deck, Spindle, Fold, Wheel, Heart, Bell) and the vertex-colour material below `/Game/Generated/QuietRoom/Q01`. Include that folder for the private cook. Keep earlier art and use a fresh copy after a partial import.
+5. Retain the current standalone profile and book switches. Add `-EBMQuietRoom`. No online, free swing, HomeRide or district service switch. #152 Penny and #162 Return address are optional. A completed swallows page changes the text to name Finch. Both new and returning adventurers can play without completing either story or defeating the boss.
+
+## Placement and play
+
+The booth needs one tagged B1 landmark and its existing lower lift arrival, on one level, static, visible foundation. It takes a 2.24 m by 4.24 m footprint on one side of Research, 3.51 m from the aisle centre. Six options use the current landmark frame. The service checks 21 contacts, blockers, visible placed props and a capsule route. It keeps clear of the existing 4.2 m aisle and #152 wheel at local Y +138 cm. It cannot move obstacles or write into the map. A changed marker or slab removes the installation. With no eligible recess the room stays absent and the service retries slowly. A carried tape still has its endings.
+
+The shutter rises over 1.36 seconds of play and never closes within the adventure. The solid field uses explicit query boxes separate from the detailed art. Entry is always on the existing B1 floor. There is no teleport, cut in the floor, capsule adjustment, elevator handoff, camera override or new attack. The little glider uses an authored arc, point light and shadows still require native assessment. The tape and sound puzzle are text plus visual motion. No recorded speech, music or imported sound.
+
+## Native evidence for Dot
+
+- Confirm the `EBM_Q01` placement receipt and room from both directions in the actual Research recess. Verify clear desks, B1 return lift, guards, #152 wheel, door clearance, camera at the reels and a clear way back out. Check a missing foundation, blocked recess or missing library leaves no partial shell or unearned choice.
+- Stand in front of the dials after a fight, open **Out and about → Platform Zero** and try a wrong answer. The Woodland wheel, clinic heart and shop bell count 2, 1 and 3. The first miss gives counts and the second spells out the answer. Existing clues carry across. Turn the three physical dials and try the lock. Close the book to see it rise. Check that the tape action is unavailable outside the room or while the shutter is still moving.
+- Inside, stand in the middle by the two reels. Take the tape and close the book to see the single paper bird fly. Check saves after opening, after taking the record and after delivery. A cold reload with the record must not repeat the flight. Deliver in two separate disposable adventures and check payment, stale choice refusal and duplicate prevention.
+- The optional v1 page `firstflight` stores only the solved lock, taken record and one ending. Dial attempts are local. Use the normal save command. Keep the page validator installed when opening any profile that has used the room. Dropping the switch disables the feature. Source rollback means retaining the newer saves with their matching build and reopening the preserved earlier preview with its own slots.
+
+Source publication only. No build, gameplay test, map change, visual approval or deployment by Astra. The presence and fit of this particular B1 recess in the current private map remain unverified.

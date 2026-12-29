@@ -1,0 +1,18 @@
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -10,6 +10,7 @@
+ #include "../GoodTurn/EBMGoodTurn.h"
+ #include "../HomeRide/EBMHomeRide.h"
+ #include "EngineUtils.h"
++#include "../QuietRoom/EBMQuietRoom.h"
+ #if __has_include("../MeridianNight/EBMNightRoute.h")
+ #include "../MeridianNight/EBMNightRoute.h"
+ #endif
+@@ -55,6 +56,7 @@
+     if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
++    if(Id==TEXT("firstflight")) return UEBMQuietRoom::Listed(C.Hero);
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
+     if(Id==TEXT("festival")) return C.Hero.FindComponentByClass<UEBMFestivalBox>()!=nullptr;
+     if(Id==TEXT("companions"))
