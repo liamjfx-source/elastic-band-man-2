@@ -1,0 +1,16 @@
+{
+  "store": "#90 with Tools/AdventureJoinNative/host.patch at #145. #155 keeps the store.",
+  "source90": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+  "source145": "e73a3562",
+  "main": "457beedd68b4447bc3117e056d7584abacf4de41",
+  "references_utf8_lf": {
+    "Source/ElasticBandManV2/EBMProfileStore.h": {
+      "from": "f6beaf3a029bb8c4164b07c8d959c3ddb6dca2f503dafb732f46ed79fcfac22f",
+      "to": "983175f0f24ce0d4c82987f3669bdee8e63fae9506cf8d44bb8855c38ca0afb7"
+    },
+    "Source/ElasticBandManV2/EBMProfileStore.cpp": {
+      "from": "c0112c0629b00c5ff236e3e6be42ab3fd86a5874896177293109237a9227279a",
+      "to": "b363a14a0684ac0e4af935bc36b88478c3ceb96a255d73492fc2b1f1a56111b9"
+    }
+  }
+}
