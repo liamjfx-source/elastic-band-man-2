@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "task": "V2-012R",
+  "version": 1,
+  "base": "4620f2f2daf6bedfb2b43d9bf3372360306219b5",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#135 + #136 active local candidate only, #142 diagnostics optional",
+    "#114 native gameplay HUD fragment 60bfd4b9222574c4fde83a1bf20267780e156b08"
+  ],
+  "privateProducts": [
+    "Private HUD include and draw call only"
+  ],
+  "notes": [
+    "EBMFreeSwing remains HELD for launch and twin crossing evidence. Read-only tension presentation."
+  ],
+  "files": [
+    {
+      "path": "Design/GripCoach/DOT.md",
+      "sha256": "c8d680ec35630ecf920d31c0b55c1f731ca732624557814692c4d87ef5594dfe"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GripCoach/EBMGripCoach.cpp",
+      "sha256": "f519cf7024d2a04551f06032ca5c16f41cafb73a60e2e3ad4b39e1bd3560c00c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GripCoach/EBMGripCoach.h",
+      "sha256": "fce42ef5a6b8ee06223e9541044d547022eb3aec73a41c3dd8e6c4358ab2bf90"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GripCoach/sample.inl",
+      "sha256": "0e7b632f766d1a162257e0d581c2aafde6a46828f24980f2a732b3e75282a0ee"
+    },
+    {
+      "path": "Tools/GripCoach/DONORS.json",
+      "sha256": "fcd47274a246af16cbdb328cd0c623fefef5436821410c78d0e5d09427160b7b"
+    },
+    {
+      "path": "Tools/GripCoach/hud.py",
+      "sha256": "fbd24c88eb3afb97139832151bb1528f2745973ec1c7951721f51e87d5ca5cfa"
+    },
+    {
+      "path": "Tools/GripCoach/read.patch",
+      "sha256": "79c51d7a7724d96d6381f3c888a78a67bb20d73cddec97e437818d328cf767b1"
+    }
+  ]
+}
