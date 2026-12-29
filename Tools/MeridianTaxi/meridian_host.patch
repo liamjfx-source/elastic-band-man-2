@@ -1,0 +1,33 @@
+--- a/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
++++ b/Source/ElasticBandManV2/Meridian/EBMMeridianCity.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMMeridianCity.h"
+ #include "../EBMWorld.h"
++#include "../MeridianTaxi/EBMSkyTaxi.h"
+ #include "Components/BoxComponent.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/InstancedStaticMeshComponent.h"
+@@ -169,6 +170,7 @@
+     OpenLifts();
+     OpenGarage();
+     SetActorTickEnabled(true);
++    UEBMSkyTaxiService::Open(*this,ServicePlan,RotorMesh.Get(),AirTrafficScale);
+ }
+ 
+ void AEBMMeridianCity::OpenGarage()
+@@ -265,6 +267,7 @@
+ 
+ void AEBMMeridianCity::OnFoot(AEBMCharacter& Hero,APlayerController& PC)
+ {
++    if(UEBMSkyTaxiService::Busy(PC)) return;
+     if(Hero.GetAttachParentActor()||Hero.bCharging||Hero.bGrappling||Hero.Bands<=0||
+        PC.IsMoveInputIgnored()||PC.IsLookInputIgnored()||!Hero.GetCharacterMovement()->IsMovingOnGround())
+        return;
+@@ -341,6 +344,7 @@
+ 
+ void AEBMMeridianCity::EndPlay(const EEndPlayReason::Type Reason)
+ {
++    UEBMSkyTaxiService::Close(*this);
+     if(Reason==EEndPlayReason::Destroyed||Reason==EEndPlayReason::RemovedFromWorld)
+         for(const auto& Car:Cars) if(IsValid(Car)) Car->Destroy();
+     Super::EndPlay(Reason);
