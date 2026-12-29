@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "task": "V2-026I",
+  "version": 1,
+  "base": "e73a3562116b29451de782217a69974252e81784",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562116b29451de782217a69974252e81784 named Adventure Book",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef original forms and materials",
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c optional eligible reference city only"
+  ],
+  "privateProducts": [
+    "/Game/Generated/GoodTurn/G01 six cycle post models with pump, safety light, bell and call plaque",
+    "Optional drive and lifecycle insertions after the admitted #141 city"
+  ],
+  "notes": [
+    "Three Woodland posts can work without a city. Private StreetCar, bystanders and non-player drivers unaffected.",
+    "Provisional £6 / £12 once, 4.8 m/s minimum and £3 per crack only after confirmation. Free repairs.",
+    "Keep M02 services closed pending separate release."
+  ],
+  "files": [
+    {
+      "path": "Design/GoodTurn/DOT.md",
+      "sha256": "0f2604fcd0355de31407c0b51153d50042cc7c62d2928265111b7101077f37fa"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GoodTurn/EBMCivic.h",
+      "sha256": "f442c237fd7746427da871c5ffb9ac238ba5f1890cac4a32d6816258094478ff"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GoodTurn/EBMCivicPages.cpp",
+      "sha256": "462775d7ac2a04d75fa526fec1e6675f121696c6a6be1fe868158dd7b996a4cd"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GoodTurn/EBMCivicScene.cpp",
+      "sha256": "44227a0fc44500600a125da905b1607db128e0a6476a38d3c16bafd0e03bf15b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GoodTurn/EBMGoodTurn.cpp",
+      "sha256": "683f1b807b146aecdbcb3d7cd74e108ac408080735d92d9909ad2347f78e0549"
+    },
+    {
+      "path": "Source/ElasticBandManV2/GoodTurn/EBMGoodTurn.h",
+      "sha256": "606cfe4770b27857335d0ecf89fb979d9b02838f3a7e18e0d121c33aa67a701d"
+    },
+    {
+      "path": "Tools/GoodTurn/after_141.patch",
+      "sha256": "2403a83d23372ff7f351daf166ce3791dd1a5e57b0a660a21c896e9cca170ac7"
+    },
+    {
+      "path": "Tools/GoodTurn/create_editor.py",
+      "sha256": "283d6b019795f17964c50d40f6f65bdc2dbc8472acfed60d14bfc5783475606e"
+    },
+    {
+      "path": "Tools/GoodTurn/posts.py",
+      "sha256": "2d4586c051e0464324f426c734174a784462400c26b2bfc35135eefe4e300eec"
+    }
+  ]
+}
