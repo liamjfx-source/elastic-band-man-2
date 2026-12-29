@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task": "V2-016G",
+  "version": 1,
+  "base": "abcf0ffd353194d19a5dd02ffb82d18c2bd9744d",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "Native #113 firing cue and #135 interruption path, with the #145 Battle equipment overlay on #155",
+    "Keep #153 and #156 if fitted, stage the private host emitter after those two adapters",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef forms.py and materials_editor.py only"
+  ],
+  "privateProducts": [
+    "/Game/Generated/LoopFlight/L01/M_Meridian_Opaque",
+    "/Game/Generated/LoopFlight/L01/SM_Sun",
+    "/Game/Generated/LoopFlight/L01/SM_Aurora",
+    "/Game/Generated/LoopFlight/L01/SM_Kite",
+    "/Game/Generated/LoopFlight/L01/SM_Hammer",
+    "/Game/Generated/LoopFlight/L01/SM_Shuttle"
+  ],
+  "notes": [
+    "Accepted local visual only. No additional projectile or attack authority. Private generated patch stays local.",
+    "Enable in a private candidate with -EBMLoopFlight. An optional -EBMSimpleLoops omits the inner echo."
+  ],
+  "files": [
+    {
+      "path": "Design/LoopFlight/DOT.md",
+      "sha256": "d89e999e93aec15ff0eb350c5cd5cbca4e6e077e08ca551d2562b5ec149aaf06"
+    },
+    {
+      "path": "Source/ElasticBandManV2/LoopFlight/EBMLoopFlight.cpp",
+      "sha256": "f7e6787fc1cb28ec20364961d13d8ceb9f6849df7b929d768e0eb5cb87927280"
+    },
+    {
+      "path": "Source/ElasticBandManV2/LoopFlight/EBMLoopFlight.h",
+      "sha256": "3a01b4e69416f880d15c64c8fb60af7debd69c96775633a3905349e26cb2547d"
+    },
+    {
+      "path": "Source/ElasticBandManV2/LoopFlight/EBMLoopMotion.cpp",
+      "sha256": "cc167b64923c235b220bd63290c2f2f69cbc8038868200057d5555208801c682"
+    },
+    {
+      "path": "Source/ElasticBandManV2/LoopFlight/EBMLoopMotion.h",
+      "sha256": "1bfd8a2db61fa3fa5cd43a064a59002ad91bccba5a2ed673c555236ed2dda845"
+    },
+    {
+      "path": "Source/ElasticBandManV2/LoopFlight/EBMLoopShape.h",
+      "sha256": "e28134fa731436df34129788f7d5f003987271b91ed576b44fd1955a93a516bf"
+    },
+    {
+      "path": "Tools/LoopFlight/bands.py",
+      "sha256": "84cdfe516a4cda9975f579e79c417f92eab5a2672499b5afaadaa7b861e1da17"
+    },
+    {
+      "path": "Tools/LoopFlight/host.py",
+      "sha256": "47800d348865631784f8b5f18bfc4444d22ea7e893d9d34c9b2cb2059bc3e04a"
+    },
+    {
+      "path": "Tools/LoopFlight/import_editor.py",
+      "sha256": "0f938e0938a23f2ed517efbf017cf063ce123d869a13662335c4b906972200d7"
+    }
+  ]
+}
