@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "task": "V2-017C",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "F111 private Working Fire Safety Set and matched Socket & Pivot Core",
+    "Optional building interaction anchor 60bfd4b9222574c4fde83a1bf20267780e156b08"
+  ],
+  "privateProducts": [
+    "Private BP child with real vendor state and credited target",
+    "Optional private E handoff only if no vendor E listener"
+  ],
+  "notes": [
+    "No content, Core or input profile changes. No claims of repaired BP or spray acceptance."
+  ],
+  "files": [
+    {
+      "path": "Design/FirePractice/DOT.md",
+      "sha256": "9a287ebf2aec2a09f02958f1ae6720b2cfab5b43ec75877e67a88361f0cf0480"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FirePractice/EBMFirePractice.cpp",
+      "sha256": "88eb22228666b111ea702789f27bb6a45b78a3efe683dfbe8e5dcd3791828950"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FirePractice/EBMFirePractice.h",
+      "sha256": "1b6eda1afb8cade0398af58dc0373e39927abde1bd3e028f1e8dc7d752a44583"
+    },
+    {
+      "path": "Tools/FirePractice/route.py",
+      "sha256": "dffb7c09a841d9006f3d7f4b41bf23d5e0f7c82654011712be38e388922c6c80"
+    }
+  ]
+}
