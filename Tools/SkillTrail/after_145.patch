@@ -1,0 +1,267 @@
+--- a/Source/ElasticBandManV2/EBMBackpackView.cpp
++++ b/Source/ElasticBandManV2/EBMBackpackView.cpp
+@@ -1,5 +1,7 @@
+ #include "EBMStartMenu.h"
+ #include "AdventureJoin/EBMAdventureHooks.h"
++#include "SkillTrail/EBMSkillTrail.h"
++#include "SkillTrail/EBMStackMarks.h"
+ 
+ #include "EBMBackpack.h"
+ #include "Journey/EBMJourney.h"
+@@ -65,10 +67,13 @@
+ public:
+     SLATE_BEGIN_ARGS(SStackMark) : _Symbol(ESymbol::Pack) {}
+         SLATE_ARGUMENT(ESymbol, Symbol)
++        SLATE_ARGUMENT(FString, ItemName)
+     SLATE_END_ARGS()
+ 
+     void Construct(const FArguments& Args)
+     {
++        if (Args._Symbol == ESymbol::Pack && !Args._ItemName.IsEmpty() &&
++            EBMSkillTrail::Mark(Paths, Args._ItemName)) return;
+         switch (Args._Symbol)
+         {
+         case ESymbol::Log:
+@@ -182,6 +187,9 @@
+     using namespace EBMBackpack;
+     const TWeakObjectPtr<UEBMStartMenu> Weak(this);
+     const uint32 Epoch = Generation;
++    const bool Joined = UEBMJourney::Find(*Hero) != nullptr;
++    const bool AllowPages = Joined && PackSource != EPage::Drills;
++    if (Joined) EBMSkillTrail::Refresh(Pack, *Hero);
+     const auto Stock = ReadStock(*Hero);
+     const auto& Training = Guide->Training;
+     const auto& View = Guide->View;
+@@ -213,7 +221,8 @@
+         const auto Contents = SNew(SHorizontalBox);
+         if (Symbol != ESymbol::None)
+             Contents->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+-                [SNew(SStackMark).Symbol(Symbol)];
++                [SNew(SStackMark).Symbol(Symbol).ItemName(
++                    Action == EAction::PackItem && Pack.Keys.IsValidIndex(Value) ? Pack.Keys[Value] : FString())];
+         Contents->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)[Caption];
+         const auto Button = SNew(SButton).ButtonStyle(Selected ? &ActiveTile : &Plain)
+             .HAlign(Tab ? HAlign_Center : HAlign_Fill).VAlign(VAlign_Center)
+@@ -241,6 +250,22 @@
+         Row(SNew(SHorizontalBox)
+             + SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[Left]
+             + SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[Right], 3.f);
++    };
++
++    auto Steps = [&](const EBMSkillTrail::FGuide& Card)
++    {
++        if (!AllowPages) return;
++        const auto PageButton = [&](const EBMSkillTrail::FJump& Jump)
++        {
++            return Key(Jump.Label, EAction::Stories, Jump.Id);
++        };
++        if (Card.Primary.Valid() && Card.Secondary.Valid())
++        {
++            const auto Left = PageButton(Card.Primary);
++            Pair(Left, PageButton(Card.Secondary));
++        }
++        else if (Card.Primary.Valid()) Row(PageButton(Card.Primary));
++        else if (Card.Secondary.Valid()) Row(PageButton(Card.Secondary));
+     };
+ 
+     Row(SNew(SHorizontalBox)
+@@ -314,15 +339,22 @@
+         {
+             const auto& Item = Pack.Selected;
+             Note(ItemUse(Item), Mint);
++            EBMSkillTrail::FGuide Card;
++            if (AllowPages)
++            {
++                Card = EBMSkillTrail::Inspect(*Hero, Item);
++                if (!Card.Effect.IsEmpty()) Note(Card.Effect);
++                Steps(Card);
++            }
+             const ETab Next = Item == TEXT("Healing bundle") || Item == TEXT("Basic axe") ||
+                 Item == TEXT("Rental ski kit") || Item == TEXT("Owned ski kit") ? ETab::Gear :
+                 Item == TEXT("Stone") ? ETab::Skills : ETab::Recipes;
+-            if (EBMJourney::Product(Item) && UEBMJourney::Find(*Hero) && PackSource != EPage::Drills)
++            if (EBMJourney::Product(Item) && AllowPages && !Card.Primary.Valid() && !Card.Secondary.Valid())
+                 Row(Key(TEXT("Open adventure book"), EAction::Stories));
+             else if (EBMSaveRules::KnownItem(*Item, Item.Len()))
+                 Row(Key(FString(TEXT("Open ")) + TabName(Next), EAction::PackTab, static_cast<int32>(Next)));
+         }
+-        if (Stock.Bag.AtRisk) Note(TEXT("Loose rewards are in Loot. The shop can secure them."), Gold);
++        if (Stock.Bag.AtRisk || (Joined && EBMField::AtRisk(*Hero) > 0)) Note(TEXT("Loose rewards are in Loot. The shop can secure them."), Gold);
+         break;
+     }
+     case ETab::Gear:
+@@ -340,11 +372,12 @@
+             Owned && Bridge.ToggleAxe, Equipped, ESymbol::Axe, Owned ?
+             FString::Printf(TEXT("Basic axe   /   %d owned   /   %s"), Stock.Bag.Axes,
+                 Equipped ? TEXT("Equipped") : TEXT("In your pack")) : FString(TEXT("Make one at the Woodland workbench"))));
+-        Note(FString::Printf(TEXT("Wood gathering interval   %.2f s by hand, %.2f s with the axe."), Hand, Tool));
++        if (Joined) Note(EBMSkillTrail::Tools(*Hero), Mint);
++        else Note(FString::Printf(TEXT("Wood gathering interval   %.2f s by hand, %.2f s with the axe."), Hand, Tool));
+         const int32 Elastic = Hero->Level(EEBMSkill::Elasticity);
+         Row(Key(TEXT("Ready band ping"), EAction::PackReady, INDEX_NONE,
+             !IsValid(Hero->Target.Get()) && !Hero->PendingSpecial.IsValid(), Hero->Mode == TEXT("Combat"), ESymbol::Bolt,
+-            FString::Printf(TEXT("Built in   /   Max hit %d   /   Range %.2f m"), EBMProgression::MaxHit(Elastic),
++            Joined ? EBMSkillTrail::Ping(*Hero) : FString::Printf(TEXT("Built in   /   Max hit %d   /   Range %.2f m"), EBMProgression::MaxHit(Elastic),
+                 EBMProgression::AttackRangeCm(Elastic) / 100.0)));
+         Note(TEXT("Ready returns you to play. Select an enemy to ping. Move away to stop. Your axe stays equipped."));
+         const auto Recovery = Stock.Heal();
+@@ -389,6 +422,7 @@
+     }
+     case ETab::Skills:
+     {
++        if (Joined) Row(Copy(EBMSkillTrail::Total(*Hero), 16, Mint));
+         static const ESymbol Marks[] = {ESymbol::Bolt, ESymbol::Shield, ESymbol::Log,
+             ESymbol::Scrap, ESymbol::Hammer, ESymbol::House};
+         static_assert(UE_ARRAY_COUNT(Marks) == EBMProgression::SkillCount);
+@@ -410,6 +444,15 @@
+         }
+         if (Hero->XP.IsValidIndex(Pack.Skill))
+         {
++            if (Joined)
++            {
++                const auto Card = EBMSkillTrail::Study(*Hero, Pack.Skill, View.bAxeEquipped);
++                Note(Card.Lesson);
++                Note(Card.Effect, Mint);
++                Note(Card.Next, Gold);
++                Steps(Card);
++                break;
++            }
+             const auto Bar = EBMAdventure::Progress(Hero->XP[Pack.Skill]);
+             Note(HowToTrain(Pack.Skill));
+             Note(FString::Printf(TEXT("Level %d    %s"), Bar.Level, *Benefit(Pack.Skill, Bar.Level)), Mint);
+@@ -438,6 +481,13 @@
+         {
+             const auto Shop = Stock.Shop();
+             const auto Recovery = Stock.Hospital();
++            const int64 Finds = Joined ? EBMField::AtRisk(*Hero) : 0;
++            if (Finds > 0)
++            {
++                const auto Extra = FString::Printf(TEXT("Loose keepsakes   %lld   /   %s"),
++                    (long long)Finds, Shop.Success ? TEXT("Keep at shop. Lose at hospital.") : TEXT("Cannot secure this load yet."));
++                Note(Extra, Gold);
++            }
+             if (Shop.Success)
+                 Note(FString::Printf(TEXT("After the shop   £%d and %d secured bundles."), Shop.Money, Shop.Bundles), Mint);
+             else Note(TEXT("The shop cannot fit the whole haul. Nothing is sold."), Gold);
+--- a/Source/ElasticBandManV2/AdventureJoin/EBMAdventureHooks.h
++++ b/Source/ElasticBandManV2/AdventureJoin/EBMAdventureHooks.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include "../EBMWorld.h"
+ #include "../Workshop/EBMWorkshop.h"
++#include "../SkillTrail/EBMSkillTrail.h"
+ #include "../Checkpoint/EBMCheckpoint.h"
+ #include "../FieldBook/EBMFieldBook.h"
+ #include "../CombatKit/EBMCombatKit.h"
+@@ -16,6 +17,7 @@
+ {
+     Panel=EBMBook::FPanel{};
+     if(Index==INDEX_NONE || Index==int32(EBook::All)) return true;
++    if(Index>=EBMSkillTrail::First) return Panel.OpenFromPack(Index);
+     const TCHAR* Pages[]={TEXT(""),TEXT("kit"),TEXT("bench"),TEXT("finds"),
+                            TEXT("counter"),TEXT("friends"),TEXT("orders")};
+     return Index>0 && Index<int32(UE_ARRAY_COUNT(Pages)) && Panel.OpenSection(Pages[Index]);
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.h
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.h
+@@ -81,6 +81,7 @@
+ 
+ public:
+     bool OpenSection(const FString& Id);
++    bool OpenFromPack(int32 Token);
+     bool Home() const {return Category.IsEmpty();}
+     bool Back();
+     const FView& Display(AEBMCharacter& Hero,uint32 Lessons);
+--- a/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
++++ b/Source/ElasticBandManV2/Storybook/EBMStorybook.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h")
+ #include "EBMStorybook.h"
++#include "../SkillTrail/EBMSkillTrail.h"
+ #include "../EBMWorld.h"
+ #include "Engine/World.h"
+ #include "EngineUtils.h"
+@@ -116,6 +117,14 @@
+     return FString::Printf(TEXT("Face %s. It is %.0f m %s as your hero stands."),*Name,Metres,Way);
+ }
+ 
++bool FPanel::OpenFromPack(int32 Token)
++{
++    FString Section,Part;
++    if(!EBMSkillTrail::Resolve(Token,Section,Part) || !OpenSection(Section)) return false;
++    Topic=MoveTemp(Part); // Only a link. Offer, confirm and use still run in Choose.
++    return true;
++}
++
+ bool FPanel::OpenSection(const FString& Id)
+ {
+     if(!Detail::Provider(Id)) return false;
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshop.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMWorkshop.h"
++#include "../SkillTrail/EBMSkillTrail.h"
+ #include "EBMOpeningHours.h"
+ #include "../EBMProgression.h"
+ #include "Components/PointLightComponent.h"
+@@ -20,9 +21,9 @@
+ // Bank fractions, never round away a level's benefit. No XP for bonus units.
+ int32 Extra(FChange& Tx,const TCHAR* Key,int32 BasisPoints,int32 Times=1)
+ {
+-    const int64 Sum=Tx.Get(Page,Key)+int64(BasisPoints)*Times;
+-    Tx.Set(Page,Key,Sum%10000);
+-    return int32(Sum/10000);
++    const auto Yield=EBMSkillTrail::Accrue(Tx.Get(Page,Key),BasisPoints,Times);
++    Tx.Set(Page,Key,Yield.Remainder);
++    return Yield.Extra;
+ }
+ 
+ int32 Benefit(const AEBMCharacter& H,EEBMSkill Skill)
+@@ -62,9 +63,8 @@
+     FChange Tx(H);
+     for(const auto& Material:Plan.Inputs)
+         if(Material.Name) Tx.Use(Material.Name,Material.Units*Batches);
+-    const TCHAR* Track=Plan.Skill==EEBMSkill::Construction?TEXT("build"):
+-                        Plan.Skill==EEBMSkill::Salvaging?TEXT("sort"):TEXT("craft");
+-    const int32 Spare=Detail::Extra(Tx,Track,Detail::Benefit(H,Plan.Skill)/4,Batches);
++    const int32 Spare=Detail::Extra(Tx,EBMSkillTrail::Counter(Plan.Skill),
++                                    EBMSkillTrail::Rate(H.Level(Plan.Skill)),Batches);
+     const int32 Units=Batches*Plan.Amount+Spare;
+     Tx.Give(Plan.Output,Units);
+     Tx.Train(Plan.Skill,Batches*Plan.XP);
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h")
+ #include "EBMWorkshop.h"
++#include "../SkillTrail/EBMSkillTrail.h"
+ #include "EBMOpeningHours.h"
+ 
+ namespace EBMWorkshop::Pages
+@@ -41,17 +42,19 @@
+     const auto* Plan=Recipe(Topic);
+     const auto* G=Product(Topic);
+     if(!Plan || !G){V.Heading=TEXT("Choose a recipe");return;}
+-    V.Heading=FString::Printf(TEXT("%s     x%d"),Plan->Output,Plan->Amount);
++    const auto One=EBMSkillTrail::Preview(C.Hero,*Plan,1);
++    if(One.Units<1){V.Heading=TEXT("Check the recipe again");return;}
++    V.Heading=FString::Printf(TEXT("%s     x%d"),Plan->Output,One.Units);
+     V.Text=G->Help?G->Help:TEXT("Use a healing bundle from your backpack when you lose bands.");
+     V.Hint=C.Route(EStation::Bench);
+-    V.Detail=FString::Printf(TEXT("%s\nIn your bag / needed for one batch\n%s"),*NameOf(Plan->Skill),*Cost(*Plan,C.Hero));
++    V.Detail=EBMSkillTrail::Forecast(C.Hero,*Plan,One)+TEXT("\nIn your bag / one batch\n")+Cost(*Plan,C.Hero);
++    if(!One.bReady || !C.Session.Writable()) return;
+     if(C.At(EStation::Bench))
+     {
+-        V.Offer(TEXT("make"),FString::Printf(TEXT("Make %d %s"),Plan->Amount,Plan->Output),true);
+-        bool HasFive=true;
+-        for(const auto& Part:Plan->Inputs)
+-            if(Part.Name && C.Hero.Inventory.FindRef(Part.Name)<5*Part.Units) HasFive=false;
+-        if(HasFive) V.Offer(TEXT("five"),FString::Printf(TEXT("Use five batches for %d %s"),5*Plan->Amount,Plan->Output),true);
++        V.Offer(TEXT("make"),FString::Printf(TEXT("Make %d %s   /   +%d XP"),One.Units,Plan->Output,One.XP),true);
++        const auto Five=EBMSkillTrail::Preview(C.Hero,*Plan,5);
++        if(Five.bReady)
++            V.Offer(TEXT("five"),FString::Printf(TEXT("5 batches   /   %d %s   /   +%d XP"),Five.Units,Plan->Output,Five.XP),true);
+     }
+ }
+ 
