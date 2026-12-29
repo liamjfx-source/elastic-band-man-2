@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "task": "V2-018H",
+  "version": 1,
+  "base": "e73a3562116b29451de782217a69974252e81784",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#124 2ffe237815d8235e72e1a46e42f9646dac7781d8",
+    "#134 f8e8a7fc2faafb7aa5238e527ebbbc8c17d1303f",
+    "#143 08324cfb7667de3376ecc5c01a04c893a853e8c3",
+    "#144 ddb61810f06db33fa5b61d51fbc13c7e82f87cf0",
+    "#145 e73a3562116b29451de782217a69974252e81784",
+    "#146 707804d89c38793a3bc9f40822186746a8fd4682",
+    "#147 df1d91e5cc4877cbc0735ee39ec50024b4b6a126"
+  ],
+  "privateProducts": [
+    "28 addition files, six reference files after #145 and ten original art recipes and helpers",
+    "Optional G01, F01, P01, S01 private libraries. One hero hook, daylight bindings and HUD changes"
+  ],
+  "notes": [
+    "No existing worlds, saves, protected assets, tests, deployment or native changes included",
+    "Do not reapply #124 bench, #134, #143, #144 or #146 hooks over this source join. Use the current #145 named candidate.",
+    "Preserve the confirmed #145 fixes, #114 controller, #135 movement and free swing hold. M02 remains blocked."
+  ],
+  "files": [
+    {
+      "path": "Design/VillageJoin/DOT.md",
+      "sha256": "cf44d852b7a290736e62de67c5eb85b8b68d149f251eb27578a7aa4551515f58"
+    },
+    {
+      "path": "Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp",
+      "sha256": "375ee65728e5e8fbd00dabb64f51c8891a81ebe88cb94e8fbf2da395014bd1cc"
+    },
+    {
+      "path": "Source/ElasticBandManV2/VillageJoin/EBMShelves.h",
+      "sha256": "e48169cd0475e982ab459cd0ce38cf60b2a7419f055120274727c9486b59dd10"
+    },
+    {
+      "path": "Source/ElasticBandManV2/VillageJoin/EBMVillage.h",
+      "sha256": "6d8026dc7c738e0ac9de7175a4c3dc4b717bbd8b4206c7a7052ecbbb160fcc38"
+    },
+    {
+      "path": "Tools/VillageJoin/BOOK.json",
+      "sha256": "39090b2d2a4f1101f2e6ff3e7df738d96b59d4a64ca59b376419fa6c31b04e3e"
+    },
+    {
+      "path": "Tools/VillageJoin/STAGE.json",
+      "sha256": "6026af04382036fcb9d719fcd8c1d4a9574f501486558eeebc376bed69fd7ddd"
+    },
+    {
+      "path": "Tools/VillageJoin/book.patch",
+      "sha256": "a5777df5022bd2f1afc492e85bad9d1c98e85660d07beaa8fc3682f935343ea9"
+    },
+    {
+      "path": "Tools/VillageJoin/host.patch",
+      "sha256": "85e2ccf872febfabcec335b9250f8063c18efd2bef1bfc6feecbf9e91e61dcf3"
+    },
+    {
+      "path": "Tools/VillageJoin/modules.patch",
+      "sha256": "0f4abe4f162a29001d5d25c95ecca19fbd9f6810ad69d723ab8c1a58e7e91ec6"
+    },
+    {
+      "path": "Tools/VillageJoin/prepare.py",
+      "sha256": "508a555c145ba480fcec9eae87b8ac141f08afa6bcbfb3a1e0637cf6ab80bc3f"
+    }
+  ]
+}

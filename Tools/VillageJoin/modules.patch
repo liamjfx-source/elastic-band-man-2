@@ -1,0 +1,59 @@
+--- a/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h
+@@ -34,6 +34,7 @@
+     static void RegisterEntrance(AActor& Door);
+     static bool CanOpen(AEBMCharacter& H,AActor& Door);
+     static bool AtBench(AEBMCharacter& H);
++    static bool NearCampTable(AEBMCharacter& H,const FVector& Feet);
+     FString Here() const;
+     void TickComponent(float Dt,ELevelTick Mode,FActorComponentTickFunction* Function) override;
+     void EndPlay(const EEndPlayReason::Type Reason) override;
+--- a/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp
+@@ -150,6 +150,21 @@
+     return true;
+ #endif
+ }
++bool UEBMHomeKeys::NearCampTable(AEBMCharacter& H,const FVector& Feet)
++{
++#if defined(EBM_HAVE_HOMES)
++    const auto* Component=H.FindComponentByClass<UEBMHomeKeys>();
++    const auto* Run=UEBMJourney::Find(H);
++    if(!Component || !Component->State || !Run ||
++       Run->Ticket().Session!=Component->State->Session) return false;
++    const auto& Room=Component->State->Room;
++    // Reserve even when the player has not placed the first piece yet.
++    return Room.Id==EBMHomes::Camp && Room.Site.IsValid() &&
++           FMath::Abs(Room.Feet.Z-Feet.Z)<190. && FVector::Dist2D(Feet,Room.Feet)<212.;
++#else
++    return false;
++#endif
++}
+ FString UEBMHomeKeys::Here() const
+ {
+ #if defined(EBM_HAVE_HOMES)
+--- a/Source/ElasticBandManV2/HomeKeys/EBMHomeFurniture.h
++++ b/Source/ElasticBandManV2/HomeKeys/EBMHomeFurniture.h
+@@ -87,7 +87,7 @@
+             }
+             if(!Flat) continue;
+             if(Reserved.ContainsByPredicate([&](const FVector& P) {
+-                return FVector::DistSquared(P,Here)<180.*180.;
++                return FMath::Abs(P.Z-Here.Z)<190. && FVector::Dist2D(P,Here)<212.;
+             })) continue;
+             Feet=Here;
+             Yaw=Facing;
+--- a/Source/ElasticBandManV2/FestivalBox/EBMFestivalBox.cpp
++++ b/Source/ElasticBandManV2/FestivalBox/EBMFestivalBox.cpp
+@@ -76,7 +76,10 @@
+         {
+             const double Angle=Node.GetActorRotation().Yaw+15.+30.*(J%12);
+             const FVector Direction=FRotator(0,Angle,0).Vector();
+-            const FVector Trial=Place+Direction*(J<12?442.:544.);
++            // The table can be at 365 cm, extend 147 cm and share an
++            // approach with a 43 cm player. Keep 122 cm for the fir path.
++            const double Radius=Large?(J<12?696.:789.):(J<12?516.:544.);
++            const FVector Trial=Place+Direction*Radius;
+             FHitResult Hit;
+             if(!W->LineTraceSingleByChannel(Hit,Trial+FVector(0,0,160),Trial-FVector(0,0,240),ECC_WorldStatic,Q) ||
+                !Hit.IsValidBlockingHit() || !Hit.GetComponent() || !Hit.GetActor() || Hit.GetActor()->IsHidden() ||
