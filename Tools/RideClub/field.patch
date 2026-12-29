@@ -1,0 +1,116 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -110,4 +110,9 @@
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    bool ClubRide=false,ClubDeck=false,ClubBike=false;
++    double ClubLean=0.,ClubStroke=0.;
++    FVector ClubFoot[2]{FVector::ZeroVector,FVector::ZeroVector};
++    FQuat ClubSole[2]{FQuat::Identity,FQuat::Identity};
++    FVector ClubSeat=FVector::ZeroVector;
+     bool WorkHands=false;
+     FQuat WorkPalm[2]{FQuat::Identity,FQuat::Identity};
+@@ -291,8 +296,10 @@
+     #include "../CoilRoll/tuck.inl"
+ 
++    #include "../RideClub/balance.inl"
+     bool Shape()
+     {
+         if(In.Hanging) return Suspend();
+         if(In.Curl>0.) return Tuck();
++        if(In.ClubRide) return BalanceRide();
+         Body();
+         for(int32 S=0;S<2;++S)
+@@ -328,6 +335,6 @@
+         // invalid, retain the entire input pose. No half-applied child scale.
+         FTransform Prepared[JointCount];
+-        const int32 First=(In.Hanging || In.Curl>0.)?Hips:Low;
+-        const int32 Last=(In.Hanging || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
++        const int32 First=(In.ClubRide || In.Hanging || In.Curl>0.)?Hips:Low;
++        const int32 Last=(In.ClubRide || In.Hanging || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
+         for(int32 I=First;I<Last;++I)
+         {
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -3,4 +3,5 @@
+ #pragma once
+ #include "CoilStretchPose.h"
++#include "../RideClub/EBMRideClub.h"
+ #include "../BandShot/EBMShotPose.h"
+ #include "../FieldHands/EBMFieldHands.h"
+@@ -59,5 +60,5 @@
+     FRig Rig;
+     FFrame Pose;
+-    FFrame Firing,Working;
++    FFrame Firing,Working,Riding;
+     bool bShotFree=false;
+     TWeakObjectPtr<USkeletalMesh> Bound;
+@@ -422,5 +423,8 @@
+         Working=FFrame{};
+         UEBMFieldHands::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands && !Firing.Active,Working);
+-        const bool bActive=Pose.Active || Firing.Active || Working.Active;
++        Riding=FFrame{};
++        UEBMRideClub::Capture(Mesh,bShotFree && Rig.Valid && Rig.Hands &&
++            !(Pose.Active || Firing.Active || Working.Active),Riding);
++        const bool bActive=Pose.Active || Firing.Active || Working.Active || Riding.Active;
+         // The narrow reference box does not enclose a 2 m moving hand.
+         // Only change draw bounds on entry and exit. Never touch collision.
+@@ -438,5 +442,5 @@
+     void Apply(FCompactPose& Output) const
+     {
+-        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Pose,Output);
++        EBMCoilReach::Evaluate(Rig,Firing.Active?Firing:Working.Active?Working:Riding.Active?Riding:Pose,Output);
+     }
+ };
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.h
+@@ -16,4 +16,5 @@
+     void InterruptPing();
+     bool InPing() const;
++    void CalcVelocity(float DeltaTime,float Friction,bool bFluid,float BrakingDeceleration) override;
+     const EBMStretchNative::FPreview& Destination() const { return Flight; }
+ 
+--- a/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
++++ b/Source/ElasticBandManV2/StretchTargeting/EBMPingMovement.cpp
+@@ -1,3 +1,21 @@
+ #include "EBMPingMovement.h"
++#include "GameFramework/Character.h"
++#include "../RideClub/EBMRideClub.h"
++
++void UEBMPingMovement::CalcVelocity(float DeltaTime,float Friction,bool bFluid,float BrakingDeceleration)
++{
++    float Cap=MaxWalkSpeed;
++    if(!bFluid && MovementMode==MOVE_Walking && DeltaTime>0.f && DeltaTime<=.14f &&
++       UEBMRideClub::Coast(CharacterOwner,Acceleration,Cap,Friction,BrakingDeceleration))
++    {
++        // Affect the existing walking call only. Do not write a new
++        // velocity, movement mode, floor, path, input or launch.
++        TGuardValue<float> GlideCap(MaxWalkSpeed,Cap);
++        TGuardValue<float> Slowdown(BrakingFriction,Friction);
++        Super::CalcVelocity(DeltaTime,Friction,bFluid,BrakingDeceleration);
++        return;
++    }
++    Super::CalcVelocity(DeltaTime,Friction,bFluid,BrakingDeceleration);
++}
+ 
+ bool UEBMPingMovement::InPing() const
+--- a/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
+@@ -3,2 +3,3 @@
+ #include "../HomeKeys/EBMHomeKeys.h"
++#include "../RideClub/EBMRideClub.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+@@ -14,2 +15,3 @@
+     UEBMHomeKeys::Install(H);
++    UEBMRideClub::Install(H);
+     UEBMTrailFriends::Install(H,[](AEBMCharacter& Rider)
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -5,2 +5,3 @@
+ #include "../HomeKeys/EBMListings.h"
++#include "../RideClub/EBMRideClub.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+@@ -54,2 +55,3 @@
+ #endif
++    if(Id==TEXT("rideclub")) return UEBMRideClub::Available(C.Hero);
+     if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();

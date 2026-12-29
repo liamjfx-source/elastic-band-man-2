@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "task": "V2-023I",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#176 Field Flight 4b319db56c1ae712c9e8dddd6a9edead192c445a",
+    "#104 two original art helpers 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#165 optional 1aa8ade0362b54eda8dd2aa463f9144f57d3fc03",
+    "#182 optional f82750ef5a6d721f0a51bb4a3b1e968ad19bf142"
+  ],
+  "privateProducts": [
+    "R01 fourteen game-created meshes and one material in an isolated candidate"
+  ],
+  "notes": [
+    "Ground walking authority unchanged. Choose exactly one of field, skates, pogo, both."
+  ],
+  "files": [
+    {
+      "path": "Design/RideClub/DOT.md",
+      "sha256": "c991fcecb2896266b325303d24aabaded12b52da1c9817a68a1521d848e3c48c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RideClub/EBMRideBook.cpp",
+      "sha256": "09252ca0581d5732d854fb9548c4a5939621d45cab3929ca7b7f5e9ee905934c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RideClub/EBMRideClub.cpp",
+      "sha256": "f106d60af4bacaf9ccff9d18cae641c86aedea45b73eb21bb56cb20b13e22547"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RideClub/EBMRideClub.h",
+      "sha256": "a8cbca4f250e02b5937cb165177b9ad313e3772d8848140f996a251d441187c3"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RideClub/EBMRideParts.cpp",
+      "sha256": "c4a9720129c1d146e3e8fb17c09d0200a4e66967468028de23ebb332e7acba41"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RideClub/EBMRider.cpp",
+      "sha256": "03da33f79d73b3d952bb70e18d447e262658307a625331757e319c7fc1f78894"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RideClub/EBMStreetRide.h",
+      "sha256": "2e24e686b07ac9732d70f4389f7a89cb714a4267ce23dc7310c8a46eb1aabd5b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/RideClub/balance.inl",
+      "sha256": "f0c030c9789ae9113cd5c4073f6ec65c40893fd05a711a188c23c5888d943f37"
+    },
+    {
+      "path": "Tools/RideClub/REFERENCES.json",
+      "sha256": "aefd0e7406389381070e21b16acd8bc62e3100bb6d33a246ada3647159686344"
+    },
+    {
+      "path": "Tools/RideClub/both.patch",
+      "sha256": "0c44eaea9559c5d691899d5a6a41dd0d73e52f7b00cecc23fffa43c56a1f216e"
+    },
+    {
+      "path": "Tools/RideClub/cycles.py",
+      "sha256": "404d56814a5c58385e1db81a2d34de94367042ade42f4a9fbd75e13be086a02d"
+    },
+    {
+      "path": "Tools/RideClub/field.patch",
+      "sha256": "b7a4e4ef8e1da065ee645088e58c6f63659fc806b9b6db43c25bab25a8f41a9b"
+    },
+    {
+      "path": "Tools/RideClub/import_editor.py",
+      "sha256": "94712300c832f57e36b34d73b1fda6d844bef298a794c71e054273c07c252308"
+    },
+    {
+      "path": "Tools/RideClub/pogo.patch",
+      "sha256": "b61e915dc6c9bc37f8c759837e69b9a38a68e96bee6daf3b08fcb896e8e6ad74"
+    },
+    {
+      "path": "Tools/RideClub/skates.patch",
+      "sha256": "02a1aa949e8ec54238b32116f65878b82810df1f7d6ff192e51aa7f558425687"
+    }
+  ]
+}
