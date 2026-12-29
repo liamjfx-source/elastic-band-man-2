@@ -1,0 +1,37 @@
+--- a/Source/ElasticBandManV2/CombatKit/EBMCombatKit.cpp
++++ b/Source/ElasticBandManV2/CombatKit/EBMCombatKit.cpp
+@@ -2,6 +2,7 @@
+ #include "../EBMWorld.h"
+ #if __has_include("../Journey/EBMJourney.h") && __has_include("../Storybook/EBMStorybook.h") && __has_include("../Workshop/EBMWorkshop.h")
+ #include "../Workshop/EBMWorkshop.h"
++#include "../HomeKeys/EBMHomeKeys.h"
+ #define EBM_WEARABLES 1
+ #endif
+ 
+@@ -196,7 +197,7 @@
+             (Body>=0?List[Body].Name:TEXT("No wrap"));
+         V.Text=TEXT("Wear one loop and one wrap. You can use them at any level. They never wear out.");
+         V.Hint=TEXT("Compare the bonus you have now with the new bonus. Up is better. Guard and resistance are percentages.");
+-        V.Detail=C.Route(EStation::Bench);
++        V.Detail=UEBMHomeKeys::AtBench(C.Hero)?FString(TEXT("Using your own bench.")):C.Route(EStation::Bench);
+         for(int32 K=0;K<N;++K)
+             V.Link(List[K].Id,FString(List[K].Name)+
+                   ((K==Main || K==Body)?TEXT("   /   Worn"):H.Inventory.FindRef(List[K].Name)?TEXT("   /   In bag"):TEXT("   /   Recipe")));
+@@ -212,7 +213,7 @@
+     if(!H.Inventory.FindRef(E.Name))
+     {
+         V.Hint=Cost(H,E);
+-        if(C.At(EStation::Bench)) V.Offer(TEXT("make"),TEXT("Make one at the bench"),true);
++        if(C.At(EStation::Bench) || UEBMHomeKeys::AtBench(C.Hero)) V.Offer(TEXT("make"),TEXT("Make one at the bench"),true);
+         else V.Hint+=TEXT("\n")+C.Route(EStation::Bench);
+     }
+     else if(Old==I) V.Offer(TEXT("off"),TEXT("Take off and keep in bag"));
+@@ -227,7 +228,7 @@
+     FChange T(C.Hero);
+     if(Action==TEXT("make"))
+     {
+-        if(!C.At(EStation::Bench) || T.Items(E.Name) || T.Get(Page,E.Id))
++        if((!C.At(EStation::Bench) && !UEBMHomeKeys::AtBench(C.Hero)) || T.Items(E.Name) || T.Get(Page,E.Id))
+             return TEXT("Make each piece once at the workbench.");
+         for(const auto& Need:E.Need)
+             if(Need.Name && T.Items(Need.Name)<Need.Units) return TEXT("Collect the missing materials first.");

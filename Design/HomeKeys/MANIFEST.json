@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task": "V2-022A",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#123 cdd54cb2e8330254c33ab49fda9c15a3e7b1216c",
+    "#116 bf864775faa8c4c1ad2ef39ee4caa752633493e7",
+    "#118 25794c7fc518a80b44b361475d805366ea6504ed",
+    "#122 429a2934cba88c29b11ab46cce777c2bb7851c3e"
+  ],
+  "privateProducts": [
+    "Current private entrances need individual assignment by Dot. No private content included.",
+    "/Engine/BasicShapes/Cube, Cylinder, BasicShapeMaterial"
+  ],
+  "notes": [
+    "Provisional prices, rates and multiple ownership. Standalone only. No estate geometry."
+  ],
+  "files": [
+    {
+      "path": "Design/HomeKeys/DOT.md",
+      "sha256": "b0742f57507bc7e8e2c365dac96796063642ec07b78f1d6d98208888c18cfbac"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeKeys/EBMDeeds.cpp",
+      "sha256": "6833cb0fa40fd451b3f44cfdb55b2f969ed52fe7508160e8d3f1a87745684293"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeKeys/EBMHomeFurniture.h",
+      "sha256": "09e338206cc6de814edbe0aa3a83e1618b321f580b5910533a99170d36ba6bb3"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.cpp",
+      "sha256": "72890c1e8e9364a85b3bd8708daf8bd7c699d79d1e1e097c6ba16aab7550a3e4"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeKeys/EBMHomeKeys.h",
+      "sha256": "6c667006ac351e4c8151931218e974fb34991d1f300f3018ebd38ec35da69b71"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HomeKeys/EBMListings.h",
+      "sha256": "094b4e49327da39cc13ccb222c7d35fac286dffcdb27eadb9535d11af2db84d2"
+    },
+    {
+      "path": "Tools/HomeKeys/bench.patch",
+      "sha256": "7727135b0360f8545bf80e6591d1e0ca7d48d2d4b10de372a9ef8e4371085fec"
+    },
+    {
+      "path": "Tools/HomeKeys/equipment.patch",
+      "sha256": "cb62a8fbe9f28c399f96b66fb490eea389e162883643bd0d79652ba4843f276e"
+    },
+    {
+      "path": "Tools/HomeKeys/native.inc",
+      "sha256": "0961e5c49420a00a7edd3f47895c3c6421f8bbd646bce2b15a2fc012d6ff16ca"
+    }
+  ]
+}
