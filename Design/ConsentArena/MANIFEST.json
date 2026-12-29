@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task": "V2-032A",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#129 39e849677954dbc024de6caf078d56ce0df22355",
+    "#130 d470f67cd16348f0e611e11e53bc372c1a30123d",
+    "Open activity uses EBMProgression reach and EBMCombat interval from 150930a3 with explicit bounds"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "No credential, arena map, client or service activation. Proposed scoring, cooldown and payout limits."
+  ],
+  "files": [
+    {
+      "path": "Design/ConsentArena/DOT.md",
+      "sha256": "3fecb14ee6edd739b3cd8ad9d40e081aed1e4756daa7660a85164aad90c80e6e"
+    },
+    {
+      "path": "Server/ConsentArena/005_tag.sql",
+      "sha256": "418ee31a02e7d592924347780796343ffee9410eb5529e0813b2daa211a422ee"
+    },
+    {
+      "path": "Server/ConsentArena/__init__.py",
+      "sha256": "74180ddd11a5dddb6d0b93be285ee885ad5b0fe000aff76f6225e94bada162eb"
+    },
+    {
+      "path": "Server/ConsentArena/gates.py",
+      "sha256": "991c675e0b03a2724ba25ec4e2880edc7d0b7994828bb3d1dac7da2bc629054f"
+    },
+    {
+      "path": "Server/ConsentArena/lobby.py",
+      "sha256": "aed2eac83b9fcf4f59a441a60f9e2208bcbb5d2274da0c903ac59fecaf9b2c62"
+    },
+    {
+      "path": "Server/ConsentArena/referee.py",
+      "sha256": "3e8a8379a224e440aadfa87e4b48d95cfe51004abf06d483af1df1055e961744"
+    },
+    {
+      "path": "Tools/ConsentArena/access.sql",
+      "sha256": "b6824342d14dbfd7cc339db396e38be0a4863dbe133ef2fd2eb0cf0c226ff9ca"
+    }
+  ]
+}
