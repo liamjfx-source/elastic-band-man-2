@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "task": "V2-025C",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#109 6e2c477a152d8bce89bbf6c30072635d423118d1",
+    "#123 cdd54cb2e8330254c33ab49fda9c15a3e7b1216c",
+    "#114 60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "#121 150930a331d15b0790e2d8819affb996b3f7b175",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b complementary lighting"
+  ],
+  "privateProducts": [
+    "/Game/Generated/MeridianNight/N01/M_NightGlass from signal_material.py",
+    "/Engine/BasicShapes/Cylinder.Cylinder",
+    "Existing admitted Meridian and cabin assets through #109"
+  ],
+  "notes": [
+    "Inactive on the provisional M02 layout. No asset or map edit by Astra."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianNight/DOT.md",
+      "sha256": "dd0925c77a8a4659c93cd9201046bee2ebe3e8180e7551d2842dcbfcbcb75c6f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianNight/EBMNightBook.cpp",
+      "sha256": "54d5e70e079d3b13fead81317743477570c1ff8e39c92791a630d08dadd0c52c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianNight/EBMNightRoute.cpp",
+      "sha256": "5b2ead29317d1c04d123d96adcc2f66929919f96b9fc7a74c4e16f39961655a3"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianNight/EBMNightRoute.h",
+      "sha256": "7734b0c35543bbd3bb98566eb6c86c1f7ea4f1d9b9df6f3826073dbe52df759c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianNight/EBMNightStops.h",
+      "sha256": "7bf11d24b66dc2cceecafb94c9cb85deabfe1d7c3ed53a89f1e348b3799dd1f4"
+    },
+    {
+      "path": "Tools/MeridianNight/native.inc",
+      "sha256": "413ed33a7aa69856315d254321db6d9479956cacaf8fe887eaa34dc730020db0"
+    },
+    {
+      "path": "Tools/MeridianNight/signal_material.py",
+      "sha256": "67f198b38c201dac5e047d05f3727ff38e062fd6c6c28c967596512238d4c3d8"
+    },
+    {
+      "path": "Tools/MeridianNight/stand.patch",
+      "sha256": "44a018cdd84e6a3d90cb6c045c334f34d378f3e519eda57d629053e2eb818629"
+    }
+  ]
+}
