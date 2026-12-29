@@ -1,5 +1,9 @@
 #include "EBMWorld.h"
+#if __has_include("EBMStartMenu.h")
+#include "EBMStartMenu.h"
+#endif
 #include "EBMWoodlandGameMode.h"
+#include "StretchTargeting/EBMPingMovement.h"
 #include "EBMWoodlandRules.h"
 #include "EBMProgression.h"
 #include "EBMCombat.h"
@@ -37,7 +41,9 @@ void AEBMNode::SetHome(const FVector& Point,double Radius){Home=Point;HomeRadius
 bool AEBMNode::WithinHome(const FVector& Point) const {return !bHasHome||EBMWoodland::WithinLeash(Point.X-Home.X,Point.Y-Home.Y,HomeRadius);}
 void AEBMNode::ReturnHome(){if(bHasHome){SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);NextAttack=0;}}
 void AEBMNode::Configure(EEBMKind K,const FString& Name,const FVector& Size,const FLinearColor& Color,int32 Difficulty){Kind=K;Label=Name;Level=Difficulty;MaxHP=HP=K==EEBMKind::Enemy?50+Difficulty*12:3;SetActorScale3D(Size/100.f);Tint(Shape,Color);}
-AEBMCharacter::AEBMCharacter(){PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
+AEBMCharacter::AEBMCharacter(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<UEBMPingMovement>(ACharacter::CharacterMovementComponentName))
+{PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(38,90);bUseControllerRotationYaw=false;GetCharacterMovement()->bOrientRotationToMovement=true;GetCharacterMovement()->RotationRate=FRotator(0,600,0);GetCharacterMovement()->MaxWalkSpeed=420;GetCharacterMovement()->AirControl=.5f;GetCharacterMovement()->JumpZVelocity=490;Arm=CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));Arm->SetupAttachment(RootComponent);Arm->TargetArmLength=480;Arm->bUsePawnControlRotation=true;Arm->bDoCollisionTest=true;Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));Camera->SetupAttachment(Arm);Proxy=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FallbackOnly"));Proxy->SetupAttachment(RootComponent);Proxy->SetCollisionEnabled(ECollisionEnabled::NoCollision);static ConstructorHelpers::FObjectFinder<UStaticMesh> Capsule(TEXT("/Engine/BasicShapes/Sphere.Sphere"));if(Capsule.Succeeded())Proxy->SetStaticMesh(Capsule.Object);Proxy->SetRelativeScale3D(FVector(.72,.72,1.7));GetMesh()->SetRelativeLocation(FVector(0,0,-90));GetMesh()->SetRelativeRotation(FRotator(0,-90,0));XP.Init(0,EBMProgression::SkillCount);}
 void AEBMCharacter::BeginPlay(){Super::BeginPlay();Tint(Proxy,FLinearColor(1,.7,.05));
     if (GetWorld()->GetAuthGameMode<AEBMWoodlandGameMode>())
     {
@@ -244,6 +250,8 @@ void AEBMCharacter::ReleaseJump(){if(bCharging){bCharging=false;if(GetCharacterM
 void AEBMCharacter::Recover()
 {
     if (!HasAuthority() || Bands > 0) return;
+    if(auto* PC=Cast<AEBMController>(GetController())) PC->CancelLocationPing();
+    if(auto* Mover=Cast<UEBMPingMovement>(GetCharacterMovement())) Mover->InterruptPing();
     const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
     Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
     for (const auto& Enemy:Aggro) if (IsValid(Enemy.Get())) Enemy->ReturnHome();
@@ -297,16 +305,147 @@ for (int32 I = Aggro.Num() - 1; I >= 0; --I)
         if (Bands == 0) { Recover(); break; }
     }
 }}
-void AEBMController::BeginPlay(){Super::BeginPlay();bShowMouseCursor=true;SetControlRotation(FRotator(-22,0,0));}
+void AEBMController::BeginPlay(){Super::BeginPlay();bShowMouseCursor=true;
+    FInputModeGameAndUI Input;
+    Input.SetHideCursorDuringCapture(false);
+    Input.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    SetInputMode(Input);
+    SetControlRotation(FRotator(-22,0,0));}
 void AEBMController::SetMode(int32 Index){if(auto* P=Cast<AEBMCharacter>(GetPawn()))P->Mode=Modes[FMath::Clamp(Index,0,3)];}
 void AEBMController::ApplyLook(float X,float Y){FRotator R=GetControlRotation();R.Yaw+=X*.18f;R.Pitch=FMath::Clamp(R.Pitch-Y*.18f,-80.f,-5.f);SetControlRotation(R);}
 void AEBMController::ClickAt(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;int32 W,H;GetViewportSize(W,H);if(Y>H-62){SetMode(FMath::Clamp(FMath::FloorToInt(X/FMath::Max(1.f,W/4.f)),0,3));return;}if(X<100&&Y>H-263&&Y<H-215){P->bRunning=!P->bRunning;return;}if(X>W-100&&Y>H-210){if(Y<H-155){P->Heal();return;}if(Y<H-105){P->Ping(true);return;}}FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*15000,ECC_Visibility,Q);P->Select(Cast<AEBMNode>(Hit.GetActor()));}
 void AEBMController::StartGrab(float X,float Y){auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;FVector O,D;if(!DeprojectScreenPositionToWorld(X,Y,O,D))return;FHitResult Hit;FCollisionQueryParams Q;Q.AddIgnoredActor(P);if(GetWorld()->LineTraceSingleByChannel(Hit,O,O+D*22000,ECC_Visibility,Q))P->BeginGrapple(Hit.ImpactPoint);}
-void AEBMController::PlayerTick(float Dt){Super::PlayerTick(Dt);auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return;float MX=0,MY=0;GetMousePosition(MX,MY);const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton),Right=IsInputKeyDown(EKeys::RightMouseButton),Space=IsInputKeyDown(EKeys::SpaceBar),Run=IsInputKeyDown(EKeys::LeftShift);if(Mouse&&!WasMouse)ClickAt(MX,MY);if(Right&&!WasRight)StartGrab(MX,MY);if(!Right&&WasRight)P->EndGrapple();if(Space&&!WasSpace)P->bCharging=true;if(!Space&&WasSpace)P->ReleaseJump();if(IsInputKeyDown(EKeys::MiddleMouseButton)){float X,Y;GetInputMouseDelta(X,Y);ApplyLook(X,Y);}if(IsInputKeyDown(EKeys::MouseScrollUp))P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength-50,220.f,1800.f);if(IsInputKeyDown(EKeys::MouseScrollDown))P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength+50,220.f,1800.f);if(IsInputKeyDown(EKeys::H)&&!WasHeal)P->Heal();if(IsInputKeyDown(EKeys::Q)&&!WasSpecial)P->Ping(true);WasHeal=IsInputKeyDown(EKeys::H);WasSpecial=IsInputKeyDown(EKeys::Q);WasMouse=Mouse;WasRight=Right;WasSpace=Space;const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};for(int32 I=0;I<4;++I){bool B=IsInputKeyDown(Keys[I]);if(B&&!WasMode[I])SetMode(I);WasMode[I]=B;}
-float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f), R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);int32 W,H;GetViewportSize(W,H);TArray<FVector2D> LookTouches;for(int32 I=0;I<10;++I){float X,Y;bool Down;GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);FVector2D V(X,Y);if(Down&&!TouchDown[I]){TouchStart[I]=TouchPrev[I]=V;TouchRole[I]=Y>H-62?4:(X>W-100&&Y>H-265&&Y<H-213)?5:(X<100&&Y>H-263&&Y<H-215)?4:(X<W*.43f&&Y>H*.62f)?1:(X>W-100&&Y>H-105)?3:(X>W-100&&Y>H-210)?4:2;if(TouchRole[I]==3)P->bCharging=true;if(TouchRole[I]==5)StartGrab(W*.5f,H*.5f);if(TouchRole[I]==4)ClickAt(X,Y);}
-if(Down&&TouchRole[I]==1){R+=FMath::Clamp((V.X-TouchStart[I].X)/65.f,-1.f,1.f);F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.f,-1.f,1.f);}if(Down&&TouchRole[I]==2){LookTouches.Add(V);if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);}if(!Down&&TouchDown[I]){if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)ClickAt(TouchPrev[I].X,TouchPrev[I].Y);if(TouchRole[I]==3)P->ReleaseJump();if(TouchRole[I]==5)P->EndGrapple();}if(Down)TouchPrev[I]=V;TouchDown[I]=Down;}
-if(LookTouches.Num()==2){float Dist=FVector2D::Distance(LookTouches[0],LookTouches[1]);if(PinchDistance>0)P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength+(PinchDistance-Dist)*2,220.f,1800.f);PinchDistance=Dist;}else PinchDistance=0;
-P->GetCharacterMovement()->MaxWalkSpeed=(Run||P->bRunning)?720:420;if(FMath::Abs(F)+FMath::Abs(R)>.12f){P->Target=nullptr;const FRotator Yaw(0,GetControlRotation().Yaw,0);P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X),FMath::Clamp(F,-1.f,1.f));P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y),FMath::Clamp(R,-1.f,1.f));}}
-void AEBMHUD::DrawHUD(){Super::DrawHUD();auto* P=Cast<AEBMCharacter>(GetOwningPawn());if(!P||!Canvas)return;float W=Canvas->ClipX,H=Canvas->ClipY;auto* Font=GEngine->GetSmallFont();DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d (+%d at risk) | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->AdventureBundles,P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}for(TActorIterator<AEBMNode> It(GetWorld());It;++It){auto* N=*It;if(N->bDepleted)continue;if(N->Kind==EEBMKind::Scenery||FVector::Dist(N->GetActorLocation(),P->GetActorLocation())>2200)continue;FVector2D Screen;if(GetOwningPlayerController()->ProjectWorldLocationToScreen(N->GetActorLocation()+FVector(0,0,130),Screen)){DrawText(N->Label,FLinearColor::White,Screen.X,Screen.Y,Font);}}}
+void AEBMController::PlayerTick(float Dt)
+{
+    Super::PlayerTick(Dt);
+    auto* P=Cast<AEBMCharacter>(GetPawn());
+    if(!P) { CancelLocationPing(); return; }
+#if __has_include("EBMStartMenu.h")
+    // On the public menu branch keep the menu ahead of all world input.
+    // Dot's combined controller passes its existing third-argument hooks here.
+    if(UEBMStartMenu::Route(*this,*P))
+    {
+        CancelLocationPing();
+        WasMouse=WasRight=WasSpace=WasHeal=WasSpecial=WasRun=false;
+        for(auto& Pressed:WasMode) Pressed=false;
+        for(auto& Down:TouchDown) Down=false;
+        for(auto& Role:TouchRole) Role=0;
+        PinchDistance=0;
+        return;
+    }
+#endif
+
+    int32 W=0,H=0;
+    GetViewportSize(W,H);
+    float MX=0,MY=0;
+    const bool bHasMouse=GetMousePosition(MX,MY)&&MX>=0&&MY>=0&&MX<W&&MY<H;
+    const bool Mouse=IsInputKeyDown(EKeys::LeftMouseButton);
+    const bool Right=IsInputKeyDown(EKeys::RightMouseButton);
+    const bool Space=IsInputKeyDown(EKeys::SpaceBar);
+    const bool Run=IsInputKeyDown(EKeys::LeftShift);
+    const bool Middle=IsInputKeyDown(EKeys::MiddleMouseButton);
+    auto* Mover=Cast<UEBMPingMovement>(P->GetCharacterMovement());
+    const bool Flying=Mover&&Mover->InPing();
+    if(!Flying) StretchFlightOwner.Reset();
+
+    if(!Flying&&Right&&!WasRight&&bHasMouse) StartGrab(MX,MY);
+    if(!Right&&WasRight) P->EndGrapple();
+    if(!Flying&&Space&&!WasSpace) P->bCharging=true;
+    if(!Space&&WasSpace) P->ReleaseJump();
+    if(Middle)
+    {
+        float X=0,Y=0;
+        GetInputMouseDelta(X,Y);
+        ApplyLook(X,Y);
+    }
+    if(IsInputKeyDown(EKeys::MouseScrollUp))
+        P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength-50,220.f,1800.f);
+    if(IsInputKeyDown(EKeys::MouseScrollDown))
+        P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength+50,220.f,1800.f);
+    if(IsInputKeyDown(EKeys::H)&&!WasHeal) P->Heal();
+    if(IsInputKeyDown(EKeys::Q)&&!WasSpecial) P->Ping(true);
+    WasHeal=IsInputKeyDown(EKeys::H);
+    WasSpecial=IsInputKeyDown(EKeys::Q);
+    const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+    for(int32 I=0;I<4;++I)
+    {
+        const bool B=IsInputKeyDown(Keys[I]);
+        if(B&&!WasMode[I]) SetMode(I);
+        WasMode[I]=B;
+    }
+
+    float F=(IsInputKeyDown(EKeys::W)?1.f:0.f)-(IsInputKeyDown(EKeys::S)?1.f:0.f);
+    float R=(IsInputKeyDown(EKeys::D)?1.f:0.f)-(IsInputKeyDown(EKeys::A)?1.f:0.f);
+    TArray<FVector2D> LookTouches;
+    bool bTouchAction=false;
+    for(int32 I=0;I<10;++I)
+    {
+        float X=0,Y=0;
+        bool Down=false;
+        GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);
+        const FVector2D V(X,Y);
+        if(Down&&!TouchDown[I])
+        {
+            TouchStart[I]=TouchPrev[I]=V;
+            // Reserve Ping before the look surface or movement area.
+            if(Y>H-62) TouchRole[I]=4;
+            else if(X>W-100&&Y>H-317&&Y<=H-265) TouchRole[I]=6;
+            else if(X>W-100&&Y>H-265&&Y<H-213) TouchRole[I]=5;
+            else if(X<100&&Y>H-263&&Y<H-215) TouchRole[I]=4;
+            else if(X<W*.43f&&Y>H*.62f) TouchRole[I]=1;
+            else if(X>W-100&&Y>H-105) TouchRole[I]=3;
+            else if(X>W-100&&Y>H-210) TouchRole[I]=4;
+            else TouchRole[I]=2;
+            if(TouchRole[I]==3&&!Flying) P->bCharging=true;
+            if(TouchRole[I]==5&&!Flying) StartGrab(W*.5f,H*.5f);
+            if(TouchRole[I]==4) ClickAt(X,Y);
+        }
+        if(Down&&TouchRole[I]==1)
+        {
+            R+=FMath::Clamp((V.X-TouchStart[I].X)/65.0,-1.0,1.0);
+            F-=FMath::Clamp((V.Y-TouchStart[I].Y)/65.0,-1.0,1.0);
+        }
+        if(Down&&TouchRole[I]==2)
+        {
+            LookTouches.Add(V);
+            if(LookTouches.Num()==1&&FVector2D::Distance(V,TouchStart[I])>12)
+                ApplyLook(V.X-TouchPrev[I].X,V.Y-TouchPrev[I].Y);
+        }
+        if(!Down&&TouchDown[I])
+        {
+            if(TouchRole[I]==2&&FVector2D::Distance(TouchPrev[I],TouchStart[I])<12)
+                ClickAt(TouchPrev[I].X,TouchPrev[I].Y);
+            if(TouchRole[I]==3) P->ReleaseJump();
+            if(TouchRole[I]==5) P->EndGrapple();
+        }
+        if(Down) TouchPrev[I]=V;
+        if((Down||TouchDown[I])&&TouchRole[I]>=2&&TouchRole[I]<=5) bTouchAction=true;
+        TouchDown[I]=Down;
+    }
+    if(LookTouches.Num()==2)
+    {
+        const float Dist=FVector2D::Distance(LookTouches[0],LookTouches[1]);
+        if(PinchDistance>0)
+            P->Arm->TargetArmLength=FMath::Clamp(P->Arm->TargetArmLength+(PinchDistance-Dist)*2,220.f,1800.f);
+        PinchDistance=Dist;
+    }
+    else PinchDistance=0;
+
+    ReadLocationPing(*P,Dt,bHasMouse,FVector2D(MX,MY),Mouse,
+                     Right||WasRight||Space||WasSpace||Middle||bTouchAction||Flying,W,H);
+    WasMouse=Mouse; WasRight=Right; WasSpace=Space;
+    P->GetCharacterMovement()->MaxWalkSpeed=(Run||P->bRunning)?720:420;
+    if(Mover&&Mover->InPing()) return;
+    if(FMath::Abs(F)+FMath::Abs(R)>.12f)
+    {
+        P->Target=nullptr;
+        const FRotator Yaw(0,GetControlRotation().Yaw,0);
+        P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X),FMath::Clamp(F,-1.f,1.f));
+        P->AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y),FMath::Clamp(R,-1.f,1.f));
+    }
+}
+void AEBMHUD::DrawHUD(){Super::DrawHUD();auto* P=Cast<AEBMCharacter>(GetOwningPawn());if(!P||!Canvas)return;float W=Canvas->ClipX,H=Canvas->ClipY;auto* Font=GEngine->GetSmallFont();DrawRect(FLinearColor(0,0,0,.72),10,10,FMath::Min(W-20,350.f),118);DrawText(FString::Printf(TEXT("Bands %d/%d | GBP %d (+%d loot)"),P->Bands,P->MaxBands(),P->Money,P->AdventureLoot),FLinearColor::White,18,16,Font,1.2);DrawText(FString::Printf(TEXT("Elasticity %d | Capacity %d | Special %d%%"),P->Level(EEBMSkill::Elasticity),P->Level(EEBMSkill::Capacity),FMath::RoundToInt(P->Special)),FLinearColor::Yellow,18,38,Font);DrawText(FString::Printf(TEXT("Logs %d | Timber %d | Stone %d | Scrap %d"),P->Inventory.FindRef(TEXT("Logs")),P->Inventory.FindRef(TEXT("Timber")),P->Inventory.FindRef(TEXT("Stone")),P->Inventory.FindRef(TEXT("Scrap metal"))),FLinearColor::White,18,60,Font);DrawText(P->Notice,FLinearColor::White,18,82,Font);DrawText(FString::Printf(TEXT("Bundles %d (+%d at risk) | Axes %d"),P->Inventory.FindRef(TEXT("Healing bundle")),P->AdventureBundles,P->Inventory.FindRef(TEXT("Basic axe"))),FLinearColor::White,18,104,Font);for(int I=0;I<4;++I){DrawRect(P->Mode==Modes[I]?FLinearColor(.55,.36,.05,.9):FLinearColor(.03,.05,.07,.85),I*W/4+2,H-60,W/4-4,56);DrawText(Modes[I],FLinearColor::White,I*W/4+8,H-40,Font,1.25);}DrawRect(FLinearColor(0,0,0,.4),20,H-210,100,100);DrawText(TEXT("MOVE"),FLinearColor::White,40,H-170,Font);DrawRect(FLinearColor(0,0,0,.7),20,H-263,80,48);DrawText(P->bRunning?TEXT("Walk"):TEXT("Run"),FLinearColor::White,30,H-248,Font);DrawRect(FLinearColor(0,0,0,.7),W-98,H-263,94,48);DrawText(TEXT("Grapple"),FLinearColor::White,W-90,H-248,Font);for(int I=0;I<3;++I){DrawRect(FLinearColor(0,0,0,.7),W-98,H-210+I*52,94,48);DrawText(I==0?TEXT("Heal"):I==1?TEXT("Special"):TEXT("Jump"),FLinearColor::White,W-90,H-195+I*52,Font,1.15);}for(TActorIterator<AEBMNode> It(GetWorld());It;++It){auto* N=*It;if(N->bDepleted)continue;if(N->Kind==EEBMKind::Scenery||FVector::Dist(N->GetActorLocation(),P->GetActorLocation())>2200)continue;FVector2D Screen;if(GetOwningPlayerController()->ProjectWorldLocationToScreen(N->GetActorLocation()+FVector(0,0,130),Screen)){DrawText(N->Label,FLinearColor::White,Screen.X,Screen.Y,Font);}}
+    if(auto* PC=Cast<AEBMController>(GetOwningPlayerController())) PC->DrawLocationPing(*this);
+}
 AEBMGameMode::AEBMGameMode(){DefaultPawnClass=AEBMCharacter::StaticClass();PlayerControllerClass=AEBMController::StaticClass();HUDClass=AEBMHUD::StaticClass();}
 void AEBMGameMode::StartPlay(){Super::StartPlay();UWorld* W=GetWorld();if(!W)return;auto Green=FLinearColor(.19,.42,.16),Brown=FLinearColor(.32,.18,.07),Grey=FLinearColor(.35,.35,.37),Blue=FLinearColor(.12,.36,.65);SpawnNode(W,EEBMKind::Scenery,TEXT("Ground"),FVector(1200,0,-50),FVector(6400,5200,100),Green);SpawnNode(W,EEBMKind::Scenery,TEXT("Road"),FVector(1500,0,3),FVector(4800,390,6),Grey);SpawnNode(W,EEBMKind::Tent,TEXT("Woodland tent"),FVector(-700,-500,65),FVector(220,180,130),FLinearColor(.72,.44,.09));for(int I=0;I<9;++I)SpawnNode(W,EEBMKind::Tree,TEXT("Tree - gather logs"),FVector(-900+I%3*300,-1000-I/3*340,150),FVector(90,90,300),Brown);for(int I=0;I<4;++I){SpawnNode(W,EEBMKind::Rock,TEXT("Rock"),FVector(-600+I*200,650,60),FVector(110,100,120),Grey);SpawnNode(W,EEBMKind::Scrap,TEXT("Scrap"),FVector(700+I*220,-420,45),FVector(85,85,90),Blue);}SpawnNode(W,EEBMKind::Sawmill,TEXT("Sawmill - process logs"),FVector(1000,-780,120),FVector(360,280,240),Brown);SpawnNode(W,EEBMKind::Workbench,TEXT("Workbench - craft axe"),FVector(1450,-780,70),FVector(160,120,140),Brown);SpawnNode(W,EEBMKind::Shop,TEXT("Shop - sell loot"),FVector(1400,550,120),FVector(320,240,240),Blue);SpawnNode(W,EEBMKind::Hospital,TEXT("Hospital"),FVector(1700,1350,160),FVector(380,300,320),FLinearColor(.9,.9,.9));for(int I=0;I<3;++I)SpawnNode(W,EEBMKind::Scenery,TEXT("Terraced house"),FVector(2000+I*240,-800,230),FVector(220,270,460),FLinearColor(.53,.25,.15));SpawnNode(W,EEBMKind::Scenery,TEXT("Training tower"),FVector(2500,700,500),FVector(350,350,1000),Grey);SpawnNode(W,EEBMKind::Enemy,TEXT("Failed Experiment - Lv 1"),FVector(3100,-600,90),FVector(100,100,180),FLinearColor(.8,.06,.04),1);SpawnNode(W,EEBMKind::Enemy,TEXT("Lab Guardian - Lv 50"),FVector(3500,700,110),FVector(140,140,220),FLinearColor(.5,.05,.6),50);if(auto* PC=W->GetFirstPlayerController())if(APawn* Pawn=PC->GetPawn())Pawn->SetActorLocation(FVector(-550,-180,110));}
