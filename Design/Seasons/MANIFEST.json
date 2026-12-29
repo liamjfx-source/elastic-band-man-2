@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "task": "V2-026G",
+  "version": 1,
+  "base": "d792d8a4077c6c75d2f3f7dd46a9f617faa1a6ab",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "Daylight owner at d792d8a4077c6c75d2f3f7dd46a9f617faa1a6ab",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef original forms and materials",
+    "#123 cdd54cb2e8330254c33ab49fda9c15a3e7b1216c optional adventure book",
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c optional donor helper texts"
+  ],
+  "privateProducts": [
+    "/Game/Generated/Seasons/S01 seven original mesh assets and a vertex-colour material",
+    "Private daylight hook for an eligible standalone world"
+  ],
+  "notes": [
+    "Provisional calendar uses the UTC date and existing game clock. Decorative only.",
+    "Sky, floor and occupancy checks are conservative. No landscape alteration, navigation or collision.",
+    "Retain existing sun, time, exposure, fog, lighting, weather-free fallback and service clearance."
+  ],
+  "files": [
+    {
+      "path": "Design/Seasons/DOT.md",
+      "sha256": "995f0e11a3fea2d1a70ad3dc99cc603e87e0d234702b8df7fb2a56fdf5048810"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Seasons/EBMSeasonTable.h",
+      "sha256": "b03d7e20407ee5117b9b9f1439178f05803470885946e8fdba9aea8b266f93f4"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Seasons/EBMSeasonWeather.cpp",
+      "sha256": "237eb9d306b6c8b44cb1bc996f456287c9d992bd7c98f9173ccf86e0ae7b6a36"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Seasons/EBMSeasonWeather.h",
+      "sha256": "16cb08b15f0fbdc7df4f7c1e970507d2786f56af1dbd692a74abdf3a27c4e807"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Seasons/EBMWeatherBook.cpp",
+      "sha256": "f828763b16705b4b29a0cb6d342d06a1001609e05ee5053a1b261f22c90fff5e"
+    },
+    {
+      "path": "Tools/Seasons/clock.patch",
+      "sha256": "6ed5dba9812ef311d77ac2a181197c0206a585d45c24defb5a616cc86ec5768b"
+    },
+    {
+      "path": "Tools/Seasons/create_editor.py",
+      "sha256": "7a40a39dae7a427a824f2b9e788ade42683a5ac33248204368dae942bbdfb253"
+    },
+    {
+      "path": "Tools/Seasons/sky.py",
+      "sha256": "4ceb4d960494e757f69607e0d64b84634d9de1bca6198c48b5ab55574690d107"
+    }
+  ]
+}
