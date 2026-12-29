@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "task": "V2-026F",
+  "version": 1,
+  "base": "b412ca4e11339e691195ebefce434a4baf7159ec",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef city, Paving and two original geometry helpers",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b compatible furnishing offsets",
+    "#109 6e2c477a152d8bce89bbf6c30072635d423118d1 and #137 063021a38ae4ea13add131b5472bab3f168c825b optional patched host",
+    "Existing Environment/EBMDayNightCycle.h"
+  ],
+  "privateProducts": [
+    "/Game/Generated/Footfall/F01 original heads, coats, joint parts and material"
+  ],
+  "notes": [
+    "No service authorization, software tests, world edits, content uploads or native fitting. Optional -EBMFootfall on the private admitted candidate."
+  ],
+  "files": [
+    {
+      "path": "Design/Footfall/DOT.md",
+      "sha256": "c7337ab4af8dcae545bc9756e2cb96e8cbbc6079ef96e2ef873be70501880822"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Footfall/EBMFootPose.cpp",
+      "sha256": "bca79bc377a6f94aa55c8f424926d2a6bf1fb494a8ad6023d0c6d18b50335970"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Footfall/EBMFootfall.cpp",
+      "sha256": "9d1872cfb68086d52ae16ef1bac0de85fbf02863731941f28f7ac0ab26898ccb"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Footfall/EBMFootfall.h",
+      "sha256": "eda9efd9130ee14eaee0161a320813814cc45360c8a88a6a5cdf146c4ce2264a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Footfall/EBMPavements.inl",
+      "sha256": "89eed9fae177cdf6d80fbeeea108a8113a2e23e714a08d8702691d720564c0a1"
+    },
+    {
+      "path": "Tools/Footfall/after_137.patch",
+      "sha256": "4ef4dd32e6d6e473a65993f342d7286b2321f52c059d6bb72c0eda9252e93c3d"
+    },
+    {
+      "path": "Tools/Footfall/city.patch",
+      "sha256": "d70570885a1e8ffe60ec2d004f02586773597787a532ef528c6510b7e1f92c39"
+    },
+    {
+      "path": "Tools/Footfall/create_editor.py",
+      "sha256": "cd2d2e2043b7b4bee3e612535c187bb45294cd9cbb850e1b9a5d4cab2ade82de"
+    },
+    {
+      "path": "Tools/Footfall/people.py",
+      "sha256": "f5a939d3ea9cc138a14aab5507f1f92057c843d58ca8fbe7fb33ed4ba3258553"
+    },
+    {
+      "path": "Tools/Footfall/walks.py",
+      "sha256": "8a16ba896eb580ec5c4b3b86385b4daa5fa2ddc5dd0df3f22ce27a9bd6da3ef6"
+    }
+  ]
+}
