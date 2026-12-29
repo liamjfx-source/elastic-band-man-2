@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task": "V2-012Q",
+  "version": 1,
+  "base": "8cb36e53dbed4f54972ab1bc01e689e6e5a63b02",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#153 fc9b57b03ccdb8ca15c8da191179cdf7de587629 via #166 432e921496764954cbc10ac6969897059b18a4cb",
+    "#145 e73a3562 plus #155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef forms.py and materials_editor.py"
+  ],
+  "privateProducts": [
+    "/Game/Generated/TugGate/T01 six original meshes and one vertex material",
+    "Expanded joined private candidate, separate slot and native receipts"
+  ],
+  "notes": [
+    "Standalone opt-in -EBMTugGate with #153 and existing menu switches. No active project edits.",
+    "Retain page validator for any slot with a Spring Ribbon."
+  ],
+  "files": [
+    {
+      "path": "Design/TugGate/DOT.md",
+      "sha256": "198d04496f47e3922a2a468ee9746f5a122979a2ca27d7d7fe64c076a5854628"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TugGate/EBMTugBook.cpp",
+      "sha256": "f9f528ee5bbff50ebceb6310b51c78ec91e6fa329ea2823d30dac23aa3cb02c0"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TugGate/EBMTugCourse.cpp",
+      "sha256": "bc40c9d57168bd66996c7eaa279047daccf14a545c3faa8c0c5beb2bdd40852a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TugGate/EBMTugCourse.h",
+      "sha256": "f5fb02c9a3a0ed8977679d6a71301e733094586e3514570adad94bfed3a87ac0"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TugGate/EBMTugGate.cpp",
+      "sha256": "471dca45ab96951bbd32b00d012fc5f7cc8f17a60e6bcff1148c010aae244a50"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TugGate/EBMTugGate.h",
+      "sha256": "cba5b6ce70d0a5dc2d2a57c271273220e84d6e28be0f6de240036fb272628e71"
+    },
+    {
+      "path": "Tools/TugGate/after_153.patch",
+      "sha256": "508f6759ba5516c9bcc421743aa23ca19afddb4dac8a767ca66e37e1500fb6c9"
+    },
+    {
+      "path": "Tools/TugGate/import_editor.py",
+      "sha256": "721dbbc6532af1b0d32b34ce7f730aae1ef124cec379ecf5253c0a9daa142d0b"
+    },
+    {
+      "path": "Tools/TugGate/loom.py",
+      "sha256": "58923e1aa344e3be26bad2a1ad0e615281a368ad0ebeb779245e72f876eaa644"
+    }
+  ]
+}

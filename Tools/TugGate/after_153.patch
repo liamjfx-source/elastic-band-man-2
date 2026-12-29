@@ -1,0 +1,94 @@
+--- a/Source/ElasticBandManV2/ReachHand/EBMReachHand.h
++++ b/Source/ElasticBandManV2/ReachHand/EBMReachHand.h
+@@ -24,6 +24,8 @@
+     FVector Origin=FVector::ZeroVector,End=FVector::ZeroVector;
+     FVector Wrist=FVector::ZeroVector;
+     double Start=-1.,Phase=0.,ReturnAt=-1.;
++    double TugAt=-1.;
++    FVector HandleRest=FVector::ZeroVector;
+     int32 Valve=INDEX_NONE;
+     bool bTurned=false,bRight=true;
+ 
+--- a/Source/ElasticBandManV2/ReachHand/EBMReachHand.cpp
++++ b/Source/ElasticBandManV2/ReachHand/EBMReachHand.cpp
+@@ -15,6 +15,7 @@
+ #include "Misc/CommandLine.h"
+ #include "Misc/Parse.h"
+ 
++#include "../TugGate/EBMTugGate.h"
+ #include "../HandAndRoll/Pumps.inl"
+ 
+ namespace EBMReach
+@@ -129,11 +130,18 @@
+         bool Done=false;
+         if(Pump::Point(H,Id,Actor,Hub,Done) && !Done) Candidate(Actor,Id,Hub,45.);
+     }
++    if(auto* Gate=UEBMTugGate::Find(H))
++    {
++        AActor* Arch=nullptr;
++        FVector Knob;
++        if(Gate->Offer(H,Arch,Knob)) Candidate(Arch,EBMTug::Cord,Knob,38.);
++    }
+     if(!Pick) return false;
+     Fixture=Pick;
+     Session=Run->Ticket().Session;
+     Origin=H.GetActorLocation();
+     End=Point;
++    HandleRest=Point;
+     Wrist=Chest(H);
+     Start=H.GetWorld()->GetTimeSeconds();
+     Valve=Which;
+@@ -163,6 +171,22 @@
+     const double Now=H.GetWorld()->GetTimeSeconds();
+     double T=Now-Start;
+     if(!FMath::IsFinite(T) || T<0. || T>4.5){Cancel();return;}
++    double Draw=-1.;
++    const FVector Before=End;
++    if(Valve==EBMTug::Cord)
++    {
++        if(ReturnAt>=0.) T=.389+(Now-ReturnAt);
++        else if(T>=.26)
++        {
++            if(TugAt<0.) TugAt=Now;
++            if(Now<TugAt || Now-TugAt>.95){Cancel();return;}
++            Draw=Smooth((Now-TugAt-.065)/.44);
++            const FVector Moving=HandleRest-Fixture->GetActorForwardVector()*(64.*Draw);
++            if(!Path(H,Moving,bRight,false)){Cancel();return;}
++            End=Moving;
++            T=.373;
++        }
++    }
+     if(Pump::Is(Valve))
+     {
+         // Rest the wrist on the switch until its own authoritative dwell
+@@ -182,6 +206,13 @@
+     const double CastOut=Smooth((T-.035)/.225);
+     const double Back=Smooth((T-.389)/.315);
+     Wrist=FMath::Lerp(Base+Aim*38.,End,CastOut*(1.-Back));
++    if(Draw>=0.)
++    {
++        auto* Gate=UEBMTugGate::Find(H);
++        if(!Gate || !Wrist.Equals(End,.5) || !Gate->Pull(H,Fixture.Get(),Before,Wrist,Draw))
++            {Cancel();return;}
++        if(Draw>=1.) ReturnAt=Now;
++    }
+     if(Valve>=0 && T>=.26 && !bTurned)
+     {
+ #if defined(EBM_WHEEL_REACH_V1)
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -1,5 +1,6 @@
+ #if __has_include("../Storybook/EBMStorybook.h") && __has_include("../HomeKeys/EBMListings.h")
+ #include "EBMShelves.h"
++#include "../TugGate/EBMTugGate.h"
+ #include "../EBMWorld.h"
+ #include "../Neighbours/EBMNeighbours.h"
+ #include "../HomeKeys/EBMListings.h"
+@@ -46,6 +47,7 @@
+ 
+ bool Available(const EBMBook::FContext& C,const FString& Id)
+ {
++    if(Id==TEXT("tuggate")) return UEBMTugGate::Find(C.Hero)!=nullptr;
+ #if __has_include("../MeridianNight/EBMNightRoute.h")
+     if(Id==TEXT("nightline")) return C.Hero.FindComponentByClass<UEBMNightRoute>()!=nullptr;
+ #endif
