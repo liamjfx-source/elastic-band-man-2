@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "task": "V2-012L",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#123 cdd54cb2e8330254c33ab49fda9c15a3e7b1216c including #118 25794c7fc518a80b44b361475d805366ea6504ed",
+    "#103 and #114 60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "#110 and #113 on 150930a3",
+    "Optional #102 916e4c1115219b8494a95d89da43a303cddfdf8d and #126 9673fc2ad07c766b2095022d4698480d5e7ed0ea"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "Existing valve mesh is static. The original hazard and loose-band owners provide the result."
+  ],
+  "files": [
+    {
+      "path": "Design/ReachHand/DOT.md",
+      "sha256": "f34b3750e8fe559eadb064c501b17891d5cc4dc5a78386113646ddb31a2076b5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/ReachHand/EBMReachHand.cpp",
+      "sha256": "9f3fd6c1f0fa5f34928f0cd68f4d7b8faccaeff25796b4ee328532ec518556f7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/ReachHand/EBMReachHand.h",
+      "sha256": "427d73202743ae450939364a368a46d2f1bdc69ee62c65816187fd2ae5e5f7e3"
+    },
+    {
+      "path": "Tools/ReachHand/eligibility.inl",
+      "sha256": "768dcfba636a106f78ef17f9cdd1213bd0f872a86e92a8a354844289bf6354aa"
+    },
+    {
+      "path": "Tools/ReachHand/green_loop.patch",
+      "sha256": "9f6f54dff5081ed37ccf53151e5095225afbc9488ddf426d31ec5668085f3400"
+    },
+    {
+      "path": "Tools/ReachHand/interaction.inc",
+      "sha256": "cd05222bdaf94c7ebb1c2cec24c2db54f9818458fc310aae1a83395e9be36176"
+    },
+    {
+      "path": "Tools/ReachHand/palm.patch",
+      "sha256": "c8326b0288982596de8b8ea8abf719e747c19d5dcc73e536e0e375836f2b167b"
+    },
+    {
+      "path": "Tools/ReachHand/wheel.patch",
+      "sha256": "b08ce960831bc3248910a1bb78e2c79f23b852403a96b11d735276bc5aa5385b"
+    }
+  ]
+}
