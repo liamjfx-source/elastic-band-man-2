@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "task": "V2-019D",
+  "version": 1,
+  "base": "d792d8a4077c6c75d2f3f7dd46a9f617faa1a6ab",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#106 b499df64912956a458b47f1d8a61363b63fe9033",
+    "#114 60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+    "#123 2bb768b5ac1511d7e767652c14344bc7b43ec4c5"
+  ],
+  "privateProducts": [
+    "Six small source host edits on the post-#123 donor and the WoodlandCompass module"
+  ],
+  "notes": [
+    "Optional -EBMWoodlandCompass uses the existing #106 card",
+    "No direct waypoint, world action, journal credit, profile mutation or second pause owner",
+    "Guide checks unsaved changes before recommending reload. Player-confirmed reload retains existing authority."
+  ],
+  "files": [
+    {
+      "path": "Design/WoodlandCompass/DOT.md",
+      "sha256": "0067718d438f5d651c7e343a4dd0b4fe5a13dfaa19aa10769a69832ee8952d0d"
+    },
+    {
+      "path": "Source/ElasticBandManV2/WoodlandCompass/EBMGuideStock.h",
+      "sha256": "df4aaa1980cdf11b728b396c76ac8b2c02d2cb67e05775b2e30e24f8ec95b815"
+    },
+    {
+      "path": "Source/ElasticBandManV2/WoodlandCompass/EBMWoodlandCompass.cpp",
+      "sha256": "822a38fcc8709b32b06205f65a597b4b70367e8d55967f6d6658481293e42f2a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/WoodlandCompass/EBMWoodlandCompass.h",
+      "sha256": "278baf3eb4d0d2480ab8a9490e60fde08761698a97695ee2a2b588842e6c9a4f"
+    },
+    {
+      "path": "Tools/WoodlandCompass/HOST.json",
+      "sha256": "cb02e1405923c528a56ad16d962f603c184c52272d2b581ab0d7368d28a35c2f"
+    },
+    {
+      "path": "Tools/WoodlandCompass/after_123.patch",
+      "sha256": "17428223b72dfc3ccf9c551ab4dd98f70f7b20fdac28f693141958749b948f43"
+    }
+  ]
+}

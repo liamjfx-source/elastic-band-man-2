@@ -1,0 +1,178 @@
+--- a/Source/ElasticBandManV2/EBMStartMenuGuide.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenuGuide.cpp
+@@ -20,6 +20,30 @@
+ {
+     const auto* Menu = TutorialOwner(Player);
+     return Menu && Menu->Guide.IsValid() && Menu->Hero.Get() == &Player;
++}
++
++const EBMWoodlandGuide::FView* UEBMStartMenu::HudGuide(const AEBMCharacter& Player)
++{
++    auto* Menu=TutorialOwner(Player);
++    if(!Menu || !Menu->Guide || Menu->Hero.Get()!=&Player || !Menu->Active.Readable() ||
++       Menu->Page!=EPage::Playing || !Menu->Local || UGameplayStatics::IsGamePaused(Menu) ||
++       Player.bGrappling ||
++       Player.Bands<=0 || Player.GetAttachParentActor()) return nullptr;
++    const auto& View=Menu->Guide->View;
++    return View.bVisible || (View.bTracking && !View.PinLine.IsEmpty()) ? &View : nullptr;
++}
++
++bool UEBMStartMenu::OpenHudGuide(AEBMController& Controller)
++{
++    auto* Player=Cast<AEBMCharacter>(Controller.GetPawn());
++    auto* Menu=Player?TutorialOwner(*Player):nullptr;
++    if(!Menu || Menu->Local.Get()!=&Controller || !Menu->CanPause() ||
++        (Menu->Bridge.Busy && Menu->Bridge.Busy(Controller,*Player))) return false;
++    const auto* View=HudGuide(*Player);
++    if(!View) return false;
++    if(View->bVisible) return Menu->Open(EPage::Journal);
++    Menu->OpenBackpack(static_cast<int32>(EBMBackpack::ETab::Recipes));
++    return Menu->Page==EPage::Backpack;
+ }
+ 
+ bool UEBMStartMenu::AwaitLaunch(AEBMCharacter& Player)
+--- a/Source/ElasticBandManV2/EBMStartMenu.h
++++ b/Source/ElasticBandManV2/EBMStartMenu.h
+@@ -17,7 +17,7 @@
+ class UTextRenderComponent;
+ class SWidget;
+ class UGameViewportClient;
+-namespace EBMWoodlandGuide { class FRuntime; }
++namespace EBMWoodlandGuide { class FRuntime; struct FView; }
+ namespace EBMElasticAction { struct FArtwork; }
+ 
+ // The Windows game also has a tutorial, equipment, map and ride controllers.
+@@ -47,6 +47,8 @@
+     static bool Enabled(const UWorld* World);
+     static bool RequestHudPause(AEBMController& Controller);
+     static bool RequestHudBackpack(AEBMController& Controller);
++    static const EBMWoodlandGuide::FView* HudGuide(const AEBMCharacter& Player);
++    static bool OpenHudGuide(AEBMController& Controller);
+     static bool HasTutorial(const AEBMCharacter& Player);
+     static bool AwaitLaunch(AEBMCharacter& Player);
+     static bool Route(AEBMController& Controller, AEBMCharacter& Player,
+--- a/Source/ElasticBandManV2/EBMWoodlandGuide.cpp
++++ b/Source/ElasticBandManV2/EBMWoodlandGuide.cpp
+@@ -50,6 +50,7 @@
+ 
+ FRuntime::FRuntime(AEBMCharacter& Player)
+ {
++    SavedStock.Remember(Player);
+     if (UWorld* World = Player.GetWorld()) Bind(*World);
+ }
+ 
+@@ -215,7 +216,11 @@
+     State.bAtRest = AtRest(Player);
+     View.Goal = NextGoal(State);
+     // A new exercise after Save should never lead straight into discarding it.
+-    if (Training.Dirty() && (View.Goal.Hint == H::ReturnToCamp || View.Goal.Hint == H::Reload))
++    const auto* ActiveJourney=UEBMJourney::Find(Player);
++    const bool NearReload=View.Goal.Hint==H::ReturnToCamp || View.Goal.Hint==H::Reload;
++    const bool ChangedJourney=(ActiveJourney && ActiveJourney->Dirty()) ||
++                              (NearReload && SavedStock.Changed(Player));
++    if ((Training.Dirty() || ChangedJourney) && NearReload)
+     {
+         View.Goal = {Lesson::Save, !State.bWritable ? H::ReadOnly :
+             !State.bSupportedPack ? H::UnsupportedPack : !State.bAtRest ? H::Settle : H::Save};
+@@ -251,6 +256,18 @@
+         else if (Metres >= 1000.f) View.Direction = FString::Printf(TEXT("%.1f km"), Metres / 1000.f);
+         else View.Direction = FString::Printf(TEXT("%.0f m"), FMath::Max(1.f, Metres));
+     }
++    if(AEBMController::GTALayoutEnabled())
++    {
++        View.Instruction.ReplaceInline(TEXT("press X"),TEXT("press Y"));
++        View.Detail.ReplaceInline(TEXT("press X"),TEXT("press Y"));
++        if(View.Goal.Hint==H::Heal) View.Detail=TEXT("Press D-pad left or use a bundle in Gear. Loose bundles are used first.");
++        if(View.Goal.Hint==H::Defeat) View.Detail=TEXT("Select a nearby enemy with X. Normal pings repeat. RB uses special energy. Move away to escape.");
++    }
++    if(ChangedJourney && View.Goal.Hint==H::Save)
++    {
++        View.Instruction=TEXT("Save your new progress before reloading.");
++        View.Detail=TEXT("Use Save progress in Pause. Wait for confirmation, then return to the tent to reload.");
++    }
+     ++View.Revision;
+ }
+ 
+@@ -363,7 +380,7 @@
+     case H::UnsupportedPack:
+         View.Title = TEXT("Check your pack");
+         Say(TEXT("This version cannot save every item in your pack."),
+-            TEXT("Your files are protected. This starter version supports logs, timber, stone, scrap metal, basic axes and healing bundles."));
++            TEXT("Keep your current save. This build cannot store one of the items you are carrying."));
+         break;
+     case H::Settle:
+         View.Title = TEXT("Come to a stop");
+--- a/Source/ElasticBandManV2/EBMPlayerHUD.cpp
++++ b/Source/ElasticBandManV2/EBMPlayerHUD.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMWorld.h"
+ #include "EBMStartMenu.h"
++#include "WoodlandCompass/EBMWoodlandCompass.h"
+ #include "AlpineRail/EBMGornergratRail.h"
+ #include "Engine/Canvas.h"
+ #include "Engine/Engine.h"
+@@ -42,7 +43,7 @@
+  if(!PlayerHUDEnabled()||bMiniMapExpanded||bKeyMarkerSettingsOpen)return false;int32 W,H;GetViewportSize(W,H);if(W<320||H<310)return false;FLayout L(W,H);
+  for(const auto& R:L.Buttons)if(R.Contains(X,Y))return true;
+  if((bPlayerSkillsOpen||bPlayerInventoryOpen)&&L.Panel.Contains(X,Y))return true;
+- const auto* P=Cast<AEBMCharacter>(GetPawn());return P&&P->AdventureEnabled()&&P->bStarterGuide&&!bPlayerSkillsOpen&&!bPlayerInventoryOpen&&L.Guide.Contains(X,Y);
++ const auto* P=Cast<AEBMCharacter>(GetPawn());return P&&!bPlayerSkillsOpen&&!bPlayerInventoryOpen&&L.Guide.Contains(X,Y)&&EBMCompass::Visible(*P);
+ }
+ bool AEBMController::TryClickPlayerHUD(float X,float Y){
+  if(!IsPlayerHUDPointer(X,Y))return false;int32 W,H;GetViewportSize(W,H);FLayout L(W,H);auto* P=Cast<AEBMCharacter>(GetPawn());if(!P)return true;
+@@ -51,6 +52,10 @@
+   if(I==2){bPlayerSkillsOpen=false;if(!UEBMStartMenu::RequestHudBackpack(*this)){bPlayerInventoryOpen=!bPlayerInventoryOpen;PlayerInventoryPage=0;}}
+   if(I==3){bPlayerSkillsOpen=!bPlayerSkillsOpen;bPlayerInventoryOpen=false;}
+   if(I==4){bPlayerSkillsOpen=false;bPlayerInventoryOpen=false;UEBMStartMenu::RequestHudPause(*this);}
++  return true;
++ }
++ if(!bPlayerSkillsOpen&&!bPlayerInventoryOpen&&L.Guide.Contains(X,Y)&&EBMCompass::Owns(*P)){
++  UEBMStartMenu::OpenHudGuide(*this);
+   return true;
+  }
+  if(bPlayerInventoryOpen&&L.Panel.Contains(X,Y)&&Y>L.Panel.Y+L.Panel.H-30*L.S){int Count=0;for(const auto& Pair:P->Inventory)if(Pair.Value>0)++Count;int Per=FMath::Max(1,FMath::FloorToInt((L.Panel.H-62*L.S)/(23*L.S)));int Max=FMath::Max(0,(Count-1)/Per);PlayerInventoryPage=FMath::Clamp(PlayerInventoryPage+(X<L.Panel.X+L.Panel.W*.5f?-1:1),0,Max);}
+@@ -69,6 +74,11 @@
+   for(int J=0;J<Per&&Keys.IsValidIndex(Page*Per+J);++J){const auto& K=Keys[Page*Per+J];TextFit(*this,FString::Printf(TEXT("%s   x%d"),*K,P.Inventory.FindRef(K)),L.Panel,L.Panel.Y+(31+23*J)*S,.86f*S,Paper,false);}
+   if(Keys.Num()==0)TextFit(*this,TEXT("Nothing collected yet."),L.Panel,L.Panel.Y+39*S,.85f*S,Muted,false);
+   TextFit(*this,FString::Printf(TEXT("<   %d / %d   >"),Page+1,FMath::Max(1,(Keys.Num()+Per-1)/Per)),L.Panel,L.Panel.Y+L.Panel.H-25*S,.9f*S,Gold);
++ }else if(EBMCompass::Owns(P)){
++  if(const auto* View=UEBMStartMenu::HudGuide(P)){
++   Card(*this,L.Guide);
++   EBMCompass::Draw(*this,*PC,P,*View,L.Guide.X,L.Guide.Y,L.Guide.W,L.Guide.H,S);
++  }
+  }else if(P.AdventureEnabled()&&P.bStarterGuide){
+   using namespace EBMAdventure;
+   const Supplies Bag{P.Inventory.FindRef(TEXT("Logs")),P.Inventory.FindRef(TEXT("Timber")),P.Inventory.FindRef(TEXT("Scrap metal")),P.Inventory.FindRef(TEXT("Basic axe")),P.AdventureLoot>0||P.AdventureBundles>0,P.Inventory.FindRef(TEXT("Healing bundle"))>0||P.AdventureBundles>0};
+--- a/Source/ElasticBandManV2/EBMStartMenu.cpp
++++ b/Source/ElasticBandManV2/EBMStartMenu.cpp
+@@ -377,7 +377,11 @@
+     // the practice attachment dirty and the currently loaded slot intact.
+     if (Guide) Outgoing.TutorialMilestones = Guide->Training.ForSave(Outgoing.TutorialMilestones);
+     if (!EBMProfiles::Save(*Hero, Active, Outgoing, Result)) return false;
+-    if (Guide) Guide->Training.Saved();
++    if (Guide)
++    {
++        Guide->Training.Saved();
++        Guide->SavedStock.Remember(*Hero);
++    }
+     Settings = Outgoing;
+     if (Bridge.Saved) Bridge.Saved(*Hero);
+     Result = FString::Printf(TEXT("Saved to adventure %d. Continue at the tent."), Active.Number + 1);
+--- a/Source/ElasticBandManV2/EBMWoodlandGuide.h
++++ b/Source/ElasticBandManV2/EBMWoodlandGuide.h
+@@ -3,6 +3,7 @@
+ #include "CoreMinimal.h"
+ #include "EBMWoodlandGuideRules.h"
+ #include "EBMBackpackRules.h"
++#include "WoodlandCompass/EBMGuideStock.h"
+ 
+ class AActor;
+ class UWorld;
+@@ -56,6 +57,7 @@
+     FLaunchWitness Launch;
+     EBMBackpack::FTraining Training;
+     FView View;
++    EBMCompass::FGuideStock SavedStock;
+ 
+ private:
+     void Bind(UWorld& World);
