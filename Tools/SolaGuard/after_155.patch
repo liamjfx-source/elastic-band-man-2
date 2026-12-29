@@ -1,0 +1,128 @@
+--- a/Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.h
++++ b/Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.h
+@@ -22,6 +22,8 @@
+     bool Ready(int32 Pet) const;
+     bool PointsAt(int32 Pet,const AEBMNode* Node) const;
+     FString Clue() const;
++    FString ShieldHint() const;
++    static void SolaIntercept(AEBMCharacter& Hero,AEBMNode& Enemy,int32& Incoming);
+     void TickComponent(float Dt,ELevelTick How,FActorComponentTickFunction* Tick) override;
+     void EndPlay(const EEndPlayReason::Type End) override;
+ };
+--- a/Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.cpp
++++ b/Source/ElasticBandManV2/TrailFriends/EBMTrailFriends.cpp
+@@ -1,4 +1,5 @@
+ #include "EBMTrail.h"
++#include "../SolaGuard/EBMSolaGuard.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/SceneComponent.h"
+ #include "Components/StaticMeshComponent.h"
+@@ -28,10 +29,12 @@
+     int32 Pet=INDEX_NONE;
+     double Yaw=0.,Stride=0.,Until=0.,Retry=0.,Stuck=0.,OffGround=0.;
+     bool bPin=false;
++    EBMSola::FGuard Guard;
+ 
+     void Dismiss()
+     {
+         if(auto* A=Visual.Get()) A->Destroy();
++        Guard.PutAway();
+         Visual.Reset();
+         Scent.Reset();
+         for(auto& Part:Pieces) Part.Reset();
+@@ -124,7 +127,9 @@
+         const int32 Scout[]={10,12,11,11,-1,-1,-1,13};
+         for(int32 I=0;I<Parts;++I)
+         {
+-            const int32 Slot=Pet==2?Scout[I]:I==7?13:Pet*5+Critter[I];
++            // Spare drone-only slots. These point at the existing sun fan mesh.
++            const bool Pulse=Pet==2 && I>=4 && I<=6 && EBMSola::Enabled();
++            const int32 Slot=Pulse?11:Pet==2?Scout[I]:I==7?13:Pet*5+Critter[I];
+             if(Slot<0 || (I==7 && !bPin)) continue;
+             if(!Library.IsValidIndex(Slot) || !Library[Slot]) {Dismiss();return false;}
+             auto* Part=NewObject<UStaticMeshComponent>(A,NAME_None,RF_Transient);
+@@ -135,6 +140,12 @@
+             Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+             Part->SetGenerateOverlapEvents(false);
+             Part->SetStaticMesh(Library[Slot]);
++            if(Pulse)
++            {
++                Part->SetAbsolute(true,true,true);
++                Part->SetCastShadow(false);
++                Part->SetVisibility(false);
++            }
+             Part->RegisterComponent();
+             Pieces[I]=Part;
+         }
+@@ -322,6 +333,30 @@
+                            FMath::Max(1.,Offset.Size2D()*.01),Way);
+ }
+ 
++FString UEBMTrailFriends::ShieldHint() const
++{
++    if(!EBMSola::Enabled() || !Guide) return {};
++    auto* H=Cast<AEBMCharacter>(GetOwner());
++    auto* Run=IsValid(H)?UEBMJourney::Find(*H):nullptr;
++    if(!Run || !Run->Writable() || Run->Get(EBMTrail::Page,TEXT("with"))!=3) return {};
++    if(!Ready(2)) return TEXT("Sola's equipment is missing. Call another friend.");
++    return Guide->Guard.Describe(*Run,H->GetWorld()->GetTimeSeconds());
++}
++
++void UEBMTrailFriends::SolaIntercept(AEBMCharacter& Hero,AEBMNode& Enemy,int32& Incoming)
++{
++    if(!EBMSola::Enabled() || Incoming<=1) return;
++    auto* C=Hero.FindComponentByClass<UEBMTrailFriends>();
++    auto* Run=UEBMJourney::Find(Hero);
++    if(!IsValid(C) || !C->IsRegistered() || !C->IsComponentTickEnabled() || !Run ||
++       !C->Ready(2) || !C->Guide || !C->OnFoot || !C->OnFoot(Hero)) return;
++    auto& G=*C->Guide;
++    auto* Motion=Hero.GetCharacterMovement();
++    if(!Motion || !Motion->IsMovingOnGround() || G.Pet!=2 || G.Session!=Run->Ticket().Session ||
++       !G.Visual.IsValid() || !G.Pieces[0].IsValid()) return;
++    G.Guard.Catch(Hero,Enemy,*Run,*G.Visual.Get(),*G.Pieces[0].Get(),Incoming);
++}
++
+ void UEBMTrailFriends::TickComponent(float Dt,ELevelTick How,FActorComponentTickFunction* Tick)
+ {
+     Super::TickComponent(Dt,How,Tick);
+@@ -336,6 +371,11 @@
+         return;
+     }
+     if(FMath::IsFinite(Dt) && Dt>0.) Guide->Step(*H,*Run,FMath::Min(.08,double(Dt)),Shapes);
++    if(Guide->Pet==2 && Guide->Visual.IsValid() && EBMSola::Enabled())
++    {
++        const double Now=H->GetWorld()->GetTimeSeconds();
++        for(int32 I=0;I<3;++I) Guide->Guard.Move(Guide->Pieces[4+I].Get(),I,*H,Now);
++    }
+ }
+ 
+ void UEBMTrailFriends::EndPlay(const EEndPlayReason::Type End)
+--- a/Source/ElasticBandManV2/TrailFriends/EBMTrailBook.cpp
++++ b/Source/ElasticBandManV2/TrailFriends/EBMTrailBook.cpp
+@@ -57,6 +57,8 @@
+         return;
+     }
+     V.Text=TEXT("Pip follows the scent of bark. Mica spots shiny scrap. Sola finds stone.");
++    const FString Shield=Guide->ShieldHint();
++    if(!Shield.IsEmpty()) V.Text=Shield;
+     V.Hint=Active>=0?Guide->Clue():Camp?TEXT("A friend can come along for free."):
+            C.Route(EStation::Tent);
+     for(int32 I=0;I<3;++I)
+--- a/Source/ElasticBandManV2/AdventureJoin/EBMAdventureHooks.h
++++ b/Source/ElasticBandManV2/AdventureJoin/EBMAdventureHooks.h
+@@ -5,6 +5,7 @@
+ #include "../FieldBook/EBMFieldBook.h"
+ #include "../CombatKit/EBMCombatKit.h"
+ #include "../Neighbours/EBMNeighbours.h"
++#include "../TrailFriends/EBMTrailFriends.h"
+ 
+ // No new tick, input, damage or save owner. These functions join the sites
+ // that several features would otherwise need to patch independently.
+@@ -49,6 +50,7 @@
+ {
+     if(!UEBMCheckpoint::Release(H,N,Now,Incoming)) return false;
+     Incoming=EBMKit::Worn(H).Protect(Incoming,EBMKit::Contact(N));
++    UEBMTrailFriends::SolaIntercept(H,N,Incoming);
+     return true;
+ }
+ inline void Freight(AEBMNode& N,const FString& SpawnName)

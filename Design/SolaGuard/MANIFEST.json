@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "task": "V2-026L",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562116b29451de782217a69974252e81784 AdventureJoin/EBMAdventureHooks.h",
+    "#155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d TrailFriends and VillageJoin",
+    "#134 f8e8a7fc2faafb7aa5238e527ebbbc8c17d1303f original P01 models already imported by Dot"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "Existing P01 model and companion bits. No additional imports or progress storage.",
+    "Requires local trained Sola in an eligible attack window. No separate damage event."
+  ],
+  "files": [
+    {
+      "path": "Design/SolaGuard/DOT.md",
+      "sha256": "01c7b6045ced3eff03f996ad9bfcca12194a4db3e62a4e3dc3c7557e67ee1314"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SolaGuard/EBMSolaGuard.cpp",
+      "sha256": "785a6a3328cc48b9d910a01ab2fd6a1f390132e2fabf2ea30a050e8f5424a4fd"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SolaGuard/EBMSolaGuard.h",
+      "sha256": "93a73d60edab33aaf3ce6a64ad863386c108dd58d1c11553d0b53c48109379b5"
+    },
+    {
+      "path": "Tools/SolaGuard/after_155.patch",
+      "sha256": "e29e38aa69d4db9b5a76275e7b0c16799981c4d2df195fe3894f41f4f401e852"
+    }
+  ]
+}
