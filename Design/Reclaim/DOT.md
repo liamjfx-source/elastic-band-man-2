@@ -1,0 +1,29 @@
+# Woodland furnace and recycling
+
+V2-015C is an opt-in addition to #145's named Adventure Book. It extends the real workshop catalogue, paid orders and existing local profile. No shop actor or second purse.
+
+## Candidate order
+
+1. Preserve the separate prior build and its slots. Use #145's expanded native Journey, Workshop and Storybook in a fresh private copy. Use the final Reclaim folder in full. The early checkpoint's Display files were renamed to EBMReclaimDisplay. No early files are needed.
+2. Apply `Tools/Reclaim/after_145.patch` to the native Workshop pair. Keep all #148/#151 bench and yield edits. The new include in EBMWorkshop.cpp is anchored on the lantern headers. The only Gathered additions are a pre-commit observation and a combined post-commit message. Production remains inside the existing Journey transaction. `HOST.json` identifies normalized source references by group.
+3. With #148, use `after_148.patch` after its joined modules. This puts **Furnace and recycling** in **Workshop and trade**. It adds the display frame at the actual 81 cm table height. The location leaves the portable clock, lamp, trophy and seat clear. Purchase and use still require HomeKeys' own AtBench, which checks the installed bench in the current owned room or camp, proximity, sight and activity. Without HomeKeys, private machines are unavailable and public use remains free.
+4. With #151 at `306508aca7584ffae7e618287d9d4af96911a715`, apply `after_151.patch` to the two SkillTrail files. It adds two direct backpack links through the existing reviewed-offer path. The other catalogue items already use SkillTrail's real recipe, order and counter lookups. #153's busy check in Storybook remains in place.
+5. For the visual, use a fresh private editor copy with Geometry Script and Python. Place the two pinned #104 files `Tools/Meridian/forms.py` and `materials_editor.py` from `3843b8a736fe376f4d3a74446e413ceb8fd020ef` at their original paths next to Tools/Reclaim. Execute `Tools/Reclaim/import_editor.py` once outside PIE. It requires an unused `/Game/Generated/Reclaim/P01`. Include that directory in the candidate cook for runtime loads. It creates six original meshes and one material. No vendor file or Meridian district is needed.
+6. Launch with `-EBMStartMenu -EBMJourneys -EBMReclaim` and a fresh named adventure. Without #148 look for the chapter directly in the book. The shop, first axe, sawmill, original scrap sorting, opening hours, ordinary salvage finds and tutorial remain intact.
+
+## What the player does
+
+* Gather stone and scrap normally. Each unit of stone counts one step towards iron ore and an opal. Each unit of scrap advances the casing counter. The sieve and magnet double their relevant steps. Every third step gives ore or an old casing. Every 29 stone steps give a river opal. These are guaranteed discoveries, with progress kept across normal saves. Bonuses never issue extra gathering XP. The receipt combines all items from that action.
+* Stand at the bound Woodland workbench, stop targeting and open the chapter. Two iron ore make one metal in the closed furnace, two casings make one plastic in the recycler. Choose one or five batches. The offer uses the real crafting or salvaging skill, the workshop's existing carry, available items and XP ceiling. Confirm to consume materials and award output, skill XP and the processing receipt together.
+* In Workshop recipes, make an opal brooch with a river opal and metal. Make a tide watch with metal, plastic and electronics. The open shop buys them for £22 and £19. Alternatively take a brooch to the campsite singer for £34 or a watch to the ferry timekeeper at the mill for £32, once each through Paid orders. These are notice-board customers. No new NPCs or schedules are installed. The items are trade goods, without a worn bonus.
+* At an accessible built home bench, £65 buys both portable machines once per named adventure. The public workshop never charges or requires the kit. The portable set follows the owner between genuine built benches. Prices, XP and the discovery rates are provisional.
+* The body, enclosed heating element, gauge, rotating drum, ready light and output tray illustrate the latest accepted batch when the book closes. No reward waits for the animation. A later transaction replaces the visual. Leaving the site, losing the display or reloading cannot replay it.
+
+## Fit and boundaries
+
+A single public bench with `EBM_BOUND=station.workbench` and the correct kind is required by the original location rules. For automatic visual placement, all five traces must hit one flat visible component of that actor with overhead clearance. A hidden interaction marker may instead expose exactly one registered scene component tagged `EBM_RECLAIM_TRAY`, positioned flat on its real tabletop within 205 cm of the bound station. Orient +X toward the player. Allow 40 × 49 × 42 cm. The tag confers no workbench access. Missing or blocked display geometry leaves the original book owner usable. All new visual components are transient and have no collision or navigation effects.
+
+The `reclaim` v1 page holds stone and casing progress, consumed batches and the portable kit receipt. Store inspection recognizes all new items and paid-order receipts even when the switch is off. Unknown keys, impossible outputs or a missing source page for raw finds fail the profile check. No existing item key, order id, XP table, A/B path or default slot changes. To roll back remove the launch switch and retain the reader. Preserve any new slots with the matching source if restoring an older executable.
+
+Dot owns verifying the first save and cold reload, gear bonuses, the public and private workbenches, one/five previews, cancelled and duplicate offers, product and order sales, and the P01 appearance on the actual candidate. Astra has not imported, compiled, tested, captured or deployed anything.
+
