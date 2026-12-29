@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "task": "V2-024D",
+  "version": 1,
+  "base": "b412ca4e11339e691195ebefce434a4baf7159ec",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b",
+    "#109 6e2c477a152d8bce89bbf6c30072635d423118d1",
+    "#114 60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "#123 cdd54cb2e8330254c33ab49fda9c15a3e7b1216c",
+    "#125 40d2a970dce94debc4770c98bf94812158d0cb03",
+    "#135 b412ca4e11339e691195ebefce434a4baf7159ec",
+    "#137 063021a38ae4ea13add131b5472bab3f168c825b",
+    "#139 fc395811196de3ba6670560fafe12ca4290962c6",
+    "#140 fc29b5a320e633ea1ab57fb623220a829ae23df5"
+  ],
+  "privateProducts": [
+    "Separate city staging tree with Modules, ReferenceCityOnly and ArtSource",
+    "Native hooks applied only to the isolated copy",
+    "No new map, asset import or service approval in this change"
+  ],
+  "notes": [
+    "Public #104 native car reference includes the #114 profile and #135 boarding cancellation",
+    "Journey guards expire the taxi quote when the rider, revision or cash changes",
+    "Independent site release and all native acceptance remain with Dot"
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianJoin/DOT.md",
+      "sha256": "467cbce584936eb88d752ec039d8285447bb8b8219e1e0b129e289fba2e5b0c4"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianJoin/EBMCityFare.cpp",
+      "sha256": "de98122c619381d5222c6b016d302406de47216891a3dc5037814337726c123a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianJoin/EBMCityFare.h",
+      "sha256": "b9c964b53c9b5885cf304d57ee7bcb93c4b4c75f1928863ba5565f18a723a56f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianJoin/EBMCityVisit.h",
+      "sha256": "20ee1d6fc7a7956a0d604b52a6ed7a0ebcad80d2bb425516ead15565059ec816"
+    },
+    {
+      "path": "Tools/MeridianJoin/STAGE.json",
+      "sha256": "c31181faf3a8837abe465b51d5e365533cd2021bc621231cb48d00cc56ac1395"
+    },
+    {
+      "path": "Tools/MeridianJoin/modules.patch",
+      "sha256": "046b083e0b56ad0f58c026e0183e281c4218042b6c8b9db58d3fb1842fb585c2"
+    },
+    {
+      "path": "Tools/MeridianJoin/native.inc",
+      "sha256": "ac34e41722616218caa1d47843014e4f9f39380850b793590008f4e215998b3e"
+    },
+    {
+      "path": "Tools/MeridianJoin/prepare.py",
+      "sha256": "ddeb9e38f3fa184723f3a0f977940d645026da6489f1df2ca99417aae5b48b7d"
+    },
+    {
+      "path": "Tools/MeridianJoin/reference.patch",
+      "sha256": "4e034642b7ff95cc861b2a533a2e36619f282ca1bac6ec275166dc0cd0c66f0a"
+    }
+  ]
+}
