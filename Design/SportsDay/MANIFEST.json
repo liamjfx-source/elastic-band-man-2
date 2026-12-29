@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "task": "V2-018J",
+  "version": 1,
+  "base": "4620f2f2daf6bedfb2b43d9bf3372360306219b5",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#165 1aa8ade0362b54eda8dd2aa463f9144f57d3fc03",
+    "#182 f82750ef5a6d721f0a51bb4a3b1e968ad19bf142",
+    "#184 6d8ee0155dea0adf8f6cbf12f771bbb6a3f37f70",
+    "#185 143e5266a0f6cdf017360cbfc2b6082913850793",
+    "#188 37ea598ede846311519691eb3f4662b8cbd690bf",
+    "Native host #186 4620f2f2daf6bedfb2b43d9bf3372360306219b5 with #191 a5dbcf12dd25ca4c2b7d8784da2834a11982f8fa and current private fixes preserved."
+  ],
+  "privateProducts": [
+    "Separate native source copy and nine-file host review patch. The local diff stays private.",
+    "Original I01, P01, R01, G01 and MX01 content roots, 36 meshes and five materials for the complete set.",
+    "Two optional private bindings on a separate successor of the actual South Link and Copper Works courses."
+  ],
+  "notes": [
+    "57 pinned staged text files including 35 C++ sources, headers and inline files. Use exactly one host variant.",
+    "Only the three portable clubs are admitted by -EBMSportsDay alone. Each site keeps its own opt-in and runtime survey.",
+    "No added save schema, parallel movement driver, duplicate registration, active level, controller profile or city service changes."
+  ],
+  "files": [
+    {
+      "path": "Design/SportsDay/DOT.md",
+      "sha256": "0e2695a96d89cee9cc825eda23876d9ebe447ebd07ba0b23406a66f326f1fe3e"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SportsDay/EBMSportsDay.cpp",
+      "sha256": "0b905d4c1655be2eb5fe73880311f7fbdabda80a57710d5a35067bb333e7d6af"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SportsDay/EBMSportsDay.h",
+      "sha256": "efedbb21fdd4e18e8d2e6c507cd12a81cbedafb66936d8d2ec605195f25bd1bd"
+    },
+    {
+      "path": "Tools/SportsDay/JOINS.json",
+      "sha256": "7c5352cfaaafb6dd5ebe59b5a427b5bcb95db9c057dbdb02adf14425e1e5ccd6"
+    },
+    {
+      "path": "Tools/SportsDay/STAGE.json",
+      "sha256": "2b64fc67443571d65b4611dbc884bdb9c19c9c0c26eaddbf4aec7acbc30545cc"
+    },
+    {
+      "path": "Tools/SportsDay/from_camp.patch",
+      "sha256": "ef2c66c659b4adea0bd14ac464f734b9245be9ea095faedb67ec597a6f65a6c1"
+    },
+    {
+      "path": "Tools/SportsDay/from_skating.patch",
+      "sha256": "421589f9d7de9a6fe82d926c715405df3736cff8352ab95373e647b09ff623ee"
+    },
+    {
+      "path": "Tools/SportsDay/join_private.py",
+      "sha256": "d4ac0f3aa4c6c71ab6e8de2e12a08726a4a667fb326a057c56babf4824bf2b81"
+    },
+    {
+      "path": "Tools/SportsDay/local_prompt.py",
+      "sha256": "21c4dadcf78bb3456eb3bee8764c8fa1cd498f8e7d4fa092bd2b7af2b24a6915"
+    },
+    {
+      "path": "Tools/SportsDay/prepare.py",
+      "sha256": "6803af29f0d36b46f83f4d0828861c841a846281842b73e48645b74f361f9998"
+    }
+  ]
+}
