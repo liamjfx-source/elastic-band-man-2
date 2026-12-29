@@ -1,0 +1,5127 @@
+{
+  "schema": 1,
+  "seed": 371025,
+  "ports": [
+    {
+      "a": [
+        714.525,
+        -303.827,
+        0.12
+      ],
+      "b": [
+        690.118,
+        -285.836,
+        76
+      ],
+      "toB": "Evening Press • 76 m",
+      "toA": "Return to street",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        1143.078,
+        -37.667,
+        0.12
+      ],
+      "b": [
+        1160.425,
+        -12.799,
+        118
+      ],
+      "toB": "Municipal Clock • 118 m",
+      "toA": "Return to street",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        1146.848,
+        681.1,
+        0.12
+      ],
+      "b": [
+        1162.878,
+        706.838,
+        152
+      ],
+      "toB": "Southbank Exchange • 152 m",
+      "toA": "Return to street",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        2122.558,
+        -700.375,
+        0.12
+      ],
+      "b": [
+        2139.484,
+        -675.218,
+        185
+      ],
+      "toB": "Crown Fell Observatory • 185 m",
+      "toA": "Return to street",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        1605.073,
+        -235.221,
+        0.12
+      ],
+      "b": [
+        1599.616,
+        -197.008,
+        158
+      ],
+      "toB": "Skybridge • 158 m",
+      "toA": "Directorate lobby",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        1592.286,
+        -246.468,
+        158
+      ],
+      "b": [
+        1580.203,
+        -236.59,
+        264
+      ],
+      "toB": "Director roof • 264 m",
+      "toA": "Skybridge • 158 m",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        187.213,
+        58.506,
+        0.12
+      ],
+      "b": [
+        202.964,
+        6.43,
+        -34
+      ],
+      "toB": "Ration Cellars • Cold stores",
+      "toA": "Ferry Gate Market",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        194.184,
+        52.473,
+        -34
+      ],
+      "b": [
+        202.964,
+        6.43,
+        -64
+      ],
+      "toB": "The counting house",
+      "toA": "Cold stores",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        205.265,
+        69.42,
+        0.0
+      ],
+      "b": [
+        194.184,
+        52.473,
+        -64
+      ],
+      "toB": "Maintenance shaft • The counting house",
+      "toA": "Ferry Gate Market • rear court",
+      "kind": "grate"
+    },
+    {
+      "a": [
+        329.542,
+        -376.462,
+        0.12
+      ],
+      "b": [
+        355.757,
+        -381.128,
+        -38
+      ],
+      "toB": "The Drowned Baths • Filtration works",
+      "toA": "Penny Public Baths",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        328.736,
+        -367.278,
+        -38
+      ],
+      "b": [
+        274.161,
+        -355.848,
+        -73
+      ],
+      "toB": "Overflow cistern",
+      "toA": "Filtration works",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        308.984,
+        -371.735,
+        0.0
+      ],
+      "b": [
+        356.012,
+        -339.403,
+        -73
+      ],
+      "toB": "Maintenance shaft • Overflow cistern",
+      "toA": "Penny Public Baths • rear court",
+      "kind": "grate"
+    },
+    {
+      "a": [
+        334.017,
+        424.021,
+        0.12
+      ],
+      "b": [
+        407.145,
+        443.752,
+        -42
+      ],
+      "toB": "The Last Platform • Parcel tunnels",
+      "toA": "Chapel Cross Station",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        306.097,
+        446.257,
+        -42
+      ],
+      "b": [
+        375.121,
+        381.506,
+        -82
+      ],
+      "toB": "Sealed platform",
+      "toA": "Parcel tunnels",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        332.47,
+        445.059,
+        0.0
+      ],
+      "b": [
+        306.097,
+        446.257,
+        -82
+      ],
+      "toB": "Maintenance shaft • Sealed platform",
+      "toA": "Chapel Cross Station • rear court",
+      "kind": "grate"
+    },
+    {
+      "a": [
+        935.112,
+        -833.751,
+        0.12
+      ],
+      "b": [
+        954.507,
+        -815.508,
+        -34
+      ],
+      "toB": "White Ward • Isolation suites",
+      "toA": "St Anne’s Infirmary",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        927.263,
+        -828.914,
+        -34
+      ],
+      "b": [
+        873.673,
+        -790.795,
+        -64
+      ],
+      "toB": "Theatre Nine",
+      "toA": "Isolation suites",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        919.044,
+        -847.42,
+        0.0
+      ],
+      "b": [
+        889.726,
+        -834.832,
+        -64
+      ],
+      "toB": "Maintenance shaft • Theatre Nine",
+      "toA": "St Anne’s Infirmary • rear court",
+      "kind": "grate"
+    },
+    {
+      "a": [
+        1293.126,
+        133.89,
+        0.12
+      ],
+      "b": [
+        1237.395,
+        146.968,
+        -38
+      ],
+      "toB": "The Under Court • Evidence vaults",
+      "toA": "Crown Records Office",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        1291.68,
+        91.488,
+        -38
+      ],
+      "b": [
+        1241.161,
+        112.172,
+        -73
+      ],
+      "toB": "Detention block",
+      "toA": "Evidence vaults",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        1305.999,
+        117.178,
+        0.0
+      ],
+      "b": [
+        1322.921,
+        165.279,
+        -73
+      ],
+      "toB": "Maintenance shaft • Detention block",
+      "toA": "Crown Records Office • rear court",
+      "kind": "grate"
+    },
+    {
+      "a": [
+        1404.831,
+        -876.039,
+        0.12
+      ],
+      "b": [
+        1464.516,
+        -868.444,
+        -42
+      ],
+      "toB": "Rootworks • Botanical labs",
+      "toA": "Thorn College",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        1388.484,
+        -833.686,
+        -42
+      ],
+      "b": [
+        1392.056,
+        -821.47,
+        -82
+      ],
+      "toB": "Growth engine",
+      "toA": "Botanical labs",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        1386.538,
+        -865.533,
+        0.0
+      ],
+      "b": [
+        1406.732,
+        -867.018,
+        -82
+      ],
+      "toB": "Maintenance shaft • Growth engine",
+      "toA": "Thorn College • rear court",
+      "kind": "grate"
+    },
+    {
+      "a": [
+        1879.612,
+        693.407,
+        0.12
+      ],
+      "b": [
+        1931.799,
+        642.598,
+        -34
+      ],
+      "toB": "Salt & Copper • Bonded stores",
+      "toA": "Brass Docks Customs",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        1887.603,
+        650.58,
+        -34
+      ],
+      "b": [
+        1896.808,
+        641.79,
+        -64
+      ],
+      "toB": "The etching line",
+      "toA": "Bonded stores",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        1897.354,
+        704.82,
+        0.0
+      ],
+      "b": [
+        1886.749,
+        687.57,
+        -64
+      ],
+      "toB": "Maintenance shaft • The etching line",
+      "toA": "Brass Docks Customs • rear court",
+      "kind": "grate"
+    },
+    {
+      "a": [
+        2146.535,
+        -699.335,
+        0.12
+      ],
+      "b": [
+        2167.865,
+        -683.395,
+        -72
+      ],
+      "toB": "Below Crown Fell • Thermal station",
+      "toA": "Crown Fell Observatory",
+      "kind": "lift"
+    },
+    {
+      "a": [
+        2099.627,
+        -656.327,
+        -72
+      ],
+      "b": [
+        2106.176,
+        -118.861,
+        -124
+      ],
+      "toB": "Core laboratory",
+      "toA": "Thermal station",
+      "kind": "hatch"
+    },
+    {
+      "a": [
+        2129.029,
+        -711.104,
+        0.0
+      ],
+      "b": [
+        2193.176,
+        -163.132,
+        -124
+      ],
+      "toB": "Maintenance shaft • Core laboratory",
+      "toA": "Crown Fell Observatory • rear court",
+      "kind": "grate"
+    }
+  ],
+  "tools": [
+    {
+      "action": "evidence",
+      "at": [
+        1598.919,
+        -222.178,
+        158
+      ],
+      "caption": "Intercept the skybridge call",
+      "detail": "The director wants the original specimen returned alive.",
+      "key": "bridge"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        228.954,
+        4.306,
+        -34
+      ],
+      "caption": "Isolate Cold stores",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "market1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        204.361,
+        89.425,
+        -34
+      ],
+      "caption": "Read the recorder",
+      "detail": "Every food crate is weighed twice. The second figure counts missing bands.",
+      "key": "market1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        158.955,
+        4.641,
+        -64
+      ],
+      "caption": "Isolate The counting house",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "market2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        239.183,
+        52.258,
+        -64
+      ],
+      "caption": "Read the recorder",
+      "detail": "A backdated delivery note lists the laboratory as a hungry household.",
+      "key": "market2"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        336.312,
+        -413.867,
+        -38
+      ],
+      "caption": "Isolate Filtration works",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "baths1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        294.429,
+        -333.706,
+        -38
+      ],
+      "caption": "Read the recorder",
+      "detail": "Someone diverted the swimming pool outflow to wash down a hidden floor.",
+      "key": "baths1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        309.152,
+        -387.29,
+        -73
+      ],
+      "caption": "Isolate Overflow cistern",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "baths2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        376.025,
+        -358.986,
+        -73
+      ],
+      "caption": "Read the recorder",
+      "detail": "Pressure recorders show the baths draining at exactly midnight.",
+      "key": "baths2"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        368.348,
+        453.591,
+        -42
+      ],
+      "caption": "Isolate Parcel tunnels",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "trams1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        347.129,
+        436.393,
+        -42
+      ],
+      "caption": "Read the recorder",
+      "detail": "One service still runs after closing. There are no return tickets.",
+      "key": "trams1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        388.794,
+        403.711,
+        -82
+      ],
+      "caption": "Isolate Sealed platform",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "trams2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        326.683,
+        486.272,
+        -82
+      ],
+      "caption": "Read the recorder",
+      "detail": "A timetable marks the secure lift as Platform Zero.",
+      "key": "trams2"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        957.324,
+        -775.582,
+        -34
+      ],
+      "caption": "Isolate Isolation suites",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "ward1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        923.147,
+        -867.02,
+        -34
+      ],
+      "caption": "Read the recorder",
+      "detail": "Every empty bed has the same patient number stitched into its pillow.",
+      "key": "ward1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        919.788,
+        -781.5,
+        -64
+      ],
+      "caption": "Isolate Theatre Nine",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "ward2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        885.61,
+        -872.938,
+        -64
+      ],
+      "caption": "Read the recorder",
+      "detail": "The notes call the patient a person. Someone crossed that out.",
+      "key": "ward2"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        1273.211,
+        159.898,
+        -38
+      ],
+      "caption": "Isolate Evidence vaults",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "court1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        1331.53,
+        85.743,
+        -38
+      ],
+      "caption": "Read the recorder",
+      "detail": "An unsigned recall order describes an escape through a letter box.",
+      "key": "court1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        1276.978,
+        125.101,
+        -73
+      ],
+      "caption": "Isolate Detention block",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "court2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        1327.764,
+        120.54,
+        -73
+      ],
+      "caption": "Read the recorder",
+      "detail": "A witness drew a blue, red and yellow figure on the inside of the cell.",
+      "key": "court2"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        1434.629,
+        -895.067,
+        -42
+      ],
+      "caption": "Isolate Botanical labs",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "glass1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        1347.719,
+        -844.604,
+        -42
+      ],
+      "caption": "Read the recorder",
+      "detail": "The plants are turning towards a cable under the floor.",
+      "key": "glass1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        1434.095,
+        -808.715,
+        -82
+      ],
+      "caption": "Isolate Growth engine",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "glass2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        1420.179,
+        -891.578,
+        -82
+      ],
+      "caption": "Read the recorder",
+      "detail": "In the margin of a growth chart a researcher wrote, He remembers us.",
+      "key": "glass2"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        1921.993,
+        677.381,
+        -34
+      ],
+      "caption": "Isolate Bonded stores",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "docks1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        1862.609,
+        650.003,
+        -34
+      ],
+      "caption": "Read the recorder",
+      "detail": "Crates of rubber went in. Only metal restraints came out.",
+      "key": "docks1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        1922.847,
+        640.391,
+        -64
+      ],
+      "caption": "Isolate The etching line",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "docks2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        1895.893,
+        724.791,
+        -64
+      ],
+      "caption": "Read the recorder",
+      "detail": "The customs ledger records a furnace below Crown Fell.",
+      "key": "docks2"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        2138.805,
+        -682.654,
+        -72
+      ],
+      "caption": "Isolate Thermal station",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "caldera1"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        2091.327,
+        -695.724,
+        -72
+      ],
+      "caption": "Read the recorder",
+      "detail": "Thermal scans show a room inside the old volcanic vent.",
+      "key": "caldera1"
+    },
+    {
+      "action": "isolate",
+      "at": [
+        2153.045,
+        -114.826,
+        -124
+      ],
+      "caption": "Isolate Core laboratory",
+      "detail": "Vent circuit isolated. The grating is safe.",
+      "key": "caldera2"
+    },
+    {
+      "action": "evidence",
+      "at": [
+        2145.221,
+        -165.212,
+        -124
+      ],
+      "caption": "Read the recorder",
+      "detail": "The last recording ends with a question. What if he chooses to stay free?",
+      "key": "caldera2"
+    },
+    {
+      "action": "record",
+      "at": [
+        190.112,
+        37.492,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "Ration Cellars   /   Rear service door",
+      "key": "market"
+    },
+    {
+      "action": "record",
+      "at": [
+        342.086,
+        -359.354,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "The Drowned Baths   /   Rear service door",
+      "key": "baths"
+    },
+    {
+      "action": "record",
+      "at": [
+        354.063,
+        417.081,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "The Last Platform   /   Rear service door",
+      "key": "trams"
+    },
+    {
+      "action": "record",
+      "at": [
+        693.516,
+        -282.835,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "The Broadcaster   /   Take the roof lift",
+      "key": "press"
+    },
+    {
+      "action": "record",
+      "at": [
+        928.878,
+        -813.474,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "White Ward   /   Rear service door",
+      "key": "ward"
+    },
+    {
+      "action": "record",
+      "at": [
+        1272.571,
+        128.648,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "The Under Court   /   Rear service door",
+      "key": "court"
+    },
+    {
+      "action": "record",
+      "at": [
+        1163.514,
+        -16.118,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "The Timekeeper   /   Take the roof lift",
+      "key": "clock"
+    },
+    {
+      "action": "record",
+      "at": [
+        1421.81,
+        -863.323,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "Rootworks   /   Rear service door",
+      "key": "glass"
+    },
+    {
+      "action": "record",
+      "at": [
+        1587.379,
+        -211.369,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "Director Zero   /   Take the roof lift",
+      "key": "tower"
+    },
+    {
+      "action": "record",
+      "at": [
+        1166.135,
+        703.684,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "Coil Marshal   /   Take the roof lift",
+      "key": "water"
+    },
+    {
+      "action": "record",
+      "at": [
+        1883.096,
+        672.482,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "Salt & Copper   /   Rear service door",
+      "key": "docks"
+    },
+    {
+      "action": "record",
+      "at": [
+        2142.628,
+        -678.484,
+        0.12
+      ],
+      "caption": "Check the city directory",
+      "detail": "Below Crown Fell   /   Rear service door",
+      "key": "caldera"
+    }
+  ],
+  "units": [
+    {
+      "name": "The Broadcaster",
+      "level": 8,
+      "at": [
+        703.52,
+        -291.831,
+        76
+      ],
+      "attack": "sweep",
+      "yaw": 0.023,
+      "radius": 11.5
+    },
+    {
+      "name": "The Timekeeper",
+      "level": 13,
+      "at": [
+        1154.782,
+        -26.353,
+        118
+      ],
+      "attack": "hands",
+      "yaw": -88.481,
+      "radius": 11.5
+    },
+    {
+      "name": "Coil Marshal",
+      "level": 16,
+      "at": [
+        1157.948,
+        693.008,
+        152
+      ],
+      "attack": "ring",
+      "yaw": -85.498,
+      "radius": 11.5
+    },
+    {
+      "name": "The Ash Surveyor",
+      "level": 20,
+      "at": [
+        2134.07,
+        -688.865,
+        185
+      ],
+      "attack": "salvo",
+      "yaw": -87.516,
+      "radius": 11.5
+    },
+    {
+      "name": "Director Zero",
+      "level": 25,
+      "at": [
+        1592.579,
+        -244.489,
+        264
+      ],
+      "attack": "cross",
+      "yaw": -8.431,
+      "radius": 11.5
+    },
+    {
+      "name": "Security drone / Ration Cellars",
+      "level": 2,
+      "at": [
+        201.15,
+        45.439,
+        -34
+      ],
+      "attack": "guard",
+      "yaw": 89.726,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Cold stores",
+      "level": 3,
+      "at": [
+        234.337,
+        84.281,
+        -34
+      ],
+      "attack": "guard",
+      "yaw": 89.726,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / Ration Cellars",
+      "level": 2,
+      "at": [
+        201.15,
+        45.439,
+        -64
+      ],
+      "attack": "guard",
+      "yaw": 89.726,
+      "radius": 6.8
+    },
+    {
+      "name": "Quartermaster",
+      "level": 5,
+      "at": [
+        234.337,
+        84.281,
+        -64
+      ],
+      "attack": "sweep",
+      "yaw": 89.726,
+      "radius": 10.7
+    },
+    {
+      "name": "Security drone / The Drowned Baths",
+      "level": 3,
+      "at": [
+        328.628,
+        -357.379,
+        -38
+      ],
+      "attack": "guard",
+      "yaw": -134.379,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Filtration works",
+      "level": 5,
+      "at": [
+        328.776,
+        -305.755,
+        -38
+      ],
+      "attack": "guard",
+      "yaw": -134.379,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / The Drowned Baths",
+      "level": 4,
+      "at": [
+        355.905,
+        -329.504,
+        -73
+      ],
+      "attack": "guard",
+      "yaw": -134.379,
+      "radius": 6.8
+    },
+    {
+      "name": "Drain Keeper",
+      "level": 7,
+      "at": [
+        355.819,
+        -386.784,
+        -73
+      ],
+      "attack": "ring",
+      "yaw": -134.379,
+      "radius": 10.7
+    },
+    {
+      "name": "Security drone / The Last Platform",
+      "level": 5,
+      "at": [
+        315.524,
+        449.279,
+        -42
+      ],
+      "attack": "guard",
+      "yaw": 152.775,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Parcel tunnels",
+      "level": 7,
+      "at": [
+        385.746,
+        410.902,
+        -42
+      ],
+      "attack": "guard",
+      "yaw": 152.775,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / The Last Platform",
+      "level": 6,
+      "at": [
+        315.524,
+        449.279,
+        -82
+      ],
+      "attack": "guard",
+      "yaw": 152.775,
+      "radius": 6.8
+    },
+    {
+      "name": "Night Conductor",
+      "level": 9,
+      "at": [
+        365.3,
+        460.782,
+        -82
+      ],
+      "attack": "salvo",
+      "yaw": 152.775,
+      "radius": 10.7
+    },
+    {
+      "name": "Security drone / White Ward",
+      "level": 8,
+      "at": [
+        919.258,
+        -823.09,
+        -34
+      ],
+      "attack": "guard",
+      "yaw": -81.041,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Isolation suites",
+      "level": 10,
+      "at": [
+        889.771,
+        -867.22,
+        -34
+      ],
+      "attack": "guard",
+      "yaw": -81.041,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / White Ward",
+      "level": 9,
+      "at": [
+        881.722,
+        -829.008,
+        -64
+      ],
+      "attack": "guard",
+      "yaw": -81.041,
+      "radius": 6.8
+    },
+    {
+      "name": "Chief Registrar",
+      "level": 12,
+      "at": [
+        927.307,
+        -861.303,
+        -64
+      ],
+      "attack": "cross",
+      "yaw": -81.041,
+      "radius": 10.7
+    },
+    {
+      "name": "Security drone / The Under Court",
+      "level": 10,
+      "at": [
+        1285.474,
+        83.776,
+        -38
+      ],
+      "attack": "guard",
+      "yaw": 6.178,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Evidence vaults",
+      "level": 12,
+      "at": [
+        1322.255,
+        124.973,
+        -38
+      ],
+      "attack": "guard",
+      "yaw": 6.178,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / The Under Court",
+      "level": 11,
+      "at": [
+        1316.715,
+        157.566,
+        -73
+      ],
+      "attack": "guard",
+      "yaw": 6.178,
+      "radius": 6.8
+    },
+    {
+      "name": "The Adjudicator",
+      "level": 14,
+      "at": [
+        1326.021,
+        90.176,
+        -73
+      ],
+      "attack": "hands",
+      "yaw": 6.178,
+      "radius": 10.7
+    },
+    {
+      "name": "Security drone / Rootworks",
+      "level": 12,
+      "at": [
+        1391.262,
+        -824.185,
+        -42
+      ],
+      "attack": "guard",
+      "yaw": -151.3,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Botanical labs",
+      "level": 14,
+      "at": [
+        1372.754,
+        -879.92,
+        -42
+      ],
+      "attack": "guard",
+      "yaw": -151.3,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / Rootworks",
+      "level": 13,
+      "at": [
+        1409.511,
+        -857.516,
+        -82
+      ],
+      "attack": "guard",
+      "yaw": -151.3,
+      "radius": 6.8
+    },
+    {
+      "name": "The Conservator",
+      "level": 16,
+      "at": [
+        1462.928,
+        -873.873,
+        -82
+      ],
+      "attack": "sweep",
+      "yaw": -151.3,
+      "radius": 10.7
+    },
+    {
+      "name": "Security drone / Salt & Copper",
+      "level": 14,
+      "at": [
+        1894.762,
+        643.744,
+        -34
+      ],
+      "attack": "guard",
+      "yaw": 91.322,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Bonded stores",
+      "level": 16,
+      "at": [
+        1856.872,
+        681.88,
+        -34
+      ],
+      "attack": "guard",
+      "yaw": 91.322,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / Salt & Copper",
+      "level": 15,
+      "at": [
+        1893.909,
+        680.734,
+        -64
+      ],
+      "attack": "guard",
+      "yaw": 91.322,
+      "radius": 6.8
+    },
+    {
+      "name": "Brass Collector",
+      "level": 18,
+      "at": [
+        1856.019,
+        718.87,
+        -64
+      ],
+      "attack": "salvo",
+      "yaw": 91.322,
+      "radius": 10.7
+    },
+    {
+      "name": "Security drone / Below Crown Fell",
+      "level": 19,
+      "at": [
+        2092.331,
+        -649.637,
+        -72
+      ],
+      "attack": "guard",
+      "yaw": -87.516,
+      "radius": 6.8
+    },
+    {
+      "name": "Sentinel / Thermal station",
+      "level": 21,
+      "at": [
+        2097.796,
+        -729.475,
+        -72
+      ],
+      "attack": "guard",
+      "yaw": -87.516,
+      "radius": 10.7
+    },
+    {
+      "name": "Vault guard / Below Crown Fell",
+      "level": 20,
+      "at": [
+        2185.879,
+        -156.442,
+        -124
+      ],
+      "attack": "guard",
+      "yaw": -87.516,
+      "radius": 6.8
+    },
+    {
+      "name": "The Kiln Heart",
+      "level": 23,
+      "at": [
+        2112.036,
+        -161.647,
+        -124
+      ],
+      "attack": "ring",
+      "yaw": -87.516,
+      "radius": 10.7
+    },
+    {
+      "name": "Penny Public Baths patrol",
+      "level": 2,
+      "at": [
+        358.264,
+        -351.4,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": -134.379,
+      "radius": 5.5
+    },
+    {
+      "name": "Chapel Cross Station patrol",
+      "level": 3,
+      "at": [
+        366.435,
+        403.969,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": 152.775,
+      "radius": 5.5
+    },
+    {
+      "name": "Evening Press patrol",
+      "level": 3,
+      "at": [
+        676.514,
+        -276.842,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": 0.023,
+      "radius": 5.5
+    },
+    {
+      "name": "St Anne’s Infirmary patrol",
+      "level": 4,
+      "at": [
+        932.157,
+        -795.747,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": -81.041,
+      "radius": 5.5
+    },
+    {
+      "name": "Crown Records Office patrol",
+      "level": 4,
+      "at": [
+        1255.024,
+        132.783,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": 6.178,
+      "radius": 5.5
+    },
+    {
+      "name": "Municipal Clock patrol",
+      "level": 5,
+      "at": [
+        1169.061,
+        1.035,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": -88.481,
+      "radius": 5.5
+    },
+    {
+      "name": "Thorn College patrol",
+      "level": 5,
+      "at": [
+        1439.603,
+        -860.422,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": -151.3,
+      "radius": 5.5
+    },
+    {
+      "name": "Directorate Towers patrol",
+      "level": 6,
+      "at": [
+        1571.442,
+        -202.941,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": -8.431,
+      "radius": 5.5
+    },
+    {
+      "name": "Southbank Exchange patrol",
+      "level": 6,
+      "at": [
+        1170.782,
+        721.102,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": -85.498,
+      "radius": 5.5
+    },
+    {
+      "name": "Brass Docks Customs patrol",
+      "level": 7,
+      "at": [
+        1877.49,
+        655.348,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": 91.322,
+      "radius": 5.5
+    },
+    {
+      "name": "Crown Fell Observatory patrol",
+      "level": 7,
+      "at": [
+        2147.886,
+        -661.24,
+        0.0
+      ],
+      "attack": "guard",
+      "yaw": -87.516,
+      "radius": 5.5
+    }
+  ],
+  "areas": [
+    {
+      "name": "Evening Press",
+      "at": [
+        703.52,
+        -291.831,
+        76
+      ],
+      "radius": 22,
+      "kind": "roof"
+    },
+    {
+      "name": "Municipal Clock",
+      "at": [
+        1154.782,
+        -26.353,
+        118
+      ],
+      "radius": 22,
+      "kind": "roof"
+    },
+    {
+      "name": "Southbank Exchange",
+      "at": [
+        1157.948,
+        693.008,
+        152
+      ],
+      "radius": 22,
+      "kind": "roof"
+    },
+    {
+      "name": "Crown Fell Observatory",
+      "at": [
+        2134.07,
+        -688.865,
+        185
+      ],
+      "radius": 22,
+      "kind": "roof"
+    },
+    {
+      "name": "Directorate Towers",
+      "at": [
+        1592.579,
+        -244.489,
+        264
+      ],
+      "radius": 22,
+      "kind": "roof"
+    },
+    {
+      "name": "Ration Cellars / Cold stores",
+      "at": [
+        199.16,
+        47.449,
+        -34
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "Ration Cellars / The counting house",
+      "at": [
+        199.16,
+        47.449,
+        -64
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "The Drowned Baths / Filtration works",
+      "at": [
+        328.659,
+        -360.207,
+        -38
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "The Drowned Baths / Overflow cistern",
+      "at": [
+        328.659,
+        -360.207,
+        -73
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "The Last Platform / Parcel tunnels",
+      "at": [
+        349.288,
+        429.659,
+        -42
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "The Last Platform / Sealed platform",
+      "at": [
+        349.288,
+        429.659,
+        -82
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "White Ward / Isolation suites",
+      "at": [
+        921.545,
+        -824.754,
+        -34
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "White Ward / Theatre Nine",
+      "at": [
+        921.545,
+        -824.754,
+        -64
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "The Under Court / Evidence vaults",
+      "at": [
+        1283.481,
+        120.776,
+        -38
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "The Under Court / Detention block",
+      "at": [
+        1283.481,
+        120.776,
+        -73
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "Rootworks / Botanical labs",
+      "at": [
+        1408.717,
+        -860.231,
+        -42
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "Rootworks / Growth engine",
+      "at": [
+        1408.717,
+        -860.231,
+        -82
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "Salt & Copper / Bonded stores",
+      "at": [
+        1891.863,
+        682.687,
+        -34
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "Salt & Copper / The etching line",
+      "at": [
+        1891.863,
+        682.687,
+        -64
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "Below Crown Fell / Thermal station",
+      "at": [
+        2134.07,
+        -688.865,
+        -72
+      ],
+      "radius": 90,
+      "kind": "underground"
+    },
+    {
+      "name": "Below Crown Fell / Core laboratory",
+      "at": [
+        2150.0,
+        -160.0,
+        -124
+      ],
+      "radius": 90,
+      "kind": "underground"
+    }
+  ],
+  "danger": [
+    {
+      "at": [
+        234.16,
+        47.282,
+        -34
+      ],
+      "yaw": 89.726,
+      "size": [
+        9,
+        6
+      ],
+      "key": "market1",
+      "kind": "chemical",
+      "damage": 8
+    },
+    {
+      "at": [
+        164.16,
+        47.616,
+        -64
+      ],
+      "yaw": 89.726,
+      "size": [
+        9,
+        6
+      ],
+      "key": "market2",
+      "kind": "chemical",
+      "damage": 11
+    },
+    {
+      "at": [
+        301.382,
+        -388.081,
+        -38
+      ],
+      "yaw": -134.379,
+      "size": [
+        9,
+        6
+      ],
+      "key": "baths1",
+      "kind": "chemical",
+      "damage": 8
+    },
+    {
+      "at": [
+        328.659,
+        -360.207,
+        -73
+      ],
+      "yaw": -134.379,
+      "size": [
+        9,
+        6
+      ],
+      "key": "baths2",
+      "kind": "chemical",
+      "damage": 11
+    },
+    {
+      "at": [
+        328.842,
+        479.539,
+        -42
+      ],
+      "yaw": 152.775,
+      "size": [
+        9,
+        6
+      ],
+      "key": "trams1",
+      "kind": "hot",
+      "damage": 8
+    },
+    {
+      "at": [
+        349.288,
+        429.659,
+        -82
+      ],
+      "yaw": 152.775,
+      "size": [
+        9,
+        6
+      ],
+      "key": "trams2",
+      "kind": "hot",
+      "damage": 11
+    },
+    {
+      "at": [
+        915.783,
+        -788.205,
+        -34
+      ],
+      "yaw": -81.041,
+      "size": [
+        9,
+        6
+      ],
+      "key": "ward1",
+      "kind": "chemical",
+      "damage": 8
+    },
+    {
+      "at": [
+        921.545,
+        -824.754,
+        -64
+      ],
+      "yaw": -81.041,
+      "size": [
+        9,
+        6
+      ],
+      "key": "ward2",
+      "kind": "chemical",
+      "damage": 11
+    },
+    {
+      "at": [
+        1283.481,
+        120.776,
+        -38
+      ],
+      "yaw": 6.178,
+      "size": [
+        9,
+        6
+      ],
+      "key": "court1",
+      "kind": "chemical",
+      "damage": 8
+    },
+    {
+      "at": [
+        1279.714,
+        155.573,
+        -73
+      ],
+      "yaw": 6.178,
+      "size": [
+        9,
+        6
+      ],
+      "key": "court2",
+      "kind": "chemical",
+      "damage": 11
+    },
+    {
+      "at": [
+        1408.717,
+        -860.231,
+        -42
+      ],
+      "yaw": -151.3,
+      "size": [
+        9,
+        6
+      ],
+      "key": "glass1",
+      "kind": "chemical",
+      "damage": 8
+    },
+    {
+      "at": [
+        1444.68,
+        -840.542,
+        -82
+      ],
+      "yaw": -151.3,
+      "size": [
+        9,
+        6
+      ],
+      "key": "glass2",
+      "kind": "chemical",
+      "damage": 11
+    },
+    {
+      "at": [
+        1891.863,
+        682.687,
+        -34
+      ],
+      "yaw": 91.322,
+      "size": [
+        9,
+        6
+      ],
+      "key": "docks1",
+      "kind": "hot",
+      "damage": 8
+    },
+    {
+      "at": [
+        1926.854,
+        683.494,
+        -64
+      ],
+      "yaw": 91.322,
+      "size": [
+        9,
+        6
+      ],
+      "key": "docks2",
+      "kind": "hot",
+      "damage": 11
+    },
+    {
+      "at": [
+        2132.38,
+        -649.902,
+        -72
+      ],
+      "yaw": -87.516,
+      "size": [
+        9,
+        6
+      ],
+      "key": "caldera1",
+      "kind": "hot",
+      "damage": 8
+    },
+    {
+      "at": [
+        2186.274,
+        -119.39,
+        -124
+      ],
+      "yaw": -87.516,
+      "size": [
+        9,
+        6
+      ],
+      "key": "caldera2",
+      "kind": "hot",
+      "damage": 11
+    }
+  ],
+  "targets": [
+    [
+      1722.597,
+      -205.251,
+      0.04
+    ],
+    [
+      1812.38,
+      -495.237,
+      0.04
+    ],
+    [
+      2033.754,
+      -627.959,
+      0.04
+    ],
+    [
+      2336.082,
+      -564.217,
+      0.04
+    ],
+    [
+      2529.228,
+      -315.771,
+      0.04
+    ],
+    [
+      2575.515,
+      -54.744,
+      0.04
+    ],
+    [
+      2428.825,
+      203.01,
+      0.04
+    ],
+    [
+      2053.543,
+      306.923,
+      0.04
+    ],
+    [
+      1803.154,
+      133.212,
+      0.04
+    ]
+  ],
+  "levels": [
+    {
+      "id": "market1",
+      "name": "Cold stores",
+      "style": "store",
+      "centre": [
+        199.16,
+        47.449
+      ],
+      "yaw": 89.726,
+      "z": -34,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            -37,
+            0
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "1",
+          "xy": [
+            -37,
+            -35
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            0,
+            -35
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            37,
+            0
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            37,
+            -35
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "1",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "3",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "2",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        202.964,
+        6.43,
+        -34
+      ],
+      "hatch": [
+        194.184,
+        52.473,
+        -34
+      ]
+    },
+    {
+      "id": "market2",
+      "name": "The counting house",
+      "style": "store",
+      "centre": [
+        199.16,
+        47.449
+      ],
+      "yaw": 89.726,
+      "z": -64,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            -37,
+            0
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "1",
+          "xy": [
+            -37,
+            35
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            0,
+            35
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            0,
+            -35
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "9",
+          "xy": [
+            37,
+            -35
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "1",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "8",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "9",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        202.964,
+        6.43,
+        -64
+      ],
+      "hatch": [
+        194.184,
+        52.473,
+        -64
+      ]
+    },
+    {
+      "id": "baths1",
+      "name": "Filtration works",
+      "style": "water",
+      "centre": [
+        328.659,
+        -360.207
+      ],
+      "yaw": -134.379,
+      "z": -38,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            0,
+            38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "7",
+          "xy": [
+            39,
+            38
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            39,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            0,
+            -38
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            -39,
+            -38
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "7",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "7",
+          "dst": "8",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "3",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        }
+      ],
+      "arrival": [
+        355.757,
+        -381.128,
+        -38
+      ],
+      "hatch": [
+        328.736,
+        -367.278,
+        -38
+      ]
+    },
+    {
+      "id": "baths2",
+      "name": "Overflow cistern",
+      "style": "water",
+      "centre": [
+        328.659,
+        -360.207
+      ],
+      "yaw": -134.379,
+      "z": -73,
+      "rooms": [
+        {
+          "id": "7",
+          "xy": [
+            39,
+            -38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            39,
+            0
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            -39,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            -39,
+            38
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            0,
+            38
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "7",
+          "dst": "8",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "2",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "3",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "6",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        }
+      ],
+      "arrival": [
+        274.161,
+        -355.848,
+        -73
+      ],
+      "hatch": [
+        356.012,
+        -339.403,
+        -73
+      ]
+    },
+    {
+      "id": "trams1",
+      "name": "Parcel tunnels",
+      "style": "rail",
+      "centre": [
+        349.288,
+        429.659
+      ],
+      "yaw": 152.775,
+      "z": -42,
+      "rooms": [
+        {
+          "id": "1",
+          "xy": [
+            -41,
+            -35
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            0,
+            -35
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            41,
+            -35
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            41,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "4",
+          "xy": [
+            -41,
+            0
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "3",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "6",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "5",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "4",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "1",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            0,
+            1
+          ]
+        }
+      ],
+      "arrival": [
+        407.145,
+        443.752,
+        -42
+      ],
+      "hatch": [
+        306.097,
+        446.257,
+        -42
+      ]
+    },
+    {
+      "id": "trams2",
+      "name": "Sealed platform",
+      "style": "rail",
+      "centre": [
+        349.288,
+        429.659
+      ],
+      "yaw": 152.775,
+      "z": -82,
+      "rooms": [
+        {
+          "id": "1",
+          "xy": [
+            -41,
+            35
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "4",
+          "xy": [
+            -41,
+            0
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            41,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "9",
+          "xy": [
+            41,
+            -35
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            0,
+            -35
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "1",
+          "dst": "4",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "9",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "9",
+          "dst": "8",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            0,
+            1
+          ]
+        }
+      ],
+      "arrival": [
+        375.121,
+        381.506,
+        -82
+      ],
+      "hatch": [
+        306.097,
+        446.257,
+        -82
+      ]
+    },
+    {
+      "id": "ward1",
+      "name": "Isolation suites",
+      "style": "ward",
+      "centre": [
+        921.545,
+        -824.754
+      ],
+      "yaw": -81.041,
+      "z": -34,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            0,
+            38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "1",
+          "xy": [
+            -37,
+            38
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            -37,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            37,
+            0
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "9",
+          "xy": [
+            37,
+            -38
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "1",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "8",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "9",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        }
+      ],
+      "arrival": [
+        954.507,
+        -815.508,
+        -34
+      ],
+      "hatch": [
+        927.263,
+        -828.914,
+        -34
+      ]
+    },
+    {
+      "id": "ward2",
+      "name": "Theatre Nine",
+      "style": "ward",
+      "centre": [
+        921.545,
+        -824.754
+      ],
+      "yaw": -81.041,
+      "z": -64,
+      "rooms": [
+        {
+          "id": "1",
+          "xy": [
+            -37,
+            -38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            -37,
+            0
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "4",
+          "xy": [
+            0,
+            -38
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "7",
+          "xy": [
+            37,
+            -38
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            37,
+            0
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "4",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "7",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "7",
+          "dst": "8",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "1",
+          "dst": "4",
+          "along": [
+            1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        873.673,
+        -790.795,
+        -64
+      ],
+      "hatch": [
+        889.726,
+        -834.832,
+        -64
+      ]
+    },
+    {
+      "id": "court1",
+      "name": "Evidence vaults",
+      "style": "cells",
+      "centre": [
+        1283.481,
+        120.776
+      ],
+      "yaw": 6.178,
+      "z": -38,
+      "rooms": [
+        {
+          "id": "7",
+          "xy": [
+            -39,
+            35
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            0,
+            35
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            0,
+            -35
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            39,
+            -35
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            39,
+            0
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "7",
+          "dst": "8",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "2",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "3",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "6",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "5",
+          "along": [
+            -1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        1237.395,
+        146.968,
+        -38
+      ],
+      "hatch": [
+        1291.68,
+        91.488,
+        -38
+      ]
+    },
+    {
+      "id": "court2",
+      "name": "Detention block",
+      "style": "cells",
+      "centre": [
+        1283.481,
+        120.776
+      ],
+      "yaw": 6.178,
+      "z": -73,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            -39,
+            0
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            0,
+            35
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            39,
+            35
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            39,
+            0
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "9",
+          "xy": [
+            39,
+            -35
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "2",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "3",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "6",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "9",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        1241.161,
+        112.172,
+        -73
+      ],
+      "hatch": [
+        1322.921,
+        165.279,
+        -73
+      ]
+    },
+    {
+      "id": "glass1",
+      "name": "Botanical labs",
+      "style": "glass",
+      "centre": [
+        1408.717,
+        -860.231
+      ],
+      "yaw": -151.3,
+      "z": -42,
+      "rooms": [
+        {
+          "id": "1",
+          "xy": [
+            -41,
+            38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "4",
+          "xy": [
+            0,
+            38
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            0,
+            -38
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "9",
+          "xy": [
+            41,
+            -38
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            41,
+            0
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "1",
+          "dst": "4",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "9",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "9",
+          "dst": "8",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            -1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        1464.516,
+        -868.444,
+        -42
+      ],
+      "hatch": [
+        1388.484,
+        -833.686,
+        -42
+      ]
+    },
+    {
+      "id": "glass2",
+      "name": "Growth engine",
+      "style": "glass",
+      "centre": [
+        1408.717,
+        -860.231
+      ],
+      "yaw": -151.3,
+      "z": -82,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            0,
+            -38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "1",
+          "xy": [
+            -41,
+            -38
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            -41,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            0,
+            38
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            -41,
+            38
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "1",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "3",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "2",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            0,
+            1
+          ]
+        }
+      ],
+      "arrival": [
+        1392.056,
+        -821.47,
+        -82
+      ],
+      "hatch": [
+        1406.732,
+        -867.018,
+        -82
+      ]
+    },
+    {
+      "id": "docks1",
+      "name": "Bonded stores",
+      "style": "works",
+      "centre": [
+        1891.863,
+        682.687
+      ],
+      "yaw": 91.322,
+      "z": -34,
+      "rooms": [
+        {
+          "id": "1",
+          "xy": [
+            -37,
+            -35
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            0,
+            -35
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "4",
+          "xy": [
+            -37,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "7",
+          "xy": [
+            -37,
+            35
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            0,
+            35
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "4",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "7",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "7",
+          "dst": "8",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "1",
+          "dst": "4",
+          "along": [
+            0,
+            1
+          ]
+        }
+      ],
+      "arrival": [
+        1931.799,
+        642.598,
+        -34
+      ],
+      "hatch": [
+        1887.603,
+        650.58,
+        -34
+      ]
+    },
+    {
+      "id": "docks2",
+      "name": "The etching line",
+      "style": "works",
+      "centre": [
+        1891.863,
+        682.687
+      ],
+      "yaw": 91.322,
+      "z": -64,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            -37,
+            0
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "7",
+          "xy": [
+            -37,
+            -35
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "8",
+          "xy": [
+            0,
+            -35
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            37,
+            0
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            37,
+            35
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              -1
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "7",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "7",
+          "dst": "8",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "8",
+          "dst": "5",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "3",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        1896.808,
+        641.79,
+        -64
+      ],
+      "hatch": [
+        1886.749,
+        687.57,
+        -64
+      ]
+    },
+    {
+      "id": "caldera1",
+      "name": "Thermal station",
+      "style": "lava",
+      "centre": [
+        2134.07,
+        -688.865
+      ],
+      "yaw": -87.516,
+      "z": -72,
+      "rooms": [
+        {
+          "id": "4",
+          "xy": [
+            0,
+            38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            -39,
+            0
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            -39,
+            -38
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            0,
+            -38
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "9",
+          "xy": [
+            39,
+            -38
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "4",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "2",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "3",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "6",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "9",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "6",
+          "along": [
+            0,
+            -1
+          ]
+        }
+      ],
+      "arrival": [
+        2167.865,
+        -683.395,
+        -72
+      ],
+      "hatch": [
+        2099.627,
+        -656.327,
+        -72
+      ]
+    },
+    {
+      "id": "caldera2",
+      "name": "Core laboratory",
+      "style": "lava",
+      "centre": [
+        2150,
+        -160
+      ],
+      "yaw": -87.516,
+      "z": -124,
+      "rooms": [
+        {
+          "id": "1",
+          "xy": [
+            -39,
+            -38
+          ],
+          "size": 20,
+          "role": "access",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "2",
+          "xy": [
+            -39,
+            0
+          ],
+          "size": 22,
+          "role": "valve",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "3",
+          "xy": [
+            -39,
+            38
+          ],
+          "size": 20,
+          "role": "gallery",
+          "open": [
+            [
+              0,
+              -1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "6",
+          "xy": [
+            0,
+            38
+          ],
+          "size": 22,
+          "role": "vault",
+          "open": [
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "id": "5",
+          "xy": [
+            0,
+            0
+          ],
+          "size": 20,
+          "role": "archive",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "4",
+          "xy": [
+            0,
+            -38
+          ],
+          "size": 26,
+          "role": "custodian",
+          "open": [
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "src": "1",
+          "dst": "2",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "3",
+          "along": [
+            0,
+            1
+          ]
+        },
+        {
+          "src": "3",
+          "dst": "6",
+          "along": [
+            1,
+            0
+          ]
+        },
+        {
+          "src": "6",
+          "dst": "5",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "5",
+          "dst": "4",
+          "along": [
+            0,
+            -1
+          ]
+        },
+        {
+          "src": "4",
+          "dst": "1",
+          "along": [
+            -1,
+            0
+          ]
+        },
+        {
+          "src": "2",
+          "dst": "5",
+          "along": [
+            1,
+            0
+          ]
+        }
+      ],
+      "arrival": [
+        2106.176,
+        -118.861,
+        -124
+      ],
+      "hatch": [
+        2193.176,
+        -163.132,
+        -124
+      ]
+    }
+  ],
+  "volcano": [
+    2150,
+    -160,
+    397
+  ]
+}

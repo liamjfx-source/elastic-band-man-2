@@ -1,0 +1,414 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 2400 1600">
+<rect x="0" y="0" width="2400" height="1600" fill="#10171f" rx="0"/>
+<circle cx="119" cy="122" r="55" fill="none" stroke="#ff6953" stroke-width="10"/>
+<rect x="107" y="53" width="24" height="138" fill="#10171f" rx="0"/>
+<rect x="113" y="74" width="12" height="96" fill="#f9ead3" rx="0"/>
+<text x="215" y="73" font-family="DejaVu Sans" letter-spacing="2" font-size="18" font-weight="bold" fill="#a8b7bb" text-anchor="start">ELASTIC BAND MAN    /    HOSTILE CITY                                      02   /   02</text>
+<text x="210" y="158" font-family="DejaVu Sans" letter-spacing="0" font-size="80" font-weight="bold" fill="#f9ead3" text-anchor="start">Beneath Calderwick</text>
+<text x="214" y="206" font-family="DejaVu Sans" letter-spacing="0" font-size="23" font-weight="normal" fill="#a8b7bb" text-anchor="start">Follow the public lift or find the hidden shaft.</text>
+<text x="1496" y="121" font-family="DejaVu Sans" letter-spacing="0" font-size="50" font-weight="bold" fill="#71ded7" text-anchor="start">8</text>
+<text x="1496" y="167" font-family="DejaVu Sans" letter-spacing="1" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="start">DUNGEONS</text>
+<text x="1784" y="121" font-family="DejaVu Sans" letter-spacing="0" font-size="50" font-weight="bold" fill="#f9ead3" text-anchor="start">96</text>
+<text x="1784" y="167" font-family="DejaVu Sans" letter-spacing="1" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="start">ROOMS</text>
+<text x="2072" y="121" font-family="DejaVu Sans" letter-spacing="0" font-size="50" font-weight="bold" fill="#ff6953" text-anchor="start">−124 m</text>
+<text x="2072" y="167" font-family="DejaVu Sans" letter-spacing="1" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="start">DEEPEST VAULT</text>
+<rect x="62" y="238" width="2276" height="2" fill="#39444a" rx="0"/>
+<rect x="64" y="273" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="89" y="319" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">Ration Cellars</text>
+<text x="89" y="355" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">Ferry Gate Market</text>
+<text x="209" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−34 m</text>
+<path d="M129.4,536.0 129.4,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M129.4,460.8 209.0,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209.0,460.8 209.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209.0,536.0 288.6,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M288.6,536.0 288.6,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M288.6,460.8 209.0,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M129.4,536.0 209.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="108.44999999999999" y="515.0" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="129.45" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="106.35" y="437.65" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="129.45" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="188.0" y="439.75" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="209.0" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="185.9" y="512.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="209.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="267.55" y="515.0" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="288.55" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="261.25" y="433.45" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="288.55" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="209" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Cold stores</text>
+<text x="472" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−64 m</text>
+<path d="M392.4,536.0 392.4,611.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M392.4,611.2 472.0,611.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M472.0,611.2 472.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M472.0,536.0 472.0,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M472.0,460.8 551.5,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M392.4,536.0 472.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="371.45" y="515.0" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="392.45" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="369.34999999999997" y="588.15" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="392.45" y="617.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="451.0" y="590.25" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="472.0" y="617.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="448.9" y="512.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="472.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="451.0" y="439.75" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="472.0" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="524.25" y="433.45" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="551.55" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="472" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">The counting house</text>
+<rect x="89" y="722" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="89" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">Quartermaster</text>
+<text x="589" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 5</text>
+<rect x="638" y="273" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="663" y="319" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">The Drowned Baths</text>
+<text x="663" y="355" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">Penny Public Baths</text>
+<text x="783" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−38 m</text>
+<path d="M783.0,617.7 866.9,617.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M866.9,617.7 866.9,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M866.9,536.0 783.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M783.0,536.0 783.0,454.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M783.0,454.3 699.1,454.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M783.0,617.7 783.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="762.0" y="596.7" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="783.0" y="623.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="843.75" y="594.6" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="866.85" y="623.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="845.85" y="515.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="866.85" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="759.9" y="512.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="783.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="762.0" y="433.3" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="783.0" y="460.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="671.85" y="427.0" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="699.15" y="460.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="783" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Filtration works</text>
+<text x="1046" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−73 m</text>
+<path d="M1129.8,454.3 1129.8,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1129.8,536.0 1046.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1046.0,536.0 962.1,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M962.1,536.0 962.1,617.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M962.1,617.7 1046.0,617.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1046.0,617.7 1046.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1108.85" y="433.3" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1129.85" y="460.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="1106.75" y="512.9" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="1129.85" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="1025.0" y="515.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="1046.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="939.05" y="512.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="962.15" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="941.15" y="596.7" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="962.15" y="623.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="1018.7" y="590.4000000000001" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="1046.0" y="623.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="1046" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Overflow cistern</text>
+<rect x="663" y="722" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="663" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">Drain Keeper</text>
+<text x="1163" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 7</text>
+<rect x="1212" y="273" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="1237" y="319" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">The Last Platform</text>
+<text x="1237" y="355" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">Chapel Cross Station</text>
+<text x="1357" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−42 m</text>
+<path d="M1268.8,460.8 1357.0,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1357.0,460.8 1445.2,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1445.2,460.8 1445.2,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1445.2,536.0 1357.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1357.0,536.0 1268.8,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1268.8,536.0 1268.8,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1357.0,460.8 1357.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1247.85" y="439.75" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1268.85" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="1333.9" y="437.65" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="1357.0" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="1424.15" y="439.75" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="1445.15" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="1422.0500000000002" y="512.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="1445.15" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="1336.0" y="515.0" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="1357.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="1241.55" y="508.7" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="1268.85" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="1357" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Parcel tunnels</text>
+<text x="1620" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−82 m</text>
+<path d="M1531.8,611.2 1531.8,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1531.8,536.0 1620.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1620.0,536.0 1708.2,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1708.2,536.0 1708.2,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1708.2,460.8 1620.0,460.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1620.0,460.8 1620.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1510.85" y="590.25" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1531.85" y="617.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="1508.75" y="512.9" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="1531.85" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="1599.0" y="515.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="1620.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="1685.0500000000002" y="512.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="1708.15" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="1687.15" y="439.75" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="1708.15" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="1592.7" y="433.45" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="1620.0" y="466.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="1620" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Sealed platform</text>
+<rect x="1237" y="722" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="1237" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">Night Conductor</text>
+<text x="1737" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 9</text>
+<rect x="1786" y="273" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="1811" y="319" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">White Ward</text>
+<text x="1811" y="355" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">St Anne’s Infirmary</text>
+<text x="1931" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−34 m</text>
+<path d="M1931.0,617.7 1851.5,617.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1851.5,617.7 1851.5,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1851.5,536.0 1931.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1931.0,536.0 2010.5,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2010.5,536.0 2010.5,454.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1931.0,617.7 1931.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1910.0" y="596.7" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1931.0" y="623.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="1828.3500000000001" y="594.6" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="1851.45" y="623.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="1830.45" y="515.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="1851.45" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="1907.9" y="512.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="1931.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="1989.55" y="515.0" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="2010.55" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="1983.25" y="427.0" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="2010.55" y="460.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="1931" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Isolation suites</text>
+<text x="2194" y="406" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−64 m</text>
+<path d="M2114.4,454.3 2114.4,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2114.4,536.0 2194.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2194.0,536.0 2194.0,454.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2194.0,454.3 2273.6,454.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2273.6,454.3 2273.6,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2273.6,536.0 2194.0,536.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2114.4,454.3 2194.0,454.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="2093.45" y="433.3" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="2114.45" y="460.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="2091.35" y="512.9" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="2114.45" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="2173.0" y="515.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="2194.0" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="2170.9" y="431.2" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="2194.0" y="460.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="2252.55" y="433.3" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="2273.55" y="460.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="2246.25" y="508.7" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="2273.55" y="542.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="2194" y="688" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Theatre Nine</text>
+<rect x="1811" y="722" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="1811" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">Chief Registrar</text>
+<text x="2311" y="767" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 12</text>
+<rect x="64" y="817" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="89" y="863" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">The Under Court</text>
+<text x="89" y="899" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">Crown Records Office</text>
+<text x="209" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−38 m</text>
+<path d="M125.2,1155.2 209.0,1155.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209.0,1155.2 209.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209.0,1080.0 209.0,1004.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209.0,1004.8 292.9,1004.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M292.9,1004.8 292.9,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M292.9,1080.0 209.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="104.15" y="1134.25" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="125.15" y="1161.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="185.9" y="1132.15" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="209.0" y="1161.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="188.0" y="1059.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="209.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="185.9" y="981.65" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="209.0" y="1010.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="271.85" y="983.75" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="292.85" y="1010.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="265.55" y="1052.7" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="292.85" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="209" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Evidence vaults</text>
+<text x="472" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−73 m</text>
+<path d="M388.1,1080.0 472.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M472.0,1080.0 472.0,1155.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M472.0,1155.2 555.9,1155.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M555.9,1155.2 555.9,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M555.9,1080.0 555.9,1004.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M472.0,1080.0 555.9,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="367.15" y="1059.0" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="388.15" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="448.9" y="1056.9" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="472.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="451.0" y="1134.25" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="472.0" y="1161.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="532.75" y="1132.15" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="555.85" y="1161.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="534.85" y="1059.0" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="555.85" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="528.5500000000001" y="977.45" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="555.85" y="1010.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="472" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Detention block</text>
+<rect x="89" y="1266" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="89" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">The Adjudicator</text>
+<text x="589" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 14</text>
+<rect x="638" y="817" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="663" y="863" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">Rootworks</text>
+<text x="663" y="899" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">Thorn College</text>
+<text x="783" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−42 m</text>
+<path d="M694.9,1161.7 783.0,1161.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M783.0,1161.7 783.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M783.0,1080.0 783.0,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M783.0,998.3 871.1,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M871.1,998.3 871.1,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M871.1,1080.0 783.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="673.85" y="1140.7" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="694.85" y="1167.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="759.9" y="1138.6000000000001" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="783.0" y="1167.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="762.0" y="1059.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="783.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="759.9" y="975.1999999999999" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="783.0" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="850.15" y="977.3" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="871.15" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="843.85" y="1052.7" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="871.15" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="783" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Botanical labs</text>
+<text x="1046" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−82 m</text>
+<path d="M1046.0,998.3 957.9,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M957.9,998.3 957.9,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M957.9,1080.0 1046.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1046.0,1080.0 1046.0,1161.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1046.0,1161.7 957.9,1161.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M957.9,1161.7 957.9,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1046.0,998.3 1046.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1025.0" y="977.3" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1046.0" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="934.75" y="975.1999999999999" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="957.85" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="936.85" y="1059.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="957.85" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="1022.9" y="1056.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="1046.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="1025.0" y="1140.7" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="1046.0" y="1167.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="930.5500000000001" y="1134.4" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="957.85" y="1167.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="1046" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Growth engine</text>
+<rect x="663" y="1266" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="663" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">The Conservator</text>
+<text x="1163" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 16</text>
+<rect x="1212" y="817" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="1237" y="863" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">Salt &amp; Copper</text>
+<text x="1237" y="899" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">Brass Docks Customs</text>
+<text x="1357" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−34 m</text>
+<path d="M1277.5,1004.8 1357.0,1004.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1357.0,1004.8 1357.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1357.0,1080.0 1277.5,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1277.5,1080.0 1277.5,1155.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1277.5,1155.2 1357.0,1155.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1357.0,1155.2 1357.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1277.5,1004.8 1277.5,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1256.45" y="983.75" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1277.45" y="1010.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="1333.9" y="981.65" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="1357.0" y="1010.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="1336.0" y="1059.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="1357.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="1254.3500000000001" y="1056.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="1277.45" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="1256.45" y="1134.25" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="1277.45" y="1161.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="1329.7" y="1127.95" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="1357.0" y="1161.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="1357" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Bonded stores</text>
+<text x="1620" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−64 m</text>
+<path d="M1540.5,1080.0 1540.5,1004.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1540.5,1004.8 1620.0,1004.8" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1620.0,1004.8 1620.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1620.0,1080.0 1699.5,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1699.5,1080.0 1699.5,1155.2" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1540.5,1080.0 1620.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1519.45" y="1059.0" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1540.45" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="1517.3500000000001" y="981.65" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="1540.45" y="1010.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="1599.0" y="983.75" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="1620.0" y="1010.75" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="1596.9" y="1056.9" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="1620.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="1678.55" y="1059.0" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="1699.55" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="1672.25" y="1127.95" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="1699.55" y="1161.25" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="1620" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">The etching line</text>
+<rect x="1237" y="1266" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="1237" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">Brass Collector</text>
+<text x="1737" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 18</text>
+<rect x="1786" y="817" width="550" height="524" fill="#1b2a33" rx="15"/>
+<text x="1811" y="863" font-family="DejaVu Sans" letter-spacing="0" font-size="26" font-weight="bold" fill="#f9ead3" text-anchor="start">Below Crown Fell</text>
+<text x="1811" y="899" font-family="DejaVu Sans" letter-spacing="0" font-size="19" font-weight="normal" fill="#a8b7bb" text-anchor="start">Crown Fell Observatory</text>
+<text x="1931" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−72 m</text>
+<path d="M1931.0,1161.7 1931.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1931.0,1080.0 1847.2,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1847.2,1080.0 1847.2,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1847.2,998.3 1931.0,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1931.0,998.3 2014.8,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1931.0,1080.0 1931.0,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1910.0" y="1140.7" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="1931.0" y="1167.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="1907.9" y="1056.9" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="1931.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="1826.15" y="1059.0" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="1847.15" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="1824.0500000000002" y="975.1999999999999" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="1847.15" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="1910.0" y="977.3" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="1931.0" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="1987.55" y="971.0" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="2014.85" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="1931" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Thermal station</text>
+<text x="2194" y="950" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#71ded7" text-anchor="middle">−124 m</text>
+<path d="M2110.2,998.3 2110.2,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2110.2,1080.0 2110.2,1161.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2110.2,1161.7 2194.0,1161.7" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2194.0,1161.7 2194.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2194.0,1080.0 2194.0,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2194.0,998.3 2110.2,998.3" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2110.2,1080.0 2194.0,1080.0" stroke-width="8" stroke="#85929b" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="2089.15" y="977.3" width="42.0" height="42.0" fill="#f9ead3" rx="4"/>
+<text x="2110.15" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<rect x="2087.05" y="1056.9" width="46.2" height="46.2" fill="#669d9d" rx="4"/>
+<text x="2110.15" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<rect x="2089.15" y="1140.7" width="42.0" height="42.0" fill="#ffc669" rx="4"/>
+<text x="2110.15" y="1167.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<rect x="2170.9" y="1138.6000000000001" width="46.2" height="46.2" fill="#71ded7" rx="4"/>
+<text x="2194.0" y="1167.7" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<rect x="2173.0" y="1059.0" width="42.0" height="42.0" fill="#bbabcc" rx="4"/>
+<text x="2194.0" y="1086.0" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<rect x="2166.7" y="971.0" width="54.6" height="54.6" fill="#ff6953" rx="4"/>
+<text x="2194.0" y="1004.3" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="2194" y="1232" font-family="DejaVu Sans" letter-spacing="0" font-size="17" font-weight="bold" fill="#f9ead3" text-anchor="middle">Core laboratory</text>
+<rect x="1811" y="1266" width="500" height="1" fill="#40515a" rx="0"/>
+<text x="1811" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="21" font-weight="bold" fill="#ff6953" text-anchor="start">The Kiln Heart</text>
+<text x="2311" y="1311" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="bold" fill="#f9ead3" text-anchor="end">LV 23</text>
+<rect x="69" y="1389" width="37" height="37" fill="#f9ead3" rx="4"/>
+<text x="87" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#10171f" text-anchor="middle">L</text>
+<text x="123" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="normal" fill="#f9ead3" text-anchor="start">Lift</text>
+<rect x="393" y="1389" width="37" height="37" fill="#71ded7" rx="4"/>
+<text x="411" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#10171f" text-anchor="middle">H</text>
+<text x="447" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="normal" fill="#f9ead3" text-anchor="start">Hatch</text>
+<rect x="717" y="1389" width="37" height="37" fill="#669d9d" rx="4"/>
+<text x="735" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#10171f" text-anchor="middle">V</text>
+<text x="771" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="normal" fill="#f9ead3" text-anchor="start">Shut-off</text>
+<rect x="1041" y="1389" width="37" height="37" fill="#ffc669" rx="4"/>
+<text x="1059" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#10171f" text-anchor="middle">!</text>
+<text x="1095" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="normal" fill="#f9ead3" text-anchor="start">Hazard</text>
+<rect x="1365" y="1389" width="37" height="37" fill="#bbabcc" rx="4"/>
+<text x="1383" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#10171f" text-anchor="middle">R</text>
+<text x="1419" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="normal" fill="#f9ead3" text-anchor="start">Recorder</text>
+<rect x="1689" y="1389" width="37" height="37" fill="#ff6953" rx="4"/>
+<text x="1707" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#10171f" text-anchor="middle">G</text>
+<text x="1743" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="normal" fill="#f9ead3" text-anchor="start">Guard</text>
+<rect x="2013" y="1389" width="37" height="37" fill="#ff6953" rx="4"/>
+<text x="2031" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="18" font-weight="bold" fill="#10171f" text-anchor="middle">B</text>
+<text x="2067" y="1415" font-family="DejaVu Sans" letter-spacing="0" font-size="20" font-weight="normal" fill="#f9ead3" text-anchor="start">Boss</text>
+<rect x="62" y="1476" width="2276" height="2" fill="#39444a" rx="0"/>
+<text x="63" y="1535" font-family="DejaVu Sans" letter-spacing="0" font-size="22" font-weight="normal" fill="#f9ead3" text-anchor="start">Plans face each building’s rear wall. The gallery and its bypass stay open at any skill level.</text>
+<text x="2336" y="1535" font-family="DejaVu Sans" letter-spacing="1" font-size="16" font-weight="bold" fill="#a8b7bb" text-anchor="end">AUTHORING PLAN    /    UE 5.9     •     NATIVE FIT PENDING</text>
+</svg>

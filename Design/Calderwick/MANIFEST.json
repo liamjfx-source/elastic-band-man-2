@@ -1,0 +1,464 @@
+{
+  "schema": 1,
+  "task": "V2-025A",
+  "title": "Calderwick",
+  "source_revision": "f231d330392a4fa5cb22b02c0b0829f28bef0810",
+  "repository": "liamjfx-source/elastic-band-man-2",
+  "units": "Local metres and yaw degrees. UE world receipts in cm. Wavefront models Y up.",
+  "dependencies": [
+    "ElasticBandManV2 native UE 5.9, existing private combined donor with #37",
+    "Python 3.12 and Shapely 2.2.0 for offline geometry",
+    "UE Python, Geometry Script, Editor Scripting Utilities",
+    "Original project mesh helpers partly derived from Meridian #101 at 4eee09c11f015ad7567f27c852de51e5b3eb7bcc"
+  ],
+  "exclusions": [
+    "This self-referential inventory",
+    "Private world, profiles, captures and generated UE packages"
+  ],
+  "new_external_art_assets": [],
+  "review": "Source only, native placement and all testing assigned to Dot",
+  "file_count": 63,
+  "files": [
+    {
+      "path": "Art/Calderwick/Below.json",
+      "blob": "966172bf16eff7a365d90d1284c3cb4abf482500",
+      "sha256": "a117c05e3e6bcb69b02c40b6bf7f82fe8fb4b613a798b1c0e15115eb6419afe8",
+      "bytes": 86220,
+      "role": "Original local game plan via depths.py"
+    },
+    {
+      "path": "Art/Calderwick/Below.png",
+      "blob": "ed79ee75cf7b40bde5b3984e42f6c453f36b1df1",
+      "sha256": "054099a6db16ba7efa7375e201f58eb5aa3474cdfc8de252a669d480d2838f78",
+      "bytes": 311918,
+      "role": "Local map plate export from adjacent SVG"
+    },
+    {
+      "path": "Art/Calderwick/Below.svg",
+      "blob": "2900ce1c90f9dbea3e77c5bc2c0c2c90e74eeeba",
+      "sha256": "3ff602360d7d57dda3e5c1c098b121ed8313ca0b3b9fde45bfdc2f7312df55e8",
+      "bytes": 52052,
+      "role": "Local map plate via Tools/Calderwick/atlas.py"
+    },
+    {
+      "path": "Art/Calderwick/Calderwick.json",
+      "blob": "e1f8b9147b9280ee72b9331108e01135e796d57a",
+      "sha256": "310c7f8c7fa9eb7f6c70c010d7e8911d55136b39855db25e809f84f84601e19d",
+      "bytes": 398862,
+      "role": "Original local game plan via plan.py"
+    },
+    {
+      "path": "Art/Calderwick/Calderwick.png",
+      "blob": "78b3d9fd2d0083d34fb652215230e4a73eaa7b5c",
+      "sha256": "e95b3b5ddb9e46ae8a26738b36f60bbf8745469472f366b30d3963bb42c64c1b",
+      "bytes": 1345892,
+      "role": "Local map plate export from adjacent SVG"
+    },
+    {
+      "path": "Art/Calderwick/Calderwick.svg",
+      "blob": "bd086564e38d7281163f350dfc558c2fba1909e7",
+      "sha256": "c9011a6fdb9e1f5ca04ce03463a51075f7576de8fbac992a3cc4f4100989098a",
+      "bytes": 427355,
+      "role": "Local map plate via Tools/Calderwick/atlas.py"
+    },
+    {
+      "path": "Art/Calderwick/Concepts/01_Queens_Approach.png",
+      "blob": "8de085f4512197f4fa510635f62ee17fa946f420",
+      "sha256": "50fc81e0bedcf4b3361a11c6f617c040ae1d331053d49c232d4d067c97d586e6",
+      "bytes": 3144796,
+      "role": "AI concept study, retain original, reference use only"
+    },
+    {
+      "path": "Art/Calderwick/Concepts/02_Director_Zero.png",
+      "blob": "68b59b5fe0dbc859b926478be749b3f51279768d",
+      "sha256": "dae4bbea334ebeacc9fa76ad704c0635309dd1c16b7410f1d0a160489c191a1d",
+      "bytes": 2814447,
+      "role": "AI concept study, retain original, reference use only"
+    },
+    {
+      "path": "Art/Calderwick/Concepts/03_Core_Laboratory.png",
+      "blob": "c103c6d821cdd4e795aafe68b7e9221193393f0b",
+      "sha256": "d1e88effcc095a8555faa349b8d9bb710b3942320120f38364d7ad0095b0c211",
+      "bytes": 2982697,
+      "role": "AI concept study, retain original, reference use only"
+    },
+    {
+      "path": "Art/Calderwick/Concepts/README.md",
+      "blob": "494e9c22aa6ab168a22ea411333b99696a65a318",
+      "sha256": "12106fc473c5f35118558bd6dced51158aeabe39641e9a48bcfc280f9c66df01",
+      "bytes": 1707,
+      "role": "Project documentation"
+    },
+    {
+      "path": "Art/Calderwick/Models/ChapelCross.mtl",
+      "blob": "302265a3fb00d9fc8d55a4de0099f3c38b63bb84",
+      "sha256": "d045bae00511fa430ac1fbf5fca71a74e47598eb98396d6176712abecf8c0c62",
+      "bytes": 2207,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/ChapelCross.obj",
+      "blob": "2d7bead48d0503dc6a18e0887138231731848493",
+      "sha256": "971677d974f9b5f4b15540d47faa12dc1583caf9986e960a1990d12730d28b38",
+      "bytes": 1048953,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/CoreLaboratory.mtl",
+      "blob": "a6f7569b7b2902917da5b02104e9bac0d7d3491a",
+      "sha256": "8f26631358ed2ee436201ec565e95b4f53fa93da887ddc44fceeebbdc9e01f1b",
+      "bytes": 3069,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/CoreLaboratory.obj",
+      "blob": "5bf71c8c975c3104cb8f84707de3d7894d654c5a",
+      "sha256": "fdc0b5e83f9ab781afbe854e3f0a5f254b5eb5b9c6465f1517e4900f796be723",
+      "bytes": 1043813,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Custodians.mtl",
+      "blob": "7804371f802ceacee7f091ab01bf4003bd5a1f3b",
+      "sha256": "f4c4eea58529b778d59904f5112fe9224adda35ba4210a81b239246ed380e8f9",
+      "bytes": 2106,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Custodians.obj",
+      "blob": "c724d1e76c294fba0f30b23561e3499ca940ce3c",
+      "sha256": "d0a45bf2f7ec92d433c630d8f1022942ac59b7f521286072ec778cefbd8292c5",
+      "bytes": 2621807,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Directorate.mtl",
+      "blob": "e72b14eb83dce62d2d8b45459fda4d4bb7878194",
+      "sha256": "4a1c14e71ee53ef4546be6e1ae9674beeeac1567c006dc2310acb47986ec3bb3",
+      "bytes": 2300,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Directorate.obj",
+      "blob": "f00cf3506739d9a5427fd139116e7c8b93549f03",
+      "sha256": "f03ac81294811bf5fc32599329f8b69faf8ee6d1a052d953e44be70afd0b1c89",
+      "bytes": 2372193,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/MunicipalClock.mtl",
+      "blob": "07de503dc5b86931bd53c15ca39eb7ccd1346237",
+      "sha256": "cbc8c2525fea7f3479dbdea47f350af4bae1c80de9c1a39049143a82d3dcf809",
+      "bytes": 2302,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/MunicipalClock.obj",
+      "blob": "f1ee348e27d0e61cdca4dd8e84e0ff97ea03f714",
+      "sha256": "d3efd1da8234fab305886e862d507e679fbe4757de786cbe83ba9db570b12ae8",
+      "bytes": 1105245,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Traffic.mtl",
+      "blob": "9a414bf62c43b176527915ea7a916d072f97ab66",
+      "sha256": "05e0a66fc73870c374571e816d251783436030bd9b9fb2be96880afcc950e9f9",
+      "bytes": 1526,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Traffic.obj",
+      "blob": "761eb47a2b1cf8a686ba244d2622fcfb72b4edf0",
+      "sha256": "161dbfc3fabf84c7e2e4be6a8cd7bb2ba0644ecd39a1d5b3411b6ca2b463fa66",
+      "bytes": 517850,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Watch.mtl",
+      "blob": "f0224bee89f6737177dabb2845705115cd12afc7",
+      "sha256": "6311830e768b180a2e841cc06f353cdea3611bc7db7f6c05b064a35978919a64",
+      "bytes": 1436,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Art/Calderwick/Models/Watch.obj",
+      "blob": "47e2171dc8cd5584ef257a19394678cd65bd1167",
+      "sha256": "4a29464fb49d733b64b7801fd499fbb95fc6e33b75b28b13df75ff242ea77e81",
+      "bytes": 434792,
+      "role": "Original editable model or palette via Tools/Calderwick/objects.py"
+    },
+    {
+      "path": "Design/Calderwick/BUILD.md",
+      "blob": "08dd38092c212c5a311f6da5a6c96036567a06a2",
+      "sha256": "162d433b21768f459e246a6f596c0380d1da9452bde4648967236a180f06f108",
+      "bytes": 13822,
+      "role": "Project documentation"
+    },
+    {
+      "path": "Design/Calderwick/DOT.md",
+      "blob": "966846426db63d25555422e654af3096c3fe5848",
+      "sha256": "a050e4a8ceabad60749da3fd04f3e742cd0e5cacb55db8eb007d05085cd3742e",
+      "bytes": 7161,
+      "role": "Project documentation"
+    },
+    {
+      "path": "Design/Calderwick/FIT.md",
+      "blob": "05e00907094344b2b1c4e82a63a5d805577938cd",
+      "sha256": "892b0b906ced1b46bc7da23a6394c543ef863cb44b0044a3c765467d6ca77185",
+      "bytes": 4582,
+      "role": "Project documentation"
+    },
+    {
+      "path": "Design/Calderwick/README.md",
+      "blob": "1e1d228c3a6bea1f812e8f270bd732efef5821ec",
+      "sha256": "b9cf982e31c3d50b73bd3757083f48de294ec7218e53e912cf771741241fefa0",
+      "bytes": 6480,
+      "role": "Project documentation"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/CalderwickCombat.cpp",
+      "blob": "e358fa72a6718dd3e40a3287ca8652034411981a",
+      "sha256": "8b9abec66b79367fafbfb7f9051692d2aca25ba3bcb987220df32d6c7e4ffffc",
+      "bytes": 10982,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/CalderwickStreet.cpp",
+      "blob": "5ee4803a1d36d15e6c025a83ed2e6f74c760195f",
+      "sha256": "fe795141a4a92fdb001e913ed4dda2907f7df122c529fd47151c0321374841d7",
+      "bytes": 13278,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/CalderwickVisit.h",
+      "blob": "ba68ed9ae5967f94b82603da2fe2af2d95081d7f",
+      "sha256": "70b26f0b7d9285de4bd745f14d14d015960c2ec2eafed325262ef842d8fc5950",
+      "bytes": 5451,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/CrownFell.cpp",
+      "blob": "9c4ac9b661f5a2b4ec7a38f5b30b2710503e100e",
+      "sha256": "a04574c72bfcc7010ba07845698fe39e8e81d777c7bb126b40fd7d3bdd7589ae",
+      "bytes": 5165,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/EBMCalderwick.cpp",
+      "blob": "cfad726827d28f3016274d91d1c0553c62642fd4",
+      "sha256": "e22d9b30ecc04bb883f8f7b7cde92e4bdc1ea1c85de6a393bb917474269b24ff",
+      "bytes": 18879,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/EBMCalderwick.h",
+      "blob": "067b165140bb8b41a3537dc9ba2143046aa77acb",
+      "sha256": "b1b33f9d8ad35c1b73ce7bb033c258b7aa0b4f045551cc6ab785283bfbe66fff",
+      "bytes": 1768,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/EBMCalderwickSurvey.cpp",
+      "blob": "eea146f8460797ad77dc537da70c669aae14a527",
+      "sha256": "c51c07f4229d73d597789548395f64d0f293dffb1a8735b3d4bda39e54833a37",
+      "bytes": 6620,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Calderwick/EBMCalderwickSurvey.h",
+      "blob": "5e14bf55a87d8925d85983459c7ddd88764c17b3",
+      "sha256": "6f1e08c87407983b7a0a3ec90dddd496cc22af4c19556f893669d63ff9da844a",
+      "bytes": 563,
+      "role": "Native UE 5.9 source for the existing ElasticBandManV2 module"
+    },
+    {
+      "path": "Tools/Calderwick/atlas.py",
+      "blob": "4569cb6e004313342f1e23a4eee7600206f704b7",
+      "sha256": "3ce6736a3b90d1a0e98693fb4d4babadd173229ded31e09cd6dbba2ac910f8b7",
+      "bytes": 9396,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/calder_files.py",
+      "blob": "ecbd82ae980578f17f25e28b492ff85c4a12bffd",
+      "sha256": "a6cccf19ad916c1573d9d5d1e2a44dd114bae796e0527f2705194f1f5a8faf47",
+      "bytes": 514,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/calder_materials.py",
+      "blob": "4134c7be1cbbd675e211f9794e7534801d0f1f54",
+      "sha256": "38f0a688871d5e02e2d1a8b6909cb7b358f21c12932cd0f581ab40ca87b9032a",
+      "bytes": 6546,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/calder_services.py",
+      "blob": "bc8effe08811c423e61375583e78d55fcb22371e",
+      "sha256": "25a687af77aac113c7ee095da9e1df3fa18f4c0149e742d8ded8445ded7a4349",
+      "bytes": 3719,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/civil.py",
+      "blob": "fada3ae6e6aedc22dff572b2ff81d8d5dc4b16f2",
+      "sha256": "6897434fb1dd78da2603345746634651b9bfac068a70f982241317e87243cb0b",
+      "bytes": 21203,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/depths.py",
+      "blob": "c396621219a7e26089348114044305c4c979e881",
+      "sha256": "8811769536fbba60ca8fabb25d39c875e652630d0cd7db2645bef545d3aeff43",
+      "bytes": 9495,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/dungeons.py",
+      "blob": "c1d2372680a4795c2edae10a00b6b45f0119b3d1",
+      "sha256": "56b91e8accba369c5d4824612a2d5c5815d199ac29c733ce15938f3e094dbefa",
+      "bytes": 12891,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/fell.py",
+      "blob": "35e12b395ee3dc25f9d21cf54497bb72c2a7b2b5",
+      "sha256": "d2427222836d305035299f9cb0d37ff672080ca29c216cd8223aa45f6ff687ec",
+      "bytes": 5594,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/fixtures.py",
+      "blob": "03d498baed29d4c9b4173726b38bc086fe73c59b",
+      "sha256": "1373e5c56dd969d0db4598c044d209fecf5454068f0cadd6927e7da3350a35f5",
+      "bytes": 5788,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/forms.py",
+      "blob": "54f4fd490939aeaffa55345162cb4c9961a5635c",
+      "sha256": "cd4110e646fc4d04beed7b60e804b70c18f849efefe240b065a1edbe6381616b",
+      "bytes": 7043,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/frontages.py",
+      "blob": "ad786624462e8bb914f9b5fe498c169ddeec109a",
+      "sha256": "dc5172072ff01245ca6be029a3ae3caed4345d65ba7ebeb72638d46ec4a61d02",
+      "bytes": 11635,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/install_editor.py",
+      "blob": "a578cfc9fab054d66b6cea6158d40bc9c6184aad",
+      "sha256": "acb56033b137ab1a87f5bf66141de2feecbc4868de1e1222c82756a3f0a553ab",
+      "bytes": 10416,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/landmarks.py",
+      "blob": "0a39a6baca68a547116f15b89b949d8490f45f17",
+      "sha256": "6e7ba276091cd372af5116ae461e4e58a3070cb38a0b9f0a912e10641238c6c3",
+      "bytes": 14132,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/life.py",
+      "blob": "6c23684e42ba0124bf65048624b9736c87cf558c",
+      "sha256": "6b48fdb204849da6291e976088e19fedea8da1b9722c59a4d8b6d6e81ab896ca",
+      "bytes": 14252,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/objects.py",
+      "blob": "bfde3d4a1a51f302c666d071d07157157b2057b0",
+      "sha256": "efd88a80e327a7f2eaad07f0db55aca3dba28d4ebe9cc15a9790a4c9d5a366da",
+      "bytes": 3049,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/perimeter.py",
+      "blob": "f6a32807cc16a1bc0ed2139a520d929575234cf2",
+      "sha256": "ecacdbe3bea2bde29e70ea0e42dbe9cc0fe6d5c12835a1184b716c2aa9524022",
+      "bytes": 1801,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/plan.py",
+      "blob": "45a17a3de157388dc39e27ad301a39042c0f3b8b",
+      "sha256": "b92899f05965769c2110d4592a5b8e4377bc9df7d8642e2039afb748e5ef71dd",
+      "bytes": 8932,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/prepare_native.py",
+      "blob": "fbc2480cd19c0f51f0efe203afd42a66807cb097",
+      "sha256": "70aaab4f4157bb6cdc6eadece691a7719ab16526d28cb8ec9dcaeef19f62d019",
+      "bytes": 4681,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/publication.py",
+      "blob": "d4c3ca82e3abd090a695309a7b847b42496443b4",
+      "sha256": "e82fcb01a49a87f3bb450391a490335c7668ece230f973c75c698ef4f358fbc0",
+      "bytes": 3282,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/record_editor.py",
+      "blob": "c3fa341e3677052d25f101765244e115903c658c",
+      "sha256": "a9115fe5b981f5a0360b025ef9422f97932b6ef866cc2ec0e67d904704b5201e",
+      "bytes": 6254,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/road_design.py",
+      "blob": "497b35e8d7396e52fddb5361156e263f8e52a7d8",
+      "sha256": "c223dec59db07cbe9af1237821844854deb6624f227bda3109861f5a7c4623b8",
+      "bytes": 4755,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/runtime_fit.py",
+      "blob": "3478a0bcd97dcc8139b6558f4d6f45e336dbd4cc",
+      "sha256": "307543381426ab4f3bc3e7aa1911b06ade5e511b4c270518f068b11302c052e4",
+      "bytes": 5910,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/shared_index.py",
+      "blob": "b363e97c2c368b24a55d6eddefe80d4020a41e82",
+      "sha256": "c7a02419504a43dc07862b0eac268c320b2e68d9df118ff8f29c4d61d3c819f1",
+      "bytes": 8031,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/stage.py",
+      "blob": "6c0769b8eac36705af1337008827eb1e232a1316",
+      "sha256": "bef3fdae7cd91ca9efd4bb6fd0d689fadcbceb5b1bfaf80de971f93c8a49b8da",
+      "bytes": 14658,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/survey_editor.py",
+      "blob": "6b0a18960fab044987386cff822ebda77cdc0dcd",
+      "sha256": "c0b8d9ef4dd6f2e275a1ca2644e7690dbc9e813bbd76c584113b95f63deda4ca",
+      "bytes": 6364,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/wards.py",
+      "blob": "60fd19000a23911ad785b8c63c2213ab70ec5c1e",
+      "sha256": "262e0d5612de99dfd62533208f14f54dfc541783a79da21e8905668fb943a9f4",
+      "bytes": 9243,
+      "role": "Project-owned authoring, editor or integration source"
+    },
+    {
+      "path": "Tools/Calderwick/watch.py",
+      "blob": "b3668e7d5d62e1f487d0f04ff7aec0490f3a6f87",
+      "sha256": "dabd246d4acb30e74e7782752f4d947fce8795492e44c8c0f4a982725efafe82",
+      "bytes": 7309,
+      "role": "Project-owned authoring, editor or integration source"
+    }
+  ]
+}
