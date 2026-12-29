@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "task": "V2-026H",
+  "version": 1,
+  "base": "e73a3562116b29451de782217a69974252e81784",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562116b29451de782217a69974252e81784",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef original forms and materials",
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c optional staged original helper source"
+  ],
+  "privateProducts": [
+    "/Game/Generated/FestivalBox/F01 ten original decorations",
+    "Two placement lines after the joined Adventure Book archive"
+  ],
+  "notes": [
+    "UTC month only changes featured order",
+    "Provisional £10 once per named activity. No timed lockout, entry cost, XP or real-money item.",
+    "Keep a paired rollback save. Never downgrade a newer domain."
+  ],
+  "files": [
+    {
+      "path": "Design/FestivalBox/DOT.md",
+      "sha256": "77474b8124c7a568a7043bd90a1274d7cf28265d2bcaedb654802438252fb635"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FestivalBox/EBMFestivalBox.cpp",
+      "sha256": "6d0f93592fcd2a1fd38193bdc674a0cdde5013df7a59be2216a54db0c99e2adc"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FestivalBox/EBMFestivalBox.h",
+      "sha256": "16a1a95b092dc740565ef45b9f1764b5a705f0ccb9f62640e14b600fde7fb44c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FestivalBox/EBMFestivalPages.cpp",
+      "sha256": "984ad5f09940b2c69109939676dedb64696d6074f91fab17c9f8d53a3e82e81b"
+    },
+    {
+      "path": "Source/ElasticBandManV2/FestivalBox/EBMFestivalRules.h",
+      "sha256": "514ce70b2b781d98cb9f2e4fe5b99b3b9dc2b4fada926b62463a1ef110b0f94f"
+    },
+    {
+      "path": "Tools/FestivalBox/after_145.patch",
+      "sha256": "89678ad2d14f63c1e1d3ec54c931cc1b8d2cd7340e693c1543ae8daa04909188"
+    },
+    {
+      "path": "Tools/FestivalBox/create_editor.py",
+      "sha256": "3d42cb37a4c7f255ab70989712592e268c68bda31cbce5d7fcac72fe4a474691"
+    },
+    {
+      "path": "Tools/FestivalBox/decorations.py",
+      "sha256": "1b7f72bfbdf8f7414c37a5d9416afce119462aee4ad37e5e000d4271172b4682"
+    }
+  ]
+}
