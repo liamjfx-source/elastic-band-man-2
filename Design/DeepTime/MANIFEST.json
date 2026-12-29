@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "task": "V2-015D",
+  "version": 1,
+  "base": "432e921496764954cbc10ac6969897059b18a4cb",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 AdventureBook e73a3562",
+    "#155 VillageJoin abcf0ffd353194d19a5dd02ffb82d18c2bd9744d",
+    "#153 HandAndRoll fc9b57b03ccdb8ca15c8da191179cdf7de587629 with #166 432e921496764954cbc10ac6969897059b18a4cb",
+    "#154 Reclaim e02c328d46c02aa032b7a5e1cc965138c12bd38b",
+    "#156 FieldHands after_153 8f992211c1d92ad7c3a72c03da41fb9aebe652c6",
+    "#104 forms and material tools 3843b8a736fe376f4d3a74446e413ceb8fd020ef"
+  ],
+  "privateProducts": [
+    "Reviewed local Act entry diff, never publish private donor sources",
+    "/Game/Generated/DeepTime/D01 12 meshes and a shared material"
+  ],
+  "notes": [
+    "Additive Woodland source gated on named adventures, Reclaim, FieldHands and DeepTime.",
+    "Check supporting ground in native world. No terrain edits or fake quarry."
+  ],
+  "files": [
+    {
+      "path": "Design/DeepTime/DOT.md",
+      "sha256": "df38e6b7b8ba28ca3111ddbe6ad30dd115c6cff54211a537bbcbfbc208f172db"
+    },
+    {
+      "path": "Source/ElasticBandManV2/DeepTime/EBMDeepTime.cpp",
+      "sha256": "a0eb8b0098e642fcf7338da972d8e95282ef5ebc06bd3f63452573f21e1d6549"
+    },
+    {
+      "path": "Source/ElasticBandManV2/DeepTime/EBMDeepTime.h",
+      "sha256": "3e5e381bc1db24e0335c79e2dfb24a8aa74e6c046e0d6543536a41b7bc2bb0c3"
+    },
+    {
+      "path": "Source/ElasticBandManV2/DeepTime/EBMDigGround.h",
+      "sha256": "4d394ebb86d4bab97b7f73e10ec5a474d00a97f9000385310ab7460ca9fb34a5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/DeepTime/EBMFossils.cpp",
+      "sha256": "23fa0b13f55a442da696de8fd987e34c87739f6d7c9af7ce3bcc44ec726a8580"
+    },
+    {
+      "path": "Source/ElasticBandManV2/DeepTime/EBMFossils.h",
+      "sha256": "eda3e872883f9b05b9f044b3fb3aa5ef3b0b946a80c6cba5e7936805d643dde8"
+    },
+    {
+      "path": "Tools/DeepTime/after_156.patch",
+      "sha256": "9cb9fcd2c2dc0446786481cb454be5de2470f299a707d68213837c9e46d5f739"
+    },
+    {
+      "path": "Tools/DeepTime/cuts.py",
+      "sha256": "351c0828b85ac9fbb487a7b839b9b5c0075a8123010f51886114775cf41dfdf3"
+    },
+    {
+      "path": "Tools/DeepTime/host.py",
+      "sha256": "122a05b1e5349409e3dd11695c8a53e996e80c11edbcc8060aac6e3625de0569"
+    },
+    {
+      "path": "Tools/DeepTime/import_editor.py",
+      "sha256": "0c75a57367d1c35ad3c7497b861ff05358028087b12df0ea9e79576a933c33c7"
+    }
+  ]
+}
