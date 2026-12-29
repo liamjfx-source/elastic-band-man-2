@@ -1,0 +1,22 @@
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -4,6 +4,7 @@
+ #include "EBMWoodlandRules.h"
+ #include "EBMProgression.h"
+ #include "EBMCombat.h"
++#include "Checkpoint/EBMCheckpoint.h"
+ #include "EBMRecovery.h"
+ #include "EBMInventory.h"
+ #include "Camera/CameraComponent.h"
+@@ -293,8 +294,10 @@
+     if (GetWorld()->LineTraceSingleByChannel(EnemyHit, N->GetActorLocation(), GetActorLocation(), ECC_Visibility, EnemyParams) && EnemyHit.GetActor() != this) continue;
+     if (Now >= N->NextAttack)
+     {
++        int32 Incoming=EBMCombat::EnemyDamage(N->Level);
++        if(!UEBMCheckpoint::Release(*this,*N,Now,Incoming)) continue;
+         N->NextAttack = Now + 1.4f;
+-        Bands = FMath::Max(0, Bands - EBMCombat::EnemyDamage(N->Level));
++        Bands = FMath::Max(0, Bands - Incoming);
+         if (Bands == 0) { Recover(); break; }
+     }
+ }}
