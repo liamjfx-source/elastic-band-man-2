@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "task": "V2-024C",
+  "version": 1,
+  "base": "b412ca4e11339e691195ebefce434a4baf7159ec",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef street geometry, service actor and fleet",
+    "#125 40d2a970dce94debc4770c98bf94812158d0cb03 N01 material only",
+    "#109 6e2c477a152d8bce89bbf6c30072635d423118d1 optional taxi variant",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b compatible lighting and street geometry"
+  ],
+  "privateProducts": [
+    "Existing Swift, Rotor, Shuttle, Cylinder and N01 M_NightGlass on separately cleared map"
+  ],
+  "notes": [
+    "Optional standalone -EBMMeridianFlow only after independent site release. Preserve M02 and original approach.",
+    "Five double lanes, visible ambient cars and aircraft lamps. No collision damage or credentials."
+  ],
+  "files": [
+    {
+      "path": "Design/MeridianFlow/DOT.md",
+      "sha256": "6ef2bfb1a2272395083d1a5cb6ebe312284aa0451980db2532274f4bc0dd7b3f"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFlow/EBMFlowDrive.cpp",
+      "sha256": "06481f631d2abb88e7e520227e1e10b3d384b52415c92e39ee5daf76869a06bc"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFlow/EBMFlowStreets.inl",
+      "sha256": "d68bf74ad5fbcf262a2399390680651dd03983fc8146ef289557ce2d36145d58"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFlow/EBMMeridianFlow.cpp",
+      "sha256": "a1daeaa4ae5c585060290c33b0e28f0f55dd7113f9d2318a74c4f8920706665c"
+    },
+    {
+      "path": "Source/ElasticBandManV2/MeridianFlow/EBMMeridianFlow.h",
+      "sha256": "3b8e1d7b3bc54c81a26202914267336f9256aeae6e39871492f47bc1a9592a0e"
+    },
+    {
+      "path": "Tools/MeridianFlow/after_taxi.patch",
+      "sha256": "0fd3b5b514dbf3aa50629cd0681e7f798470e96b8039e60a5798203480a9eb05"
+    },
+    {
+      "path": "Tools/MeridianFlow/city.patch",
+      "sha256": "acf3204189842ad6afa48aeef3463cd0969bfe340f77406f07b0ee02dd184207"
+    },
+    {
+      "path": "Tools/MeridianFlow/lanes.py",
+      "sha256": "7ff1d0fa282d53bc88309172810fceb5e7b8f68ccee23eac34251df429959f36"
+    }
+  ]
+}
