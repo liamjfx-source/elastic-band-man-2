@@ -1,0 +1,54 @@
+{
+  "after_156": {
+    "CoilStretch/CoilStretchPose.h": {
+      "before": "5074cd4836d068ccba01fdb3722fead34d3263100dee2c845369f0650d20b2d2",
+      "after": "170cfd12d64de3baa4694fb122fdeb4b53d5d0ce482c74ec599595108e74ce08"
+    },
+    "CoilStretch/CoilStretchPlayer.h": {
+      "before": "22c8345ccc4caebbc17e6ae980c161d7fd67484b50c434761243402ad0732ab0",
+      "after": "4f2c9f48fc9d23aa45a0c2b8fce7e69fe77975c8ced6bd315d6dc6383045099d"
+    },
+    "StretchTargeting/EBMPingMovement.h": {
+      "before": "4bb2bd831f70ce29b0a5f7cece9ea780a94637893202db3e837a81a9c59eaec5",
+      "after": "36cfaab6193e9eaf8af97a0516ee0990dbfdcf7a22cd9993a6f11fceb0e9dd6b"
+    },
+    "StretchTargeting/EBMPingMovement.cpp": {
+      "before": "3f6aaf3261b6a754193295d5f5bdc70cb5eee182a1575e060ee044600e9612a9",
+      "after": "63d70e05a835af424f7f86772b3e3b29df5f628d1b69fedcb7a5c1b9523677d8"
+    },
+    "VillageJoin/EBMVillage.h": {
+      "before": "6d8026dc7c738e0ac9de7175a4c3dc4b717bbd8b4206c7a7052ecbbb160fcc38",
+      "after": "dd8bcf2098bba3411d11c015bf32d7758fd9607f33df0df5ae45f9e11949b4c5"
+    },
+    "VillageJoin/EBMShelves.cpp": {
+      "before": "cc01c7a0d8ffc15eae562c334964e1ddc776fd0a023789bed1870bb607d9bbe8",
+      "after": "11ae1c6a43034785d744ac01baa5fad9ce5b0905f215a9ff890041d663d29881"
+    }
+  },
+  "after_165": {
+    "CoilStretch/CoilStretchPose.h": {
+      "before": "7c56caf298f449e0d773eecd424ffeab4d6f868fe3506e0ed1479f4ca332ae6a",
+      "after": "e41a0b5755ed67011be5750703b34c52250985f27cc9064601df621c16a29ca6"
+    },
+    "CoilStretch/CoilStretchPlayer.h": {
+      "before": "088fc1050ee240aad96e6333b1682809f6a001e62b378d4cd988e8ee6cdd7e2a",
+      "after": "652901a6b30cbd79067fa4e213ce270c2246c3c9d593a266839c0bb246e5fe51"
+    },
+    "StretchTargeting/EBMPingMovement.h": {
+      "before": "79c2a747e2b25d71976ee8c68ca5421a78d22ca53cc704c5a3f56630ba48be0f",
+      "after": "0a7dab77a8f2642feea673085e28ca7cd5e5649fc39e29d8c2c149759b1354df"
+    },
+    "StretchTargeting/EBMPingMovement.cpp": {
+      "before": "431e5f3e2f9efbae7a25db137e094bb2d1897913325a796e6c89de72cb9ab46f",
+      "after": "bd334451754ee97ad5cb7f392a82bd1ef4b38113cbe8deee6221ca72f1d7cac5"
+    },
+    "VillageJoin/EBMVillage.h": {
+      "before": "066617cbbc030752cce1760e2bd7903e89f117b2c4c68683ce43104d755c0755",
+      "after": "0b53e9772c2126a572352d50ffbe87cec499a300210db06626fcbf42093fea46"
+    },
+    "VillageJoin/EBMShelves.cpp": {
+      "before": "983812eb4394b36f13dc48a474747b1c67d29202da2fb9159818b875d09d251e",
+      "after": "24cf6adcfddf5481412e0a93b16e8f228117b04e0d4b70fd33fe07b44b09b8b1"
+    }
+  }
+}

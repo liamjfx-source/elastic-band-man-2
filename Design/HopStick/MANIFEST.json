@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "task": "V2-023H",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562116b29451de782217a69974252e81784 Adventure book, ownership and Workshop",
+    "#155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d VillageJoin",
+    "#153 fc9b57b03ccdb8ca15c8da191179cdf7de587629, #156 8f992211c1d92ad7c3a72c03da41fb9aebe652c6 joined by Dot in #176 4b319db56c1ae712c9e8dddd6a9edead192c445a",
+    "#165 1aa8ade0362b54eda8dd2aa463f9144f57d3fc03 optional skating configuration only",
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef art utilities and native walking donor"
+  ],
+  "privateProducts": [
+    "/Game/Generated/HopStick/P01 original four meshes and one material"
+  ],
+  "notes": [
+    "One of two integration paths. Reference hashes and exact patch names in DOT.md.",
+    "Opt-in -EBMHopStick, normal jumping priority and world capsule. Existing journey receipt plus capped landings."
+  ],
+  "files": [
+    {
+      "path": "Design/HopStick/DOT.md",
+      "sha256": "7237e04ed3082bcdda51e6ab48711fe768f45ab0100836eb483df2c647739c46"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HopStick/EBMHopBody.cpp",
+      "sha256": "8afde89d43170cc27673cb2f1d31259c34dbb6c0c8f695c38d6f0d96178e97f0"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HopStick/EBMHopClub.cpp",
+      "sha256": "cfd8ee9eee908083efcf8f8d1a42c307e0427db32e319affbe2da60586166aa0"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HopStick/EBMHopRide.cpp",
+      "sha256": "d4a438b6da361e3464a6e1b147bce3a3a38954d6d912b93788830876accecec7"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HopStick/EBMHopRide.h",
+      "sha256": "f388d0db56e5aecb393c77c37153bf6b90cda526e2a9abbb18304297f9e5a589"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HopStick/EBMHopStick.cpp",
+      "sha256": "6b4c3228da36823efeef59fed46e5c98f35fbca00b0dbecd39d0c349dfd645f5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HopStick/EBMHopStick.h",
+      "sha256": "638a411722733be6bdcb4a938d11eafe9199c57c048093a1f700193ced85c856"
+    },
+    {
+      "path": "Source/ElasticBandManV2/HopStick/stance.inl",
+      "sha256": "27a2676755d794eebe26699533e765541f272c2f4572d28dfc5f1f1498bd29cb"
+    },
+    {
+      "path": "Tools/HopStick/REFERENCES.json",
+      "sha256": "846582862798f16ef9ec6f0cb7fa7ff57297102b73a1809531479f1511e43b8e"
+    },
+    {
+      "path": "Tools/HopStick/after_156_book.patch",
+      "sha256": "8d122b9149f460e70ac69fd736d07175e4e34443efa1b1ae6211a56568d653ff"
+    },
+    {
+      "path": "Tools/HopStick/after_156_movement.patch",
+      "sha256": "1bb70a20928397f0a00f247151d79fbe1c8100db3270cd2a9c43045430c345bc"
+    },
+    {
+      "path": "Tools/HopStick/after_156_rig.patch",
+      "sha256": "b2e9a727ecf2af9206f15b5e4abd75772e02462b6eb04ed01071067d2f959ccb"
+    },
+    {
+      "path": "Tools/HopStick/after_165_book.patch",
+      "sha256": "5f90f49d4c17c8348d2558e1d552b6dfab6f24690cc34ea029b8e70440c8d925"
+    },
+    {
+      "path": "Tools/HopStick/after_165_movement.patch",
+      "sha256": "90ca622b9ceff63b1a13b50eb96f51358b9343277dc1adad52769661954d931a"
+    },
+    {
+      "path": "Tools/HopStick/after_165_rig.patch",
+      "sha256": "40ce28fcb8cd592988d2105251b1077ef71215251a64e5a06e46398a81ede78d"
+    },
+    {
+      "path": "Tools/HopStick/import_editor.py",
+      "sha256": "784cb32a9996267334cf30b9fa1d42dacd427a97f0b780073cde547253ae5353"
+    },
+    {
+      "path": "Tools/HopStick/spring.py",
+      "sha256": "b1c5440ab686925c547bf6519a65e3bca8464dad933e48db2e6d24d2c11a925f"
+    }
+  ]
+}
