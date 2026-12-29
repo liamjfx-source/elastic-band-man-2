@@ -1,0 +1,258 @@
+{
+  "schema": 1,
+  "moduleRoot": "Source/ElasticBandManV2/",
+  "encoding": "UTF-8, no BOM, LF for receipt comparison",
+  "modules": [
+    {
+      "file": "Checkpoint/CheckpointBody.h",
+      "base": "e480f75053bdbc18d67426c3555f48a09ff936ec2e1f46a739292bfb991115de",
+      "joined": "e480f75053bdbc18d67426c3555f48a09ff936ec2e1f46a739292bfb991115de",
+      "commit": "887be88d9eeab3589ace8f14f97cbeb5160f20b5"
+    },
+    {
+      "file": "Checkpoint/EBMCheckpoint.cpp",
+      "base": "7671ebef99a18497de199b251f132431170beee33dc170f4228cb8d18119d9e4",
+      "joined": "7671ebef99a18497de199b251f132431170beee33dc170f4228cb8d18119d9e4",
+      "commit": "887be88d9eeab3589ace8f14f97cbeb5160f20b5"
+    },
+    {
+      "file": "Checkpoint/EBMCheckpoint.h",
+      "base": "c028359b8eaba0d8d41d2d75fd350f99e3be9d63b8328c7518e490b8cb613454",
+      "joined": "c028359b8eaba0d8d41d2d75fd350f99e3be9d63b8328c7518e490b8cb613454",
+      "commit": "887be88d9eeab3589ace8f14f97cbeb5160f20b5"
+    },
+    {
+      "file": "CombatKit/EBMCombatKit.cpp",
+      "base": "83ce006620bf269b8eb1e1138211e4121d90db827ea7bec105bd14ba9b0e3eac",
+      "joined": "83ce006620bf269b8eb1e1138211e4121d90db827ea7bec105bd14ba9b0e3eac",
+      "commit": "429a2934cba88c29b11ab46cce777c2bb7851c3e"
+    },
+    {
+      "file": "CombatKit/EBMCombatKit.h",
+      "base": "106dad79f7b2b920132eee94c167b99969f9dd57657b7ab99a6bf31259e2d6db",
+      "joined": "106dad79f7b2b920132eee94c167b99969f9dd57657b7ab99a6bf31259e2d6db",
+      "commit": "429a2934cba88c29b11ab46cce777c2bb7851c3e"
+    },
+    {
+      "file": "FieldBook/EBMFieldBook.cpp",
+      "base": "a751f03017b84838e5c1f9653b51e9f4dc0f075c25a1c1a67ff1dbf10fa732ff",
+      "joined": "a751f03017b84838e5c1f9653b51e9f4dc0f075c25a1c1a67ff1dbf10fa732ff",
+      "commit": "25794c7fc518a80b44b361475d805366ea6504ed"
+    },
+    {
+      "file": "FieldBook/EBMFieldBook.h",
+      "base": "83a8c0442b5ee6afe89c9ead07b5748a61c9234aac2dac265001b57817ffc572",
+      "joined": "83a8c0442b5ee6afe89c9ead07b5748a61c9234aac2dac265001b57817ffc572",
+      "commit": "25794c7fc518a80b44b361475d805366ea6504ed"
+    },
+    {
+      "file": "FieldBook/EBMLooseBand.cpp",
+      "base": "b4d13bf776492aea3790ecd5016da1fc2e793589d463158f7f045f4ce8b1776a",
+      "joined": "b4d13bf776492aea3790ecd5016da1fc2e793589d463158f7f045f4ce8b1776a",
+      "commit": "25794c7fc518a80b44b361475d805366ea6504ed"
+    },
+    {
+      "file": "FieldBook/EBMLooseBand.h",
+      "base": "de37e0dba623c78c01a3d738c911d498b054af1421cec6e7397398671e97a98e",
+      "joined": "de37e0dba623c78c01a3d738c911d498b054af1421cec6e7397398671e97a98e",
+      "commit": "25794c7fc518a80b44b361475d805366ea6504ed"
+    },
+    {
+      "file": "Journey/EBMJourney.cpp",
+      "base": "d326dab29d05a2770441c3cd1a7dd0ce2646def66d95a243f858677ff1e4f4d7",
+      "joined": "857f7935181ca8aeddfcaaf4c41215656994924bf7bfde4a22a92509304cd915",
+      "commit": "da456a885a5d928a168ef0cce2845fdf1773dbbe"
+    },
+    {
+      "file": "Journey/EBMJourney.h",
+      "base": "59fac3af69c15790aa05d8846f50f0600288febcdacf9c09eae9c16eb601dddd",
+      "joined": "345bc56ac89538dd1a2e026724f114a43e0a7e2c067decb69976707d30a4dcb7",
+      "commit": "da456a885a5d928a168ef0cce2845fdf1773dbbe"
+    },
+    {
+      "file": "Neighbours/EBMFerryLight.cpp",
+      "base": "82921da823738a86594fa94db2dd181e58dc8e32dc54aa436e949c2c735c23b5",
+      "joined": "82921da823738a86594fa94db2dd181e58dc8e32dc54aa436e949c2c735c23b5",
+      "commit": "826fefb51496bd848a812e48c718db880a09de96"
+    },
+    {
+      "file": "Neighbours/EBMNeighbours.cpp",
+      "base": "9463da1d091e7c36322a4e7e653abf5997623b06f69c25731685a530387b7c2b",
+      "joined": "9463da1d091e7c36322a4e7e653abf5997623b06f69c25731685a530387b7c2b",
+      "commit": "826fefb51496bd848a812e48c718db880a09de96"
+    },
+    {
+      "file": "Neighbours/EBMNeighbours.h",
+      "base": "0fe572e6178870115a08b2910208994f45902bc1715be8b90c62eee0a7f784bd",
+      "joined": "0fe572e6178870115a08b2910208994f45902bc1715be8b90c62eee0a7f784bd",
+      "commit": "826fefb51496bd848a812e48c718db880a09de96"
+    },
+    {
+      "file": "Neighbours/EBMShiftTable.h",
+      "base": "9eccb8d5c296b3b5603ab7396b4a4c10e66c3c3692385741c6d3b6c7367e8b14",
+      "joined": "9eccb8d5c296b3b5603ab7396b4a4c10e66c3c3692385741c6d3b6c7367e8b14",
+      "commit": "826fefb51496bd848a812e48c718db880a09de96"
+    },
+    {
+      "file": "Storybook/EBMEveningPress.cpp",
+      "base": "17dcce83a54eefa8907f52ac0ce91aedcd3137c227b921b58127e8416c4094e2",
+      "joined": "17dcce83a54eefa8907f52ac0ce91aedcd3137c227b921b58127e8416c4094e2",
+      "commit": "c23b8a163f34a1e6f8333456d05ea5fedf117317"
+    },
+    {
+      "file": "Storybook/EBMReturnedLetter.cpp",
+      "base": "183e5f28087812075b25b81b90c18490e0345839d65bb7728a65479d78a71d5a",
+      "joined": "183e5f28087812075b25b81b90c18490e0345839d65bb7728a65479d78a71d5a",
+      "commit": "c23b8a163f34a1e6f8333456d05ea5fedf117317"
+    },
+    {
+      "file": "Storybook/EBMStorybook.cpp",
+      "base": "21d8880dd3d8a89fc67619ccd8bfddc27ff53782c0efb98485ae5fc307d41c0d",
+      "joined": "7fdfc83964de4a319fe6c126f92df1ff338a9f5174479be5d263a72da2b5185e",
+      "commit": "c23b8a163f34a1e6f8333456d05ea5fedf117317"
+    },
+    {
+      "file": "Storybook/EBMStorybook.h",
+      "base": "1624868b5a89c9027c6d9a68d928f3a3b688171aa7aee4a7687736e2eeac0120",
+      "joined": "f627453b9980a11d14c706e3a844c19add482e0cf1b777ff533769ec22aafbe5",
+      "commit": "c23b8a163f34a1e6f8333456d05ea5fedf117317"
+    },
+    {
+      "file": "Workshop/EBMOpeningHours.h",
+      "base": "b31ba42c0c4a04c9989e4660837fba3788a5c03277d272651cb620c563856f7f",
+      "joined": "b31ba42c0c4a04c9989e4660837fba3788a5c03277d272651cb620c563856f7f",
+      "commit": "bf864775faa8c4c1ad2ef39ee4caa752633493e7"
+    },
+    {
+      "file": "Workshop/EBMWorkshop.cpp",
+      "base": "7e57876a69b67228041f41f32d1a55af9c865750342bd310be1aecc8417fb8a1",
+      "joined": "7e57876a69b67228041f41f32d1a55af9c865750342bd310be1aecc8417fb8a1",
+      "commit": "bf864775faa8c4c1ad2ef39ee4caa752633493e7"
+    },
+    {
+      "file": "Workshop/EBMWorkshop.h",
+      "base": "294c86ecf96770dc9715e093073016517b514f7673c91a88bb6d4762fcdcc70a",
+      "joined": "294c86ecf96770dc9715e093073016517b514f7673c91a88bb6d4762fcdcc70a",
+      "commit": "bf864775faa8c4c1ad2ef39ee4caa752633493e7"
+    },
+    {
+      "file": "Workshop/EBMWorkshopPages.cpp",
+      "base": "75e1929435bf3b7e600231bab084910e503ab1061417b8637e320a43fc685e2e",
+      "joined": "75e1929435bf3b7e600231bab084910e503ab1061417b8637e320a43fc685e2e",
+      "commit": "bf864775faa8c4c1ad2ef39ee4caa752633493e7"
+    },
+    {
+      "file": "Workshop/EBMWorkshopStock.cpp",
+      "base": "0945c7f1d7881b9816c4cc46cfd58b990f19c7bf249e5a4073e678ae9200d3f1",
+      "joined": "0945c7f1d7881b9816c4cc46cfd58b990f19c7bf249e5a4073e678ae9200d3f1",
+      "commit": "bf864775faa8c4c1ad2ef39ee4caa752633493e7"
+    }
+  ],
+  "menus": [
+    {
+      "file": "EBMBackpackView.cpp",
+      "base": "fde0174dc6bd61ad002343e93b90caa6daf66cfc3c1354ed44f4d795e9cf9d52",
+      "joined": "0ac547f2cd3fe78c069835916390c26322ee7c891c02c18b727db9a884ccb6d3",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "fde0174dc6bd61ad002343e93b90caa6daf66cfc3c1354ed44f4d795e9cf9d52"
+    },
+    {
+      "file": "EBMProfileStore.cpp",
+      "base": "1ebd6d2f3e632b273cfd185937fbc636d32af7dd6a1a6660b6a1237eb3f2966e",
+      "joined": "c0112c0629b00c5ff236e3e6be42ab3fd86a5874896177293109237a9227279a",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "1ebd6d2f3e632b273cfd185937fbc636d32af7dd6a1a6660b6a1237eb3f2966e"
+    },
+    {
+      "file": "EBMProfileStore.h",
+      "base": "3331d94381c882928b44bfc6a2430e560b72fb7578b00aee740d6418600f76a0",
+      "joined": "f6beaf3a029bb8c4164b07c8d959c3ddb6dca2f503dafb732f46ed79fcfac22f",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "3331d94381c882928b44bfc6a2430e560b72fb7578b00aee740d6418600f76a0"
+    },
+    {
+      "file": "EBMSaveGame.cpp",
+      "base": "b6a7b5a43b63e23dd9e143e9938403cfd8bab128a27d1a129dedcea409032c73",
+      "joined": "2fb8cba2a04031beceeaa02e98a15248bf51140fff690e12cd4d635f2d39aecb",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "2d349f74445ef780b6d8d347728433769922ef41741375820b68c67efa704397"
+    },
+    {
+      "file": "EBMStartMenu.cpp",
+      "base": "149115c8004c26be1b57879084f0b3db6464a653cea045dd67f374d0c8d7a9dc",
+      "joined": "802b6f7cd872d4f3c7779d00fc294bd041eef7e16ee974d8df355fc9d6985b54",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "b8bed83da8d698ba6fbeb41d5b477ee7bd9d90fced4c345832ecb785b8f9478a"
+    },
+    {
+      "file": "EBMStartMenu.h",
+      "base": "996612df71b1fce17e15649a8cb349a06c9f044facd89ca42c9019cd79432e7a",
+      "joined": "df4d726cc647ded7d1a94828a0736d908a2847d49e7e3f47a8f14de2e1ceb078",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "698ce7deffc80fdab373cce2badbd1a4111166fd19b4464395ffc5f0b162a130"
+    },
+    {
+      "file": "EBMStartMenuTitle.cpp",
+      "base": "47790e6501b62e557c46340556c3ec7725f9e34d5eaa08a3473a3e9077595164",
+      "joined": "2381095aa12f092ce7aae4e4a17186bec7d1dc7eb78d0c2b482eb0ff7039bdb5",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "47790e6501b62e557c46340556c3ec7725f9e34d5eaa08a3473a3e9077595164"
+    },
+    {
+      "file": "EBMStartMenuView.cpp",
+      "base": "7eb69e326fca5e1470d9d6fbf01317de4390941983d76feefc00e712075411e7",
+      "joined": "b0e27fa42c9ec307af0957f0f081d50d21a17aabd05d59b098da8429cd21eb92",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "72b6237077e49807e4d41ac0e8bcad36187f7af4f1d9593a75c7479ee5855992"
+    },
+    {
+      "file": "EBMWoodlandGuide.cpp",
+      "base": "63572ec00d915022ed7775b550a7893643acb63a41c4e0b4299e70b06b6f0b7c",
+      "joined": "d690458efde752c06f9dc4dd52a723c884d3eceb5966c3f1445cf146f837a6e4",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f",
+      "nativeContext": "63572ec00d915022ed7775b550a7893643acb63a41c4e0b4299e70b06b6f0b7c"
+    }
+  ],
+  "calderwick": [
+    {
+      "file": "Calderwick/CalderwickCombat.cpp",
+      "base": "8b9abec66b79367fafbfb7f9051692d2aca25ba3bcb987220df32d6c7e4ffffc",
+      "joined": "d901cb1a62af9e683ab9d9278f3bc257eb9c40ab84127e4d540eb283fb5c8e29",
+      "commit": "916e4c1115219b8494a95d89da43a303cddfdf8d"
+    },
+    {
+      "file": "Calderwick/CalderwickVisit.h",
+      "base": "70b26f0b7d9285de4bd745f14d14d015960c2ec2eafed325262ef842d8fc5950",
+      "joined": "aa9c512d8f90015d162236ac5dc0df8b2545569109a3a143996f32eafcda3507",
+      "commit": "916e4c1115219b8494a95d89da43a303cddfdf8d"
+    },
+    {
+      "file": "Calderwick/EBMCalderwick.cpp",
+      "base": "e22d9b30ecc04bb883f8f7b7cde92e4bdc1ea1c85de6a393bb917474269b24ff",
+      "joined": "4072e8ff80c904f1ed9f625fea21c0e0ec5704884f4b2fb983c2461a78e96b3a",
+      "commit": "916e4c1115219b8494a95d89da43a303cddfdf8d"
+    }
+  ],
+  "worldReference": [
+    {
+      "file": "EBMWorld.cpp",
+      "base": "7c342b608b89d6a1b749b76714f986f4510f187d48964ff269f583766180b0e6",
+      "joined": "baaeae532969f4585d510cb9af232d5f2dea8dd71d2fd78a472e18540625ffa7",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f"
+    },
+    {
+      "file": "EBMWorld.h",
+      "base": "d79e9f0b9141cddbff10937ac4ba6a51eed67f16937ef1e7d771a55e8e5e63ec",
+      "joined": "ea55e08a160c01ac94f2f8572e8143db471f5bab6a1319fb1b942474b3e45eac",
+      "commit": "da977b8debe2331e1c04ea22229fd4a8b4dae52f"
+    }
+  ],
+  "pose": [
+    {
+      "file": "BandShot/EBMShotPose.h",
+      "base": "39d488db21ccd72d925bb566ed7f4d40f94310ad16b4d644790675505aaf3642",
+      "joined": "18b30c72f50d860ae9912180249b0df9e94d4e7012709d18c0cb2af4fcd35763",
+      "commit": "150930a331d15b0790e2d8819affb996b3f7b175"
+    }
+  ]
+}
