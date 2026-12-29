@@ -1,0 +1,67 @@
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h
+@@ -27,6 +27,7 @@
+     int32 LongAxis[JointCount]{};
+     double Span[JointCount]{};
+     FQuat HandBasis[2]{FQuat::Identity,FQuat::Identity};
++    FTransform CurlRest[JointCount];
+     bool Hands=false;
+     bool Valid=false;
+     bool Bind(USkeletalMesh* Asset)
+@@ -82,6 +83,7 @@
+             if(FVector::CrossProduct(X,Y).IsNearlyZero()) {Hands=false;break;}
+             HandBasis[S]=FRotationMatrix::MakeFromXY(X,Y).ToQuat();
+         }
++        for(int32 I=0;I<JointCount;++I) CurlRest[I]=Reference[I];
+         Valid=true;
+         return true;
+     }
+@@ -106,6 +108,8 @@
+     bool Hanging=false;
+     FVector Shoulders=FVector::ZeroVector;
+     double LegPull=1.;
++    FVector CurlCentre=FVector::ZeroVector;
++    double Curl=0.,CurlScale=1.,CurlAngle=0.;
+ };
+ 
+ namespace Detail
+@@ -280,9 +284,12 @@
+         return true;
+     }
+ 
++    #include "../CoilRoll/tuck.inl"
++
+     bool Shape()
+     {
+         if(In.Hanging) return Suspend();
++        if(In.Curl>0.) return Tuck();
+         Body();
+         for(int32 S=0;S<2;++S)
+         {
+@@ -308,8 +315,8 @@
+         // If even one mapped joint is absent from this LOD or a transform is
+         // invalid, retain the entire input pose. No half-applied child scale.
+         FTransform Prepared[JointCount];
+-        const int32 First=In.Hanging?Hips:Low;
+-        const int32 Last=(In.Hanging || In.Trail>.0001)?JointCount:LegL;
++        const int32 First=(In.Hanging || In.Curl>0.)?Hips:Low;
++        const int32 Last=(In.Hanging || In.Curl>0. || In.Trail>.0001)?JointCount:LegL;
+         for(int32 I=First;I<Last;++I)
+         {
+             if(!Usable(Result[I])) return;
+--- a/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
++++ b/Source/ElasticBandManV2/CoilStretch/CoilStretchPlayer.h
+@@ -195,6 +195,13 @@
+         if(!Rig.Valid) return;
+         const double Dt=FMath::Clamp(double(DeltaSeconds),0.,.12);
+         if(bHang) {Hang(*Hero,Mesh->GetComponentTransform(),Dt);return;}
++        if(Hero->CoilRoll.Sample(*Hero,*Mesh,Pose))
++        {
++            bLaunched=bPostFlight=bHeading=false;
++            Recovery=Wind=LastPress=Relax=TimeInAir=0.;
++            return;
++        }
++        if(Pose.Curl>0.) Reset();
+         const bool bGround=Move->IsMovingOnGround();
+         const bool bFlight=Move->InPing() && Move->Destination().Ready();
+         const bool bHook=!bFlight && Hero->bGrappling && !Hero->Anchor.ContainsNaN();

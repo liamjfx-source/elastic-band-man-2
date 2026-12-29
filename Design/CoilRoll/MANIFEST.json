@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "task": "V2-012M",
+  "version": 1,
+  "base": "150930a331d15b0790e2d8819affb996b3f7b175",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#103 a11f4d6a5f9c0482c7ef705c3f155723a48514c0",
+    "#110, #113, #115 and Tools/ClassicCoil/skin.py on 150930a3",
+    "#114 60bfd4b9222574c4fde83a1bf20267780e156b08",
+    "Optional #120 #126 #127 guards in DOT.md"
+  ],
+  "privateProducts": [],
+  "notes": [
+    "Default radius always retained. Engine crouch owns the height. No horizontal slot traversal or geometry changes."
+  ],
+  "files": [
+    {
+      "path": "Design/CoilRoll/DOT.md",
+      "sha256": "073249e25572db33e57a1be9f649f9ab757daefd3177a19533f7a6c17b8ca8c2"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CoilRoll/EBMCoilRoll.cpp",
+      "sha256": "09a56af75265888f168a84bae348b92ceeb5f84adc512eb4ac954ad5cb1b0875"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CoilRoll/EBMCoilRoll.h",
+      "sha256": "8102af2fb71f3155153da504cc7618986b96163ea2a753c8f0eee5593e4d0ba4"
+    },
+    {
+      "path": "Source/ElasticBandManV2/CoilRoll/tuck.inl",
+      "sha256": "8389d7e50c0a999ad0bb0434fd7aeb769ba48f4684905afa6842870f48ea64d4"
+    },
+    {
+      "path": "Tools/CoilRoll/coil.patch",
+      "sha256": "23ff8c47c699fb6fd9b79a1fa07b593757ed4a37eb66a3aec57acd820315f7db"
+    },
+    {
+      "path": "Tools/CoilRoll/native.inc",
+      "sha256": "2875f4fae9237fb35ffc75f7243c42acb03b8322b7ad7ceed4ba7636d2f12f0d"
+    }
+  ]
+}
