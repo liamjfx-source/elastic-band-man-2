@@ -11,9 +11,10 @@ namespace EBMSaveCodec
 struct FRead
 {
     EBMSaveRules::Slot Info;
+    uint32 PayloadCRC = 0;
     TStrongObjectPtr<UEBMSaveGame> Data{nullptr};
 };
 
 bool Encode(UEBMSaveGame& Snapshot, TArray<uint8>& Bytes);
-FRead Decode(TArray<uint8> Bytes, bool bLegacy);
+FRead Decode(TArray<uint8> Bytes, bool bLegacy, bool bProfile = false);
 }
