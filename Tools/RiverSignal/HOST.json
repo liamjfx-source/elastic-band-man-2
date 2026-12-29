@@ -1,0 +1,8 @@
+{
+  "source": "a08457d5b2eb2d4f8f96e188c7eb24dc7ec0d374",
+  "donor": "Tools/HostileCity/overseer_adapter.json",
+  "owner": "Source/ElasticBandManV2/EBMHostileFreightCombat.cpp",
+  "scope": "UTF-8 LF from void UEBMHostileFreightCombat::TickOverseer( up to but excluding void UEBMHostileFreightCombat::TestOverseer",
+  "before": "f1790b4fe856deb79c6cd4b4eede212475efbe6222499b53754ffc127bb2e8ab",
+  "after": "29b9e54837a901ff1de8077420fe8fac336b11dd1526d7294c98eb550a13a943"
+}
