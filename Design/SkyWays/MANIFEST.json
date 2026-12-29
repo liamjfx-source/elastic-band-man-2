@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "task": "V2-024H",
+  "version": 1,
+  "base": "4b319db56c1ae712c9e8dddd6a9edead192c445a",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef original forms and six approved hub IDs",
+    "#109 6e2c477a152d8bce89bbf6c30072635d423118d1 Aurora taxi and ordered lanes",
+    "#141 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c combined taxi alternative",
+    "#150 2bb24e85f4316765373ffd533224f7689410ad32 bus-aware alternative",
+    "#163 219f2b826ba4b1790313f6763292d57d44b0bca2 original stroke alphabet excerpt"
+  ],
+  "privateProducts": [
+    "/Game/Generated/SkyWays/A01 light material and fourteen original meshes"
+  ],
+  "notes": [
+    "Gate must remain off until Dot has independently admitted Meridian. Never bypass bSiteReleased.",
+    "Ambient lane ribbons at four existing heights. Arrival and hold use the existing passenger trip."
+  ],
+  "files": [
+    {
+      "path": "Design/SkyWays/DOT.md",
+      "sha256": "48f0e81c744eb708685b7c72af9addfd28fe444d5fea5d3371a7b27f8ed3b578"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkyWays/EBMSkyWays.cpp",
+      "sha256": "175a7d1b4a9982181970788b8f0cd04c7deca9114a18d8ef5ad5be0459148942"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkyWays/EBMSkyWays.h",
+      "sha256": "1480c19b9cde9512f68937802efaffc0ee3b2b6a414877c0bdb14bb81a657e6f"
+    },
+    {
+      "path": "Tools/SkyWays/HOST.json",
+      "sha256": "52bd2bedcbde5c7afa653409828c5ca32c88102f57fb91403b666eaad8ec5eae"
+    },
+    {
+      "path": "Tools/SkyWays/after_109.patch",
+      "sha256": "1437fb4b4f8f83ce4c49e2dd0c7962467055cf80c6db7ecd0bfd3ebca22176f0"
+    },
+    {
+      "path": "Tools/SkyWays/after_141.patch",
+      "sha256": "146df565d8a23cf73c8145b62108540f0edff9509c6813c2c2ceb7ec70548175"
+    },
+    {
+      "path": "Tools/SkyWays/after_150.patch",
+      "sha256": "427ea76f4b40c7e136c7ad51c289f51ebb1ddbee68ce53c3b6533dbaaba05e93"
+    },
+    {
+      "path": "Tools/SkyWays/import_editor.py",
+      "sha256": "ba76b494e796a8d4028af6fd3ed9850c28e858dc24930506488f0fa2806df427"
+    },
+    {
+      "path": "Tools/SkyWays/light.py",
+      "sha256": "5669da9278a7de69043218d7fd738fc9694dda160abf3d592b2d0282d2189f19"
+    },
+    {
+      "path": "Tools/SkyWays/optical.py",
+      "sha256": "da447269938af92e32272165fa90d05493c448eb41dde0ec33f169cddca37d12"
+    }
+  ]
+}
