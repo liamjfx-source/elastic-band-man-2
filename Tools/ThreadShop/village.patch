@@ -1,0 +1,46 @@
+--- a/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMVillage.h
+@@ -3,6 +3,7 @@
+ #include "../HomeKeys/EBMHomeKeys.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
++#include "../ThreadShop/EBMThreadShop.h"
+ 
+ // Attach to the current local character, after the #145 neighbour install.
+ // The existing controller predicate is read-only. It does not enable swing.
+@@ -17,6 +18,7 @@
+         return !Rider.bGrappling && AEBMController::CanFreeSwing(Rider);
+     });
+     UEBMFestivalBox::Install(H);
++    UEBMThreadShop::Install(H);
+ }
+ }
+ 
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -7,6 +7,7 @@
+ #include "../Environment/EBMDayNightCycle.h"
+ #include "../Seasons/EBMSeasonWeather.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
++#include "../ThreadShop/EBMThreadShop.h"
+ #include "../GoodTurn/EBMGoodTurn.h"
+ #include "../HomeRide/EBMHomeRide.h"
+ #include "EngineUtils.h"
+@@ -56,6 +57,7 @@
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
++    if(Id==TEXT("wardrobe")) return UEBMThreadShop::Find(C.Hero)!=nullptr;
+     if(Id==TEXT("festival")) return C.Hero.FindComponentByClass<UEBMFestivalBox>()!=nullptr;
+     if(Id==TEXT("companions"))
+     {
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
+@@ -29,6 +29,7 @@
+        Id==TEXT("companions") || Id==TEXT("festival")) return Shelves[0];
+     if(Id==TEXT("bench") || Id==TEXT("counter") || Id==TEXT("orders") || Id==TEXT("work")) return Shelves[1];
+     if(Id==TEXT("kit") || Id==TEXT("finds")) return Shelves[2];
++    if(Id==TEXT("wardrobe")) return Shelves[2];
+     if(Id==TEXT("homeride") || Id==TEXT("homes") || Id==TEXT("furniture")) return Shelves[3];
+     // Later registered activities remain reachable without editing the menu.
+     return Shelves[4];
