@@ -1,0 +1,32 @@
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -4,6 +4,7 @@
+ #include "EBMWoodlandRules.h"
+ #include "EBMProgression.h"
+ #include "EBMCombat.h"
++#include "CombatKit/EBMCombatKit.h"
+ #include "EBMRecovery.h"
+ #include "EBMInventory.h"
+ #include "Camera/CameraComponent.h"
+@@ -202,9 +203,10 @@
+         PendingSpecial.Reset();
+         if (!EBMCombat::SpendSpecial(Special)) return;
+     }
+-    NextCombatAt = Now + EBMCombat::AttackInterval(Elasticity);
++    const auto Kit = EBMKit::Worn(*this);
++    NextCombatAt = Now + Kit.Interval(EBMCombat::AttackInterval(Elasticity), bSpecial);
+     Aggro.AddUnique(Target);
+-    const auto Strike = EBMCombat::Resolve(Elasticity, Target->Level, Target->HP,
++    const auto Strike = Kit.Roll(Elasticity, Target->Level, Target->HP,
+         FMath::RandRange(1, 100), FMath::RandRange(1, 100),
+         FMath::RandRange(1, EBMProgression::MaxHit(Elasticity)), bSpecial);
+     DrawDebugLine(GetWorld(), Origin + FVector(0, 0, 30), Destination,
+@@ -294,7 +296,7 @@
+     if (Now >= N->NextAttack)
+     {
+         N->NextAttack = Now + 1.4f;
+-        Bands = FMath::Max(0, Bands - EBMCombat::EnemyDamage(N->Level));
++        Bands = FMath::Max(0, Bands - EBMKit::Worn(*this).Protect(EBMCombat::EnemyDamage(N->Level),EBMKit::Contact(*N)));
+         if (Bands == 0) { Recover(); break; }
+     }
+ }}
