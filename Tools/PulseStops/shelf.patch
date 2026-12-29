@@ -1,0 +1,22 @@
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -8,6 +8,7 @@
+ #include "../Seasons/EBMSeasonWeather.h"
+ #include "../FestivalBox/EBMFestivalBox.h"
+ #include "../GoodTurn/EBMGoodTurn.h"
++#include "../PulseStops/EBMPulseStops.h"
+ #include "../HomeRide/EBMHomeRide.h"
+ #include "EngineUtils.h"
+ #if __has_include("../MeridianNight/EBMNightRoute.h")
+@@ -52,6 +53,11 @@
+ #if __has_include("../KitePost/EBMKitePost.h")
+     if(Id==TEXT("kitepost")) return C.Hero.FindComponentByClass<UEBMKitePost>()!=nullptr;
+ #endif
++    if(Id==TEXT("pulsestops"))
++    {
++        auto* Grid=AEBMPulseStops::Directory(C.Hero);
++        return Grid && Grid->Closest(C.Hero,35000.)!=INDEX_NONE;
++    }
+     if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
