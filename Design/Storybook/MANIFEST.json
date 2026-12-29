@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "task": "V2-025B",
+  "version": 1,
+  "base": "da4d6cbe88155446c84bf5cdd9e30a8a4be8d278",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#90 da977b8debe2331e1c04ea22229fd4a8b4dae52f plus #111 da456a885a5d928a168ef0cce2845fdf1773dbbe with profile hooks",
+    "#102 916e4c1115219b8494a95d89da43a303cddfdf8d optional for the Evening Press"
+  ],
+  "privateProducts": [
+    "No new asset imports. Existing native station actors and optional #102 district."
+  ],
+  "notes": [
+    "Record and place text from the project's own Art/Calderwick/Below.json and Tools/Calderwick/stage.py",
+    "#90 menu contexts after named_profile.patch. Use real tags in the expanded map."
+  ],
+  "files": [
+    {
+      "path": "Design/Storybook/DOT.md",
+      "sha256": "51e3cfa3f01166bf1e8f27a1c3a0e966876d6364da0f18dd6d1a6b7b74a28e9a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Storybook/EBMEveningPress.cpp",
+      "sha256": "17dcce83a54eefa8907f52ac0ce91aedcd3137c227b921b58127e8416c4094e2"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Storybook/EBMReturnedLetter.cpp",
+      "sha256": "183e5f28087812075b25b81b90c18490e0345839d65bb7728a65479d78a71d5a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Storybook/EBMStorybook.cpp",
+      "sha256": "21d8880dd3d8a89fc67619ccd8bfddc27ff53782c0efb98485ae5fc307d41c0d"
+    },
+    {
+      "path": "Source/ElasticBandManV2/Storybook/EBMStorybook.h",
+      "sha256": "1624868b5a89c9027c6d9a68d928f3a3b688171aa7aee4a7687736e2eeac0120"
+    },
+    {
+      "path": "Tools/Storybook/calderwick.patch",
+      "sha256": "72fa769125298b5a114aa56115a69e7a3e88d30cb547a57aeabb4e8369fdef1a"
+    },
+    {
+      "path": "Tools/Storybook/menu.patch",
+      "sha256": "6cdb806b2d47c5c617f1011716e4d794d89ed129dd2104d73008021b6fd1b1b2"
+    }
+  ]
+}

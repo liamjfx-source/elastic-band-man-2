@@ -1,0 +1,91 @@
+--- a/Source/ElasticBandManV2/Calderwick/EBMCalderwick.cpp
++++ b/Source/ElasticBandManV2/Calderwick/EBMCalderwick.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMCalderwick.h"
+ #include "CalderwickVisit.h"
++#include "../Storybook/EBMStorybook.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/SceneComponent.h"
+ #include "Engine/World.h"
+@@ -348,6 +349,7 @@
+ {
+     auto* H=Cast<AEBMCharacter>(PC->GetPawn());
+     if(!H||!H->HasAuthority()||H->Bands<=0||!PC->IsLocalController())return false;
++    SyncStory(H);
+     const int32 I=Near(*H);
+     if(I==INDEX_NONE)return false;
+     const double Now=Host.GetWorld()->GetTimeSeconds();
+@@ -375,17 +377,20 @@
+     {
+         if(auto* Person=Staff.Find(A.Key))
+         {
++            if(A.Key==TEXT("press") && !EBMBook::Case::Accept(*H,EBMBook::Case::EEvent::Editor,A.Key))return true;
+             Person->Spoken=Now;
+             H->Notify(bReleased?Person->After:A.Detail);
+         }
+     }
+     else if(A.Kind==TEXT("isolate"))
+     {
++        if(!EBMBook::Case::Accept(*H,EBMBook::Case::EEvent::Valve,A.Key))return true;
+         Isolated.Add(A.Key);
+         H->Notify(A.Detail);
+     }
+     else if(A.Kind==TEXT("evidence"))
+     {
++        if(!EBMBook::Case::Accept(*H,EBMBook::Case::EEvent::Record,A.Key))return true;
+         Evidence.Add(A.Key);
+         H->Notify(FString::Printf(TEXT("File %d / %d   %s"),Evidence.Num(),Files.Num(),*A.Detail));
+     }
+@@ -406,6 +411,7 @@
+         else if(!H->Aggro.IsEmpty())H->Notify(TEXT("Lose the patrol before sending the story."));
+         else
+         {
++            if(!EBMBook::Case::Accept(*H,EBMBook::Case::EEvent::Print,A.Key))return true;
+             H->Notify(bReleased?TEXT("Edition in circulation. Patrol feed offline."):A.Detail);
+             bReleased=true;
+         }
+@@ -427,20 +433,23 @@
+     return false;
+ }
+ 
++void FCalderwickVisit::SyncStory(AEBMCharacter* H)
++{
++    const FGuid Next=EBMBook::Case::Loaded(H);
++    if(H==Current.Get() && StorySession==Next)return;
++    for(auto& G:Guards)Leave(Current.Get(),G);
++    Prompt=INDEX_NONE;
++    Current=H;
++    StorySession=Next;
++    EBMBook::Case::Restore(H,Files,Evidence,Isolated,bReleased);
++    NextNotice=0.;
++}
++
+ void FCalderwickVisit::Step(double Now)
+ {
+     auto* PC=Host.GetWorld()->GetFirstPlayerController();
+     auto* H=PC ? Cast<AEBMCharacter>(PC->GetPawn()):nullptr;
+-    if(H!=Current.Get())
+-    {
+-        for(auto& G:Guards)Leave(Current.Get(),G);
+-        Prompt=INDEX_NONE;
+-        Current=H;
+-        Isolated.Reset();
+-        Evidence.Reset();
+-        bReleased=false;
+-        NextNotice=0.;
+-    }
++    SyncStory(H);
+     const FVector P=H?Feet(*H):FVector(-1.e5,0,0);
+     const bool Inside=P.X>-50.&&P.X<2700.&&FMath::Abs(P.Y)<1100.&&H&&H->Bands>0;
+     Host.SetActorTickInterval(Inside?(Host.bReducedEffects ? .05f : 0.f):.35f);
+--- a/Source/ElasticBandManV2/Calderwick/CalderwickVisit.h
++++ b/Source/ElasticBandManV2/Calderwick/CalderwickVisit.h
+@@ -135,6 +135,8 @@
+     TMap<FString,FString> Files;
+     bool bReleased=false;
+     TWeakObjectPtr<AEBMCharacter> Current;
++    FGuid StorySession;
++    void SyncStory(AEBMCharacter* H);
+     FVector Crater = FVector::ZeroVector;
+     int32 Prompt=INDEX_NONE, Eruption=INDEX_NONE;
+     double LastUse=-1., DamageAfter=-1., Epoch=0., NextNotice=0.;
