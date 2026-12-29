@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "task": "V2-025E",
+  "version": 1,
+  "base": "457beedd68b4447bc3117e056d7584abacf4de41",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 Journey and Storybook, #155 VillageJoin abcf0ffd353194d19a5dd02ffb82d18c2bd9744d, #103 aimed stretch, #135 controller query",
+    "#104 Tools/Meridian/forms.py and materials_editor.py at 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "Optional #152 RiverSignal, #154 reclaim shelf"
+  ],
+  "privateProducts": [
+    "/Game/Generated/PaperFlight/P01 from swallows.py and import_editor.py in isolated editor"
+  ],
+  "notes": [
+    "No new movement, inventory, clock, save or targeting owner. Provisional £14 total, no stat gate. Use one Village hook."
+  ],
+  "files": [
+    {
+      "path": "Design/PaperFlight/DOT.md",
+      "sha256": "40b04c72308447460e397bf5e2babd9b8dce9f31a80287fee1373a60e20df4ec"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PaperFlight/EBMFoldArt.h",
+      "sha256": "5dab1816880893fd45db71fafc59bc43f30814ef56f2b2a2edfe337cd60ac423"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PaperFlight/EBMFoldGround.h",
+      "sha256": "508d844f683ed7865673a307a245c50bf98a0e0114d086b9ad961db3170b5f94"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PaperFlight/EBMFoldStory.cpp",
+      "sha256": "3baa2c6e4f55bdd1f520cdfd36a3b47222610e12f6bfe7290d7722563b685b21"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PaperFlight/EBMFoldStory.h",
+      "sha256": "77dc4a1aed7cf66db39f4bf32bcd3931b891e74ed751ba94937994a06e16c826"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PaperFlight/EBMPaperFlight.cpp",
+      "sha256": "1bc86bef4286e02f8bf1f75ade382a64415fb71721868257e63aba06b5f89a50"
+    },
+    {
+      "path": "Source/ElasticBandManV2/PaperFlight/EBMPaperFlight.h",
+      "sha256": "3b95e1a1b81e77595e6c6fedf8754b22f53a1b208af018e8418e38c16259d5d5"
+    },
+    {
+      "path": "Tools/PaperFlight/after_155.patch",
+      "sha256": "37a0a7120b65fd99ed6bf53b3b10128d56192d2d5f2df1701424563a62e6c5e2"
+    },
+    {
+      "path": "Tools/PaperFlight/import_editor.py",
+      "sha256": "de6942d338ab03f2f1ac9e69de7ae888030db7c5b0df90861d2e8c0d847e7e90"
+    },
+    {
+      "path": "Tools/PaperFlight/swallows.py",
+      "sha256": "0927163def86f8d5b9f7399fdf5a6f2c7ae4aec80a1d8691194bd54ef83a77d6"
+    },
+    {
+      "path": "Tools/PaperFlight/with_reclaim.patch",
+      "sha256": "75b198965b3afa515e1cab63c28845766f71032755b48ff6e82be80a3ed65bb5"
+    }
+  ]
+}
