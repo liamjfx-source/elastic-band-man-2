@@ -1,0 +1,173 @@
+--- a/Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.cpp
++++ b/Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.cpp
+@@ -1,5 +1,6 @@
+ #include "EBMCheckpoint.h"
+ #include "CheckpointBody.h"
++#include "../GuardSchool/EBMGuardMoves.h"
+ #include "../EBMWorld.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/InstancedStaticMeshComponent.h"
+@@ -34,7 +35,8 @@
+     double Size=1.,Facing=0.,Wound=-100.,Start=-1.,Last=-1.,Released=-1.;
+     int32 Previous=0;
+     bool bLeft=false;
+-    double Delay() const {return Role==ERole::Warden?1.12:Role==ERole::Runner?.70:.91;}
++    EBMGuardSchool::FMove Move;
++    double Delay() const {return Move.Delay(Role==ERole::Warden?1.12:Role==ERole::Runner?.70:.91);}
+     double Radius() const {return Role==ERole::Warden?123.:Role==ERole::Runner?69.:91.;}
+ 
+     void Stop()
+@@ -153,6 +155,7 @@
+             Floor.bStartPenetrating || Floor.ImpactNormal.Z<.58) return false;
+         const FVector Ground=Floor.ImpactPoint;
+         Circle=FTransform(FRotationMatrix::MakeFromZ(Floor.ImpactNormal).ToQuat(),Ground+Floor.ImpactNormal*3.);
++        Move.Lock(H,N,Role,Floor,Radius(),Circle);
+         Ring->SetWorldTransform(Circle);
+         Ring->SetVisibility(true);
+         Aim=Ground+Z*HH;
+@@ -169,7 +172,8 @@
+            H.GetWorld()!=N.GetWorld() || !H.Aggro.Contains(&N) || !N.WithinHome(H.GetActorLocation()) ||
+            FVector::Dist(H.GetActorLocation(),N.GetActorLocation())>250. || !FMath::IsFinite(Now))
+         {Stop();return false;}
+-        if(Intended.Get()!=&H || Start<0. || Now<Last || Now-Last>.30)
++        if(Move.Wait>Now && Move.Same(H)) {Stop();return false;}
++        if(Intended.Get()!=&H || Start<0. || Now<Last || Now-Last>.30 || !Move.Same(H))
+         {
+             Stop();
+             Prime(H,N,Now);
+@@ -180,8 +184,15 @@
+         // The existing native branch just repeated its sight/range checks.
+         // Use the locked world spot, not the hero's new position as the mark.
+         const FVector P=H.GetActorLocation();
+-        const bool Dodge=FVector::Dist2D(P,Aim)>Radius() || FMath::Abs(P.Z-Aim.Z)>60.;
+-        if(Dodge) {Damage=0;H.Notify(TEXT("Nice dodge!"));}
++        const bool Dodge=(Move.Narrow || Move.Broad)?Move.Miss(H,Circle,Radius()):
++            FVector::Dist2D(P,Aim)>Radius() || FMath::Abs(P.Z-Aim.Z)>60.;
++        if(Dodge)
++        {
++            const bool Learned=Damage>0 && Move.Running &&
++                EBMGuardSchool::Record(H,N,Role,Move.Lesson);
++            Damage=0;
++            if(!Learned) H.Notify(TEXT("Nice dodge!"));
++        }
+         Released=Now;
+         Start=-1.;
+         Intended.Reset();
+@@ -197,10 +208,11 @@
+     auto* Body=Pivot.Get();
+     if(!Body) return;
+     if(N.bDepleted || N.HP<=0 || N.IsHidden()) {Stop();Previous=N.HP;return;}
++    if(N.HP>Previous && Move.Running) {Stop();Move={};}
+     if(N.HP<Previous) Wound=Now;
+     Previous=N.HP;
+     const bool Alert=H && H->Bands>0 && H->Aggro.Contains(&N) && N.WithinHome(H->GetActorLocation());
+-    if(Start>=0. && (!Alert || H!=Intended.Get() || Now<Last || Now-Last>.30 ||
++    if(Start>=0. && (!Alert || H!=Intended.Get() || !Move.Same(*H) || Now<Last || Now-Last>.30 ||
+        FVector::Dist(N.GetActorLocation(),H->GetActorLocation())>250.)) Stop();
+     const double Wind=Start<0.?0.:FMath::Clamp((Now-Start)/Delay(),0.,1.);
+     const double Age=Released<0.?10.:Now-Released;
+@@ -217,11 +229,14 @@
+     const double Hit=Start>=0.?Ease((Wind-.74)/.26):1.-Ease((Age-.045)/.22);
+     const double Recoil=FMath::Sin(UE_DOUBLE_PI*FMath::Clamp((Age-.09)/.33,0.,1.));
+     const double Flinch=FMath::Sin(UE_DOUBLE_PI*FMath::Clamp((Now-Wound)/.24,0.,1.));
+-    const double Rise=3.4*FMath::Sin(T*3.4)+3.*Hit-6.*Pull-5.*Flinch;
+-    const double Lean=-5.*Hit+9.*Pull+12.*Flinch+6.*Recoil;
++    const double Stall=Move.Flinch(Now);
++    const double Dash=Move.Narrow?(Hit-.6*Pull):0.;
++    const double Rise=3.4*FMath::Sin(T*3.4)+3.*Hit-6.*Pull-5.*Flinch-14.*Stall-10.*Dash;
++    const double Lean=-5.*Hit+9.*Pull+12.*Flinch+6.*Recoil+19.*Stall-13.*Dash;
+     const double Rock=FMath::Sin(T*2.7)*(Role==ERole::Runner?5.8:2.1);
+     FTransform J[Total];
+-    J[Hull]=FTransform(FRotator(Lean,0,Rock),FVector(Hit*8.-Pull*6.-Flinch*7.,0,Rise));
++    const double Twist=Move.Broad?(bLeft?1.:-1.)*(Pull-Hit*.6)*24.:0.;
++    J[Hull]=FTransform(FRotator(Lean,Twist,Rock),FVector(Hit*8.-Pull*6.-Flinch*7.+18.*Dash,0,Rise));
+     J[Dome]=FTransform(FRotator(-Lean*.54,Alert?0.:19.*FMath::Sin(2.*T),-Rock*.6),
+                        FVector(0,0,32.-4.*Pull))*J[Hull];
+     J[Turret]=FTransform(FRotator(0,FMath::Fmod(T*180.+Wind*360.,360.),0),FVector(-4,0,29))*J[Dome];
+@@ -238,7 +253,8 @@
+         const double Draw=Pull*(Extend?1.:.25);
+         const FVector Rest=J[Hull].TransformPosition(FVector(36.-Draw*42.-Recoil*13.,
+              S*(43.+Draw*12.),-19.+Draw*21.+3.*FMath::Sin(T*3.+I*UE_DOUBLE_PI)));
+-        const FVector End=Spot+FVector(-10.,S*(Role==ERole::Warden?21.:5.),-6.);
++        const FVector End=Move.Narrow || Move.Broad?Move.Swing(Spot,S,Start<0.?1.:Wind,bLeft):
++            Spot+FVector(-10.,S*(Role==ERole::Warden?21.:5.),-6.);
+         const FVector Palm=FMath::Lerp(Rest,End,Extend?Hit:0.);
+         const FVector Reach=Palm-Shoulder;
+         Length[I]=FMath::Max(1.,Reach.Size());
+@@ -248,7 +264,7 @@
+     if(auto* Ring=Warning.Get();Ring && Start>=0.)
+     {
+         // Radius stays fixed. Only the thickness rises as the cuffs wind up.
+-        Ring->SetWorldScale3D(FVector(1.,1.,1.+3.*Ease(Wind)));
++        Ring->SetWorldScale3D(Move.Scale*FVector(1.,1.,1.+3.*Ease(Wind)));
+     }
+     for(auto& B:Batches) if(auto* M=B.Mesh.Get())
+     {
+@@ -321,6 +337,27 @@
+     return C->Art->Strike(H,N,Now,Incoming);
+ }
+ 
++void UEBMCheckpoint::Stagger(AEBMCharacter& H,AEBMNode& N,double Now,int32 Damage)
++{
++    if(!EBMGuardSchool::Enabled() || Damage<=0 || N.bDepleted || N.HP<=0 ||
++       N.Kind!=EEBMKind::Enemy || H.Target.Get()!=&N || H.Bands<=0 ||
++       !N.HasAuthority() || !H.HasAuthority() || !H.Aggro.Contains(&N) ||
++       !N.WithinHome(H.GetActorLocation()) || H.GetWorld()!=N.GetWorld() ||
++       FVector::Dist(H.GetActorLocation(),N.GetActorLocation())>250. || !FMath::IsFinite(Now)) return;
++    auto* C=N.FindComponentByClass<UEBMCheckpoint>();
++    if(!C || !C->Art || !C->IsComponentTickEnabled()) return;
++    auto& A=*C->Art;
++    const auto* Mark=A.Warning.Get();
++    if(!A.Move.Running || !A.Move.Same(H) || !Mark || !Mark->IsVisible() ||
++       A.Intended.Get()!=&H || A.Start<0. || Now<A.Last || Now-A.Last>.30 ||
++       Now>=A.Start+A.Delay()) return;
++    // No writes to either native attack timer or to health. Cancel only
++    // this mark. If still eligible the enemy has to wind up from scratch.
++    A.Stop();
++    A.Move.Wait=Now+.92;
++    if(!EBMGuardSchool::Record(H,N,A.Role,A.Move.Lesson)) H.Notify(TEXT("Special stopped the strike!"));
++}
++
+ void UEBMCheckpoint::TickComponent(float Delta,ELevelTick Kind,FActorComponentTickFunction* Tick)
+ {
+     Super::TickComponent(Delta,Kind,Tick);
+--- a/Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.h
++++ b/Source/ElasticBandManV2/Checkpoint/EBMCheckpoint.h
+@@ -20,6 +20,8 @@
+     // False means the wind-up has not released. True consumes that normal
+     // attack. A sidestep or jump reduces Incoming to zero.
+     static bool Release(AEBMCharacter& Hero,AEBMNode& Node,double Now,int32& Incoming);
++    // The positive, non-lethal special branch calls this after normal XP.
++    static void Stagger(AEBMCharacter& Hero,AEBMNode& Node,double Now,int32 Damage);
+     virtual void TickComponent(float Delta,ELevelTick Kind,FActorComponentTickFunction* Tick) override;
+     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+ 
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
+@@ -28,7 +28,7 @@
+     if(Id==TEXT("letter") || Id==TEXT("press") || Id==TEXT("friends") ||
+        Id==TEXT("companions") || Id==TEXT("festival")) return Shelves[0];
+     if(Id==TEXT("bench") || Id==TEXT("counter") || Id==TEXT("orders") || Id==TEXT("work")) return Shelves[1];
+-    if(Id==TEXT("kit") || Id==TEXT("finds")) return Shelves[2];
++    if(Id==TEXT("kit") || Id==TEXT("finds") || Id==TEXT("guardcard")) return Shelves[2];
+     if(Id==TEXT("homeride") || Id==TEXT("homes") || Id==TEXT("furniture")) return Shelves[3];
+     // Later registered activities remain reachable without editing the menu.
+     return Shelves[4];
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -2,6 +2,7 @@
+ #include "EBMShelves.h"
+ #include "../EBMWorld.h"
+ #include "../Neighbours/EBMNeighbours.h"
++#include "../GuardSchool/EBMGuardMoves.h"
+ #include "../HomeKeys/EBMListings.h"
+ #include "../TrailFriends/EBMTrailFriends.h"
+ #include "../Environment/EBMDayNightCycle.h"
+@@ -53,6 +54,7 @@
+     if(Id==TEXT("kitepost")) return C.Hero.FindComponentByClass<UEBMKitePost>()!=nullptr;
+ #endif
+     if(Id==TEXT("homeride")) return EBMHomeRide::Enabled();
++    if(Id==TEXT("guardcard")) return EBMGuardSchool::Enabled();
+     if(Id==TEXT("forecast")) return Forecast(C.Hero);
+     if(Id==TEXT("friends")) return C.Hero.FindComponentByClass<UEBMNeighbours>()!=nullptr;
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
