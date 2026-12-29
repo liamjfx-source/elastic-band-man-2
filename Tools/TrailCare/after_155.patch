@@ -1,0 +1,133 @@
+--- a/Source/ElasticBandManV2/Journey/EBMJourney.h
++++ b/Source/ElasticBandManV2/Journey/EBMJourney.h
+@@ -149,2 +149,3 @@
+ {
++    friend struct FTrailDischarge;
+     TWeakObjectPtr<AEBMCharacter> Bound;
+--- a/Source/ElasticBandManV2/AdventureJoin/EBMAdventureHooks.h
++++ b/Source/ElasticBandManV2/AdventureJoin/EBMAdventureHooks.h
+@@ -4,2 +4,3 @@
+ #include "../Checkpoint/EBMCheckpoint.h"
++#include "../TrailCare/EBMTrailCare.h"
+ #include "../FieldBook/EBMFieldBook.h"
+@@ -60,8 +61,4 @@
+ }
+-struct FLoss
+-{
+-    const int64 Keepsakes;
+-    const bool Safe;
+-    explicit FLoss(AEBMCharacter& H):Keepsakes(EBMField::AtRisk(H)),Safe(EBMField::Recovery(H)) {}
+-};
++// The only financial call inside Recover is EBMTrailCare::Recover.
++// Its disabled path retains the native fee and field behaviour.
+ }
+--- a/Source/ElasticBandManV2/FieldBook/EBMFieldBook.cpp
++++ b/Source/ElasticBandManV2/FieldBook/EBMFieldBook.cpp
+@@ -7,2 +7,3 @@
+ #include "EBMLooseBand.h"
++#include "../TrailCare/EBMTrailCare.h"
+ #include "EngineUtils.h"
+@@ -181,7 +182,16 @@
+ 
+-bool Stash(AEBMCharacter& Hero)
++static bool StoreFinds(AEBMCharacter& Hero,bool ViaBook)
+ {
+     using namespace Log;
+-    if(!Hero.HasAuthority() || !Hero.Aggro.IsEmpty() || !IsValid(Hero.Target.Get()) ||
+-       Hero.Target->Kind!=EEBMKind::Shop) return false;
++    if(!Hero.HasAuthority() || !Hero.Aggro.IsEmpty()) return false;
++    if(ViaBook)
++    {
++        if(!EBMTrailCare::Enabled() || Hero.GetNetMode()!=NM_Standalone ||
++           !Hero.IsLocallyControlled() || Hero.Target || !EBMBook::Ready(Hero) ||
++           !AEBMController::CanFreeSwing(Hero)) return false;
++        auto* N=EBMBook::Bound(Hero,EBMBook::EStation::Shop);
++        if(!N || !EBMBook::Beside(Hero,*N,280.) ||
++           (!Hero.AdventureLoot && !Hero.AdventureBundles && !AtRisk(Hero))) return false;
++    }
++    else if(!IsValid(Hero.Target.Get()) || Hero.Target->Kind!=EEBMKind::Shop) return false;
+     if(!Enabled())
+@@ -197,2 +207,3 @@
+     FChange T(Hero);
++    EBMTrailCare::Deposit(T,AtRisk(Hero));
+     if(!T.Secure()) return false;
+@@ -211,2 +222,23 @@
+ 
++bool Stash(AEBMCharacter& Hero){return StoreFinds(Hero,false);}
++bool StashAtCounter(AEBMCharacter& Hero){return StoreFinds(Hero,true);}
++
++void ClearDrops(AEBMCharacter& Hero)
++{
++    for(TActorIterator<AEBMLooseBand> It(Hero.GetWorld());It;++It)
++        if(It->GetOwner()==&Hero) It->Destroy();
++}
++
++bool StageLoss(EBMJourney::FChange& T,int64 Expected)
++{
++    int64 Total=0;
++    for(const auto& E:Log::Roster)
++    {
++        const FString K=Log::Key(TEXT("loose"),E);
++        Total+=T.Get(Log::Page,K);
++        if(!T.Set(Log::Page,K,0)) return false;
++    }
++    return Total==Expected;
++}
++
+ bool Recovery(AEBMCharacter& Hero)
+@@ -216,8 +248,7 @@
+     if(!Run) return true;
+-    for(TActorIterator<AEBMLooseBand> It(Hero.GetWorld());It;++It)
+-        if(It->GetOwner()==&Hero) It->Destroy();
+-    if(!AtRisk(Hero)) return true;
++    ClearDrops(Hero);
++    const int64 Missing=AtRisk(Hero);
++    if(!Missing) return true;
+     FChange T(Hero);
+-    for(const auto& E:Roster) T.Set(Page,Key(TEXT("loose"),E),0);
+-    if(T.Commit()) return true;
++    if(StageLoss(T,Missing) && T.Commit()) return true;
+     Run->ProtectUntilReload();
+--- a/Source/ElasticBandManV2/FieldBook/EBMFieldBook.h
++++ b/Source/ElasticBandManV2/FieldBook/EBMFieldBook.h
+@@ -6,2 +6,3 @@
+ 
++namespace EBMJourney {class FChange;}
+ namespace EBMField
+@@ -11,2 +12,5 @@
+     bool Stash(AEBMCharacter& Hero);
++    bool StashAtCounter(AEBMCharacter& Hero);
++    void ClearDrops(AEBMCharacter& Hero);
++    bool StageLoss(EBMJourney::FChange& T,int64 Expected);
+     bool Recovery(AEBMCharacter& Hero);
+--- a/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
++++ b/Source/ElasticBandManV2/Workshop/EBMWorkshopPages.cpp
+@@ -3,2 +3,3 @@
+ #include "EBMOpeningHours.h"
++#include "../TrailCare/EBMTrailCare.h"
+ 
+@@ -80,2 +81,3 @@
+         V.Text=TEXT("Choose an item to see the price. Use the usual shop action to secure adventure loot at any time.");
++        EBMTrailCare::Offer(C,V);
+         for(const auto& G:Stock())
+@@ -107,2 +109,3 @@
+ {
++    if(Topic.IsEmpty() && Id==EBMTrailCare::SecureId) return EBMTrailCare::Keep(C);
+     if(const auto* G=Product(Topic))
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.h
+@@ -30,3 +30,3 @@
+     if(Id==TEXT("bench") || Id==TEXT("counter") || Id==TEXT("orders") || Id==TEXT("work")) return Shelves[1];
+-    if(Id==TEXT("kit") || Id==TEXT("finds")) return Shelves[2];
++    if(Id==TEXT("kit") || Id==TEXT("finds") || Id==TEXT("trailcare")) return Shelves[2];
+     if(Id==TEXT("homeride") || Id==TEXT("homes") || Id==TEXT("furniture")) return Shelves[3];
+--- a/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
++++ b/Source/ElasticBandManV2/VillageJoin/EBMShelves.cpp
+@@ -7,2 +7,3 @@
+ #include "../Environment/EBMDayNightCycle.h"
++#include "../TrailCare/EBMTrailCare.h"
+ #include "../Seasons/EBMSeasonWeather.h"
+@@ -58,2 +59,3 @@
+     if(Id==TEXT("cyclepost")) return UEBMGoodTurn::Board(C.Hero)!=nullptr;
++    if(Id==TEXT("trailcare")) return EBMTrailCare::Enabled();
+     if(Id==TEXT("festival")) return C.Hero.FindComponentByClass<UEBMFestivalBox>()!=nullptr;

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "task": "V2-017B",
+  "version": 1,
+  "base": "432e921496764954cbc10ac6969897059b18a4cb",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#145 e73a3562 adventurejoin, fieldbook, host, journey and workshop",
+    "#155 abcf0ffd353194d19a5dd02ffb82d18c2bd9744d VillageJoin shelves",
+    "Native #135 body predicate and #166 432e921496764954cbc10ac6969897059b18a4cb"
+  ],
+  "privateProducts": [
+    "Private joined copy only. Both source diffs are a single unit."
+  ],
+  "notes": [
+    "Time and pricing stay with the native shop and EBMRecovery.",
+    "No live edits or profile migration. Use -EBMTrailCare with a named adventure."
+  ],
+  "files": [
+    {
+      "path": "Design/TrailCare/DOT.md",
+      "sha256": "bac9d571a5465df1e379547f153e1fe50df143d84842176d539c46be8067bad4"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TrailCare/EBMSafeReturn.cpp",
+      "sha256": "30b7ca8fadeda93a156c00c065f460b23de3117ad98a5a748a1bd1bc5cdf7cbf"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TrailCare/EBMTrailCare.cpp",
+      "sha256": "71b29dec54547f41d4710d72b359f0fb054bb0a03badacc4bda060ddfdf9b9b5"
+    },
+    {
+      "path": "Source/ElasticBandManV2/TrailCare/EBMTrailCare.h",
+      "sha256": "717760b2a8e3a83ce59f2962ea96dd4089de5f4ce226b01ba580bf6b2cc43e18"
+    },
+    {
+      "path": "Tools/TrailCare/HOST.json",
+      "sha256": "36aad3af18b4fbab37bbdb32ea74e683ee0c03b9c4cc62594626c0a075788a98"
+    },
+    {
+      "path": "Tools/TrailCare/after_155.patch",
+      "sha256": "b6a612ee48c27fe953b579b6d5fae85f6af9bf37484ebb71de33e65f2bb5edaf"
+    },
+    {
+      "path": "Tools/TrailCare/recover.patch",
+      "sha256": "22d58490d40555d1d601161be26eaff3c13af4604744068ad2c29a4e7af35127"
+    }
+  ]
+}

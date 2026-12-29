@@ -1,0 +1,16 @@
+--- a/Source/ElasticBandManV2/EBMWorld.cpp
++++ b/Source/ElasticBandManV2/EBMWorld.cpp
+@@ -341,5 +341,4 @@
+     CancelElasticPowers();
+     const auto Result = EBMRecovery::OnDeath(Money, AdventureLoot, AdventureBundles, Level(EEBMSkill::Capacity));
+-    Money = Result.Money; AdventureLoot = 0; AdventureBundles = 0; Bands = Result.Bands;
+-    const EBMJoined::FLoss Loss(*this);
++    const auto Loss=EBMTrailCare::Recover(*this,Result);
+     for (const auto& Enemy:Aggro) if (IsValid(Enemy.Get())) Enemy->ReturnHome();
+@@ -353,4 +352,4 @@
+-    Notify(FString::Printf(TEXT("%s | fee GBP %d | lost GBP %d, %d bundles, %lld keepsakes | XP retained"),
++    if(Loss.Safe) Notify(FString::Printf(TEXT("%s | fee GBP %d | lost GBP %d, %d bundles, %lld keepsakes | XP retained"),
+         bMoved ? TEXT("Hospital recovery") : TEXT("Recovered; hospital spawn blocked"), Result.Paid, Result.LostMoney, Result.LostBundles,(long long)Loss.Keepsakes));
+-    if(!Loss.Safe) Notify(TEXT("Field book protected. Reopen your last save."));
++    else Notify(TEXT("Your adventure is protected. Reopen your last save before carrying on."));
+ }
