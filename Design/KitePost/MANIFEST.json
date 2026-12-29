@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "task": "V2-025D",
+  "version": 1,
+  "base": "b412ca4e11339e691195ebefce434a4baf7159ec",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 3843b8a736fe376f4d3a74446e413ceb8fd020ef Meridian service, public addresses and original forms+materials helpers",
+    "#108 560f003e4d82fcb4c70fc83eaf3855e14ba1b85b actual open_room floors",
+    "#123 cdd54cb2e8330254c33ab49fda9c15a3e7b1216c Journey + Workshop + Storybook and existing clock"
+  ],
+  "privateProducts": [
+    "Generated/KitePost/K01 bird, two articulated wings, letterbox, satchel, Starling kite and two materials",
+    "Reuses approved 47-bone mesh if present. No asset edits."
+  ],
+  "notes": [
+    "No host control edits, no taxi gate change. Actual released city and accepted interiors required.",
+    "Six fixed jobs on the current named adventure, one satchel at a time. Keep kitepost schema for those profiles."
+  ],
+  "files": [
+    {
+      "path": "Design/KitePost/DOT.md",
+      "sha256": "df5b180cf0959715cc43821c08b9ea4bac352872110761bf67586c58878db409"
+    },
+    {
+      "path": "Source/ElasticBandManV2/KitePost/EBMKiteAddresses.h",
+      "sha256": "b1aaed2746ba7371e12d8a7c09d01b9aed2655b9ec5e01465b112d4035d711e1"
+    },
+    {
+      "path": "Source/ElasticBandManV2/KitePost/EBMKiteOrders.cpp",
+      "sha256": "12f92b5ef236257911fe9147f63222c0092f28964b95f446dc19ccb7320c638a"
+    },
+    {
+      "path": "Source/ElasticBandManV2/KitePost/EBMKitePost.cpp",
+      "sha256": "1404dab0e282b153d1a3057b0ebd57e2f93773ae0b1494a8604d28e31e9cec5d"
+    },
+    {
+      "path": "Source/ElasticBandManV2/KitePost/EBMKitePost.h",
+      "sha256": "726414c2d0c244aa46bbf796b59b9c66eec899e99ea9839b759cb6db23f91e9c"
+    },
+    {
+      "path": "Tools/KitePost/birds.py",
+      "sha256": "9875719c6d4d9d15fac5f8e8323ac8c7123a37ebbe2122e60adbd99fa7179eff"
+    },
+    {
+      "path": "Tools/KitePost/create_editor.py",
+      "sha256": "992e2cb8b95a84223af2e95c5b0c7f06c9772eb682cc52c6b2867e0ff364b8e2"
+    },
+    {
+      "path": "Tools/KitePost/host.inl",
+      "sha256": "78563ab96c5edc6b2675f715805da63b68f3a2087b00c2b2d46eb48756609a51"
+    }
+  ]
+}
