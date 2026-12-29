@@ -1,0 +1,31 @@
+# Wheel Club
+
+**READY FOR DOT INTEGRATION AND DEPLOYMENT** as source after private native acceptance. This branch adds optional sports equipment to the single local Woodland player. No game was run. Import, assembly, fitting, compilation, controller checks, play, rendering, performance and release remain with Dot.
+
+## Playing
+
+Find **Adventure Book → Out and about → Wheel Club**. Choose the bench or the shop to see directions. Use the Woodland bench to make one pair with **1 metal, 2 rubber and 1 timber** for 26 Crafting XP, or buy a pair for **£22** when the existing shop is open. Both require the normal nearby station, visibility, still player and explicit confirmation. One receipt protects one permanent item. There is no wear or charge per trip.
+
+* Choose Wear or Pack in the chapter. At the workbench choose Comet red, Seaglass or Sunflower for free. The player starts with no skates. An acquired pair starts packed.
+* Use ordinary movement. Run for more speed. Coast when releasing the stick or keys. Turn back to slow quickly. The original movement and collision code handles corners, stops, stairs, leaps and landing. Rough surfaces, combat, work, hand reach, crouch, roll, hanging, charging, jumps, boarding and special poses retract the wheels. Return to a supported path to skate again.
+* Complete 100 m, 500 m and 2,000 m to earn **£2, £5 and £10** once each and light the corresponding pins on both cuffs. Saving records complete ten-metre blocks, including earned badges. Shorter remnants last only in the current visit. No payment for stationary pose, flying, travel, turning in place, a hitch or distance after the final badge. Skating never awards combat XP. Pricing, pace, surfaces and distance bands are provisional.
+
+## One private join
+
+1. Duplicate the connected #155 Village source after #153's complete hand/roll integration. Preserve the actual Gornergrat guard on Use and all later native edits. #164 reports a 116-action compile for the hand/roll candidate, without an accepted reach witness. That receipt does not cover this addition. Keep #145, the same 47-bone runtime Classic Coil, aimed movement and current controller profile. Keep the prior executable and save root intact.
+2. Copy `Source/ElasticBandManV2/InlineSkates` into that candidate only. Apply `Tools/InlineSkates/village.patch` to VillageJoin. If later story hooks are present retain them all. The install and availability edits are independent of the shelf order. Apply `walking.patch` once to the active StretchTargeting component. The reference is #103's declaration plus #104's native movement cpp. Only the CalcVelocity override is added. If a private version already overrides it, integrate the short guarded walking path into the existing override once. Keep later service and falling edits. Never replace a whole movement file.
+3. Apply **one** rig patch. Prefer `after_156.patch` if FieldHands has already been applied over #153. Otherwise use `after_153.patch` against #153 directly. If installing both from scratch, put #156 first. #158 may remain. Do not layer the two alternatives. `REFERENCES.json` records public, reconstructed UTF-8 LF before and after hashes.
+4. In a separate editor project with Geometry Script and Python, supply the two #104 files `Tools/Meridian/forms.py` and `materials_editor.py` from `3843b8a736fe376f4d3a74446e413ceb8fd020ef`. Run `Tools/InlineSkates/import_editor.py` with play stopped. It requires a new `/Game/Generated/InlineSkates/I01` path and creates six original meshes and one material. Keep all seven packages in the candidate cook. It never edits a level. Leave any partial import isolated.
+5. Add `-EBMInlineSkates` to existing unified stretch, `-EBMStartMenu -EBMJourneys` and accepted Village options. Keep the actual free swing, service, season, rail, economy and online boundaries unchanged. The feature requires no map, ski clips, new buttons, physics asset, skeleton change, city release or network. The earlier sports kit remains independent.
+
+## Implementation boundaries
+
+The native character movement component still performs a single CalcVelocity call. A recent post-bone fit is required before the grounded walking pass can temporarily raise its ordinary walk or run limit. The multiplier responds to the slope and caps at 1,140 cm/s. No initial impulse. Reduced friction and coasting apply only while eligible. Both scoped property changes unwind on return. Crouch, sprint recognition, movement mode, root, capsule and flight solver are unchanged. A change of surface between the last pose and this velocity call can leave one short step at the preceding speed.
+
+The game thread measures the path with three surface probes per boot, checks the plane at both end axles and computes the foot targets. The worker uses the existing reference pose, arm and leg solution, balance shift and alternating stride, only on a free ground frame. Other poses take priority. The equipment follows both evaluated foot transforms after animation. The three badge pins, boot overlay, chassis and four 69 mm wheels per side have no collision. The wheels turn according to displacement projected on the rolling axis when in contact.
+
+A single `skateclub` v1 page plus the normal inventory stores the receipt, colour, wear setting and cumulative metres capped at two kilometres. The page and unique inventory item require each other. The same named-adventure transaction sets a distance boundary and pays its badge. The rollback switch hides the activity. Keep the reader in builds that open these saves. Older executables should retain their independent original saves.
+
+## Native acceptance remaining
+
+Use disposable profiles. Check missing materials and funds, closed shop, both purchase routes, wear, paint, pack, walk and run speeds, reversing, irregular curbs, interrupted actions, driver and ski handoff, the approved hang, hand reach, rolls, attacks, work, recovery and profile changes. Confirm actual post-bone contact before crediting metres. Check stop, teleport and vehicle exclusion, a saved badge and no duplicate money after cold reload. Assess placement, gait, draw cost and gameplay balance before enabling. No claim of native success is made.
