@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "task": "V2-010H",
+  "version": 1,
+  "base": "432e921496764954cbc10ac6969897059b18a4cb",
+  "scope": "Source only. No native execution or validation by Astra.",
+  "dependencies": [
+    "#104 fleet and shape tools 3843b8a736fe376f4d3a74446e413ceb8fd020ef",
+    "#141 reference 22e83c98a3ea5ffcfbbf5ef25cc748d564bb4c0c",
+    "Optional #147 vehicle hunks df1d91e5cc4877cbc0735ee39ec50024b4b6a126",
+    "Classic Coil public rig and motion.py 432e921496764954cbc10ac6969897059b18a4cb",
+    "Only released Meridian service owner, local authority, approved Classic Coil"
+  ],
+  "privateProducts": [
+    "One animation-only FBX, Blender action source, local receipt and new /Game/Characters/ClassicCoil/Pilot/AN_Coil_Pilot_Yoke",
+    "Six static meshes plus Metal and Glass materials under /Game/Generated/SkyPilot/P01"
+  ],
+  "notes": [
+    "No cockpit in the provisional child or without a successful real Board.",
+    "-EBMSkyPilot. Use one car patch. Keep existing boarding and controller guards."
+  ],
+  "files": [
+    {
+      "path": "Design/SkyPilot/DOT.md",
+      "sha256": "a5893caa330b99bd729fd56f2c49b13304d1c1b7d36548012e1b98d9b802af62"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkyPilot/EBMSkyPilot.cpp",
+      "sha256": "38f398acf240c3655dd237bbc8fc10e86f8ec2c8dcb3483102c3a744f78c4bfc"
+    },
+    {
+      "path": "Source/ElasticBandManV2/SkyPilot/EBMSkyPilot.h",
+      "sha256": "cdd06adb4497e98bf764580b152e365809b414edc037ab4ee9e0a8c7d47f9ff6"
+    },
+    {
+      "path": "Tools/SkyPilot/HOST.json",
+      "sha256": "3744073a89205b9522235cd1a1d5bc4523913105ae391c3f0b499deaf488aeb4"
+    },
+    {
+      "path": "Tools/SkyPilot/after_141.patch",
+      "sha256": "9578fdc0d8e35aa74aeb0d9ea91ce03231df16ae70bc42e37a943bd0b815a36e"
+    },
+    {
+      "path": "Tools/SkyPilot/after_147.patch",
+      "sha256": "eff86477ba86163677602d7230c031e9fded2c04c5a769fec2b06e8ec579c7e1"
+    },
+    {
+      "path": "Tools/SkyPilot/author_pilot.py",
+      "sha256": "79dc8e81cdd6a0cbf5bf18501dfedfb9cf856e46c4618f3be1eb3400ba519667"
+    },
+    {
+      "path": "Tools/SkyPilot/cockpit.py",
+      "sha256": "f85dc4f2a4e5f6f6680b68c9907ab68efc38ce91a0a8ed5f16b6950daca6bebc"
+    },
+    {
+      "path": "Tools/SkyPilot/import_editor.py",
+      "sha256": "5a947500bb14de463260deaadb06588152c712e891def6ec3d17b321e14cad24"
+    },
+    {
+      "path": "Tools/SkyPilot/import_pilot.py",
+      "sha256": "3479fe6f2485abc669e428f5b48c4d7d71bed2ca334315eb88e082c759b00609"
+    },
+    {
+      "path": "Tools/SkyPilot/steering.py",
+      "sha256": "e344e8b0d2b26b350e8afb8c42c809561bf50b51b16e1e4ecfe2065075036812"
+    }
+  ]
+}
