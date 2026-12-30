@@ -52,3 +52,11 @@ The new portable Performance test sampled 7,968 direction frames from the start 
 The dry Arthur performance was listened to against the requested line. The chosen take is a single 17.5 s spoken invitation with the final consonant before 14.9 s. Five caption windows use its actual pause positions. The offer unlocks at 15.12 s and can wait indefinitely. The master stays in the private media pack. Verified all 97 extracted members against their sources. The broadcast uses the owner's WAV without replacement.
 
 The chapter owns an independent native audio pool, seven ambience components, foreground speech and a filtered radio. Its profile adapter limits reads to the new chapter's GUID directories and verifies generation and bytes before advancing a journal page. File writes are local to this new project. No UE playback, disk or native asset acceptance has occurred.
+
+## Checkpoint I · game mode, stage and HUD
+
+Standalone controller, game mode, third-person camera, render-target television, procedural section and light budget adapters, overlay and touch hit targets added. The entry path requires the isolated project, exact chapter map and standalone net mode. No module registration in the parent.
+
+The Linux checks run without an Unreal SDK. Screen generated 25,164 logical layouts and exercised 163,986 button rectangles from one recorded route across 1024×768, 1280×720 and 2340×1080. It checked targets for overlaps and size, pressed the cuff sequence through actual button coordinates and exercised two simultaneous touch points. This does not measure physical devices, text legibility or GPU budget.
+
+The new stage composer references later art constructors still in development. At this draft checkpoint, a complete link of Stage or a native build is premature. Core tests link only the simulation and interface used by the game. The standalone Inspector can still export the three first areas directly.
