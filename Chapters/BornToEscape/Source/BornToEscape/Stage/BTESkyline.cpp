@@ -114,7 +114,7 @@ void yard(Mill& m){
 }
 void batteries(Mill& m,int scale){
     for(int j=0;j<5;++j)for(int k:{-1,1}){
-        V root{13.31+j*26.41,(31.61+noise(j+104)*26.)*k,-.89};
+        V root{j<2?4.51+j*21.21:184.84+(j-2)*24.72,(53.+noise(j+104)*27.)*k,-.89};
         smokestack(m,root,24.7+noise(j+65*k)*21.,16+j,j%2==0);
         if(j%3==1){
             V foot=root+V{9.97,-11.643,0};
@@ -127,7 +127,7 @@ void batteries(Mill& m,int scale){
     for(int i=0;i<scale*8;++i){
         double y=(i%2?1.:-1.)*(14.8+17.341*double((i/2)%3));
         double x=-22.+double(i/6)*15.37;
-        if((x<2.5&&y<0)||(x>2.5&&x<28.&&y>0))continue;
+        if(x>32.||(x<2.5&&y<0)||(x>2.5&&x<28.&&y>0))continue;
         auto side=m.offset({x,y,0},spin(Z,.5*pi*(i%4)));
         harbourBlock(side,25+i,{8.+3.4*noise(i),9.+noise(i+37)*3.81,
                      5.61+noise(i+151)*14.36},false);
@@ -140,27 +140,33 @@ void skyline(Mill& m,int radius){
     using namespace dock;
     yard(m);
     batteries(m,radius);
-    m.plate({-1.,0,-1.826},{119.,215.,3.39},wet);
-    m.plate({157.,0,-1.837},{95.,246.,3.61},wet);
+    // The broadcast and the player both use the bridge at the same world
+    // origin. Keep its full 126 m span, piers and approach clear of land.
+    nightEstuary(m);
     for(int sign:{-1,1}){
         for(int j=0;j<4;++j){
-            cranes(m,{53.91,sign*(16.67+j*21.),-.176},14.4,j*.41-.31,9.762+j*1.618);
-            if(j>1)cranes(m,{115.96,sign*(16.67+j*21.),-.176},9.431,2.514+j*.417,10.693);
+            if(sign==-1||j>1)cranes(m,{43.34,sign*(23.74+j*21.),-.167},14.4,j*.41-.31,9.762+j*1.618);
+            if(j>0)cranes(m,{177.96,sign*(21.38+j*21.),-.179},9.431,2.514+j*.417,10.693);
         }
     }
-    trains(m,{41.,0,8.75},pi*.5,true);
-    auto lab=m.offset({118.,13.,-.029},spin(Z,-.07));hall(lab,46.54,27.36,false);
-    for(int j=0;j<11;++j){
-        auto b=m.offset({133.+double(j%2)*11.34,(j%2?-1.:1.)*(19.4+12.8*(j/2)),0});
+    trains(m,{37.21,0,8.75},pi*.5,true);
+    auto lab=m.offset({180.15,6.22,-.029},spin(Z,-.07));hall(lab,58.54,26.36,false);
+    for(int j=0;j<12;++j){
+        auto b=m.offset({184.+double(j%2)*11.34,(j%2?-1.:1.)*(39.4+12.8*(j/2)),0});
         harbourBlock(b,40+j,{10.,9.1,9.3+noise(j+18)*20.44},false);
     }
-    for(int k=0;k<6;++k){
-        V p{37.93+k*1.667,21.+k*11.,12.7};
+    for(int k=0;k<5;++k){
+        V p{185.93+noise(k+401)*29.,k%2?42.+k*4.11:-31.-k*7.36,17.91};
         auto rotating=m.newPart("Factory searchlights",[p,k](const Cue& c){
-            return about(p,Z,.494*std::sin(c.t*.694+k));
+            return about(p,Z,.427*std::sin(c.t*.694+k*1.37));
         },false);
-        search(rotating,p,{.351,-.31,1.},4.34,52.2);
+        search(rotating,p,{-.43+.36*noise(k),k%2?.271:-.239,1.},2.37,42.2);
+        m.tube(p-Z*18.,p,.676,soot,8);
+        m.ring(p-Z*.137,Z,.68,.084,bronze,12);
     }
+    chopper(m,{83.71,34.71,26.71},6.82,2);
+    chopper(m,{153.81,-21.91,33.7},13.53,4);
+    squall(m,{49.,23.,17.},39.,32.,26.,487);
 }
 void distantCity(Mill& m){
     using namespace dock;

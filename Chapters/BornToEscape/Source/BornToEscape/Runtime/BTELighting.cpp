@@ -49,7 +49,7 @@ void ABTEStudio::Illuminate(const bte::World& Game,const bte::Director& Pad,doub
     bool Exterior=S.intro()?C.film.set!=Set::Lab:S.room()>=Room::Pursuit&&S.room()<=Room::Island;
     const double Outside=Exterior?1.:S.pose.motion==Motion::Giant?ramp(S.pos.z,3.,8.73):0.;
     Exterior=Outside>.46;
-    const float Haze=float(blend(.004,blend(.037,.010,Dawn),Outside));
+    const float Haze=float(blend(.004,blend(.022,.010,Dawn),Outside));
     if(Q.LastHaze!=Haze||Q.LastSun!=Dawn||Q.LastRoom!=Q.Mode)
     {
         const FLinearColor Moon(.55f,.758f,1.f),Amber(1.f,.682f,.385f);
@@ -67,7 +67,7 @@ void ABTEStudio::Illuminate(const bte::World& Game,const bte::Director& Pad,doub
         Mist->SetFogMaxOpacity(float(blend(.36,.855,Outside)));
         Mist->SetStartDistance(Exterior?425.f:210.f);
         Mist->SetFogInscatteringColor(FLinearColor::LerpUsingHSV(
-            FLinearColor(.07f,.143f,.21f),FLinearColor(.81f,.57f,.31f),float(Dawn)));
+            FLinearColor(.019f,.039f,.071f),FLinearColor(.81f,.57f,.31f),float(Dawn)));
         Mist->SetVolumetricFog(!Game.options.simple&&Exterior);
         Q.LastHaze=Haze;Q.LastSun=Dawn;Q.LastRoom=Q.Mode;
     }

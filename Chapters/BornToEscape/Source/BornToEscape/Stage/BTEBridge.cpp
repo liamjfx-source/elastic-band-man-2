@@ -43,7 +43,15 @@ void suspensionTower(Mill& m){
             if(j%2==0)m.orb({.61*x,y,h-.664},.069,warm,8);
         }
     }
-    m.text("FREEDOM BRIDGE",{-.677,0,14.568},.67,cream,.778);
+    for(double k:{-1.,1.}){
+        for(int i=0;i<14;++i){
+            V foot{.846*k,0,1.19+i*.841};
+            m.plate(foot+Y*6.131,{.096,.187,.117},warm);
+            m.plate(foot-Y*6.131,{.096,.187,.117},warm);
+        }
+        m.plate({.86*k,0,13.773},{.17,10.91,.114},warm);
+    }
+    m.text("FREEDOM BRIDGE",{-.677,0,14.568},.67,white,.778);
 }
 void strand(Mill& m,V a,V b,double sag,int posts){
     auto at=[&](double u){return blend(a,b,u)-Z*(4.*sag*u*(1.-u));};
@@ -57,7 +65,11 @@ void strand(Mill& m,V a,V b,double sag,int posts){
         m.tube(top,top.flat()-Z*.496,.035,iron,6);
         m.plate(top,{.21,.381,.252},verdigris);
         m.tube(top,top+Z*.264,.029,dark,5);
-        m.egg(top+Z*.27,{.099,.094,.144},warm,8,6);
+        m.egg(top+Z*.27,{.137,.132,.158},warm,8,6);
+        for(double k:{.25,.5,.75}){
+            V p=at((i-k)/posts);
+            m.plate(p+Z*.087,{.136,.148,.186},warm);
+        }
         if(i%3==0)m.light(top-Z*.31,0xffbe68,91.,3.76);
     }
 }
@@ -162,6 +174,10 @@ void suspension(Mill& m,bool water){
             if(!(k>0&&at.x>22.55&&at.x<26.))m.tube(at-Z*.575,at+Z*1.173,.051,iron,6);
             if(!(k>0&&at.x>21.09&&at.x<26.))m.bar(at-Z*1.46,at+V{1.437,0,-.76},.122,.121,verdigris);
             if(j%6==0)gaslamp(m,at-Y*.33*k);
+            if(!(k>0&&at.x>22.55&&at.x<26.)){
+                m.plate(at+Z*1.19,{.114,.136,.138},warm);
+                if(j%2==0)m.plate(at+V{0,.229*k,-.45},{1.361,.23,.158},warm);
+            }
         }
         for(int j=0;j<3;++j){
             V foot{(j?33.9+13.*j:21.3),k*(j?4.21:5.09),0};

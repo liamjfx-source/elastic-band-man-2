@@ -115,15 +115,46 @@ void operationDoor(Mill& m,Room r,Ink accent){
     auto green=m.newPart("Exit open",[](const Cue& c){return hide(c.play.clock.door<.1);},false);
     green.plate({gate-.407,0,3.677},{.021,1.49,.078},mint);
     green.light({gate-.714,0,3.448},0x4cf1c1,91.,3.74);
-    if(r==Room::Chamber){
-        m.plate({gate-.361,0,4.052},{.111,2.52,.423},teal,.031);
-        m.text("WORKSHOP",{gate-.423,0,4.05},.241,cream);
+    constexpr const char* targets[]={"WORKSHOP","PRESS","GRID","TURBINE","COOLANT",
+                                    "HIGH VOLTAGE","FURNACE","LIFT","ARCHIVE","RETRIEVAL"};
+    const auto target=targets[index(r)];
+    m.plate({gate-.361,0,4.052},{.111,2.915,.423},teal,.031);
+    m.text(target,{gate-.423,0,4.05},.236,cream,.884);
+    // Use a two-metre transfer lock, then a view into the next works.
+    // The controller takes ownership of the next stage at the first sill.
+    auto sill=m.offset({gate+.025,0,0});
+    for(double k:{-1.,1.}){
+        sill.plate({1.937,k*1.58,1.721},{4.02,.15,3.445},iron);
+        sill.plate({1.961,k*1.448,.663},{3.96,.08,1.31},accent);
+        sill.tube({.112,k*1.371,1.043},{3.935,k*1.371,1.043},.036,brass,9);
+        for(int j=0;j<4;++j){
+            double x=.387+1.041*j;
+            sill.plate({x,k*1.486,2.276},{.196,.162,1.892},zinc);
+            sill.plate({x,k*1.391,2.243},{.072,.039,1.34},j==1?mint:cream);
+            sill.tube({x,k*1.453,1.043},{x,k*1.36,1.043},.043,copper,10);
+            sill.plate({.654+j*.89,k*1.152,.017},{.777,.062,.019},warm);
+        }
     }
-    auto sill=m.offset({gate+1.03,0,0});
-    for(double k:{-1.,1.})sill.plate({0,k*1.58,1.721},{2.16,.15,3.445},iron);
-    sill.plate({1.109,0,1.722},{.08,3.26,3.45},milky);
-    sill.plate({0,0,3.38},{2.24,3.24,.107},dark);
-    sill.light({.543,0,2.535},0x91eece,142.,3.29);
+    sill.plate({2.081,0,-.049},{4.233,3.09,.105},wet);
+    sill.plate({2.084,0,3.38},{4.228,3.24,.107},dark);
+    for(int i=0;i<2;++i){
+        V here{.631+1.463*i,0,.021};
+        for(double k:{-1.,1.})sill.bar(here-X*.236+Y*(.36*k),here,.066,.009,mint);
+        sill.plate({here.x,0,3.284},{.214,2.132,.051},white);
+    }
+    // Offset the next door and give each level its own mechanical silhouette.
+    sill.plate({5.47,0,1.651},{3.04,6.172,3.482},tone(accent,.46));
+    sill.plate({3.869,0,1.7},{.083,2.871,3.36},iron,.031);
+    for(int i=0;i<2;++i){
+        V leaf{3.809,i?.688:-.688,1.601};
+        sill.plate(leaf,{.093,1.281,3.154},accent,.01);
+        brassFrame(sill,leaf+V{-.051,0,.823},{.042,1.088,1.034},tone(milky,.519+.032*index(r)));
+        for(int j=0;j<7;++j)sill.plate(leaf+V{-.091,-.417+.14*j,.832},{.017,.021,1.022},dark);
+        sill.stripe(leaf-X*.081-Z*.664,Y,Z,1.13,.178,hazard,.154);
+    }
+    sill.plate({3.689,0,1.324},{.123,2.131,.577},dark,.017);
+    sill.text(">"+std::string(target)+">",{3.611,0,1.331},.146,white,.873);
+    sill.light({1.761,0,2.763},0x91eece,149.,3.493);
     label(m,{gate-.216,-2.37,3.532},"L / "+std::to_string(index(r)+1),.15,cream);
 }
 }

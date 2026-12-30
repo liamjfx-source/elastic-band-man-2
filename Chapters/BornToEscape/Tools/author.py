@@ -76,7 +76,7 @@ def material(style,textures):
         uv=node(u.MaterialExpressionTextureCoordinate,-1290,377)
         red=node(u.MaterialExpressionComponentMask,-1056,377,r=True,g=False,b=False,a=False)
         wire(uv,red,"")
-        night=node(u.MaterialExpressionConstant3Vector,-1021,153,constant=u.LinearColor(.194,.386,.643,1.))
+        night=node(u.MaterialExpressionConstant3Vector,-1021,153,constant=u.LinearColor(.169,.276,.443,1.))
         blue=blend(red,night,230)
         progress=node(u.MaterialExpressionScalarParameter,-663,541,parameter_name="Sunrise",default_value=0.)
         colour=node(u.MaterialExpressionLinearInterpolate,-127,165)

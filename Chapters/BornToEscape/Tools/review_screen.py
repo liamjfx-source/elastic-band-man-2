@@ -76,7 +76,7 @@ void main(){
  vec3 v=normalize(eye-p);
  int style=int(albedo.a+.5);
  if(style==22){
-   frag=vec4(film(mix(vec3(.194,.386,.643)*uv0.x,tint*1.38,dawn)),1.);return;
+   frag=vec4(film(mix(vec3(.169,.276,.443)*uv0.x,tint*1.38,dawn)),1.);return;
  }
  if(style==20){frag=vec4(texture(bulletin,vec2(uv0.x,1.-uv0.y)).rgb,1.);return;}
  vec2 st=uv0;
@@ -91,7 +91,7 @@ void main(){
  vec3 n=normalize(k*map.z+tx*map.x-cross(k,tx)*map.y);
  if(dot(k,v)<0.)n=-n;
  if(style==14){frag=vec4(film(.84*col),.079);return;}
- if(style==17){frag=vec4(film(1.22*tint),.049);return;}
+ if(style==17){frag=vec4(film(1.22*tint),.036);return;}
  float m=orm.b,rough=clamp(orm.g,.161,.965);
  float fres=pow(1.-max(dot(n,v),0.),4.);
  vec3 h=reflect(-v,n);
@@ -106,7 +106,7 @@ void main(){
  if(style==13)lit+=col*.76;
  if(style==18)lit+=col*.19;
  if(style==19){
-   lit+=col*.133+sky*(.163+max(h.z,0.)*.13+fres*.36);
+   lit+=col*.133+sky*(.018+max(h.z,0.)*.054+fres*.147+.235*dawn);
    lit+=vec3(1.,.639,.237)*dawn*pow(max(dot(key,h),0.),198.)*3.7;
  }
  if(style==21)lit+=col*.58;
@@ -122,9 +122,9 @@ void main(){
  }
  if(style==15||style==16)lit=tint*(style==16?6.8:2.8);
  float distanceToCamera=max(0.,length(eye-p)-2.);
- float haze=1.-exp(-distanceToCamera*mix(.006,mix(.023,.0041,dawn),exterior));
- if(style==15||style==16||style==13)haze*=.65;
- lit=mix(lit,mix(vec3(.061,.112,.179),vec3(.765,.72,.638),dawn),clamp(haze,0.,.867));
+ float haze=1.-exp(-distanceToCamera*mix(.005,mix(.0081,.0041,dawn),exterior));
+ if(style==15||style==16||style==13)haze*=.67;
+ lit=mix(lit,mix(vec3(.017,.035,.064),vec3(.765,.72,.638),dawn),clamp(haze,0.,.901));
  frag=vec4(film(lit),1.);
 }"""
 

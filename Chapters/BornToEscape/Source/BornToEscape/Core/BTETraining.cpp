@@ -89,7 +89,8 @@ void World::lessonLayout(){
     cameraBox({12.83,6.45,1.822},{.17,.17,3.644});
     for(double k:{-1.,1.})cameraBox({1.15*k,-1.29,2.4},{.19,.34,4.8});
     for(int k:{-1,1})obstacle({11.6,10.96*k,2.61},{28.,.32,5.3});
-    obstacle({25.28,0,2.61},{.36,22.,5.3});
+    for(double k:{-1.,1.})obstacle({23.718,10.295*k,1.086},{2.107,.537,2.173},Mount::Furniture);
+    obstacle({25.12,0,2.61},{.72,22.,5.3});
     obstacle({-2.08,0,2.61},{.36,22.,5.3});
 }
 void World::lessonObjects(){

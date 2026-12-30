@@ -49,10 +49,36 @@ void lift(Mill& m,V p,bool upper){
     m.type(upper?"PRACTICE":"LIFT TO LAB",header+Y*.115,X,Z,.193,warm,.92);
     m.light(header+V{0,.44,-.31},0xffc479,154.,3.55,{0.,.2,-1.},52.);
     if(!upper){
-        for(double k:{-1.,1.})m.plate({1.26*k,0,7.1},{.16,2.591,4.64},dark);
-        m.plate({0,-1.49,7.1},{2.65,.12,4.64},iron);
-        m.plate({0,1.34,7.1},{2.65,.12,4.64},iron);
-        for(int i=0;i<4;++i)m.plate({0,1.264,5.37+1.08*i},{1.64,.027,.081},warm);
+        // A closed shaft reaches past the upper landing. The head and the
+        // shoulder camera now stay inside the railing throughout the ride.
+        for(double k:{-1.,1.}){
+            m.plate({1.26*k,0,8.659},{.16,2.591,7.744},dark);
+            for(double j:{-.933,.872}){
+                pipeRack(m,{1.109*k,j,4.821},{1.109*k,j,12.319},.059,bronze,8);
+            }
+        }
+        m.plate({0,-1.49,8.659},{2.65,.12,7.744},iron);
+        m.plate({0,1.34,8.659},{2.65,.12,7.744},iron);
+        m.plate({0,0,12.5},{2.69,2.77,.13},dark);
+        auto cage=m.offset({1.16,0,0});
+        for(int i=0;i<7;++i){
+            double z=5.38+i*1.009;
+            m.plate({0,1.264,z},{1.64,.027,.081},warm);
+            cage.plate({-.017,.002,z},{.092,1.391,.819},i%2?teal:petrol,.018);
+            cage.plate({-.079,0,z-.34},{.037,1.321,.039},brass);
+            cage.type(std::to_string(i+1),{-.076,-.343,z+.01},Y,Z,.366,white);
+            for(int l:{-1,1}){
+                cage.bar({-.084,.242,z-.113},{-.084,.246+.204*l,z+.071},.04,.037,hazard);
+                cage.bar({-.086,.242,z+.017},{-.086,.246+.204*l,z+.201},.04,.037,hazard);
+            }
+            cage.plate({-.056,0,z+.447},{.13,1.647,.065},copper);
+            cage.plate({-.041,0,z+.509},{.042,1.46,.016},warm);
+        }
+        auto lamp=m.newPart("Inspection light",[](const Cue& q){
+            return Transform{Z*ease(q.play.lesson.lift)*9.4};
+        });
+        lamp.light({-.338,.46,1.91},0xffcc81,119.,3.31);
+        car.light({.663,-.469,.89},0x78bfff,52.,2.417);
     }
 }
 }
@@ -73,6 +99,38 @@ void gym(Mill& m){
         }
     }
     for(double x:{-2.043,25.24})m.plate({x,0,2.576},{.27,22.,5.21},{0x718577,Finish::Tile});
+    for(int i=-3;i<=3;++i){
+        V low{25.081,i*3.082,0};
+        auto bay=m.offset(low);
+        bay.plate({-.053,0,.14},{.104,3.082,.278},iron);
+        bay.plate({-.039,0,2.126},{.088,3.082,.123},brass);
+        bay.plate({-.039,0,4.791},{.088,3.082,.319},jade);
+        bay.plate({-.072,0,3.371},{.158,2.648,1.883},iron,.04);
+        bay.plate({-.151,0,3.371},{.045,2.451,1.719},tone(milky,.713));
+        for(int k=-5;k<=5;++k)bay.plate({-.182,.215*k,3.371},{.04,.024,1.725},iron);
+        for(int k=-2;k<=2;++k)bay.plate({-.182,0,3.371+.31*k},{.042,2.469,.033},iron);
+        bay.plate({-.18,0,2.436},{.361,2.669,.121},zinc,.018);
+        bay.tube({-.083,1.493,0},{-.083,1.493,4.879},.076,teal,10);
+        if(i!=0)for(int j=-1;j<=1;++j){
+            auto bag=bay.offset({-.184,.829*j,1.033});
+            cushion(bag,{},{.248,.812,1.423},loops[(j+1+std::abs(i))%3]);
+            bag.type(std::to_string(10+i*3+j),{-.14,0,.276},Y,Z,.289,white);
+            bag.tube({-.139,0,-.153},{-.163,0,-.153},.233,dark,19);
+            bag.ring({-.169,0,-.153},X,.155,.016,cream,19);
+        }
+    }
+    auto tile=m.offset({24.92,0,1.27});
+    tile.plate({},{.191,2.594,.953},petrol,.033);
+    tile.text("MIND THE",{-.11,0,.183},.224,warm);
+    tile.text("SPRING",{-.11,0,-.165},.277,cream);
+    for(int sign:{-1,1}){
+        auto rack=m.offset({23.718,10.295*sign,0});
+        for(double z:{.162,.917,1.671}){
+            rack.plate({0,0,z},{2.107,.537,.111},oak,.018);
+            for(int j=-2;j<=2;++j)rack.orb({.381*j,0,z+.233},.179,loops[(j+3)%3],10);
+        }
+        for(double k:{-1.,1.})rack.tube({k,0,0},{k,0,2.173},.041,iron,8);
+    }
     m.plate({13.61,0,5.19},{24.5,22.,.168},dark);
     for(double x:{3.,9.,15.,21.}){
         m.plate({x,0,4.963},{.18,21.6,.189},iron);

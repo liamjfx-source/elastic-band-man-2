@@ -110,7 +110,7 @@ namespace {
 void lanterns(Mill& m,bool live){
     for(int side:{-1,1}){
         for(int k=0;k<3;++k){
-            V p{16.68+.35*k,side*(2.16+k*.534),2.026+.089*k};
+            V p{15.37+.35*k,side*(2.48+k*.534),2.271+.121*k};
             auto beam=m.newPart("Freedom signal",[p,live](const Cue& c){
                 double time=live?c.t-30.15:c.t;
                 auto light=torches(time,c.calm);
@@ -120,11 +120,14 @@ void lanterns(Mill& m,bool live){
                 return about(p,Z,swing)*about(p,Y,.124+.023*light.intensity)*
                        Transform{p*(1.-light.intensity),{},light.intensity};
             },false);
-            beam.tube(p,p-X*.17,.077,white,10);
-            beam.cone(p-X*.15,p-X*21.,.036,.732,{0xffebb2,Finish::Beam},14);
+            beam.tube(p,p-X*.17,.099,white,10);
+            beam.egg(p-X*.211,{.129,.238,.238},{0xffe2a6,Finish::Beam},9,6);
+            beam.cone(p-X*.15,p-X*21.,.061,.866,{0xffebb2,Finish::Beam},14);
+            beam.cone(p-X*.19,p-X*14.3,.073,.362,{0xffe5bb,Finish::Beam},9);
+            beam.cone(p-X*.193,p-X*11.73,.061,.191,{0xfff6ca,Finish::Beam},9);
             if(k==1)beam.light(p-X*.156,0xffedb9,620.,14.73,-X,11.);
             m.tube(p+X*.121,p,.058,dark,9);
-            m.tube(p+X*.103,p+X*.103-Z*2.026,.024,iron,8);
+            m.tube(p+X*.103,p+X*.103-Z*p.z,.024,iron,8);
         }
     }
 }

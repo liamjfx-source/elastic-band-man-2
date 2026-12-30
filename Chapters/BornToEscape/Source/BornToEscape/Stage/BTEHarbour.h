@@ -16,6 +16,8 @@ void lampPost(Mill& m,V root);
 void steamPipe(Mill& m,V root,Ink colour);
 void hall(Mill& m,double width,double high,bool close);
 void sky(Mill& m,V centre,bool morning);
+void nightEstuary(Mill& m);
+void lamplight(Mill& m,V p,double strength);
 void trains(Mill& m,V start,double yaw,bool far);
 void scout(Mill& m,int id);
 void river(Mill& m,V p,double dx,double dy,Ink water,bool coast);

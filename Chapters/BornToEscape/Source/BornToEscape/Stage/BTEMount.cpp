@@ -87,7 +87,7 @@ void Production::prologue(int quality){
     placeAll(scene,std::move(city),origin(Set::Skyline));
     SetPieces bridge;
     Mill crowd(bridge,"Report from the bridge",quality);
-    suspension(crowd);protest(crowd,true);
+    suspension(crowd,false);protest(crowd,true);
     compress(bridge);
     placeAll(scene,std::move(bridge),origin(Set::Bridge));
 }

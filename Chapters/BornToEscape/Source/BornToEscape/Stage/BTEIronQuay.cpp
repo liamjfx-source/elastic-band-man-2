@@ -155,12 +155,13 @@ void hall(Mill& m,double width,double high,bool close){
         V p{-.12,i*6.944,1.379};
         auto bay=a.offset(p);
         bay.plate({-.172,0,h*.508},{.281,6.208,h+.29},iron);
-        bay.plate({-.341,0,h*.51},{.091,5.715,h},tone(milky,i==0?1.589:.996));
+        const Ink glow=i==0?Ink{0xfbd698,Finish::Glow}:Ink{0xb1977a,Finish::Glow};
+        bay.plate({-.341,0,h*.51},{.091,5.715,h},glow);
         V crest{-.321,0,h};
         for(int k=0;k<16;++k){
             double u=k*pi/16.;
             bay.tri(crest,crest+spin(X,u).turn(Y)*2.84,crest+spin(X,u+pi/16.).turn(Y)*2.84,
-                    tone(milky,i==0?1.589:.996));
+                    glow);
         }
         bay.ring(crest-X*.117,X,2.913,.193,bronze,24,0.,pi);
         for(int j=-4;j<=4;++j){
@@ -177,7 +178,22 @@ void hall(Mill& m,double width,double high,bool close){
             bay.orb(at+Z*1.896,.24,dark,8);
         }
     }
-    a.plate({-.16,0,high*.941},{18.,36.41,1.337},wet);
+    for(int k:{-1,1}){
+        for(int i=0;i<12;++i){
+            V foot{-.123+i*1.344,k*18.064,.417};
+            a.plate(foot+Z*(.427*high),{.431,.366,.876*high},soot);
+            for(int j=0;j<5;++j)if(noise(83+j*19+i)> .192){
+                a.plate(foot+V{.611,k*.031,2.21+j*.143*high},{.697,.161,.105*high},
+                        j>3?Ink{0x98b7c1,Finish::Glow}:Ink{0xc4874a,Finish::Glow});
+            }
+        }
+        for(int i=0;i<3;++i){
+            V mark{-.534,17.672*k,.496+(i+1)*.227*high};
+            a.plate(mark,{.232,.264,.422},warm);
+            a.plate(mark+Z*.577,{.418,.617,.193},brass);
+        }
+    }
+    a.plate({7.84,0,high*.941},{18.,36.41,1.337},wet);
     a.egg({6.,0,high*.931},{5.793,7.83,high*.271},petrol,21,11);
     for(int i=0;i<10;++i)a.ring({6.,0,high*.951},aim(i*pi/10.),5.934,.069,bronze,17,0.,pi);
     a.tube({6.,0,high*1.169},{6.,0,high*1.427},.095,iron,7);
