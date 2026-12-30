@@ -36,8 +36,9 @@ bool World::lateAction(const Node& n){
         if(tied(p,Rig::Truck))return reject("Untie both trolley handles first.");
         p.locked=!p.locked;fx=Sound::Brake;break;
     case K::Photograph:
-        p.photo=true;fx=Sound::Page;
-        say("On the back of her photo, three torch marks and a bridge. She wanted you to get out.",6.7);break;
+        p.photo=true;t.showSketch=!t.showSketch;fx=Sound::Page;
+        say(t.showSketch?"A bridge and three lights! She wants you to get out. Read it again in Pause.":
+            "The technician. She waved at you through the glass.",6.7);break;
     case K::Hatch:
         if(t.flood)return reject("Use the floating crates to reach the drain.");
         if(!s.down(Camera::Coolant))return reject("The camera still has the hatch locked.");
@@ -58,7 +59,8 @@ bool World::lateAction(const Node& n){
         t.falling=true;fx=Sound::Hydraulic;
         say(p.fuse?"Backup fuse connected. Reach for the beam.":"Reach up to the first beam.");break;
     case K::File:
-        p.archive=true;say("EXPERIMENT 001. He copied a wave. Voss wrote: reset his memory. The technician wrote: NO.",8.8);
+        p.archive=true;t.pageTurn=1.;
+        say("Voss wanted to reset your memory. She said no. Read Experiment 001 again in Pause.",8.8);
         fx=Sound::Page;break;
     case K::Prototype:
         p.prototype=true;fx=Sound::Creak;say("The prototype pulls tight, then springs back to you.",3.4);break;

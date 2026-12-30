@@ -161,3 +161,9 @@ Portable checks with Python 3.12.14 and third-party imports disabled covered all
 The live TV filming surface only exists in the prologue. A new three-beacon bridge drawing is on the chamber monitor on normal handover, skip and resume, with steady lamps in reduced motion. Both geometry tiers check for exactly three lamps in play and one live feed in the movie. Runtime admission requires the exact standalone map. Display tick checks constrain authored camera position, heading, roll and lens. The text reader permits a single terminal line break across platforms.
 
 GCC make check passed. At all 4,500 playback ticks, linear key interpolation differs from the source path by at most 3.902 cm, 0.050 degrees heading and 0.019 degrees FOV. This is an evaluation of the supplied transforms and focal-length curves. Dot must check the bound cine camera and scene capture in UE. No Unreal or device result.
+
+## Checkpoint AB · things you found
+
+Lift or turn the technician's photograph on the way through the flood room or revisit it in the archive. The front uses the original human technician's pose and outfit from the prologue, projected onto a mounted print. The reverse carries her drawing of the three signals. The order and lab notes move under the player's hand. A new pause page keeps found evidence available for slower reading. Its six entries derive from existing chapter flags. The album cannot grant a discovery, advance a clock or unlock the ending. Archive checks reject future discoveries before reaching their rooms. No save schema or borrowed art changed.
+
+The full GCC make check passed including Finds with 4,956 checks, 224 layouts and 112 logical inputs. Keyboard, gamepad and touch went to the album, turned both ways and returned from a resumed save with no progress change. The cloud geometry viewer showed the front, sketch and monitor sign. No native result.

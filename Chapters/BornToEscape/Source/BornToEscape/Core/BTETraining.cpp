@@ -16,6 +16,7 @@ bool World::training(){
         if(!idle(s)||horizontal(s.pos,practiceLift)>1.29)return reject("Stand on the lift mat empty-handed.");
         prior=s.p;uint32_t completed=prior.lessons;
         s=Play{};s.movie=duration;s.p.room=Room::Training;s.p.lessons=completed;
+        s.p.notes=prior.notes; // read-only lab note on the lift and in practice
         s.p.spare=capacity;s.p.ammo=ammoMax;s.p.found=true;s.p.clamp=false;
         s.lesson.lift=1.;s.lesson.direction=-1;s.pos=Z*9.4;s.pose.motion=Motion::Seat;
         for(int i=0;i<index(Lesson::Count);++i)if(!(completed&(1u<<i))){s.lesson.choose=i;break;}

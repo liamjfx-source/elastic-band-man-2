@@ -184,7 +184,15 @@ void chamber(Mill& m,bool broadcast){
     articulated(m,{1.95,1.18,.96},true);
     prototype(m,{2.18,1.444,.96});
     teacup(m,{1.929,-.826,.962});
-    notepad(m,{1.744,1.012,.96});
+    const V note{1.744,1.012,.96};
+    auto pad=m.newPart("First page",[note](const Cue& c){
+        return about(note+X*.133,Y,c.calm?0.:.78*std::sin(pi*c.play.clock.pageTurn));
+    });
+    notepad(pad,note);
+    auto mark=m.newPart("Technician's annotation",[](const Cue& c){return hide(!c.p().notes);});
+    mark.plate(note+V{-.037,0,.002},{.174,.171,.004},sheet);
+    mark.type("TIE IT",note+V{-.012,0,.005},Y,X,.019,jade);
+    mark.type("FIRST",note+V{-.058,0,.005},Y,X,.019,jade);
     mechanism(m,Rig::Cuff);
     auto button=m.newPart("Open cuff button",[](const Cue& q){
         auto& r=q.play.mech(Rig::Cuff);

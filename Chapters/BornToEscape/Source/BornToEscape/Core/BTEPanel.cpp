@@ -12,11 +12,38 @@ const char* Director::glyph(Device d,Button b){
     static_assert(sizeof(marks)/sizeof(*marks)==index(Button::Count));
     return marks[index(b)][index(d)];
 }
+std::vector<Discovery> discoveries(const Play& s){
+    // No separate inventory or unlock authority. Rebuild the album from
+    // discoveries that already belong to this chapter's own checkpoint.
+    std::vector<Discovery> pages;
+    if(s.intro())return pages;
+    const auto& p=s.p;
+    if(p.notes)pages.push_back({Kind::Notes,"LAB BOOK   /   001","The cuff test",
+        "Voss wants the cuff to snap shut every time we press the button.",
+        "I left a spare loop for you. Tie the lever to the fixed hook. Then press the open cuff."});
+    if(p.photo)pages.push_back({Kind::Photograph,"INSIDE THE PHOTO CASE","On the back",
+        "A photo of the woman who waved. She drew a bridge on the back, with three little beams of light.",
+        "If you get lost, look up. We will shine our torches three times. Keep coming."});
+    if(p.record)pages.push_back({Kind::Slide,"NIGHT SHIFT   /   TAPE 7","Her recording",
+        "I waved once. He waved back. Then I put my hand down and he waited for me to do it again.",
+        "He remembers kindness. Watch for three lights."});
+    if(p.prototype)pages.push_back({Kind::Prototype,"ELASTIC TEST BENCH","The first spring",
+        "The bands pull tighter as you stretch them. Two fixed posts make a sling.",
+        "Tie a moving part to a fixed post instead and it cannot spring shut."});
+    if(p.archive)pages.push_back({Kind::File,"CONFIDENTIAL   /   VOSS","Experiment 001",
+        "I finished making him at midnight. He made a choice. Reset his memory before the next test. Dr Voss.",
+        "Someone has crossed out RESET in red. Underneath is a single word, written very hard. NO."});
+    if(p.home.owned)pages.push_back({Kind::Deed,"ARTHUR'S NOTE","Yours to keep",
+        "The kettle whistles twice. The second one means tea. The first one is just showing off.",
+        "Leave the lamp on if you fancy company. I will see it from the boat."});
+    return pages;
+}
 std::vector<Choice> Panel::rows(const Play& p)const{
     using C=Choice;
     std::vector<C> page{C::Resume};
     if(p.room()==Room::Training&&!p.lesson.direction)page.push_back(C::PracticeExit);
     if(!p.intro()&&!p.lesson.direction&&p.room()!=Room::Crossing)page.push_back(C::Retry);
+    if(!discoveries(p).empty())page.push_back(C::Keepsakes);
     for(C c:{C::Controls,C::Help,C::Subtitles,C::Large,C::Guide,C::Toggle,C::Motion,C::Light,
              C::Sensitivity,C::Voice,C::Ambience,C::Effects})page.push_back(c);
     if(!p.intro())page.push_back(C::Save);
@@ -31,6 +58,7 @@ std::string Panel::row(Choice c,const World& w)const{
     case C::Resume:return "Back to the game";
     case C::PracticeExit:return "Take the lift back up";
     case C::Retry:return "Back to the last safe spot";
+    case C::Keepsakes:return "Things you found    "+std::to_string(discoveries(w.state()).size());
     case C::Controls:return "Show the controls";
     case C::Help:return std::string("Extra hints    ")+yes(o.hints);
     case C::Subtitles:return std::string("Subtitles    ")+yes(o.subtitles);
@@ -54,12 +82,12 @@ void Director::relax(World& w){
 }
 void Director::focusLost(World& w){
     if(w.state().paused)return;
-    relax(w);menu.open=true;menu.cursor=0;menu.teach=false;menu.confirmQuit=false;
+    relax(w);menu.open=true;menu.cursor=0;menu.page=-1;menu.teach=false;menu.confirmQuit=false;
     w.act({Action::Pause});handsOff=true;
 }
 void Director::pick(World& w,Choice c,int move){
     if(!menu.open)return;
-    auto close=[&](){menu.open=menu.teach=menu.confirmQuit=false;menu.cursor=0;
+    auto close=[&](){menu.open=menu.teach=menu.confirmQuit=false;menu.cursor=0;menu.page=-1;
         if(w.state().paused)w.act({Action::Pause});
         handsOff=true;};
     auto& o=w.options;
@@ -74,6 +102,7 @@ void Director::pick(World& w,Choice c,int move){
     case C::PracticeExit:close();w.act({Action::LeaveTraining});break;
     case C::Retry:close();w.act({Action::Restart});selected={};break;
     case C::Controls:menu.teach=true;break;
+    case C::Keepsakes:menu.page=int(discoveries(w.state()).size())-1;break;
     case C::Help:o.hints=!o.hints;break;
     case C::Subtitles:o.subtitles=!o.subtitles;break;
     case C::Large:slide(o.textScale,1.,1.4);break;
@@ -92,6 +121,16 @@ void Director::pick(World& w,Choice c,int move){
 }
 void Director::stepMenu(World& w,const Input& in){
     using B=Button;
+    if(menu.page>=0){
+        int n=int(discoveries(w.state()).size());
+        if(!n||in.hit(B::Menu)||in.hit(B::Back)||in.hit(B::Confirm)||in.hit(B::Interact)){
+            menu.page=-1;return;
+        }
+        int forward=in.hit(B::Right)||in.hit(B::Next)||in.hit(B::Down);
+        int backward=in.hit(B::Left)||in.hit(B::Prev)||in.hit(B::Up);
+        menu.page=(menu.page+n+forward-backward)%n;
+        return;
+    }
     if(menu.teach){
         if(in.hit(B::Menu)||in.hit(B::Back)||in.hit(B::Confirm)||in.hit(B::Interact))menu.teach=false;
         return;

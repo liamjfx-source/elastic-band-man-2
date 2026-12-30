@@ -72,7 +72,7 @@ bool World::interact(const Node& n){
         p.reel=!p.reel;cue=Sound::Unwind;break;
     case K::ToggleLamp:p.lamp=!p.lamp;break;
     case K::TurnReel:p.reel=!p.reel;cue=Sound::Whirr;break;
-    case K::Notes:p.notes=true;say("Test 001. Hold the red lever back before pressing release.",6.5);cue=Sound::Page;break;
+    case K::Notes:p.notes=true;s.clock.pageTurn=1.;say("Test 001. Hold the lever with a loop. Press the open cuff.",6.5);cue=Sound::Page;break;
     case K::Release:
         if(s.mech(Rig::Cuff).attempt>0)return reject("Let it spring back.");
         lever(Rig::Cuff);cue=Sound::Hydraulic;break;

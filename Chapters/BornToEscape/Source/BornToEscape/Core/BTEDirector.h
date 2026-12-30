@@ -19,10 +19,19 @@ struct Input {
 };
 enum class Choice : uint8_t {
     Resume, PracticeExit, Retry, Help, Subtitles, Large, Guide, Toggle, Motion, Light, Sensitivity,
-    Voice, Ambience, Effects, Controls, Save, Quit, Count
+    Voice, Ambience, Effects, Controls, Keepsakes, Save, Quit, Count
 };
+struct Discovery {
+    Kind kind;
+    const char* tab;
+    const char* title;
+    const char* first;
+    const char* second;
+};
+std::vector<Discovery> discoveries(const Play& s);
 struct Panel {
     bool open=false,teach=false;
+    int page=-1;
     int cursor=0;double sensitivity=1.,voice=1.,ambience=.8,effects=.88;
     bool requestSave=false,requestQuit=false,confirmQuit=false;
     std::vector<Choice> rows(const Play& p)const;

@@ -78,8 +78,55 @@ void Layout::pause(const World& w,const Director& d){
     double x=width*.5;
     box({0,0,width,height},0x031216,.77);
     box({x-312,50,624,615},dark,.965,16.);
-    type({x-275,85},d.menu.teach?"How to play":"Take a moment",32,428,chalk,A::Left,true);
+    type({x-275,85},d.menu.page>=0?"Things you found":d.menu.teach?"How to play":"Take a moment",32,428,chalk,A::Left,true);
     pad({x+168,73,111,48},glyph(d,B::Back)+" Back",B::Back,slate,green);
+    if(d.menu.page>=0){
+        auto pages=discoveries(w.state());
+        if(d.menu.page>=int(pages.size()))return;
+        const auto& item=pages[d.menu.page];
+        constexpr uint32_t fibre=0xffedc6, pen=0x56352b, blueInk=0x18514e;
+        box({x-271,153,557,401},0x33291e,.88,9.);
+        box({x-276,145,552,401},fibre,1.,8.);
+        for(double y:{174.,510.}){
+            disc({x-254,y},7.,0xdcbb85);
+            disc({x-254,y},4.,dark);
+        }
+        line({x-234,145},{x-234,546},1.2,0xb98758,.65);
+        type({x-215,169},item.tab,17.,338,blueInk,A::Left,true);
+        auto kind=item.kind;
+        if(kind==Kind::Photograph||kind==Kind::Slide){
+            // Only the technician's route. Never draw a surrogate likeness of Coil.
+            box({x+108,155,151,74},dark,1.,5.);
+            line({x+115,217},{x+252,217},3,fibre);
+            for(double sign:{-1.,1.}){
+                double p=x+184+sign*45.;
+                line({p,188},{p,220},4,silver);
+                line({p+sign*21,217},{p,188},2,silver);
+                line({p,188},{x+184+sign*17.,207},2,silver);
+                line({x+184+sign*17.,207},{x+184,211},2,silver);
+            }
+            for(int i=-1;i<=1;++i){
+                Point p{x+184.+i*19,173.+i*i*6.};
+                line({x+184,211},p,2,honey);disc(p,4,honey);
+            }
+        }else{
+            ring({x+210,193},28.,2.5,pen);
+            ring({x+210,193},33.,1.4,pen);
+            type({x+210,182},kind==Kind::Deed?"HOME":"001",20,49,pen,A::Middle,true);
+        }
+        type({x-215,200},item.title,28,314,dark,A::Left,true);
+        line({x-216,239},{x+247,239},1.2,pen,.58);
+        double h=19.5*w.options.textScale;
+        double end=paragraph({x-215,254},item.first,h,460,dark,A::Left,4);
+        paragraph({x-215,end+14.},item.second,h,460,blueInk,A::Left,4);
+        int n=int(pages.size());
+        if(n>1){
+            pad({x-273,571,161,58},d.device==Device::Touch?"Previous":"<  Previous",B::Left,slate,green);
+            pad({x+112,571,161,58},d.device==Device::Touch?"Next":"Next  >",B::Right,slate,green);
+        }
+        type({x,586},std::to_string(d.menu.page+1)+" / "+std::to_string(n),21,170,honey,A::Middle,true);
+        return;
+    }
     if(d.menu.teach){
         type({x-275,145},instructions(d.device),19,542,green);
         const B actions[]={B::Interact,B::Loop,B::Jump,B::Grip,B::Pull,B::Aim,B::Next,B::Back,B::ToggleHint,B::Center};

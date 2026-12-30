@@ -11,6 +11,8 @@ import sys
 
 OUT = Path("PortableBuild")
 VIEWS = {
+    "photo":[("technician",(-.49,0,.07),(0,0,0),52)],
+    "sketch":[("route_marks",(-.49,0,.07),(0,0,0),52)],
     "training":[
         ("practice",(-1.41, .46, 1.53), (12.6, .54,1.49), 83),
         ("practice_board",(-.06,-1.85,1.31),(1.9,-2.04,1.29), 89),

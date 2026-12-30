@@ -65,6 +65,8 @@ void World::step(Control input){
     move(c.cart,s.p.cart,1.55);move(c.drawer,s.p.drawer,.42);move(c.door,open(),.58);
     move(c.cabinet,s.p.cabinet,.42);move(c.transfer,s.p.jig,.85);
     c.feed=std::max(0.,c.feed-tick);
+    move(c.photoTurn,c.showSketch,.66);
+    c.pageTurn=std::max(0.,c.pageTurn-tick/.84);
     move(c.crowd,s.p.joined,1.12);
     move(c.stepAside,s.p.offer,.697);
     if(s.room()==Room::Pursuit&&s.p.cover&&s.pos.y>slatFront-.37&&c.shutter<1.){

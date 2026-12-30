@@ -164,7 +164,7 @@ void World::lateScene(){
         node(K::Hook,fanBridge,"Swing over the water",4.774);break;
     case Room::Flood:
         fittings(Rig::Inlet);
-        node(K::Photograph,{1.01,3.34,1.082},"Look behind the cabinet");
+        node(K::Photograph,lockerPrint,t.showSketch?"Look at the technician":"Turn over the photograph");
         node(K::Trolley,truck(t.cart)-X*.49+Z*.98,p.cart?"Return trolley":"Roll to the launch stripe",3.65);
         if(t.cart>.994){
             node(K::Lock,truck(1.)+V{-.512,0,.274},p.locked?"Unlock wheels":"Lock wheels",3.26);
@@ -191,7 +191,7 @@ void World::lateScene(){
     case Room::Archive:
         node(K::File,archiveFile,"Read Experiment 001");
         node(K::Prototype,{7.072,-1.398,1.072},"Try the prototype tension jig");
-        node(K::Photograph,{7.127,.759,1.084},"Turn over the photograph");
+        node(K::Photograph,deskPrint,t.showSketch?"Look at the technician":"Turn over the photograph");
         node(K::Slide,{3.843,-3.465,1.302},"Listen to the archive spool");
         break;
     case Room::Collector:{

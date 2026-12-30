@@ -1,6 +1,7 @@
 #include "Finish.h"
 #include <iomanip>
 #include "Stage/BTEStage.h"
+#include "Stage/BTETesting.h"
 #include <iostream>
 using namespace bte;
 using namespace bte::art;
@@ -137,6 +138,13 @@ int main(int argc,char** argv){
         World practice;practice.act({Action::Skip});
         gym(lab);
         dump("PortableBuild/training.mesh",set,cueFor(practice));
+    }
+    for(bool back:{false,true}){
+        SetPieces set;Mill prop(set);
+        testhall::print(prop,{},true);
+        Play s{};s.movie=duration;s.p.room=Room::Archive;
+        s.clock.photoTurn=double(back);s.clock.showSketch=back;
+        dump(back?"PortableBuild/sketch.mesh":"PortableBuild/photo.mesh",set,{s});
     }
     for(Room r:{Room::Chamber,Room::Workshop}){
         SetPieces scene;Mill m(scene);

@@ -1,4 +1,5 @@
 #include "BTETesting.h"
+#include "BTECast.h"
 namespace bte::art::testhall {
 // This print documents the bridge and three lights. The only likeness of
 // Experiment 001 is the owner's skeletal asset, including on security screens.
@@ -29,17 +30,89 @@ void drawing(Mill& m,V p,V right,V up,double h){
     }
     m.type("FREEDOM",at(0,-.52,7),right,up,h*.075,iron);
 }
+namespace {
+// Make a tiny two-sided photograph from the actual human performer and the
+// gesture the player saw. Project once into shallow relief on the emulsion.
+// The hero is never drawn, synthesised, or represented by a substitute.
+void staffPhoto(Mill& sheetFace){
+    SetPieces portrait;
+    Mill cam(portrait,"Staff portrait",1);
+    cast::perform(cam,cast::technician,{},[](const Cue&){
+        cast::Manner pose;
+        pose.turn=-.14;pose.nod=-.061;pose.palm[0]=1.;
+        pose.wrist[0]={-.32,-.274,1.506};
+        pose.wave[0]=.19;pose.tilt=.065;
+        return pose;
+    });
+    V centre=-X*.008;
+    sheetFace.plate(centre,{.001,.273,.221},sheet);
+    sheetFace.plate(centre-X*.0009+Z*.009,{.001,.257,.182},{0x274748,Finish::Paper});
+    for(int k=-3;k<=3;++k){
+        V a=centre+V{-.0015,.035*k,.094};
+        sheetFace.bar(a,a-Z*.163,.0007,.0014,{0x736749,Finish::Paper});
+    }
+    sheetFace.type("NIGHT SHIFT",centre+V{-.0018,0,-.096},Y,Z,.012,bronze);
+    const Play study{};
+    auto& image=sheetFace.batch().sections[Finish::Paper];
+    for(const auto& piece:portrait)if(piece.animate){
+        Transform xf=piece.animate({study});
+        if(xf.scale<=0||piece.name=="Heel contact")continue;
+        for(const auto& section:piece.sections){
+            const Mesh& mesh=section.second;
+            for(size_t tri=0;tri<mesh.indices.size();tri+=3){
+                std::array<V,3> shape{};
+                V normal{};bool keep=true;uint32_t rgb=0;
+                for(int j=0;j<3;++j){
+                    const auto& v=mesh.vertices[mesh.indices[tri+j]];
+                    auto at=xf.point(v.p);
+                    normal+=xf.basis.turn(v.n);rgb=v.rgb;
+                    shape[j]={-.011+.002*at.x,.016+.261*at.y,.007+(at.z-1.521)*.261};
+                    if(std::abs(shape[j].y)>.127||shape[j].z<-.081||shape[j].z>.099)keep=false;
+                }
+                if(!keep)continue;
+                V n=(shape[1]-shape[0]).cross(shape[2]-shape[0]);
+                if(n.x>=-1.e-11)continue;
+                auto col=tone({rgb,Finish::Paper},.76+.33*std::max(0.,normal.unit().dot(V{-.79,-.08,.6})));
+                uint32_t first=uint32_t(image.vertices.size());
+                for(V at:shape)image.vertices.push_back({sheetFace.local.point(at),
+                    sheetFace.local.basis.turn(-X),sheetFace.local.basis.turn(Y),at.y,at.z,col.rgb});
+                image.indices.insert(image.indices.end(),{first,first+1,first+2});
+            }
+        }
+    }
+}
+}
 void print(Mill& m,V p,bool desk){
     auto frame=m.newPart("Found photograph",[p](const Cue& c){
-        double lift=c.p().photo?1.:0.;
-        return Transform{V{-.036,0,.072}*lift}*about(p,Y,-.38*lift);
+        double turn=ease(c.play.clock.photoTurn);
+        return Transform{p,spin(Y,.14)}*Transform{{},spin(Z,(c.calm?std::round(turn):turn)*pi)};
     });
-    auto w=frame.offset(p,spin(Y,desk?.655:.13));
-    w.plate({.005,0,0},{.014,.298,.249},oak,.006);
-    drawing(w,-X*.003,Y,Z,.209);
+    frame.plate({},{.014,.301,.247},oak,.005);
+    staffPhoto(frame);
+    auto reverse=frame.offset({},spin(Z,pi));
+    drawing(reverse,-X*.008,Y,Z,.201);
+    for(double k:{-1.,1.}){
+        // Pivot through the vertical centre permits a 180 degree turn.
+        V shoe=p+V{0,k*.113,desk?-.167:-.174};
+        m.plate(shoe+Z*.005,{.109,.038,.01},bronze,.003);
+        m.bar(shoe,shoe+Z*.031,.012,.012,brass);
+        m.bar(shoe+Z*.031,p+V{-.018,0,-.139},.009,.009,brass);
+    }
+    m.tube(p+V{-.022,0,-.154},p+V{-.016,0,-.119},.011,brass,10);
+    m.tube(p+V{-.018,0,-.142},p+V{-.018,0,-.126},.024,bronze,14);
     if(!desk){
-        m.plate(p+X*.178,{.346,.29,.015},iron);
-        m.plate(p+V{.323,0,-.067},{.047,.291,.152},walnut);
+        V base=p+V{.181,.015,-.167};
+        m.plate(base,{.189,.318,.014},walnut,.004);
+        for(int i:{-1,1}){
+            V side=base+Y*i*.149;
+            m.plate(side+Z*.073,{.178,.009,.141},petrol,.004);
+            m.bolt(side-X*.093+Z*.091,-X,.005,brass);
+        }
+        for(int j=0;j<6;++j){
+            V folder=base+V{-.022+j*.018,.0,.071};
+            m.plate(folder,{.012,.25,.132+.002*j},j%2?peel:sheet);
+            m.plate(folder+V{0,-.085+j*.031,.072},{.012,.05,.023},j%2?jade:hazard);
+        }
     }
 }
 namespace {
@@ -120,6 +193,15 @@ void ledger(Mill& m){
         }
     }
     spread.ring({.176,-.282,.081},Y,.041,.003,brass,24);
+    auto flap=spread.newPart("Folded lab order",[origin](const Cue& c){
+        double t=c.calm?0.:std::sin(pi*c.play.clock.pageTurn);
+        auto pivot=origin+V{-.054,.013,.10};
+        return about(pivot,V{.949,0,.316},t*1.91);
+    });
+    flap.plate({-.124,.13,.106},{.151,.218,.003},sheet);
+    flap.type("RESET",{-.112,.137,.11},Y,X,.026,iron);
+    flap.bar({-.139,.059,.113},{-.089,.219,.113},.005,.002,red);
+    flap.type("NO",{-.169,.081,.112},Y,X,.036,red);
     auto seen=m.newPart("Archive seal",[](const Cue& c){return hide(!c.p().archive);});
     seen.plate({7.121,-.257,1.071},{.103,.239,.004},peel);
     seen.type("001",{7.121,-.257,1.074},Y,X,.044,red);
@@ -135,7 +217,7 @@ void records(Mill& m){
     drawer(m,{7.068,-.311,.68},1.01,.581,walnut,false);
     drawer(m,{7.068,.657,.68},.721,.58,walnut,false);
     drawer(m,{7.068,-1.283,.68},.721,.58,walnut,false);
-    ledger(m);print(m,{7.127,.759,1.084},true);
+    ledger(m);print(m,deskPrint,true);
     V j{7.072,-1.398,1.072};
     m.plate(j+V{.181,0,-.064},{.353,.514,.075},walnut,.009);
     for(int k:{-1,1})m.tube(j+V{.081,k*.199,-.079},j+V{.081,k*.199,.049},.022,brass);

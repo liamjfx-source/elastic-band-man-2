@@ -10,6 +10,8 @@ inline constexpr V furnaceEscape{9.62,-3.477,1.09};
 inline constexpr V rescueSpool{5.967,-1.193,3.443};
 inline constexpr double sleepTime=5.03;
 inline constexpr V liftBars[]={{5.89,0,5.3},{10.25,.3,5.12}};
+inline constexpr V lockerPrint{1.208,3.34,1.119};
+inline constexpr V deskPrint{7.175,.759,1.128};
 inline constexpr V archiveFile{7.28,-.31,1.018};
 // Dimensions and timings are shared by collision, the floor optics and HUD.
 // Thresholds resolve on the next fixed simulation tick, never in a UI timer.

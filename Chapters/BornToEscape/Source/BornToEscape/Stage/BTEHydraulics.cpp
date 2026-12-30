@@ -96,7 +96,7 @@ void turbines(Mill& m){
 }
 void cistern(Mill& m){
     ballTray(m,Room::Flood,supplyTable+Z*.728);cart(m,Room::Flood);watchman(m,Camera::Coolant);
-    print(m,{1.01,3.34,1.082},false);
+    print(m,lockerPrint,false);
     for(int i=0;i<3;++i)tank(m,{5.228+i*2.697,-4.219,0});
     for(int i=0;i<4;++i){
         auto a=m.newPart("Rising packing case",[i](const Cue& c){

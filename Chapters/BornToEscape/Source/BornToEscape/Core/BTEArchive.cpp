@@ -69,7 +69,9 @@ bool milestone(const Progress& committed,const Play& current){
     if(p.room!=committed.room||p.boss.stage!=committed.boss.stage||
        p.free!=committed.free||p.cover!=committed.cover||p.joined!=committed.joined||p.waved!=committed.waved||
        p.fuse!=committed.fuse||p.jig!=committed.jig||p.offer!=committed.offer||p.archive!=committed.archive||p.found!=committed.found||
-       p.opened!=committed.opened||p.lessons!=committed.lessons)return true;
+       p.opened!=committed.opened||p.lessons!=committed.lessons||
+       p.photo!=committed.photo||p.notes!=committed.notes||
+       p.prototype!=committed.prototype||p.record!=committed.record)return true;
     for(size_t i=0;i<cameras;++i)if(p.eyes[i].dead!=committed.eyes[i].dead)return true;
     for(size_t i=0;i<rigs;++i)if(p.mechanisms[i].tied!=committed.mechanisms[i].tied||
         p.mechanisms[i].caught!=committed.mechanisms[i].caught)return true;
@@ -95,6 +97,7 @@ bool valid(const Snapshot& d){
         (p.offer&&!p.waved))return false;
     // Validate the safe checkpoint as a whole, not just the field ranges.
     if((p.room>Room::Archive&&!p.archive)||(p.room<Room::Archive&&p.archive)||
+       (p.room<Room::Flood&&p.photo)||(p.room<Room::Archive&&(p.record||p.prototype))||
        (p.room<Room::Bridge&&(p.joined||p.signalled||broken(p,Camera::Tracker)))||
        (p.room<Room::Workshop&&broken(p,Camera::Door))||
        (p.room<Room::Flood&&broken(p,Camera::Coolant))||broken(p,Camera::Target)||
