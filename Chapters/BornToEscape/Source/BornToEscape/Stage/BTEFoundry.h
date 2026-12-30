@@ -98,6 +98,15 @@ private:
 };
 struct Budget {size_t vertices=0,triangles=0,batches=0,lights=0,dynamic=0;};
 Budget budget(const SetPieces& scene);
+// Count authored source geometry only. RAM, overdraw, and actual frame and
+// upload costs must be measured separately in each native build.
+inline bool withinLimits(const Budget& b,int tier,bool moving=false){
+    if(moving)return b.vertices<=25000&&b.triangles<=28000&&b.batches<=64;
+    bool compact=tier==1;
+    return b.vertices!=0&&b.triangles!=0&&b.batches!=0&&
+        b.vertices<=(compact?740000u:1180000u)&&b.triangles<=(compact?750000u:1260000u)&&
+        b.batches<=560&&b.dynamic<=240;
+}
 inline Transform hide(bool hidden){return {{},{},hidden?0.:1.};}
 inline V lerpPoint(V a,V m,V b,double t){return blend(blend(a,m,t),blend(m,b,t),t);}
 }

@@ -117,12 +117,12 @@ struct Rehearsal {
     }
 };
 }
-int main(){
-    Production master;master.prologue(2);SightLines scene(master.scene);
+int rehearse(int quality){
+    Production master;master.prologue(quality);SightLines scene(master.scene);
     Rehearsal test;
     test.film(master.scene,scene,false);test.film(master.scene,scene,true);
     run::EndToEnd r;r.continuous=true;Director d;d.reset(r.w);
-    Production people;people.build(Room::Bridge,2);SightLines audience(people.scene);
+    Production people;people.build(Room::Bridge,quality);SightLines audience(people.scene);
     int swings=0,meeting=0;
     r.capture=[&](run::Player& player){
         d.track(player.w,1./30.);
@@ -150,3 +150,4 @@ int main(){
              <<" loaded giant, "<<meeting<<" meeting, failures "<<test.failed<<"\n";
     return test.failed!=0;
 }
+int main(){return rehearse(1)+rehearse(2);}

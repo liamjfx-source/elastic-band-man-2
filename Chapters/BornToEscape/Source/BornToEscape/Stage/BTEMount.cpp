@@ -20,18 +20,30 @@ void compress(SetPieces& parts){
     // Cost is by finish and moving assembly, never per screw or per poster.
     SetPieces result;
     result.resize(2);result[0].name="Scenery";result[1].name="Sky and signals";result[1].casts=false;
+    // Pre-size combined finishes once. Appending incrementally can double the
+    // largest arrays while an outgoing room is still in the render queue.
+    struct Sizes {size_t v=0,i=0,n=0;};
+    Sizes sizes[2][finishes]{};
+    for(auto& part:parts)if(!part.animate)for(auto& [key,mesh]:part.sections){
+        auto& s=sizes[part.casts?0:1][index(key)];
+        s.v+=mesh.vertices.size();s.i+=mesh.indices.size();++s.n;
+    }
     for(auto& part:parts){
         if(part.animate){result.push_back(std::move(part));continue;}
         auto& merged=result[part.casts?0:1];
         for(auto& [key,mesh]:part.sections){
             auto& out=merged.sections[key];
-            if(out.vertices.empty()){out=std::move(mesh);continue;}
+            auto& s=sizes[part.casts?0:1][index(key)];
+            if(s.n==1){out=std::move(mesh);continue;}
+            if(out.vertices.empty()){out.vertices.reserve(s.v);out.indices.reserve(s.i);}
             auto indexBase=uint32_t(out.vertices.size());
             out.vertices.insert(out.vertices.end(),mesh.vertices.begin(),mesh.vertices.end());
             for(auto i:mesh.indices)out.indices.push_back(i+indexBase);
+            mesh=Mesh{};
         }
         merged.lights.insert(merged.lights.end(),part.lights.begin(),part.lights.end());
     }
+    std::erase_if(result,[](const Group& item){return item.sections.empty()&&item.lights.empty()&&!item.animate;});
     parts=std::move(result);
 }
 void Production::build(Room where,int quality){
@@ -59,15 +71,18 @@ void Production::prologue(int quality){
     scene.clear();room=Room::Chamber;
     Mill lab(scene,"Experiment zero",quality);
     architecture(lab,Room::Chamber);chamber(lab);labCast(lab);
+    // Give each film set its own culling bounds.
+    compress(scene);
     SetPieces city;
     Mill sky(city,"Rain over Calderwick",quality);
     skyline(sky,4);weather(sky,Room::Pursuit);
+    compress(city);
     placeAll(scene,std::move(city),origin(Set::Skyline));
     SetPieces bridge;
     Mill crowd(bridge,"Report from the bridge",quality);
     suspension(crowd);protest(crowd,true);
+    compress(bridge);
     placeAll(scene,std::move(bridge),origin(Set::Bridge));
-    compress(scene);
 }
 void Production::moving(const World& w,SetPieces& parts,int quality)const{
     parts.clear();

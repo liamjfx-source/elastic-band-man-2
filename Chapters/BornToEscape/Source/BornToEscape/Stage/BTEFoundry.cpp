@@ -75,6 +75,9 @@ void Mill::plate(V p,V size,Ink ink,double round){
     V d=size*.5;
     if(std::min({d.x,d.y,d.z})<.00001)return;
     double r=detail?std::min({round,d.x*.9,d.y*.9,d.z*.9}):0.;
+    // Sub-millimetre joins and engraved trim survive as flat faces on
+    // compact devices. Keep full round-overs on the forms held in the hand.
+    if(detail==1&&r*local.scale<.016)r=0.;
     const std::array<V,3> dir{X,Y,Z};
     const double dims[3]={d.x,d.y,d.z};
     for(int k=0;k<3;++k)for(double side:{-1.,1.}){
@@ -105,6 +108,12 @@ void Mill::lathe(V a,V b,std::initializer_list<Profile> list,Ink ink,int count){
     double span=distance(a,b);
     auto basis=along(z);
     int n=std::max(3,detail?count:std::min(count,8));
+    if(detail==1){
+        double maximum=0;
+        for(auto profile:list)maximum=std::max(maximum,profile.r*local.scale);
+        int cap=maximum<.022?5:maximum<.06?7:maximum<.12?10:maximum<.41?14:26;
+        n=std::min(n,cap);
+    }
     auto& m=batch().sections[ink.finish];
     Profile last=*list.begin();
     for(auto it=list.begin()+1;it!=list.end();++it){
@@ -112,6 +121,25 @@ void Mill::lathe(V a,V b,std::initializer_list<Profile> list,Ink ink,int count){
         if(last.r+now.r<1.e-6){last=now;continue;}
         double rise=(now.z-last.z)*span,dr=now.r-last.r;
         if(std::abs(rise)+std::abs(dr)<1.e-9)continue;
+        if(rise==0.&&(last.r==0.||now.r==0.)){
+            // A flat end uses one centre and n perimeter samples. The UV
+            // frame is planar so there is no repeated seam or zero-area fan.
+            double r=std::max(last.r,now.r);
+            V centre=a+z*(now.z*span),normal=dr>0.?-z:z;
+            uint32_t base=vert(m,centre,normal,basis.x,r,r,ink);
+            for(int i=0;i<n;++i){
+                double theta=2.*pi*i/n;
+                double x=r*std::cos(theta),y=r*std::sin(theta);
+                V pt=centre+basis.x*x+basis.y*y;
+                vert(m,pt,normal,basis.x,r+x,dr>0.?r+y:r-y,ink);
+            }
+            for(int i=0;i<n;++i){
+                auto u=base+1+i,v=base+1+(i+1)%n;
+                if(dr>0.)std::swap(u,v);
+                m.indices.insert(m.indices.end(),{base,u,v});
+            }
+            last=now;continue;
+        }
         for(int i=0;i<=n;++i){
             double theta=2.*pi*i/n;
             V tangent=basis.turn({-std::sin(theta),std::cos(theta),0});
@@ -133,6 +161,12 @@ void Mill::cone(V a,V b,double r1,double r2,Ink ink,int n){
 }
 void Mill::egg(V p,V r,Ink ink,int n,int m){
     if(detail==0){n=std::min(n,8);m=std::min(m,5);}
+    if(detail==1){
+        double scale=std::max({r.x,r.y,r.z})*local.scale;
+        bool skin=ink.finish==Finish::Skin;
+        n=std::min(n,skin?12:scale<.021?5:scale<.11?8:scale<.415?11:18);
+        m=std::min(m,skin?7:scale<.021?3:scale<.11?5:scale<.415?7:10);
+    }
     auto& layer=batch().sections[ink.finish];
     for(int j=0;j<=m;++j){
         double v=pi*(double(j)/m-.5);
@@ -152,6 +186,7 @@ void Mill::orb(V p,double r,Ink ink,int n){egg(p,{r,r,r},ink,n,std::max(4,n*2/3)
 void Mill::line(const std::vector<V>& path,double radius,Ink ink,int n,bool loop){
     int count=int(path.size());if(count<2)return;
     if(detail==0)n=std::min(n,5);
+    if(detail==1)n=std::min(n,radius*local.scale<.018?4:6);
     auto& m=batch().sections[ink.finish];V side{};double alongLen=0.;
     for(int i=0;i<count+int(loop);++i){
         V p=path[i%count],prev=path[(i+count-1)%count],next=path[(i+1)%count];
@@ -175,6 +210,7 @@ void Mill::ring(V p,V axis,double r,double width,Ink ink,int n,double start,doub
     auto b=along(axis);std::vector<V> pts;
     bool full=std::abs(stop-start-2.*pi)<.00001;
     if(detail==0)n=std::min(n,14);
+    if(detail==1)n=std::min(n,r*local.scale<.049?9:r*local.scale<.128?13:24);
     for(int i=0;i<n+int(!full);++i){
         double a=blend(start,stop,double(i)/n);pts.push_back(p+(b.x*std::cos(a)+b.y*std::sin(a))*r);
     }
@@ -182,6 +218,9 @@ void Mill::ring(V p,V axis,double r,double width,Ink ink,int n,double start,doub
 }
 void Mill::bolt(V p,V n,double r,Ink ink){
     if(!detail&&r<.022)return;
+    if(detail==1&&r*local.scale<.021){
+        tube(p,p+n*(r*1.23),r,ink,5);return;
+    }
     tube(p,p+n*(r*.43),r*1.17,dark,8);
     tube(p+n*r*.41,p+n*r*1.25,r,ink,6);
     if(detail>1&&r>=.012)tube(p+n*r*1.24,p+n*r*1.31,r*.38,dark,6);

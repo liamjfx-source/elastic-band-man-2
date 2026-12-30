@@ -2,16 +2,19 @@
 namespace bte::art::cove {
 void crown(Mill& m,V centre,V r,int id,bool near){
     // Broken, asymmetric pads of needles. Outer clusters silhouette against the sky.
-    int count=near?43:11;
+    // Needles break the outline at head height. The ridge canopy is
+    // represented by irregular, overlapping tufts on both quality tiers.
+    const bool compact=m.detail==1;
+    int count=near?(compact?15:30):(compact?5:9);
     for(int i=0;i<count;++i){
         double q=(i+.2)/count,a=q*count*2.394;
         int seed=131*id+i;
         double x=std::cos(a)*std::sqrt(q),y=std::sin(a)*std::sqrt(q);
         V off{x*r.x,y*r.y,(.489-q*.725+.244*noise(seed))*r.z};
         Ink hue=tone(i%5?needles:moss,.817+.421*noise(seed+3)-.121*q);
-        double er=near?.41:.553;
-        m.egg(centre+off,{r.x*er,r.y*er,r.z*(.41+.201*noise(seed+28))},hue,near?7:5,near?5:3);
-        for(int j=0;j<(near?13:2);++j){
+        double er=near?(compact?.51:.425):(compact?.73:.58);
+        m.egg(centre+off,{r.x*er,r.y*er,r.z*(.41+.201*noise(seed+28))},hue,near?(compact?6:7):5,near?(compact?4:5):3);
+        for(int j=0;j<(near?(compact?5:10):(compact?1:2));++j){
             V outward=aim(a+.21*j,.04+.731*noise(seed*151+j));
             V pt=centre+off+outward*(r.x*.267);
             V d=Y.spun(.531*i+j)*r.y*.099;
@@ -31,11 +34,12 @@ void pineTree(Mill& m,V at,double size,int seed,bool close){
         top={-.98*q*q+.34*std::sin(q*6.3),.376*std::cos(4.27*q)-.376,6.321*q};
         double rad=.369-.327*q;
         t.cone(low,top,rad+.041,rad,tone(bark,.683+.211*q+.131*noise(seed+37+j)),close?13:7);
-        if(close)for(int i=0;i<9;++i){
+        if(close&&m.detail==2)for(int i=0;i<9;++i){
             V dir=aim(i*pi/4.5+q);
             t.bar(low+dir*(rad+.041),top+dir*rad,.019,.024,tone(bark,.57+.68*noise(seed+41*i)));
         }
         if(j>=3){
+            if(!close&&m.detail==1&&j%2==0){low=top;continue;}
             for(int k=0;k<(close?3:2);++k){
                 double n=j+k*57+seed*.183;
                 V d=aim(2.415*j+k*2.87,.07+noise(467+int(n))*.36);
@@ -46,7 +50,7 @@ void pineTree(Mill& m,V at,double size,int seed,bool close){
                     t.cone(mid,branch+Y*.576-Z*.123,.042,.017,bark,6);
                     for(int l:{-1,1})t.tube(mid,mid+V{-.194,.618*l,.22},.035,bark,6);
                 }
-                double width=.68+noise(219+int(n))*.413;
+                double width=(.68+noise(219+int(n))*.413)*(m.detail==1&&!close?1.2:1.);
                 crown(t,branch+Z*.136,{width,.826*width,.52*width},14+int(n),close);
             }
         }
@@ -67,7 +71,7 @@ void velvet(Mill& m,V p,int seed,int count){
         Ink leaf=tone(k%3?moss:lichen,.68+noise(k+seed)*.585);
         m.tri(foot-cross,foot+cross,tip,leaf);
         m.tri(foot-cross,tip,foot+Z*h*.54,leaf);
-        if(k%8==0){
+        if(k%(m.detail==1?16:8)==0){
             V head=tip+Z*.035;
             m.egg(head,{.046,.048,.031},k%16?bunting:linen,6,3);
             m.orb(head+Z*.025,.018,k%16?linen:hazard,5);
@@ -97,7 +101,7 @@ void field(Mill& m){
     }
     for(int j=0;j<5;++j){
         auto p=grove[j];
-        pineTree(m,p-Z*.067,j==0?1.46:1.041,781+j,m.detail==2&&j<2);
+        pineTree(m,p-Z*.067,j==0?1.46:1.041,781+j,j<2);
         for(int k=0;k<4;++k)velvet(m,p+aim(k*1.6)*.761,83+j*4+k,41);
     }
 }

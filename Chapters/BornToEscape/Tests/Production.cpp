@@ -10,14 +10,14 @@ void need(bool condition,const std::string& s){
     if(condition)return;
     if(++failures<35)std::cerr<<"Production: "<<s<<"\n";
 }
-void asset(const SetPieces& set,bool moving){
+void asset(const SetPieces& set,bool moving,int tier){
     auto b=budget(set);
     if(!moving){
         vertices+=b.vertices;triangles+=b.triangles;batches+=b.batches;
-        need(b.vertices>0&&b.vertices<=3000000&&b.batches<=880,"outside live stage bounds");
+        need(withinLimits(b,tier),"outside live stage bounds");
     }else{
         movingPeak=std::max<uint64_t>(movingPeak,b.vertices);
-        need(b.vertices<=90000&&b.batches<=48,"moving contact art over budget");
+        need(withinLimits(b,tier,true),"moving contact art over budget");
     }
     for(const auto& piece:set){
         need(!piece.name.empty(),"unlabelled assembly");
@@ -66,13 +66,13 @@ int main(){
                 std::cout<<"tier="<<q<<" scene="<<(code<0?"Prologue":names[code])<<" vertices="<<b.vertices
                          <<" tris="<<b.triangles<<" batches="<<b.batches<<" lights="<<b.lights
                          <<" moving="<<b.dynamic<<"\n"<<std::flush;
-                asset(set,false);
+                asset(set,false,q);
                 for(auto& part:set)part.sections.clear();
             }
             auto cue=cueFor(p.w,.31);
             animate(production.scene,cue);
             production.moving(p.w,changes,q);
-            if(frames%3==0)asset(changes,true);
+            asset(changes,true,q);
             animate(changes,cue);
             ++frames;
         };
@@ -80,7 +80,7 @@ int main(){
         r.lab(false,q==1);r.collector();
         if(q==1)r.street();else r.skyline();
         r.bridge();r.home();
-        production.build(Room::Training,q);asset(production.scene,false);live.insert(index(Room::Training));
+        production.build(Room::Training,q);asset(production.scene,false,q);live.insert(index(Room::Training));
     }
     need(live.size()==rooms+1,"incomplete camera route");
     std::cout<<"Production frames "<<frames<<", animated evaluations "<<poses<<", source vertices across both tiers "

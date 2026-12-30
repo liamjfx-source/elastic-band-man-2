@@ -42,7 +42,6 @@ UProceduralMeshComponent* Surface(AActor* Owner)
     C->SetGenerateOverlapEvents(false);C->SetCanEverAffectNavigation(false);
     C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     C->bUseAsyncCooking=false;
-    C->RegisterComponent();
     return C;
 }
 void Write(UProceduralMeshComponent& Surface,const Group& G,
@@ -87,6 +86,7 @@ void Write(UProceduralMeshComponent& Surface,const Group& G,
     }
     Surface.SetCastShadow(G.casts);
     Surface.SetVisibility(Index>0);
+    if(!Surface.IsRegistered())Surface.RegisterComponent();
 }
 void FilmLens(const bte::Lens& L,FTransform& T,float& Angle)
 {
@@ -205,13 +205,27 @@ bool ABTEStudio::Present(const bte::World& W,const bte::Director& Pad,double Voc
     int32 Quality=W.options.simple?1:2;
     if(Code!=Prep.Mode||Quality!=Prep.Quality)
     {
-        for(auto& Item:Fixed)if(Item)Item->DestroyComponent();
+        // Release old CPU mesh arrays before the successor starts allocating.
+        // Render-thread resource retirement is asynchronous. Never force GC.
+        for(auto& Item:Fixed)if(Item)
+        {
+            Item->UnregisterComponent();
+            Item->ClearAllMeshSections();
+            Item->DestroyComponent();
+        }
+        for(auto& Item:Contact)if(Item)
+        {
+            Item->ClearAllMeshSections();
+            Item->SetVisibility(false);
+        }
+        Prep.Changes.clear();
+        Prep.LastCapture=-100.;
         Fixed.Reset();Prep.Mode=Code;Prep.Quality=Quality;
         Prep.LastRoom=-99;
         auto& Set=Prep.Stage;
         if(S.intro())Set.prologue(Quality);else Set.build(S.room(),Quality);
         auto Budget=budget(Set.scene);
-        if(Budget.vertices==0||Budget.vertices>3000000||Budget.batches>880)
+        if(!withinLimits(Budget,Quality))
         {
             Error=TEXT("Chapter geometry outside the review budget.");return false;
         }
@@ -239,9 +253,21 @@ bool ABTEStudio::Present(const bte::World& W,const bte::Director& Pad,double Voc
         else if(Item->IsVisible())Item->SetVisibility(false);
     }
     Prep.Stage.moving(W,Prep.Changes,Quality);
+    if(!withinLimits(budget(Prep.Changes),Quality,true))
+    {
+        Error=TEXT("Chapter live mesh budget exceeded.");return false;
+    }
     int32 Count=int32(Prep.Changes.size());
     while(Contact.Num()<Count)Contact.Add(Surface(this));
-    for(int32 I=0;I<Count;++I)Write(*Contact[I],Prep.Changes[size_t(I)],Surfaces);
+    for(int32 I=0;I<Count;++I)
+    {
+        const auto& G=Prep.Changes[size_t(I)];
+        auto T=G.animate?G.animate(Cue):Transform{};
+        auto* Item=Contact[I].Get();
+        Item->SetWorldTransform(T.scale>0.?Pose(T):FTransform::Identity);
+        Write(*Item,G,Surfaces);
+        if(T.scale<=0.)Item->SetVisibility(false);
+    }
     for(int32 I=Count;I<Contact.Num();++I)Contact[I]->SetVisibility(false);
     Illuminate(W,Pad,Vocal);
     if(!Shoot(W,Pad,Error))return false;

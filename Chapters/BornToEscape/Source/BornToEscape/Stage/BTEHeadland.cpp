@@ -36,7 +36,7 @@ void shelfPines(Mill& m,bool near){
         double x=9.7+noise(i+355)*41.49,y=(i%2?1.:-1.)*(17.1+noise(i+137)*11.963);
         if(x<shelf(y)+3.)continue;
         V p{x,y,relief(x,y)-.215};
-        pineTree(m,p,.63+.67*noise(i+1531),i+9,near&&i<12);
+        pineTree(m,p,.63+.67*noise(i+1531),i+9,near&&i<(m.detail==1?2:5));
     }
     for(int i=0;i<22;++i){
         V p{41.29+5.378*noise(i+345),-16.021+i*1.542+noise(i+72),0};
@@ -109,7 +109,7 @@ void cliffWalk(Mill& m){
     sunset(m);
 }
 void beach(Mill& m,bool near){
-    int rows=near?186:96;
+    int rows=near?(m.detail==1?91:176):(m.detail==1?51:91);
     for(int j=0;j<2;++j){
         double width=j?44.:4.63,start=j?2.78:-1.85;
         // The surface under the actual walking envelope stays exactly level.
@@ -125,7 +125,7 @@ void beach(Mill& m,bool near){
             return V{x,y,elevation};
         };
         auto& mesh=m.batch().sections[Finish::Slate];size_t old=mesh.vertices.size();
-        m.cloth(j?97:26,rows,width,78.,j?Ink{0x788a42,Finish::Slate}:sand,island);
+        m.cloth(m.detail==1?(j?57:15):(j?97:26),rows,width,78.,j?Ink{0x788a42,Finish::Slate}:sand,island);
         for(size_t i=old;i<mesh.vertices.size();++i){
             auto& v=mesh.vertices[i];
             V pos=v.p-m.local.at;
