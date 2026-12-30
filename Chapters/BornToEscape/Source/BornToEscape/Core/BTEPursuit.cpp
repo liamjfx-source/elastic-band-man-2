@@ -83,7 +83,7 @@ void World::lateTick(){
             sound(Sound::Bounce,s.pos);
         }
         if(s.pos.z<-9.1&&std::abs(s.pos.y)>8.63){fail(Cause::Water,"Back to dry ground.");return;}
-        bool sheltered=streetShelter(s.pos);
+        bool sheltered=streetShelter(s.pos)&&openingHeight(c)<.8;
         bool detected=false;
         for(int i=0;i<2;++i){
             V drone=dronePlace(i,c.elapsed),look=droneLook(i,c.elapsed);

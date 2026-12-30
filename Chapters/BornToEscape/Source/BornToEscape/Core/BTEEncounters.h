@@ -83,8 +83,14 @@ inline bool roof(V p){
            footprint(p,24.96,0,5.86,6.417)||footprint(p,34.42,0,6.91,5.8);
 }
 inline double roofZ(V p){return p.x<7?0.:p.x<17?-1.09:p.x<30?-1.14:-2.43;}
+// The recessed shop leaves a kerb even at the inside corner of the canal.
+inline constexpr V tallyWheel{19.741,-5.45,-8.806};
+inline constexpr V belowShop{18.463,-6.224,-10.};
+inline constexpr double slatFront=-5.079;
+inline constexpr double winding=3.175;
+inline double openingHeight(const SceneTime& t){return (1.-ease(t.shutter))*winding;}
 inline bool streetShelter(V p){
-    return p.z<-8.5&&footprint(p,18.5,-6.32,4.81,4.08);
+    return p.z<-8.5&&footprint(p,18.5,-6.763,4.81,3.164);
 }
 inline V dronePlace(int i,double t){
     return {12.81+19.91*i+3.*std::sin(.76*t+i),-3.5+5.8*std::sin(t*.68+i),4.83+std::sin(1.59*t)};

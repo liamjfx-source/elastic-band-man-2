@@ -74,7 +74,8 @@ bool World::lateAction(const Node& n){
         b.phase=b.stage==2?Boss::Down:Boss::Seek;fx=Sound::Spark;
         say(b.stage==2?"Both plugs free. Make a giant sling!":"One arm down! Try the other socket.",3.1);break;}
     case K::Shutter:
-        if(s.pos.y>-4.51&&!p.cover)return reject("Step inside before pulling the shutter.");
+        if(!p.cover&&(!streetShelter(s.pos)||s.pos.y>slatFront-.39))
+            return reject("Step inside before pulling the shutter.");
         p.cover=!p.cover;fx=Sound::Slide;break;
     case K::Shelter:
         say("A chalk arrow follows the canal towards the three lights.",4.6);fx=Sound::Page;break;

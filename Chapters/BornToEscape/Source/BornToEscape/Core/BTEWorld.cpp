@@ -56,6 +56,11 @@ void World::step(Control input){
     auto move=[](double& v,bool goal,double durationSec){v=clamp(v+(goal?1.:-1.)*tick/durationSec);};
     move(c.cart,s.p.cart,1.55);move(c.drawer,s.p.drawer,.42);move(c.door,open(),.58);
     move(c.crowd,s.p.joined,1.12);
+    if(s.room()==Room::Pursuit&&s.p.cover&&s.pos.y>slatFront-.37&&c.shutter<1.){
+        // A player can rush under the roller before the next tooth catches.
+        s.p.cover=false;changed();sound(Sound::Latch,tallyWheel);
+    }
+    move(c.shutter,s.p.cover,.59);
     layout();
     motion(input);
     if(s.recover)return;
@@ -138,6 +143,7 @@ Snapshot World::snapshot()const{
     Snapshot out{s.p,spawn(s.room()),misses,rev};
     auto& p=out.progress;
     if(p.home.rested&&s.room()==Room::Island)out.returnAt=p.home.respawn;
+    if(p.cover&&s.room()==Room::Pursuit)out.returnAt=belowShop;
     if(p.joined&&s.room()==Room::Bridge)out.returnAt={14.25,0,0};
     p.ammo=std::min(ammoMax,p.ammo+int(s.balls.size()));
     for(auto& lens:p.eyes){lens.alarm=0;lens.spin=0;}
@@ -170,7 +176,7 @@ bool World::resume(const Snapshot& record){
     s=Play{};s.p=p;s.pos=record.returnAt;s.movie=duration;rev=record.revision;
     misses=record.setbacks;
     s.clock.drawer=p.drawer?1.:0.;s.clock.cart=p.cart?1.:0.;s.clock.crowd=p.joined?1.:0.;
-    s.clock.door=open()?1.:0.;
+    s.clock.door=open()?1.:0.;s.clock.shutter=p.cover?1.:0.;
     if(p.room==Room::Bridge&&p.offer)s.clock.wave=16.;
     if(p.room==Room::Crossing){s.pose.motion=Motion::Seat;s.pose.start=s.pos=firstStep;s.yaw=pi*.5;}
     if(p.room==Room::Collector&&(p.boss.phase==Boss::Snag||p.boss.phase==Boss::Exposed))

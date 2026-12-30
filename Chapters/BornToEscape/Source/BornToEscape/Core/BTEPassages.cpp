@@ -91,10 +91,14 @@ void World::lateLayout(){
             obstacle({pair[0],pair[1],(top-10.)*.5},{pair[2],pair[3],10.+top},Mount::Solid);
         }
         obstacle({18.484,-8.43,-8.274},{4.974,.17,3.454});
-        for(double x:{16.02,20.976})obstacle({x,-6.317,-8.274},{.179,4.353,3.454});
-        for(double x:{16.738,20.29})obstacle({x,-4.184,-8.311},{1.379,.15,3.376});
-        obstacle({18.468,-6.281,-6.45},{5.16,4.412,.186});
-        if(p.cover)obstacle({18.528,-4.169,-8.41},{2.315,.095,3.181},Mount::Latch);
+        for(double x:{16.02,20.976})obstacle({x,-6.772,-8.274},{.179,3.443,3.454});
+        for(double x:{16.738,20.29})obstacle({x,-5.094,-8.311},{1.379,.15,3.376});
+        obstacle({18.468,-6.736,-6.45},{5.16,3.502,.186});
+        if(c.shutter>.001){
+            double openHeight=openingHeight(c);
+            obstacle({18.528,slatFront,-10.+.5*(winding+openHeight)},
+                     {2.315,.113,winding-openHeight},Mount::Latch);
+        }
         obstacle({18.355,-7.845,-9.52},{2.438,.727,.96},Mount::Furniture);
         obstacle({13.456,-2.25,-.124},{1.38,1.254,1.93},Mount::Furniture);
         obstacle({25.896,2.03,.11},{1.387,1.362,2.5},Mount::Furniture);
@@ -184,7 +188,7 @@ void World::lateScene(){
     case Room::Pursuit:
         node(K::Hook,craneHook,"Swing under the crane",5.532);
         node(K::Ladder,gutter,"Grab the gutter",5.212);
-        node(K::Shutter,{18.63,-4.86,-8.82},p.cover?"Lift the shutter":"Pull down the shutter",2.33);
+        node(K::Shutter,tallyWheel,p.cover?"Lift the shutter":"Pull down the shutter",2.33);
         node(K::Shelter,{18.14,-7.39,-8.954},"Check the canal route");
         break;
     case Room::Bridge:

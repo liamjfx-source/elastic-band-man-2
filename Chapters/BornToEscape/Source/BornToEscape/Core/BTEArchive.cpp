@@ -64,7 +64,7 @@ bool milestone(const Progress& committed,const Play& current){
     const auto& p=current.p;
     if(p.room==Room::Training)return p.lessons!=committed.lessons;
     if(p.room!=committed.room||p.boss.stage!=committed.boss.stage||
-       p.free!=committed.free||p.joined!=committed.joined||p.waved!=committed.waved||
+       p.free!=committed.free||p.cover!=committed.cover||p.joined!=committed.joined||p.waved!=committed.waved||
        p.offer!=committed.offer||p.archive!=committed.archive||p.found!=committed.found||
        p.opened!=committed.opened||p.lessons!=committed.lessons)return true;
     for(size_t i=0;i<cameras;++i)if(p.eyes[i].dead!=committed.eyes[i].dead)return true;
@@ -137,6 +137,10 @@ bool valid(const Snapshot& d){
     for(int k=0;k<8;++k)piles+=(h.harvest>>k)&1;
     if(h.used+h.timber+h.stash!=piles*2||h.used!=3*(int(h.packed||h.chest)+int(h.expanded)))return false;
     V expected=p.room==Room::Bridge&&p.joined?V{14.25,0,0}:spawn(p.room);
+    // An older compatible page could have left the shutter down and
+    // loaded on the roof. New pages use the protected point by the wheel.
+    if(p.cover&&p.room==Room::Pursuit&&distance(d.returnAt,belowShop)<.001)
+        expected=belowShop;
     if(h.rested){
         expected={17.4,-2.05,0};
         if(distance(expected,h.respawn)>.001)return false;

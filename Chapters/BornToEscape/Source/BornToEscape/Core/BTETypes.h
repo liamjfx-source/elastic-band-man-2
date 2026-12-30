@@ -138,7 +138,7 @@ struct Progress {
     Boss boss{};Cabin home{};
 };
 struct SceneTime {
-    double elapsed=0,door=0,cart=0,drawer=0,water=0,crowd=0,wave=0,travel=0;
+    double elapsed=0,door=0,cart=0,shutter=0,drawer=0,water=0,crowd=0,wave=0,travel=0;
     double attention=0,lift=0,alarm=0,flashAge=1.,rest=0;
     bool flood=false,falling=false,danger=false;
     int hop=0,missedSockets=0;

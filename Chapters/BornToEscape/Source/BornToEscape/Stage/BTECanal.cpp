@@ -6,31 +6,44 @@ void shop(Mill& m){
     // Do not seal the shop front. Its opening and shutter share the exact
     // walk and search-ray silhouette from the pursuit collision layout.
     m.plate({18.484,-8.43,-8.274},{4.974,.17,3.454},masonry,.019);
-    for(double x:{16.02,20.976})m.plate({x,-6.317,-8.274},{.179,4.353,3.454},soot,.02);
+    for(double x:{16.02,20.976})m.plate({x,-6.772,-8.274},{.179,3.443,3.454},soot,.02);
     for(double x:{16.738,20.29}){
-        m.plate({x,-4.184,-8.311},{1.379,.15,3.376},petrol,.018);
-        m.plate({x,-4.091,-8.198},{1.175,.053,1.811},tone(milky,.543));
-        for(double z:{-7.305,-7.816,-9.109})m.plate({x,-4.051,z},{1.263,.067,.076},bronze);
-        m.plate({x,-4.049,-8.199},{.059,.059,1.782},iron);
-        m.plate({x,-4.081,-9.141},{1.364,.312,.081},walnut);
+        m.plate({x,-5.094,-8.311},{1.379,.15,3.376},petrol,.018);
+        m.plate({x,-5.001,-8.198},{1.175,.053,1.811},tone(milky,.543));
+        for(double z:{-7.305,-7.816,-9.109})m.plate({x,-4.961,z},{1.263,.067,.076},bronze);
+        m.plate({x,-4.959,-8.199},{.059,.059,1.782},iron);
+        m.plate({x,-4.991,-9.141},{1.364,.312,.081},walnut);
         for(int j=0;j<5;++j){
-            V pt{x-.51+j*.257,-4.075,-9.556};
+            V pt{x-.51+j*.257,-4.985,-9.556};
             m.plate(pt,{.191,.067,.53},tone(teal,.814+.45*noise(43+j)),.007);
         }
     }
-    m.plate({18.468,-6.281,-6.45},{5.16,4.412,.186},wet);
-    auto screen=m.newPart("Shutter stays down",[](const Cue& c){
-        return Transform{Z*(c.p().cover?0.:3.156)};
-    });
+    m.plate({18.468,-6.736,-6.45},{5.16,3.502,.186},wet);
+    // The ribs disappear into the box over the lintel, in step with the
+    // shutter's actual moving occluder. Nothing floats above the roof.
     for(int j=0;j<25;++j){
-        V p{18.528,-4.169,-9.927+j*.127};
-        screen.plate(p,{2.315,.095,.122},tone(iron,.821+.043*(j%5)),.014);
-        screen.tube(p-X*1.144-Z*.054,p+X*1.144-Z*.054,.016,steel,7);
+        auto slat=m.newPart("Rolled steel",[j](const Cue& c){
+            double lift=openingHeight(c.play.clock)+(j+.5)*.127;
+            return Transform{{18.528,slatFront,-10.+lift},{},lift<winding?1.:0.};
+        });
+        slat.plate({},{2.315,.095,.122},tone(iron,.821+.043*(j%5)),.014);
+        slat.tube({-1.144,0,-.054},{1.144,0,-.054},.016,steel,7);
+        if(!j)slat.plate({0,.002,.016},{2.387,.142,.081},hazard);
+        if(j==10||j==11){
+            slat.plate({0,-.049,0},{1.027,.017,.121},teal);
+            slat.plate({0,.049,0},{1.027,.017,.121},teal);
+            for(int k:{-1,1})slat.bar({-.071,.063*k,.055},{.071,.063*k,-.055},.023,.014,cream);
+        }
     }
-    screen.plate({18.528,-4.169,-9.931},{2.387,.142,.081},hazard);
-    m.plate({18.468,-4.024,-6.897},{5.24,.317,.716},petrol,.031);
-    m.type("HOOK  /  SAIL  /  ROPE",{18.468,-3.858,-6.867},-X,Z,.229,warm,.831);
-    m.light({18.129,-3.626,-7.013},0xffbc79,173.,4.274);
+    for(int side:{-1,1}){
+        V rail{18.528+1.152*side,slatFront,-10.};
+        m.plate(rail+Z*1.588,{.087,.181,3.177},iron,.011);
+        m.tube(rail+V{0,.105,.023},rail+V{0,.105,3.19},.018,brass,8);
+    }
+    m.plate({18.525,slatFront,-6.729},{2.555,.43,.525},soot,.042);
+    m.plate({18.468,-4.934,-6.897},{5.24,.317,.716},petrol,.031);
+    m.type("HOOK  /  SAIL  /  ROPE",{18.468,-4.768,-6.867},-X,Z,.229,warm,.831);
+    m.light({18.129,-4.536,-7.013},0xffbc79,173.,4.274);
     V rack{18.355,-7.845,-10.};
     auto bench=m.offset(rack,spin(Z,-pi*.5));
     station(bench,{},2.438,.727,jade);
@@ -54,9 +67,17 @@ void shop(Mill& m){
     map.text("CANAL   >",{-.025,0,.126},.064,black);
     map.text("BRIDGE",{-.025,0,-.121},.055,red);
     map.tube({0,.164,-.196},{0,.164,-.342},.031,bronze);
-    m.tube({18.63,-4.86,-10.},{18.63,-4.86,-8.82},.031,brass);
-    wheel(m,{18.63,-4.86,-8.82},-Y,.171,red);
-    m.bend({18.63,-4.86,-8.86},{18.61,-4.77,-6.981},{18.61,-4.364,-6.688},.012,black);
+    m.tube(tallyWheel-Z*1.194,tallyWheel,.031,brass);
+    auto handle=m.newPart("Ratchet wheel",[](const Cue& c){
+        return about(tallyWheel,Y,c.play.clock.shutter*3.75*pi);
+    });
+    wheel(handle,tallyWheel,-Y,.171,red);
+    handle.tube(tallyWheel+X*.142,tallyWheel+X*.142-Y*.126,.026,brass);
+    m.bend(tallyWheel,tallyWheel+Z*1.88,{19.78,slatFront,-6.688},.012,black);
+    for(int j=0;j<3;++j){
+        V tip{16.51+j*.473,-4.213,-9.989};
+        for(int k:{-1,1})m.bar(tip,tip-X*.219+Y*(.218*k),.056,.012,tone(cream,.84));
+    }
     keyLight(m,{18.751,-6.603,-6.961},.32,warm);
     m.light({18.493,-6.571,-7.151},0xffd886,216.,3.433,{0,0,-1},60.);
 }
