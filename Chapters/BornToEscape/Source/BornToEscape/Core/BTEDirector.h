@@ -62,7 +62,7 @@ struct Director {
     Device device=Device::Keys;
     Lens lens=initialView; // in world metres, includes cinematic cuts
     V aimHere{};
-    bool stretching=false,help=false;
+    bool stretching=false,help=false,filmSkipped=false;
     Curve arc{};
     Prompt prompt{};
     double yaw=0,pitch=-.196,boom=3.38,range=5.85;

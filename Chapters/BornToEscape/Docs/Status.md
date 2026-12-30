@@ -191,3 +191,9 @@ Rebuilt the portable route and scene suites under GCC with shadow warnings, unde
 Live contacts keep one previous small geometry buffer. An exact per-finish comparison distinguishes a new section layout, a deformation with the same triangles, and an unchanged section. Transform, lamp and visibility updates remain independent. New topology still takes the complete upload path. A new room or quality change clears the history.
 
 In 17,066 portable frame samples the planner chose 3,003 cold or rebuilt sections, 12,711 deformation updates and 9,902 unchanged sections. It omitted 7,170,385 of 15,839,952 moving source vertices. The regression compared all fields of each omitted vertex, including tiny changes, and exercised removed geometry, material swaps, shadow and winding changes. The full strict GCC run passed. This is a source work count. GPU time and UE frame time have not been measured.
+
+## Checkpoint AG · observation without driving
+
+A non-shipping, opt-in -BTEObserve flag samples real changes after a successful presentation, plus canonical page checksums on confirmed writes and reads. It has no movement, commands, unlocks, test profiles, shortcuts or asset operations. Tools/receipt.py reads copies of private finished logs. It checks the first milestone or an explicitly selected QA route and one or more cold resumes. A valid alternative player route need not produce this exact QA trace.
+
+Both portable player routes fed the same observer. The tests covered a normal and skipped film, the workshop, optional practice, both escapes, improved home and a fresh reader. The parser rejected 46 incomplete cases. The full strict GCC suite passed. Simulated inputs and syntax cases are not Windows sessions or evidence of native success.

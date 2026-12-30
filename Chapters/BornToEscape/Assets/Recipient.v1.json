@@ -68,12 +68,12 @@
     "5ae8766da194093f8c3bef4c536cf8b26107dbe87c188d146bcd5114d83b59a3"
   ],
   "Source/BornToEscape/Core/BTEDirector.cpp": [
-    6802,
-    "0649ffe5a66f1cc5cfaea86ed39d91ecf5434f33b97eda7800559901b44a44d3"
+    6814,
+    "efeef2c58c05ff89a6ed70939f055ec4a6e101dc8a4157a0dfa9e3e13d88d26e"
   ],
   "Source/BornToEscape/Core/BTEDirector.h": [
-    3244,
-    "548ce17b47209bae34544ee2451448cb0fbcf86c602a4a578fa7b2d52ddd0c84"
+    3262,
+    "94e3162c618053d5ef74c96b803c9a4053f73fafebde5ea37431c7b8fa7a7d85"
   ],
   "Source/BornToEscape/Core/BTEElastic.cpp": [
     5341,
@@ -163,6 +163,10 @@
     4294,
     "ede1416f144096073288882a4debb9807948125bb3b75b1aee7ea30f53b12486"
   ],
+  "Source/BornToEscape/Core/BTEWitness.h": [
+    3814,
+    "1c6efdbd691ebf9a142ae31d635e1e9055892a1fc69662229c86e51a56bdb407"
+  ],
   "Source/BornToEscape/Core/BTEWorkshop.cpp": [
     10432,
     "1d4cd37beef8cb069e01690f43114051c6f9a5bca141650a5b4c6dd35feaaf9c"
@@ -196,12 +200,12 @@
     "a66d0aad741b8c1a0a8028eb2d25d7a0432eac12fafcf4d97f3f673a31e3be8a"
   ],
   "Source/BornToEscape/Runtime/BTEFlow.h": [
-    584,
-    "75ca453418061865e98e58e7a01c1a73845dbe19370a88f3a428222d0dabaded"
+    731,
+    "857b62cef8c435222f776bdf9adf8bfe917fb53c068f247439bf1117bc8b409d"
   ],
   "Source/BornToEscape/Runtime/BTEGame.cpp": [
-    8663,
-    "c62bcaf2ff527faa1e853d6c4a8679d8b981c3f87f915654235f107183090213"
+    9134,
+    "03dc72da412df5d898712bb4d578d3d1b9322521ce76de9c90dc9997a68d80ab"
   ],
   "Source/BornToEscape/Runtime/BTEGame.h": [
     1590,
@@ -216,8 +220,8 @@
     "af2f0b46e83588dfac9be145a9ed3886e3cdb2711c0dae6ac7ed2c05a8159f1d"
   ],
   "Source/BornToEscape/Runtime/BTERecords.cpp": [
-    8066,
-    "5227e4ee991ee8a11727a296b8c4584d1358a6e19a21588fd00a84506cb60a89"
+    9189,
+    "ab4b9e770d7715649569063f2278d2c266a89365250b02b5c4a1852902ad5c44"
   ],
   "Source/BornToEscape/Runtime/BTERecords.h": [
     894,

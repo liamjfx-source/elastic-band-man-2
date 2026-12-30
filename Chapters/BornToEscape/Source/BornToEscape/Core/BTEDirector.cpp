@@ -151,7 +151,7 @@ void Director::drive(World& w,Input in,double dt){
     }
     else if(in.hit(Button::Menu))focusLost(w);
     else if(w.state().intro()){
-        if(in.hit(Button::Skip)){w.act({Action::Skip});handsOff=true;}
+        if(in.hit(Button::Skip)){filmSkipped=w.act({Action::Skip});handsOff=true;}
         else w.advance(dt);
     }else if(w.state().leaving()&&!w.state().paused){
         // The two decisions have distinct buttons. No movement or auto-repeat

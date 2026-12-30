@@ -8,6 +8,25 @@
 namespace
 {
 using FRecord=bte::archive::Bytes;
+// The checksum is only a consistency check on this development recording.
+// A resumed page and the last verified write must match, including inventory,
+// the exact placed transform and the recorded safe spawn.
+#if !UE_BUILD_SHIPPING
+void RecordPage(const TCHAR* Action,const FBTEBookmark& Book)
+{
+    if(!FParse::Param(FCommandLine::Get(),TEXT("BTEObserve")))return;
+    const auto Bytes=bte::archive::encode(Book.Safe,Book.Journal.sequence);
+    if(Bytes.size()<4)return;
+    uint32 Stamp=0;
+    for(size_t I=0;I<4;++I)Stamp|=uint32(Bytes[Bytes.size()-4+I])<<(8*I);
+    const auto& P=Book.Safe.progress;
+    const int32 Milestone=P.room==bte::Room::Workshop&&bte::broken(P,bte::Camera::Door)?1:
+        P.home.rested&&P.home.stash>0?(P.home.roofed?3:2):0;
+    UE_LOG(LogTemp,Display,TEXT("BTE PAGE %s %s %llu %d %08X %d"),Action,*Book.Folder,
+           static_cast<unsigned long long>(Book.Journal.sequence),
+           bte::index(Book.Safe.progress.room),Stamp,Milestone);
+}
+#endif
 FString Volume(){return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("BornToEscape"),TEXT("LocalV2"));}
 FString Page(const FString& Folder,int32 Slot)
 {
@@ -114,6 +133,9 @@ bool FBTERecords::Resume(bte::World& W)
         Owner.release();return Reject(TEXT("That save cannot be opened here. Both copies are safe."));
     }
     Active=MoveTemp(Fresh);Confirmed=W.revision();bFreshRun=false;
+#if !UE_BUILD_SHIPPING
+    RecordPage(TEXT("read"),Active);
+#endif
     Notice=TEXT("Back at your safe spot");NoticeTime=2.;bError=false;
     UE_LOG(LogTemp,Display,TEXT("BTE READ %s generation %llu"),*Active.Folder,
            static_cast<unsigned long long>(Active.Journal.sequence));
@@ -182,6 +204,9 @@ bool FBTERecords::Save(const bte::World& W,bool bManual)
        !Owner.publish(Pending.c_str(),Destination.c_str(),Bytes)||!Journal.commit(Bytes,PageBytes(Final)))
         return Reject(TEXT("Save could not be verified. Check free space and try again."));
     Confirmed=Snapshot.revision;Active.Safe=Snapshot;bError=false;
+#if !UE_BUILD_SHIPPING
+    RecordPage(TEXT("write"),Active);
+#endif
     Notice=TEXT("Saved at your safe spot");NoticeTime=bManual?2.5:.79;
     UE_LOG(LogTemp,Display,TEXT("BTE SAVED %s generation %llu room %d rev %llu"),
            *Active.Folder,static_cast<unsigned long long>(Journal.sequence),

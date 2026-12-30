@@ -12,6 +12,8 @@
 #include "Engine/GameViewportClient.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/Paths.h"
 #include "UObject/Package.h"
@@ -101,6 +103,11 @@ void ABTEPlayer::Start(bool bContinue)
     S.Pad.reset(S.Game);
     S.Touch.release();
     Performer->SetActorHiddenInGame(false);
+#if !UE_BUILD_SHIPPING
+    S.bObserve=FParse::Param(FCommandLine::Get(),TEXT("BTEObserve"));
+    if(S.bObserve)
+        UE_LOG(LogTemp,Display,TEXT("BTE OBS begin %d"),bContinue?1:0);
+#endif
     SetViewTarget(this);
     Frame(0.f);
     if(!S.bRunning)return;
@@ -148,6 +155,12 @@ void ABTEPlayer::Frame(float Delta)
         S.Room=bte::index(State.room());S.Debounce=0.;
         UE_LOG(LogTemp,Display,TEXT("BTE ROOM %d loops %d balls %d"),S.Room,State.p.spare,State.p.ammo);
     }
+#if !UE_BUILD_SHIPPING
+    if(S.bObserve)
+        S.Witness.observe(State,S.Pad.filmSkipped,[](const char* Tag,int Value){
+            UE_LOG(LogTemp,Display,TEXT("BTE OBS %s %d"),UTF8_TO_TCHAR(Tag),Value);
+        });
+#endif
     S.Refresh(Mixer->Caption(State));
 }
 void ABTEPlayer::PlayerTick(float Dt)

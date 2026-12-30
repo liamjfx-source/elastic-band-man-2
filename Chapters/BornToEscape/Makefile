@@ -5,7 +5,7 @@ FLAGS := -ISource/BornToEscape -std=c++20 -Wall -Wextra -Werror -O1 -MMD -MP
 CORE := $(wildcard Source/BornToEscape/Core/*.cpp)
 ART := $(wildcard Source/BornToEscape/Stage/*.cpp)
 OBJ := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE) $(ART))
-SUITES := First Jig Training Ownership Warnings Footholds Lab Chapter Recovery Interrupt Timeline Controls Physical Access Performance Screen Finds Production Blocking Operator Residency
+SUITES := First Witness Jig Training Ownership Warnings Footholds Lab Chapter Recovery Interrupt Timeline Controls Physical Access Performance Screen Finds Production Blocking Operator Residency
 .PHONY: all check inspect
 all: $(addprefix $(BUILD)/,$(SUITES))
 check: all
@@ -16,6 +16,9 @@ check: all
 	$(BUILD)/Jig
 	$(BUILD)/Controls
 	$(BUILD)/Physical
+	$(BUILD)/Witness roof > $(BUILD)/roof.observe
+	$(BUILD)/Witness canal > $(BUILD)/canal.observe
+	python3 -B -S Tests/Receipts.py $(BUILD)
 	$(BUILD)/Access
 	$(BUILD)/Performance
 	$(BUILD)/Screen
