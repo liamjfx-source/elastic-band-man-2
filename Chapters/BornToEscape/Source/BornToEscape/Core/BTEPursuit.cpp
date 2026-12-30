@@ -13,8 +13,8 @@ void World::boss(){
         if(b.clock>(b.stage?1.17:2.1)){next(Boss::NetAim);sound(Sound::Warning,arm);b.target=p;}
         break;
     case Boss::NetAim:
-        if(b.clock<.51)b.target=p;
-        if(b.clock>1.8){next(Boss::NetOut);b.net=arm;sound(Sound::Net,arm);}break;
+        if(b.clock<netFollow)b.target=p;
+        if(b.clock>=netWarning){next(Boss::NetOut);b.net=arm;sound(Sound::Net,arm);}break;
     case Boss::NetOut:{
         // The retrieval net is blocked by real cover. The second arm changes the approach.
         V last=b.net;
@@ -22,16 +22,19 @@ void World::boss(){
         if(!clearLine(last,b.net)){
             sound(Sound::Knock,b.net);next(Boss::Reach);b.target=p;break;
         }
-        if(footprint(p,b.net.x,b.net.y,1.52,1.52)&&std::abs(b.net.z-p.z-.74)<.88){
+        if(horizontal(p,b.net)<netRadius&&std::abs(b.net.z-p.z-.74)<.88){
             fail(Cause::Net,"Tangled! Step away from the striped circle.");return;
         }
         if(b.clock>=.97){next(Boss::Reach);b.target=p;sound(Sound::Hydraulic,arm);}
         break;}
     case Boss::Reach:
-        if(b.clock<1.58)b.target=p;
+        if(b.clock<clawFollow)b.target=p;
+        else if(b.clock-tick<clawFollow){
+            if(overSocket(b.target,b.stage))b.target=socket;
+            sound(Sound::Latch,b.target,.66);
+        }
         b.tip=arm+X*(.44*std::sin(b.clock*2.1));
-        if(b.clock>2.49){
-            if(horizontal(b.target,socket)<1.22)b.target=socket;
+        if(b.clock>=clawClose){
             next(Boss::Grab);sound(Sound::Warning,b.target);
         }
         break;
@@ -41,11 +44,11 @@ void World::boss(){
         if(!intoSocket&&b.clock>.43&&distance(p+Z*.779,b.tip)<.92){
             fail(Cause::Net,"Duck away! Make the claw hit the glowing socket.");return;
         }
-        if(b.clock>=.72){
+        if(b.clock>=clawFinish){
             if(intoSocket){
                 next(Boss::Snag);b.tip=anchors(rig).a;
                 sound(Sound::Spark,b.tip);say("Stuck! Tie that wrist to the floor ring.",3.6);
-            }else next(Boss::Seek);
+            }else {s.clock.missedSockets=std::min(9,s.clock.missedSockets+1);next(Boss::Seek);}
         }
         break;}
     case Boss::Snag:
@@ -55,7 +58,11 @@ void World::boss(){
             if(s.mech(rig).stops){
                 next(Boss::Exposed);sound(Sound::Whirr,giantCable[b.stage]);changed();
             }
-        }else if(b.clock>18.&&s.hand.rig!=rig)next(Boss::Seek);
+        }else if(s.hand.rig==rig)b.clock=std::max(0.,b.clock-tick);
+        else if(b.clock>snagSeconds){
+            next(Boss::Seek);
+            s.clock.missedSockets=std::min(9,s.clock.missedSockets+1);
+        }
         break;
     case Boss::Exposed:
         b.tip=anchors(rig).a;

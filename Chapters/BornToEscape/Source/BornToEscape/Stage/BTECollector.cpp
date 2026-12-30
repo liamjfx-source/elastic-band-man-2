@@ -147,7 +147,7 @@ void grasper(Mill& m,int arm){
         m.ring(socket+Z*.06,Z,1.135,.029,i%2?hazard:steel,5,start,start+.29);
     }
     auto target=m.newPart("Lure target",[arm](const Cue& c){return hide(c.p().boss.stage!=arm);},false);
-    target.ring(socket+Z*.067,Z,.924,.034,mint,27);
+    target.ring(socket+Z*.067,Z,socketRadius,.034,mint,37);
     target.type("HERE",socket+Z*.068,Y,X,.277,cream);
     target.light(socket+Z*.444,0x61fcd6,157.,2.331);
     V anchor=pairFor(arm?Rig::ClawR:Rig::ClawL).b;
@@ -157,9 +157,28 @@ void grasper(Mill& m,int arm){
     // The floor socket powers the wrist. Its sprung plug comes up only after a held pull.
     V p=giantCable[arm];
     m.tube(p.flat(),p.flat()+Z*.249,.215,bronze,16);
-    auto plug=m.newPart("Power plug",[p,arm](const Cue& c){
-        auto& b=c.p().boss;
-        return Transform{p-Z*(b.stage==arm&&b.phase==Boss::Exposed?0.:.849)};
+    auto openAmount=[arm](const Cue& c){
+        const auto& b=c.p().boss;
+        if(b.stage!=arm)return 0.;
+        if(b.phase==Boss::Exposed)return 1.;
+        const auto& lever=c.play.mech(wristRig(arm));
+        if(!lever.tied||!lever.attempt)return 0.;
+        return clamp((.82-lever.attempt)/.321);
+    };
+    m.ring(p.flat()+Z*.251,Z,.193,.031,iron,23);
+    // A two-piece shield splits before the plug rises. The socket goes dark
+    // once disconnected and has no active hit target while covered.
+    for(double side:{-1.,1.}){
+        auto lid=m.newPart("Power socket shield",[p,openAmount,side](const Cue& c){
+            return Transform{p.flat()+Z*.282+X*side*(.106+.274*ramp(openAmount(c),0.,.42))};
+        });
+        lid.plate({},{.209,.469,.054},iron,.018);
+        lid.plate(Z*.028,{.15,.365,.012},hull,.006);
+        for(int j=-1;j<=1;++j)
+            lid.bar({-.041,.101*j-.032,.041},{.041,.101*j+.032,.041},.028,.011,hazard);
+    }
+    auto plug=m.newPart("Power plug",[p,openAmount](const Cue& c){
+        return Transform{p-Z*(1.065*(1.-ramp(openAmount(c),.41,1.)))};
     });
     plug.lathe(-Z*.86,Z*.04,{{0,.062},{.86,.063},{.893,.122},{1.,.121},{1.,0}},black,14);
     plug.tube({},{0,0,.093},.101,red,16);
@@ -241,22 +260,40 @@ void sentinelEffects(Mill& m,const World& w){
         m.bend(a+Z*.259,j+Z*.844,h+Z*.229,.015,copper,9);
     }
     if(b.phase==Boss::Down)return;
-    if(b.phase==Boss::NetAim||b.phase==Boss::Grab||b.phase==Boss::Reach){
-        bool net=b.phase==Boss::NetAim;
-        V p=b.target+Z*.127;
-        bool fixed=b.clock>(net?.51:1.58)||b.phase==Boss::Grab;
+    auto q=threat(s);
+    if(q.shape==Threat::Stripes||q.shape==Threat::Corners||q.shape==Threat::Jaws){
+        V p=q.ground+Z*.127;
+        bool fixed=q.shape!=Threat::Stripes;
+        bool closing=q.shape==Threat::Jaws;
+        const double r=q.net?netRadius:.92;
+        auto ink=q.linked?mint:fixed?ember:hazard;
         for(int j=0;j<16;++j){
             double t=pi*j/8.;
-            m.ring(p,Z,net?.788:.926,.029,fixed?ember:hazard,4,t,t+.273);
+            m.ring(p,Z,r,.029,ink,4,t,t+.273);
         }
-        m.ring(p,Z,.371,.017,fixed?ember:cream,18);
-        m.type(net?"NET":"ARM",p+Z*.003,Y,X,.147,cream);
-        m.tube(hand(s,b.stage),p,.007,fixed?ember:hazard,5);
+        if(q.linked){
+            // Interlocked rings identify the capture zone without colour.
+            for(double side:{-1.,1.})m.ring(p+Y*.118*side+Z*(.022+.006*side),Z,.182,.024,cream,19);
+        }else m.type(q.net?"NET":"ARM",p+Z*.003,Y,X,.147,cream);
+        if(fixed&&!closing)for(double a:{-1.,1.})for(double d:{-1.,1.}){
+            V corner=p+V{a*r,d*r,.041};
+            m.bar(corner,corner-X*a*.292,.069,.025,cream);
+            m.bar(corner,corner-Y*d*.292,.069,.025,cream);
+        }
+        if(closing)for(int j=0;j<3;++j){
+            V axis=X.spun(j*2*pi/3.);
+            V h=p+axis*blend(.62,.29,ease(b.clock/clawFinish))+Z*.054;
+            for(double side:{-1.,1.})
+                m.bar(h,h+axis*.277+Z.cross(axis)*(.189*side),.082,.024,cream);
+        }
+        if(b.phase!=Boss::NetOut)m.tube(hand(s,b.stage),p,.007,ink,5);
     }
+    if(q.shape==Threat::Snared&&!q.holding&&q.remaining>.001)
+        m.ring(q.ground+Z*.127,Z,socketRadius-.139,.029,warm,36,-pi*.5,-pi*.5+q.remaining*2.*pi);
     if(b.phase==Boss::NetOut){
         V p=b.net,dir=(b.target+Z*.51-collectorArm(b.stage)).unit();
         auto web=m.offset(p,along(dir));
-        double extent=.18+.587*ramp(b.clock,0.,.18);
+        double extent=.18+(netRadius-.18)*ramp(b.clock,0.,.18);
         web.ring({},Z,extent,.026,lemon,22);
         for(int j=0;j<13;++j){
             V root=X.spun(j*2.*pi/13.)*extent;

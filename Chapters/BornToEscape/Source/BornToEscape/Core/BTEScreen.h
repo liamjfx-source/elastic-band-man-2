@@ -61,6 +61,7 @@ private:
     void subtitle(std::string speaker,std::string words,const Options& o,bool letterbox);
     void overlay(const World& w,const Director& d,const Intro& s);
     void compass(const World& w,const Director& d);
+    void collectorCues(const World& w,const Director& d);
     void touchPad(const World& w,const Director& d);
 };
 struct ContactState {

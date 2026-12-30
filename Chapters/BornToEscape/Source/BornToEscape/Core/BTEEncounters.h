@@ -9,6 +9,47 @@ inline constexpr V powerBars[]={{4.99,0,4.06},{9.33,0,4.06}};
 inline constexpr V furnaceEscape{9.62,-3.477,1.09};
 inline constexpr V liftBars[]={{5.89,0,5.3},{10.25,.3,5.12}};
 inline constexpr V archiveFile{7.28,-.31,1.018};
+// Dimensions and timings are shared by collision, the floor optics and HUD.
+// Thresholds resolve on the next fixed simulation tick, never in a UI timer.
+inline constexpr double netFollow=.51,netWarning=1.80,clawFollow=1.58,clawClose=2.49,
+    clawFinish=.72,socketRadius=1.22,snagSeconds=18.,netRadius=.76;
+inline Rig wristRig(int arm){return arm==0?Rig::ClawL:Rig::ClawR;}
+struct Threat {
+    enum Shape { Clear, Stripes, Corners, Jaws, Snared, SocketFree };
+    Shape shape=Clear;
+    V ground{};
+    bool net=false,linked=false,holding=false;
+    double remaining=0.;
+};
+inline bool overSocket(V target,int arm){
+    return horizontal(target,playerSocket(arm))<socketRadius;
+}
+inline Threat threat(const Play& s){
+    Threat q;
+    auto& b=s.p.boss;
+    if(s.room()!=Room::Collector||b.phase==Boss::Down||s.recover)return q;
+    q.ground=b.target.flat();
+    switch(b.phase){
+    case Boss::NetAim:case Boss::NetOut:
+        q.net=true;q.shape=b.phase==Boss::NetAim&&b.clock<netFollow?Threat::Stripes:Threat::Corners;
+        break;
+    case Boss::Reach:case Boss::Grab:
+        q.linked=overSocket(q.ground,b.stage);
+        q.shape=b.phase==Boss::Grab?Threat::Jaws:b.clock<clawFollow?Threat::Stripes:Threat::Corners;
+        // Lock on the socket at the exact same position that the grab will use.
+        if(q.linked&&q.shape!=Threat::Stripes)q.ground=playerSocket(b.stage);
+        break;
+    case Boss::Snag:case Boss::Exposed:{
+        auto rig=wristRig(b.stage);
+        q.holding=s.hand.rig==rig||tied(s.p,rig);
+        q.shape=b.phase==Boss::Snag?Threat::Snared:Threat::SocketFree;
+        q.ground=playerSocket(b.stage);
+        q.remaining=clamp(1.-b.clock/snagSeconds);
+        break;}
+    default:break;
+    }
+    return q;
+}
 inline constexpr V giantCable[]={{4.61,-2.23,.941},{6.64,2.23,.946}};
 inline constexpr V canopy{18.07,0,-3.64};
 inline constexpr V craneHook{8.73,0,4.04};

@@ -218,18 +218,7 @@ void Layout::compass(const World& w,const Director& d){
             }
         }
     }
-    if(s.room()==Room::Collector&&s.p.boss.phase!=Boss::Down){
-        const auto& b=s.p.boss;
-        Point p{};
-        if(project(playerSocket(b.stage)+Z*.568,p)){
-            ring(p,20.,3.,dark);ring(p,17.,3.,green);
-            type(p+Point{0,-9.},std::to_string(b.stage+1),18,29,green,A::Middle,true);
-        }
-        if((b.phase==Boss::NetAim||b.phase==Boss::NetOut)&&project(b.target+Z*.34,p)){
-            disc(p,22.,dark,.87);ring(p,22.,2.5,rose);
-            type(p+Point{0,-14.},"!",26,20,rose,A::Middle,true);
-        }
-    }
+    if(s.room()==Room::Collector&&s.p.boss.phase!=Boss::Down&&!s.recover)collectorCues(w,d);
     if(s.room()==Room::Pursuit||s.room()==Room::Bridge){
         auto flash=torches(s.clock.elapsed,w.options.lowerMotion);
         for(int j=0;j<3;++j){

@@ -47,12 +47,25 @@ Tip World::lateTip()const{
             if(s.hand.mode==Work::Drawing)return {"Pull to the top. Release for the roof!",{},"Aim at the open skylight."};
             return {s.hand.mode==Work::Loaded?"Pull back.":"Stand in the giant sling.",{K::Sling,Rig::Giant},"Both giant arms are safe now."};
         }
-        if(b.phase==Boss::NetAim||b.phase==Boss::NetOut)
-            return {"Dodge the striped circle!",{},"Step to one side, or put a shield between you and the net."};
-        if(b.phase==Boss::Snag)return bindTip(b.stage?Rig::ClawR:Rig::ClawL,"Secure the jammed claw.");
-        if(b.phase==Boss::Exposed)return {"Pull the power plug.",K::Cable,"Reach for the glowing cable."};
-        if(b.phase==Boss::Reach||b.phase==Boss::Grab)return {"Stand in the glowing socket.",{},"Make the claw reach towards the floor ring."};
-        return {"Watch the net. Find the bright socket.",{},"Move the moment the warning circle stops."};}
+        auto dangerCue=threat(s);
+        if(dangerCue.net)
+            return {dangerCue.shape==Threat::Stripes?"Net following you. Get ready!":"Net locked. Step out!",
+                    {},"Stay out of the corners or hide behind a shield."};
+        if(b.phase==Boss::Snag){
+            if(tied(p,wristRig(b.stage)))return {"The loop is holding.",{},"Watch the plug cover."};
+            return bindTip(wristRig(b.stage),"Tie the wrist to the floor ring first.");
+        }
+        if(b.phase==Boss::Exposed)return {"Pull the power plug.",K::Cable,"The plug is beside the tied wrist."};
+        if(b.phase==Boss::Reach||b.phase==Boss::Grab){
+            if(dangerCue.shape==Threat::Jaws)
+                return {"Claw closing. Stay clear!",{},"Stay outside the jaws until the claw stops."};
+            if(dangerCue.shape==Threat::Corners)
+                return {dangerCue.linked?"Socket locked. Step clear!":"Claw locked. Move away!",{},
+                        "The corners show where it will grab."};
+            return {dangerCue.linked?"Hold here until the corners appear.":"Lead the claw into the floor ring.",{},
+                    "Stand in the ring. Wait for corners. Step out."};
+        }
+        return {"Watch the net. Find the floor ring.",{},"After the net, lead the claw to the ring."};}
     case Room::Pursuit:
         if(p.cover&&streetShelter(s.pos))return {"Wait for the drone. Open the shutter.",K::Shutter,"The canal continues towards the bridge."};
         if(s.pos.z<-7.)return {"Take the canal path towards the lights.",{},"A workshop with a shutter is a safe hiding place."};

@@ -172,7 +172,7 @@ void Director::updatePrompt(const World& w){
     }else if(ui.focusable&&ui.target.kind==Kind::Hook)ui.button=Button::Grip;
     else if(ui.focusable&&isEnd(ui.target.kind)&&s.hand.mode==Work::Free&&!tied(s.p,n->rig()))
         ui.button=Button::Loop;
-    if((help||(w.options.hints&&(w.failures()>=2||s.hintAge>14.||(reachForLoop&&attempts>=2))))&&!s.recover)ui.hint=ui.tip.extra;
+    if((help||(w.options.hints&&(w.failures()>=2||s.clock.missedSockets>=2||s.hintAge>14.||(reachForLoop&&attempts>=2))))&&!s.recover)ui.hint=ui.tip.extra;
     if(s.hand.mode==Work::Placing){ui.action=w.canPlace()?"Place chest":"Find open ground";ui.button=Button::Interact;}
 }
 }
