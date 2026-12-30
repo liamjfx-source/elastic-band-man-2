@@ -3,6 +3,7 @@
 #include "../Core/BTEPerformance.h"
 #include "../Core/Borrowed/CoilStretchPose.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "Animation/AnimNodeBase.h"
 #include "Animation/AnimationPoseData.h"
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
@@ -27,6 +28,36 @@ struct FBTEPoseChannel
     EBMCoilReach::FRig Rig;
     EBMCoilReach::FFrame Targets;
     double Nod=0,Tilt=0,Wave=0,Uncurl=0;
+    struct FDigit
+    {
+        int32 Index=INDEX_NONE;
+        FQuat Rest=FQuat::Identity;
+        double Lag=0.;
+    };
+    FDigit Digits[12];
+    bool BindRightHand(const USkeletalMesh* Model)
+    {
+        if(!Rig.Valid||!Rig.Hands)return false;
+        const auto& Bones=Model->GetRefSkeleton();
+        const TCHAR* Names[]={TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("thumb")};
+        for(int32 Finger=0;Finger<4;++Finger)
+        {
+            int32 Parent=Rig.Index[EBMCoilReach::PalmR];
+            for(int32 Joint=0;Joint<3;++Joint)
+            {
+                FDigit& Sample=Digits[3*Finger+Joint];
+                const FName Name(*FString::Printf(TEXT("%s_0%d_r"),Names[Finger],Joint+1));
+                Sample.Index=Bones.FindBoneIndex(Name);
+                if(Sample.Index==INDEX_NONE||Bones.GetParentIndex(Sample.Index)!=Parent)return false;
+                Sample.Rest=Bones.GetRefBonePose()[Sample.Index].GetRotation();
+                if(Sample.Rest.ContainsNaN()||!Sample.Rest.IsNormalized())return false;
+                // The index starts the first wave. The little lag disappears at full extension.
+                Sample.Lag=.041*Finger+.066*Joint;
+                Parent=Sample.Index;
+            }
+        }
+        return true;
+    }
     void Apply(FCompactPose& Pose)const
     {
         using namespace EBMCoilReach;
@@ -72,16 +103,17 @@ struct FBTEPoseChannel
         Deform.Write(Pose);
         if(Uncurl>.001)
         {
-            const int32 Wrist=Rig.Index[PalmR];
-            // Blend existing finger joints towards the approved open rest pose.
-            // Only direct descendants of the right palm participate.
-            for(FCompactPoseBoneIndex J : Pose.ForEachBoneIndex())
+            // PreUpdate carries reference rotations copied from the unchanged mesh.
+            // Only existing right finger joints can change. Keep all rest lengths.
+            const auto& Bones=Pose.GetBoneContainer();
+            for(const FDigit& Sample:Digits)
             {
-                const auto Parent=Pose.GetParentBoneIndex(J);
-                if(Parent!=Deform.Link[PalmR]||Wrist<0)continue;
-                const auto& Ref=Pose.GetBoneContainer().GetRefPoseTransform(J);
+                if(Sample.Index==INDEX_NONE)continue;
+                const auto J=Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Sample.Index));
+                if(J.GetInt()==INDEX_NONE)continue;
+                const double T=FMath::Clamp((Uncurl-Sample.Lag)/(1.-Sample.Lag),0.,1.);
                 FTransform& Bone=Pose[J];
-                Bone.SetRotation(FQuat::Slerp(Bone.GetRotation(),Ref.GetRotation(),Uncurl).GetNormalized());
+                Bone.SetRotation(FQuat::Slerp(Bone.GetRotation(),Sample.Rest,T*T*(3.-2.*T)).GetNormalized());
             }
         }
     }
@@ -141,7 +173,7 @@ bool ABTECoil::BindApprovedRig(FString& Error)
     auto* Model=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/ClassicCoil/SK_Coil.SK_Coil"));
     auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Characters/ClassicCoil/M_Classic.M_Classic"));
     auto State=MakeShared<FBTEPoseChannel>();
-    if(!Model||!Paint||!Model->GetSkeleton()||!State->Rig.Bind(Model))
+    if(!Model||!Paint||Model->GetMaterials().Num()!=1||!Model->GetSkeleton()||!State->Rig.Bind(Model)||!State->BindRightHand(Model))
     {
         Error=TEXT("The approved Classic Coil model and rig are required.");return false;
     }

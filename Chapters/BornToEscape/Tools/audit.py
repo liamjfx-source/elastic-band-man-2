@@ -81,6 +81,12 @@ def character(assets):
     for limb in ("clavicle","upperarm","lowerarm","hand","thigh","calf","foot"):
         required.extend([limb+"_l",limb+"_r"])
     require(set(required)<=set(bones),"Missing stretch joint")
+    for digit in ("index","middle","ring","thumb"):
+        parent="hand_r"
+        for joint in range(1,4):
+            name=f"{digit}_0{joint}_r"
+            require(name in bones and str(probe.get_parent_bone(name))==parent,"Wave chain "+name)
+            parent=name
     clips={}
     for name,kind in rules.character().items():
         if kind=="AnimSequence":

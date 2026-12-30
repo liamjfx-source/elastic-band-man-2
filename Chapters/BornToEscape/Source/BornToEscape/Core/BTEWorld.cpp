@@ -291,13 +291,13 @@ bool World::reachable(const Node& n)const{
 Key World::focus(V eye,V forward,bool guided)const{
     Key k{};double best=-2.;
     if(!s.active())return {};
-    Key guide=guided?hint().key:Key{};
+    Key suggested=guided?hint().key:Key{};
     for(const auto& n:objects){
         if(!reachable(n))continue;
         V delta=n.p-eye;
         double dot=delta.unit().dot(forward);
-        if(dot<.34&&guide!=n.key)continue;
-        double score=2.*dot-.035*delta.len()+(guide==n.key?.95:0.);
+        if(dot<.34&&suggested!=n.key)continue;
+        double score=2.*dot-.035*delta.len()+(suggested==n.key?.95:0.);
         if(score>best){k=n.key;best=score;}
     }
     return k;

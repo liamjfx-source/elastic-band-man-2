@@ -179,3 +179,9 @@ The private Media02 archive replaces Media01 in new recipients. Three full voice
 A resume acquires an exclusive OS lease on that particular chapter directory before rereading its two pages. It checks the selected generation on each write. A later schema on either page is protected. Publication uses a fresh file with checked flush, close, validation and replacement of the other page. A failed save leaves a retry or explicit leave-without-saving decision. A held title control cannot reopen a busy slot every frame.
 
 GCC Linux check passed, including 57 disk, selection and exit checks against temporary slots, lock contention, forced process exit, interrupted and future records, and the separate suite of 19,836 partial writes. Windows sharing, permissions, native quit and the engine adapter remain native gates. No live player paths are used by these tests.
+
+## Checkpoint AE · a small wave
+
+The right hand gradually uncurls all twelve digit joints from the same four original chains. The index leads, followed by the rest of the hand, with the full palm facing back towards the technician and later Arthur. The cold authoring audit checks those chains, and the adapter copies their rest rotations on the game thread. No bone additions, face changes, new materials or modifications to the approved packages.
+
+Rebuilt the portable route and scene suites under GCC with shadow warnings, undefined macro checks and RTTI disabled. They passed. The chapter's cold rig check, palm orientation, mesh weighting and actual performance on screen require the approved Unreal recipient. Private rehearsal AC checks the direction and timing without displaying the donor.

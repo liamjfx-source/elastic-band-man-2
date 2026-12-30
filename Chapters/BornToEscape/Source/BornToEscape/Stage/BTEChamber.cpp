@@ -224,8 +224,8 @@ void chamber(Mill& m,bool broadcast){
         auto end=j?fixed.b:fixed.a;
         V plate=end+V{-.126,0,-.072};
         m.plate(plate,{.018,.119,.071},dark,.005);
-        for(int mark=0;mark<=j;++mark){
-            V notch=plate+V{-.011,.032*(mark-.5*j),0};
+        for(int stripe=0;stripe<=j;++stripe){
+            V notch=plate+V{-.011,.032*(stripe-.5*j),0};
             m.plate(notch,{.007,.012,.048},warm);
         }
     }

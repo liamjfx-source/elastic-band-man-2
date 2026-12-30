@@ -40,15 +40,15 @@ std::vector<Discovery> discoveries(const Play& s){
 }
 std::vector<Choice> Panel::rows(const Play& p)const{
     using C=Choice;
-    std::vector<C> page{C::Resume};
-    if(p.room()==Room::Training&&!p.lesson.direction)page.push_back(C::PracticeExit);
-    if(!p.intro()&&!p.lesson.direction&&p.room()!=Room::Crossing)page.push_back(C::Retry);
-    if(!discoveries(p).empty())page.push_back(C::Keepsakes);
+    std::vector<C> actions{C::Resume};
+    if(p.room()==Room::Training&&!p.lesson.direction)actions.push_back(C::PracticeExit);
+    if(!p.intro()&&!p.lesson.direction&&p.room()!=Room::Crossing)actions.push_back(C::Retry);
+    if(!discoveries(p).empty())actions.push_back(C::Keepsakes);
     for(C c:{C::Controls,C::Help,C::Subtitles,C::Large,C::Guide,C::Toggle,C::Motion,C::Light,
-             C::Sensitivity,C::Voice,C::Ambience,C::Effects})page.push_back(c);
-    if(!p.intro())page.push_back(C::Save);
-    page.push_back(C::Quit);
-    return page;
+             C::Sensitivity,C::Voice,C::Ambience,C::Effects})actions.push_back(c);
+    if(!p.intro())actions.push_back(C::Save);
+    actions.push_back(C::Quit);
+    return actions;
 }
 std::string Panel::row(Choice c,const World& w)const{
     auto yes=[](bool b){return b?"On":"Off";};

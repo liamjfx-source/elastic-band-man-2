@@ -55,11 +55,11 @@ void ABTEPlayer::Hold(const FString& Problem)
 }
 void ABTEPlayer::Prepare()
 {
-    auto* Level=GetWorld();
-    const FString Package=Level->GetPackage()->GetName();
+    auto* ChapterWorld=GetWorld();
+    const FString Package=ChapterWorld->GetPackage()->GetName();
     if(!FString(FApp::GetProjectName()).Equals(TEXT("BornToEscape"))||
        !Package.Equals(TEXT("/Game/BornToEscape/Maps/FollowTheLights"),ESearchCase::CaseSensitive)||
-       Level->GetNetMode()!=NM_Standalone)
+       ChapterWorld->GetNetMode()!=NM_Standalone)
     {
         Hold(TEXT("Open the independent FollowTheLights test map in standalone play."));return;
     }

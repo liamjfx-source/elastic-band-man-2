@@ -49,9 +49,9 @@ struct TouchCheck:EndToEnd {
         }
         check(false,std::string("missing button ")+Director::glyph(Device::Touch,control));
     }
-    void tap(B control,double time=.15){
+    void tap(B control,double elapsed=.15){
         audit();down(control);Input in;in.device=Device::Touch;
-        glass.feed(screen,in,0,false,{},true);direction.drive(w,in,time);
+        glass.feed(screen,in,0,false,{},true);direction.drive(w,in,elapsed);
         audit();
     }
     bool says(const std::string& text){

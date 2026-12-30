@@ -247,10 +247,10 @@ void records(Mill& m){
     for(double k:{-1.,1.})m.ring(bulb+Y*(k*.18),Y,.108,.007,brass,16);
     m.light(bulb-Z*.15,0xffcf86,93.,1.95,{-.35,0,-1},46.,true);
     notepad(m,{7.52,.563,.963});teacup(m,{7.298,.272,.964});
-    for(int j=0;j<4;++j){
-        V pt{7.685,-.948,.967+j*.046};
-        auto stack=m.offset(pt,spin(Z,.09*std::sin(j*17.)));
-        stack.plate({},{.364,.243,.044},j%2?teal:walnut,.006);
+    for(int layer=0;layer<4;++layer){
+        V pt{7.685,-.948,.967+layer*.046};
+        auto stack=m.offset(pt,spin(Z,.09*std::sin(layer*17.)));
+        stack.plate({},{.364,.243,.044},layer%2?teal:walnut,.006);
         stack.plate({0,-.12,0},{.334,.005,.033},sheet);
     }
 }
