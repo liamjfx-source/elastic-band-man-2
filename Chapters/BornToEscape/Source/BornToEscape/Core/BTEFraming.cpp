@@ -14,6 +14,18 @@ void Director::orbit(const World& w,double dt){
         auto eye=w.cameraSafe(pivot,wanted);
         lens={eye,pivot+gaze*2.,78.};return;
     }
+    if(s.room()==Room::Training&&s.lesson.direction){
+        // The travelling shoulder is inside the cage even above the gym ceiling.
+        // Keep the control and the lit floor marks in sight during the descent.
+        const double glide=w.options.lowerMotion?.0:.16*ramp(feet.z,.03,3.71);
+        lens=translateLens({feet+V{-.933,.666,1.726},feet+V{1.97,-.303,1.203+glide},87.},offset);
+        return;
+    }
+    if(s.room()==Room::Training&&s.pose.motion==Motion::Roll){
+        // An end-on view through the opening, between the two padded posts.
+        lens=translateLens({{11.868,4.36,.935},{15.4,4.36,.706},63.},offset);
+        return;
+    }
     if(s.resting()){
         double time=sleepTime-s.clock.rest;
         double lower=ramp(time,.08,1.29)*(1.-ramp(time,3.72,sleepTime));
@@ -67,7 +79,11 @@ void Director::orbit(const World& w,double dt){
         if(s.hand.rig==Rig::Giant){elevation=.108;distanceBack=4.21;FOV=91.;}
     }
     if(stretching){elevation=-.245;distanceBack=3.89;FOV=80.;}
-    if(s.lesson.direction){elevation=-.26;distanceBack=1.58;}
+    if(s.room()==Room::Pursuit&&std::abs(feet.y)<3.05&&!stretching){
+        const double descend=ramp(feet.x,36.417,38.43)*(1.-ramp(feet.x,42.07,43.754))*ramp(std::cos(spin),.27,.841);
+        elevation=blend(elevation,clamp(elevation-.672,-1.04,-.761),descend);
+        distanceBack=blend(distanceBack,2.928,descend);
+    }
     if(s.pose.motion==Motion::Giant){elevation=.09;distanceBack=5.;}
     auto forward=aim(spin,elevation);
     auto right=Y.spun(spin);

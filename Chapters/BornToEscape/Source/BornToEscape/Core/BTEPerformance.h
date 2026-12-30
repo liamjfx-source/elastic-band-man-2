@@ -6,6 +6,7 @@ struct Blocking {
     const char* clip="Idle";
     double yaw=0,rate=1.,phase=-1.,height=1.,lean=0,turn=0,trail=0;
     V body{},base{},reach[2]{};
+    double tuck=0.;
     double grip[2]{},nod=0.,tilt=0.,palm=0.,open=0.,somersault=0.,narrow=1.;
     bool loop=true;
     V world()const{return body;}

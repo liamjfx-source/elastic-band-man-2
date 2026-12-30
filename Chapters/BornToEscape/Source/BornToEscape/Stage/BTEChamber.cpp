@@ -103,9 +103,22 @@ void chassis(Mill& m){
     for(int k=0;k<3;++k)reflection.bend({1.15,.44+k*.12,1.98},{1.24,.56+k*.11,2.07},{1.19,.93+k*.06,2.28},.006,warm);
     for(double k:{-1.,1.}){
         V a{-.54,k*1.41,1.95},b{-.26,k*.997,1.09},c{-.035,k*.654,1.08};
-        gripArm(m,a,b,.063,petrol);gripArm(m,b,c,.052,iron);
-        shackle(m,c,int(k));
-        cable(m,a,c,.46,black,.018);
+        // The strain comes off the cuff first. Its carriage lifts the two
+        // articulated arms clear of the player and the camera on release.
+        auto first=m.parts.size();
+        auto carriage=m.newPart("Cuff motor return");
+        gripArm(carriage,a,b,.063,petrol);gripArm(carriage,b,c,.052,iron);
+        shackle(carriage,c,int(k));
+        cable(carriage,a,c,.46,black,.018);
+        for(auto i=first;i<m.parts.size();++i){
+            auto& item=m.parts[i];
+            item.animate=[pose=std::move(item.animate)](const Cue& q){
+                double up=q.p().free?ramp(q.play.clock.door,0.,.659):0.;
+                return Transform{Z*(1.082*up)}*(pose?pose(q):Transform{});
+            };
+        }
+        m.tube(a+Y*(k*.078)-Z*.086,a+Y*(k*.078)+Z*1.16,.049,bronze);
+        m.tube(a+Y*(k*.078)+Z*1.05,a+Y*(k*.078)+Z*1.223,.088,iron);
     }
     m.light({-.07,.01,3.11},0xffdaa1,510.,4.2,{0,0,-1.},42.,true);
     m.light({.72,.22,1.95},0xe9faff,52.,2.96);

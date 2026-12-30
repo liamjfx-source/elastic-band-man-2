@@ -194,9 +194,11 @@ void ABTECoil::Stage(const bte::Blocking& Beat,const FVector& Camera,float Dt)
     const FQuat Heading(FVector::UpVector,Beat.yaw);
     const FQuat Pose=Heading*FQuat(FVector::RightVector,Beat.somersault);
     const FVector Feet=BTEUnits::Point(Beat.body);
-    const FVector Root=Feet+FVector::UpVector*73.-Pose.RotateVector(FVector::UpVector*73.);
+    const double RollScale=1.-.32*Beat.tuck;
+    const double Pivot=(73.+12.*Beat.tuck)*RollScale;
+    const FVector Root=Feet+FVector::UpVector*Pivot-Pose.RotateVector(FVector::UpVector*Pivot);
     SetActorLocationAndRotation(Root,Pose,false,nullptr,ETeleportType::TeleportPhysics);
-    SetActorScale3D(FVector(1.,Beat.narrow,1.));
+    SetActorScale3D(FVector(1.-.141*Beat.tuck,Beat.narrow,RollScale));
     // Never let the chase camera travel through the head on wall collision.
     Coil->SetVisibility(FVector::Dist(Camera,Feet+FVector::UpVector*137.)>39.);
     auto& C=*Anim->Channel;

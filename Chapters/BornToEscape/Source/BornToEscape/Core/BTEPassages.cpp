@@ -65,11 +65,16 @@ void World::lateLayout(){
         for(double k:{-1.,1.})obstacle({4.82,k*3.92,1.81},{1.8,1.639,3.62},Mount::Dynamic);
         break;
     case Room::Flood:
+        cameraBox({1.778,2.478,1.4},{.937,.757,1.06});
+        cameraBox({2.087,3.24,1.601},{.356,1.812,.376});
+        cameraBox({6.764,3.187,2.18},{.61,1.191,1.071});
+        for(double k:{-1.,1.})cameraBox({6.852,3.644+k*.472,2.56},{.32,.32,5.134});
         obstacle(truck(c.cart)+Z*.435,{1.02,.79,.871},Mount::Dynamic,true,true,false);
         obstacle({7.63,0,1.24},{.319,4.023,2.48},Mount::Partition);
         obstacle(supplyTable+V{.32,0,.41},{.65,1.21,.82},Mount::Furniture,true,true,false);
         break;
     case Room::Furnace:
+        cameraBox({10.085,-.642,1.205},{4.293,.344,2.41});
         for(int k=0;k<3;++k)obstacle({8.664+k*1.421,1.63,1.14},{1.395,4.413,2.28},Mount::Dynamic);
         break;
     case Room::Archive:
@@ -84,6 +89,14 @@ void World::lateLayout(){
                 {1.043,.97,1.636},Mount::Dynamic);
         break;
     case Room::Pursuit:
+        // Shafts, rear wall of the launch hall and the descending steps.
+        cameraBox({-2.014,0,-4.87},{.717,18.641,10.269});
+        if(s.pos.x>31.6){
+            for(int i=0;i<34;++i){
+                double z=-2.43-.227*i;
+                cameraBox({37.9425+i*.165,0,(z-10.957)*.5},{.165,6.04,z+10.957});
+            }
+        }
         // The four building shells are both street collision and roof landing tests.
         for(auto pair:std::array<std::array<double,4>,4>{{
             {2.18,0.,8.03,7.03},{13.3,0.,4.32,6.32},{24.96,0.,5.86,6.417},{34.42,0.,6.91,5.8}}}){

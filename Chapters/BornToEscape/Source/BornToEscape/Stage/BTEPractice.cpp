@@ -136,8 +136,8 @@ void gym(Mill& m){
         cushion(m,{15.4,4.36+k*.72,.84},{.43,.18,1.68},pad);
         cushion(m,{21.62,4.35+k*.73,.95},{.626,.97,1.9},pad);
     }
-    cushion(m,{15.4,4.36,1.179},{.43,1.39,.975},leather);
-    m.type("ROLL",{15.634,4.36,1.221},-Y,Z,.2,cream,.87);
+    cushion(m,{15.4,4.36,1.531},{.43,1.39,.51},leather);
+    m.type("ROLL",{15.634,4.36,1.54},-Y,Z,.2,cream,.87);
     mark(m,{20.1,4.35,0},"SQUEEZE",7);
     station(m,{4.13,6.42,0},3.43,1.25,petrol);
     ballTray(m,Room::Workshop,{3.38,5.98,.728});

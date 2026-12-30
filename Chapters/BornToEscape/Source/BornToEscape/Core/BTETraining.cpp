@@ -17,7 +17,7 @@ bool World::training(){
         prior=s.p;uint32_t completed=prior.lessons;
         s=Play{};s.movie=duration;s.p.room=Room::Training;s.p.lessons=completed;
         s.p.spare=capacity;s.p.ammo=ammoMax;s.p.found=true;s.p.clamp=false;
-        s.lesson.lift=1.;s.lesson.direction=-1;s.pos.z=9.4;s.pose.motion=Motion::Seat;
+        s.lesson.lift=1.;s.lesson.direction=-1;s.pos=Z*9.4;s.pose.motion=Motion::Seat;
         for(int i=0;i<index(Lesson::Count);++i)if(!(completed&(1u<<i))){s.lesson.choose=i;break;}
         sound(Sound::Hydraulic,s.pos);collect();changed();return true;
     }
@@ -81,10 +81,13 @@ void World::lessonLayout(){
         V p=spot[j];obstacle({p.x+.26,p.y,.376},{.36,.9,.748},Mount::Furniture);
     }
     for(int i:{-1,1})obstacle({15.4,4.36+i*.72,.84},{.43,.18,1.7});
-    if(s.pose.motion!=Motion::Roll)obstacle({15.4,4.36,1.179},{.39,1.39,.975});
+    if(s.pose.motion!=Motion::Roll)obstacle({15.4,4.36,1.531},{.39,1.39,.51});
     for(int i:{-1,1})obstacle({21.62,4.35+i*.73,.95},{.626,.97,1.9});
     // A deliberately narrow gap, with a controlled elastic traversal.
     if(s.pose.motion==Motion::Squeeze)solids.resize(solids.size()-2);
+    if(s.pose.motion==Motion::Roll)cameraBox({15.4,4.36,1.531},{.43,1.43,.51});
+    cameraBox({12.83,6.45,1.822},{.17,.17,3.644});
+    for(double k:{-1.,1.})cameraBox({1.15*k,-1.29,2.4},{.19,.34,4.8});
     for(int k:{-1,1})obstacle({11.6,10.96*k,2.61},{28.,.32,5.3});
     obstacle({25.28,0,2.61},{.36,22.,5.3});
     obstacle({-2.08,0,2.61},{.36,22.,5.3});

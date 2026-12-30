@@ -64,6 +64,7 @@ void World::step(Control input){
     auto move=[](double& v,bool goal,double durationSec){v=clamp(v+(goal?1.:-1.)*tick/durationSec);};
     move(c.cart,s.p.cart,1.55);move(c.drawer,s.p.drawer,.42);move(c.door,open(),.58);
     move(c.crowd,s.p.joined,1.12);
+    move(c.stepAside,s.p.offer,.697);
     if(s.room()==Room::Pursuit&&s.p.cover&&s.pos.y>slatFront-.37&&c.shutter<1.){
         // A player can rush under the roller before the next tooth catches.
         s.p.cover=false;changed();sound(Sound::Latch,tallyWheel);
@@ -198,7 +199,7 @@ bool World::resume(const Snapshot& record){
     misses=record.setbacks;
     s.clock.drawer=p.drawer?1.:0.;s.clock.cart=p.cart?1.:0.;s.clock.crowd=p.joined?1.:0.;
     s.clock.door=open()?1.:0.;s.clock.shutter=p.cover?1.:0.;
-    if(p.room==Room::Bridge&&p.offer)s.clock.wave=16.;
+    if(p.room==Room::Bridge&&p.offer){s.clock.wave=16.;s.clock.stepAside=1.;}
     if(p.room==Room::Crossing){s.pose.motion=Motion::Seat;s.pose.start=s.pos=firstStep;s.yaw=pi*.5;}
     if(p.room==Room::Collector&&(p.boss.phase==Boss::Snag||p.boss.phase==Boss::Exposed))
         s.p.boss.tip=anchors(p.boss.stage?Rig::ClawR:Rig::ClawL).a;

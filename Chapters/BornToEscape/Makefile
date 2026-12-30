@@ -5,7 +5,7 @@ FLAGS := -ISource/BornToEscape -std=c++20 -Wall -Wextra -Werror -O1 -MMD -MP
 CORE := $(wildcard Source/BornToEscape/Core/*.cpp)
 ART := $(wildcard Source/BornToEscape/Stage/*.cpp)
 OBJ := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE) $(ART))
-SUITES := First Training Warnings Footholds Lab Chapter Recovery Interrupt Timeline Controls Physical Access Performance Screen Production Blocking Residency
+SUITES := First Training Warnings Footholds Lab Chapter Recovery Interrupt Timeline Controls Physical Access Performance Screen Production Blocking Operator Residency
 .PHONY: all check inspect
 all: $(addprefix $(BUILD)/,$(SUITES))
 check: all
@@ -23,6 +23,7 @@ check: all
 	$(BUILD)/Footholds
 	$(BUILD)/Production
 	$(BUILD)/Blocking
+	$(BUILD)/Operator
 	$(BUILD)/Residency > $(BUILD)/Residency.tsv
 	$(BUILD)/Lab
 	$(BUILD)/Chapter
@@ -32,7 +33,7 @@ check: all
 	  $(BUILD)/Recovery load "$$target/test"
 inspect: $(BUILD)/Inspector
 	$(BUILD)/Inspector
-$(BUILD)/Inspector $(BUILD)/Record $(BUILD)/Production $(BUILD)/Residency $(BUILD)/Blocking: $(BUILD)/%: $(OBJ) $(BUILD)/obj/Tests/%.o
+$(BUILD)/Inspector $(BUILD)/Record $(BUILD)/Operator $(BUILD)/Production $(BUILD)/Residency $(BUILD)/Blocking: $(BUILD)/%: $(OBJ) $(BUILD)/obj/Tests/%.o
 	$(CXX) $(LDFLAGS) $^ -o $@
 $(BUILD)/%: $(filter $(BUILD)/obj/Source/BornToEscape/Core/%,$(OBJ)) $(BUILD)/obj/Tests/%.o
 	$(CXX) $(LDFLAGS) $^ -o $@

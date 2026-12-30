@@ -144,6 +144,9 @@ private:
     void obstacle(V p,V size,Mount type=Mount::Solid,bool body=true,bool shot=true,bool hand=true){
         solids.push_back({around(p,size),type,body,shot,hand});
     }
+    // An authored camera keep-out does not cost a projectile, block a hand,
+    // obstruct a footstep or turn a decorative fixture into a platform.
+    void cameraBox(V p,V size){obstacle(p,size,Mount::View,false,false,false);}
     bool interact(const Node& n);
     bool lateAction(const Node& n);
     bool bind(const Node& n);

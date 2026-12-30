@@ -79,8 +79,11 @@ Blocking directCoil(const World& w,const Director& d){
         a.nod=.12*force;return a;
     }
     if(m.motion==Motion::Roll){
-        a.height=1.-.265*std::sin(u*pi);a.somersault=u*2.*pi;
-        a.clip="Land";a.phase=.29;return a;
+        // Draw up short before the centre of the roll reaches the padded
+        // crossbar. The angular turn and the squeeze share a level pivot.
+        a.tuck=ramp(u,0.,.304)*(1.-ramp(u,.737,1.));
+        a.somersault=2.*pi*ramp(u,.113,.891);
+        a.clip="Land";a.phase=.29;a.loop=false;return a;
     }
     if(m.motion==Motion::Squeeze){
         a.narrow=1.-.69*ramp(u,0.,.18)*(1.-ramp(u,.81,1.));

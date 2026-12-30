@@ -158,6 +158,7 @@ namespace {
 double blink(double t,double offset){return clamp(1.17-47.*std::abs(std::sin((t+offset)*.883)));}
 }
 void arthur(Mill& m,bool studio){
+    const auto first=m.parts.size();
     perform(m,fisherman,{{guide.x,studio?2.37:guide.y,0},spin(Z,studio?.091:.246)},[studio](const Cue& c){
         Manner s;
         s.blink=blink(c.t,.897);
@@ -170,7 +171,7 @@ void arthur(Mill& m,bool studio){
         }
         auto& play=c.play;auto t=play.clock.wave;
         double meet=play.p.met?ease((play.p.waved?1.:t)*1.22):0.;
-        double stand=play.p.offer?1.:0.;
+        double stand=ramp(play.clock.stepAside,0.,.516);
         s.drop=.514*meet*(1.-stand);s.stoop=.236*meet*(1.-stand);
         s.feet[1].x-=.294*meet*(1.-stand);
         s.feet[0].x+=.354*meet*(1.-stand);
@@ -187,9 +188,23 @@ void arthur(Mill& m,bool studio){
             s.wrist[0].y+=.23*(torches(c.t,c.calm).x-.5);
         }
         raise(s,1,greeting,handshake(t,0.));
+        const double step=play.clock.stepAside;
+        for(int i=0;i<2;++i){
+            double stride=std::sin(pi*ramp(step,.094+.331*i,.613+.344*i));
+            s.feet[i]+=V{-.026,.194*(i?-1.:1.),.071}*stride;
+        }
         s.jaw=play.p.waved&&!play.p.offer?c.vocal:0.;
         return s;
     });
+    // Make space for the player to pass. The walk to the berth starts
+    // on acceptance, without moving the interaction during the invitation.
+    if(!studio)for(size_t i=first;i<m.parts.size();++i){
+        auto& body=m.parts[i];
+        body.animate=[pose=std::move(body.animate)](const Cue& c){
+            double u=ramp(c.play.clock.stepAside,.109,.943);
+            return Transform{V{.237,.881,0}*u}*pose(c);
+        };
+    }
 }
 void navigator(Mill& m,Transform base){
     auto first=m.parts.size();

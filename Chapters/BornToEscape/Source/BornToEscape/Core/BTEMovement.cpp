@@ -27,6 +27,14 @@ void World::layout(){
         obstacle({-1.8,0,3.},{.4,10,6});
     }
     if(r==Room::Chamber){
+        if(s.p.free){
+            cameraBox({2.38,-.405,1.384},{.57,1.284,.856});
+            for(double k:{-1.,1.}){
+                cameraBox({-1.215,1.075*k,1.71},{.12,.12,3.42});
+                cameraBox({.935,1.075*k,1.71},{.12,.12,3.42});
+                cameraBox({-.14,1.52*k,1.71},{.12,.12,3.42});
+            }
+        }
         obstacle({2.035,0,.46},{.98,3.39,.92},Mount::Furniture);
         for(double k:{-1.,1.}){
             obstacle({8.25,3.83*k,1.59},{1.85,1.8,3.18},Mount::Furniture);
