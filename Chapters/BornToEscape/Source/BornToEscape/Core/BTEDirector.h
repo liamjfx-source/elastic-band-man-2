@@ -34,7 +34,15 @@ struct Panel {
     int page=-1;
     double replay=-1.; // a paused reading, never part of the adventure save
     int cursor=0;double sensitivity=1.,voice=1.,ambience=.8,effects=.88;
-    bool requestSave=false,requestQuit=false,confirmQuit=false;
+    bool requestSave=false,requestQuit=false,confirmQuit=false,quitWarning=false;
+    // Called only after an explicit, confirmed quit attempt. A first failed
+    // write never closes the window. The wording must change before retry.
+    bool acceptExit(bool saved){
+        requestQuit=false;
+        if(!confirmQuit)return false;
+        if(saved||quitWarning)return true;
+        quitWarning=true;return false;
+    }
     std::vector<Choice> rows(const Play& p)const;
     std::string row(Choice c,const World& w)const;
 };

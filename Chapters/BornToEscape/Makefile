@@ -5,7 +5,7 @@ FLAGS := -ISource/BornToEscape -std=c++20 -Wall -Wextra -Werror -O1 -MMD -MP
 CORE := $(wildcard Source/BornToEscape/Core/*.cpp)
 ART := $(wildcard Source/BornToEscape/Stage/*.cpp)
 OBJ := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE) $(ART))
-SUITES := First Jig Training Warnings Footholds Lab Chapter Recovery Interrupt Timeline Controls Physical Access Performance Screen Finds Production Blocking Operator Residency
+SUITES := First Jig Training Ownership Warnings Footholds Lab Chapter Recovery Interrupt Timeline Controls Physical Access Performance Screen Finds Production Blocking Operator Residency
 .PHONY: all check inspect
 all: $(addprefix $(BUILD)/,$(SUITES))
 check: all
@@ -22,6 +22,7 @@ check: all
 	$(BUILD)/Finds
 	$(BUILD)/Training
 	$(BUILD)/Interrupt
+	@set -e; slot=$$(mktemp -d "$(BUILD)/chapter.XXXXXX"); $(BUILD)/Ownership "$$slot"
 	$(BUILD)/Warnings
 	$(BUILD)/Footholds
 	$(BUILD)/Production

@@ -169,7 +169,23 @@ bool decode(const Bytes& bytes,Snapshot& d,uint64_t& seq){
     if(!f.ok||f.cursor!=bytes.size()||stored!=crc(bytes.data(),bytes.size()-4)||!valid(s))return false;
     d=s;seq=versionNo;return true;
 }
+namespace {
+// A complete, checksummed page of a different schema is not a torn write.
+// Preserve BOTH slots. A more recent installation may be able to read it.
+bool protectedSibling(const Bytes& data){
+    if(data.size()>4096)return true;
+    if(data.size()<12)return false;
+    auto word=[&data](size_t k){
+        uint32_t v=0;
+        for(int j=0;j<4;++j)v|=uint32_t(data[k+j])<<(8*j);
+        return v;
+    };
+    if(word(0)!=signature||word(4)==2||word(4)==version)return false;
+    return word(data.size()-4)==crc(data.data(),data.size()-4);
+}
+}
 bool Journal::read(const Bytes& a,const Bytes& b,Snapshot& out){
+    if(protectedSibling(a)||protectedSibling(b))return false;
     Snapshot one{},two{};uint64_t x=0,y=0;
     bool first=decode(a,one,x),second=decode(b,two,y);
     if(!first&&!second)return false;

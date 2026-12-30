@@ -167,14 +167,13 @@ void ABTEPlayer::PlayerTick(float Dt)
     {
         S.Pad.device=In.device;
         int32 N=S.Book.Profiles.Num();
-        const auto Hit=[&](B Button){return In.hit(Button)||(In.held&bte::bit(Button));};
         if(N>0)
         {
             int32 Step=int32(In.hit(B::Right))-int32(In.hit(B::Left));
             S.Book.Cursor=(S.Book.Cursor+N+Step)%N;
         }
-        if(Hit(B::Fresh))Start(false);
-        else if(N&&Hit(B::Resume))Start(true);
+        if(In.hit(B::Fresh))Start(false);
+        else if(N&&In.hit(B::Resume))Start(true);
         else S.Refresh(FString());
         return;
     }
@@ -201,8 +200,9 @@ void ABTEPlayer::PlayerTick(float Dt)
     }
     if(Menu.requestQuit)
     {
-        Menu.requestQuit=false;
-        if(!S.Book.bError||Menu.confirmQuit)UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
+        bool bWritten=State.intro()||(!S.Book.bError&&S.Book.Confirmed==S.Game.revision());
+        if(Menu.acceptExit(bWritten))
+            UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
     }
     CaptureMode();
     if(S.Game.state().paused)

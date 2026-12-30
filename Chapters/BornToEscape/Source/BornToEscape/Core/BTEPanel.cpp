@@ -72,7 +72,7 @@ std::string Panel::row(Choice c,const World& w)const{
     case C::Ambience:return "Weather and crowds    "+percent(ambience);
     case C::Effects:return "Sound effects    "+percent(effects);
     case C::Save:return "Save at the last safe spot";
-    case C::Quit:return confirmQuit?"Confirm exit from this chapter":"Exit the chapter";
+    case C::Quit:return quitWarning?"Exit without saving recent changes?":confirmQuit?"Confirm exit from this chapter":"Exit the chapter";
     default:return {};
     }
 }
@@ -81,7 +81,7 @@ void Director::relax(World& w){
     if(w.state().hand.mode==Work::Drawing)w.act({Action::Cancel});
 }
 void Director::focusLost(World& w){
-    menu.replay=-1.;
+    menu.replay=-1.;menu.quitWarning=menu.confirmQuit=false;
     if(w.state().paused)return;
     relax(w);menu.open=true;menu.cursor=0;menu.page=-1;menu.teach=false;menu.confirmQuit=false;
     w.act({Action::Pause});handsOff=true;
@@ -92,7 +92,7 @@ void Director::pick(World& w,Choice c,int move){
         if(w.state().paused)w.act({Action::Pause});
         handsOff=true;};
     auto& o=w.options;
-    if(c!=Choice::Quit)menu.confirmQuit=false;
+    if(c!=Choice::Quit)menu.confirmQuit=menu.quitWarning=false;
     auto slide=[move](double& val,double lo=0.,double hi=1.){
         double next=std::round(val*10.+(move<0?-1.:1.))*.1;
         val=next>hi+1.e-4?lo:(next<lo-1.e-4?hi:clamp(next,lo,hi));
@@ -148,7 +148,7 @@ void Director::stepMenu(World& w,const Input& in){
     int n=int(rows.size());
     int dir=int(in.hit(B::Down))-int(in.hit(B::Up));
     menu.cursor=(menu.cursor+n+dir)%n;
-    if(dir)menu.confirmQuit=false;
+    if(dir)menu.confirmQuit=menu.quitWarning=false;
     Choice choice=rows[menu.cursor];
     int turnBy=int(in.hit(B::Right))-int(in.hit(B::Left));
     if(in.hit(B::Confirm)||in.hit(B::Interact)||

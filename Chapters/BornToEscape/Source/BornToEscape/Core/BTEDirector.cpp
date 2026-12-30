@@ -5,7 +5,7 @@ void Director::reset(World& w){
     *this=Director{};
     device=d;menu=mix;
     menu.open=menu.confirmQuit=menu.teach=menu.requestQuit=menu.requestSave=false;
-    menu.page=-1;menu.replay=-1.;
+    menu.page=-1;menu.replay=-1.;menu.quitWarning=false;
     track(w);
 }
 void Director::track(const World& w,double dt){
