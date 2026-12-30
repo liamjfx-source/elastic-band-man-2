@@ -160,7 +160,7 @@ void architecture(Mill& m,Room r){
     }
     for(int j=0;j<5;++j){
         double x=-1.57+j*3.76;
-        m.plate({x,0,5.98},{.215,9.8,.211},iron);
+        if(r!=Room::Collector||x<3.5)m.plate({x,0,5.98},{.215,9.8,.211},iron);
         for(double k:{-1.,1.}){
             m.bar({x,k*4.55,4.18},{x,k*2.546,6.},{.108},.162,iron);
             m.tube({x,k*3.93,5.445},{x,k*3.93,6.},.049,bronze);
@@ -168,6 +168,8 @@ void architecture(Mill& m,Room r){
     }
     if(r!=Room::Collector)m.plate({5.96,0,6.284},{16.98,10.,.211},dark);
     for(double x:{1.86,6.382,10.944}){
+        if((r==Room::Collector||r==Room::Lift)&&x>3.)continue;
+        if(r==Room::Current||r==Room::Fan)if(x>3.&&x<11.)continue;
         m.tube({x,0,4.68},{x,0,6.22},.017,black);
         keyLight(m,{x,0,4.527},.345,warm);
         m.tube({x,0,4.813},{x,0,4.988},.068,dark);
