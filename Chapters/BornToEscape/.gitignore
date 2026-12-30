@@ -1,0 +1,12 @@
+/Content/*
+!/Content/BornToEscape/
+Content/BornToEscape/*
+!Content/BornToEscape/README.md
+/PrivateIntake/
+/Build/
+/PortableBuild/
+/.vscode/
+*.user
+*.code-workspace
+*.pyc
+*.pdb
