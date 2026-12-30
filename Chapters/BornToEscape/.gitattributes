@@ -1,0 +1,11 @@
+# Native intake is byte-pinned. Keep chapter text identical across platforms.
+*.ini text eol=lf
+*.cpp text eol=lf
+*.cs text eol=lf
+*.h text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.uproject text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
+Makefile text eol=lf

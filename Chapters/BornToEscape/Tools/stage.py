@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import os
 import shutil
 import stat
 import wave
@@ -14,6 +15,9 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 INTAKE = json.loads((ROOT / "Assets/Intake.v1.json").read_text(encoding="utf8"))
 CUES = json.loads((ROOT / "Assets/CaptionCues.v1.json").read_text(encoding="utf8"))
+NATIVE = json.loads((ROOT / "Assets/Native.v1.json").read_text(encoding="utf8"))
+MANIFEST = "Assets/Recipient.v1.json"
+INCLUDE = "Source/BornToEscape/Core/Borrowed/"
 
 
 def require(ok, why):
@@ -23,7 +27,8 @@ def require(ok, why):
 
 def clean(path):
     p = Path(path).absolute()
-    require(".." not in p.parts, f"Path traversal {p}")
+    require(".." not in p.parts and not any(":" in part or part.endswith((".", " "))
+            for part in p.parts[1:]), f"Non-canonical path {p}")
     for item in [p, *p.parents]:
         require(not item.is_symlink() and not (item.exists() and
                 getattr(item.stat(), "st_file_attributes", 0) &
@@ -33,13 +38,20 @@ def clean(path):
 
 def receipt(file):
     p = clean(file)
-    require(p.is_file(), f"Missing approved input {file.name}")
+    require(p.is_file(), f"Missing approved input {p.name}")
     with p.open("rb") as stream:
-        return [p.stat().st_size, hashlib.file_digest(stream, "sha256").hexdigest()]
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1024*1024), b""):
+            digest.update(chunk)
+        return [stream.tell(), digest.hexdigest()]
 
 
 def check(root, inventory):
+    root = clean(root)
+    require(bool(inventory), "Missing input table")
     for name, expected in inventory.items():
+        require(re.fullmatch(r"[A-Za-z0-9/_ .-]+", name) and
+                Path(name).as_posix() == name and not Path(name).is_absolute(), "Invalid intake member")
         path = clean(root / name)
         require(path.is_relative_to(root) and receipt(path) == expected,
                 f"Wrong version {name}")
@@ -68,43 +80,79 @@ def timed_script(library):
     return "\n".join(f"{on}\t{off}\t{caption}" for on, off, caption in cues) + "\n"
 
 
+def neutral(folder):
+    p = clean(folder)
+    for base in (p, *p.parents):
+        require(not any(item.suffix.lower()==".uproject" for item in base.iterdir()),
+                "A neutral folder outside any Unreal project is required")
+    return p
+
+
+def regular_paths(root):
+    root=clean(root)
+    require(root.is_dir(), f"Missing directory {root.name}")
+    result=set()
+    for folder,subdirs,files in os.walk(root,followlinks=False):
+        for name in [*subdirs,*files]:
+            path=clean(Path(folder)/name)
+            require(path.is_relative_to(root), "Path escaped detached root")
+            if name in files:
+                require(path.is_file(), "Non-file input")
+                result.add(path.relative_to(root).as_posix())
+    return result
+
+
+def public_inputs(root):
+    root=clean(root)
+    spec=json.loads(clean(root/MANIFEST).read_text(encoding="utf8"))
+    require("BornToEscape.uproject" in spec and "Tools/author.py" in spec and
+            all(k.startswith(("Source/","Assets/","Tools/","Config/")) or k=="BornToEscape.uproject" for k in spec),
+            "Bad chapter source manifest")
+    check(root,spec)
+    return {**spec,MANIFEST:receipt(root/MANIFEST)}
+
+
+def borrowed(root):
+    pins={}
+    for name,digest in NATIVE["borrowed"].items():
+        src=clean(root/name)
+        actual=receipt(src)
+        require(src.is_relative_to(root) and actual[1]==digest,
+                f"Shared header drift at {name}. Use the branch checkout with LF endings")
+        pins[INCLUDE+src.name]=(src,actual)
+    return pins
+
+
 def stage(library, donor, out):
     spec = timed_script(library)
     if out is None and donor is None:
         print(spec, end="")
         return
     require(out and donor, "Provide both --hero-export and --out")
+    library,donor,out=clean(library),clean(donor),clean(out)
     require(not out.exists() and out.parent.is_dir(), "Choose a new child under an existing staging root")
     for base in (library, donor, ROOT, ROOT.parents[1]):
         require(not out.is_relative_to(base), "Stage outside all inputs and the source checkout")
-    for base in (out.parent, *out.parents, donor):
-        require(not any(base.glob("*.uproject")), "Use a detached package export and a neutral parent")
+    neutral(out.parent)
+    neutral(donor)
+    require(regular_paths(donor)==set(INTAKE["private_hero"]),
+            "Supply a detached export with just the approved 31 files")
     check(donor, INTAKE["private_hero"])
-    files = [ROOT / "BornToEscape.uproject"]
-    for folder in ("Config", "Source", "Tools", "Assets"):
-        files.extend(p for p in sorted((ROOT / folder).rglob("*")) if p.is_file()
-                     and p.suffix in {".ini", ".h", ".cpp", ".cs", ".py", ".json", ".inl", ".ush"})
-    shared = ROOT.parents[1] / "Source/ElasticBandManV2/StretchTargeting/EBMStretchTargetRules.h"
-    require(receipt(shared)[1] == "5d78eb5f84324656bb4177ac8fe1fe13861d2cfa1703d45f632613e96ec924a9",
-            "Use the pinned stretch rules from the chapter checkout")
-    pose = ROOT.parents[1] / "Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h"
-    require(receipt(pose)[1] == "53d09cb8dfb554194a69f74c9aaed446159cac4ab239d40476ba8c50e6d75fb0",
-            "Use the pinned 47-bone Coil pose header from the chapter checkout")
+    files=public_inputs(ROOT)
+    includes=borrowed(ROOT.parents[1])
+    expected={**files,**INTAKE["private_hero"],**{k:v[1] for k,v in includes.items()}}
+    require(len(expected)==len(files)+len(INTAKE["private_hero"])+len(includes),"Two sources target one path")
     out.mkdir()
-    include = out / "Source/BornToEscape/Core/Borrowed"
-    include.mkdir(parents=True)
-    shutil.copyfile(shared, include / shared.name)
-    shutil.copyfile(pose, include / pose.name)
-    for p in files:
-        require(clean(p).is_relative_to(ROOT), "Bad source path")
-        dest = out / p.relative_to(ROOT)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(p, dest)
-    for name in INTAKE["private_hero"]:
-        dest = out / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(donor / name, dest)
-    check(out, INTAKE["private_hero"])
+    for name in sorted(expected):
+        if name in includes:
+            src=includes[name][0]
+        else:
+            src=(ROOT if name in files else donor)/name
+        dest=clean(out/name)
+        require(dest.is_relative_to(out) and not dest.exists(),"Staging collision")
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(src,dest)
+    check(out,expected)
     raw = out / "PrivateIntake"
     raw.mkdir()
     data = out / "Content/BornToEscape/Data"

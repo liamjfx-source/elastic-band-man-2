@@ -1,18 +1,74 @@
 """Private preparation stage. Run in the isolated project before launching the editor."""
 from pathlib import Path
 import argparse
-import hashlib
+import array
+import math
 import json
 import shutil
 import subprocess
 import sys
 import wave
+import zipfile
 import stage
-from foley import performance
 
 ROOT=stage.ROOT
 RAW=ROOT/"PrivateIntake"
 DATA=ROOT/"Content/BornToEscape/Data"
+
+
+def performance(wav,dest,nframes=2160000):
+    """Same 50 Hz levels as foley.performance, using the standard library."""
+    with wave.open(str(wav)) as f:
+        stage.require(f.getparams()[:4]==(2,2,48000,nframes) and nframes%960==0,
+                      "Voice must be the pinned stereo recording")
+        rms=[]
+        for _ in range(nframes//960):
+            samples=array.array("h",f.readframes(960))
+            if sys.byteorder=="big":
+                samples.byteswap()
+            stage.require(len(samples)==1920,"Short speech block")
+            rms.append(math.sqrt(sum(x*x for x in samples)/1920))
+    a=sorted(rms)
+    t=.91*(len(a)-1)
+    i=int(t)
+    high=a[i]+(a[i+1]-a[i])*(t-i)
+    stage.require(high>0,"No speech")
+    with dest.open("x",encoding="ascii",newline="\n") as stream:
+        stream.write("\n".join(f"{min(1.,l/high):.4f}" for l in rms))
+    stage.require(stage.receipt(dest)[1]==stage.NATIVE["envelopes"][dest.name],"Speech envelope mismatch")
+
+
+def media_archive(path):
+    """Exact media only. No archive-provided paths are used as destinations."""
+    path=stage.clean(path)
+    stage.require(stage.receipt(path)==stage.NATIVE["media"],"Wrong private media version")
+    dest=stage.clean(RAW/"Cache")
+    targets=expected_media()
+    with zipfile.ZipFile(path) as archive:
+        stage.require(len(archive.namelist())==len(targets) and set(archive.namelist())==targets,
+                      "Chapter cache membership")
+        dest.mkdir()
+        for key in sorted(targets):
+            member=archive.getinfo(key)
+            stage.require(0<member.file_size<12*1024**2,"Bad media size")
+            out=stage.clean(dest/key)
+            stage.require(out.is_relative_to(dest),"Bad media path")
+            out.parent.mkdir(parents=True,exist_ok=True)
+            with archive.open(member) as source,out.open("xb") as target:
+                shutil.copyfileobj(source,target)
+    audit_generated(dest)
+    stage.check(dest,read("Dialogue")["files"])
+    return dest
+
+
+def read(item):
+    return json.loads((ROOT/f"Assets/{item}.v1.json").read_text(encoding="utf8"))
+
+
+def expected_media():
+    return ({"Surface01/"+name for name in read("Surfaces")["files"]} |
+            {f"Foley01/A_{name}.wav" for name in read("Foley")} |
+            set(read("Dialogue")["files"]))
 
 
 def audit_generated(art):
@@ -25,6 +81,12 @@ def audit_generated(art):
         for key,(count,ref) in targets.items():
             path=sub/(key if index=="Surfaces" else f"A_{key}.wav")
             size,digest=stage.receipt(path)
+            if index=="Surfaces":
+                with path.open("rb") as image:
+                    hdr=image.read(24)
+                stage.require(hdr[:8]==b"\x89PNG\r\n\x1a\n" and hdr[12:16]==b"IHDR" and
+                              int.from_bytes(hdr[16:20],"big")==int.from_bytes(hdr[20:24],"big")==count,
+                              f"Texture dimensions {key}")
             if index=="Foley":
                 with wave.open(str(path)) as f:
                     stage.require(f.getparams()[:4]==(1,2,32000,count),f"Wrong PCM file {key}")
@@ -54,10 +116,14 @@ def dialogue(folder,raw,data):
     return [dest,caption,data/"ArthurLevel.tsv"]
 
 
-def prepare(cache=None,voices=None):
-    seal=RAW/"stage.json"
-    stage.require(seal.is_file() and not (RAW/"ready.json").exists(),"Requires one fresh staged recipient")
-    stage.check(ROOT,json.loads(seal.read_text(encoding="utf8")))
+def prepare(cache=None,voices=None,archive=None):
+    import contract
+    contract.confirm_inputs(ROOT,ready=False)
+    stage.require(stage.regular_paths(RAW)=={"stage.json","Freedom-Bridge.wav"} and
+            stage.regular_paths(DATA)=={"Reporter.tsv"},"Requires one fresh staged recipient")
+    if archive:
+        stage.require(not voices,"The archive includes Arthur. Use a single input")
+        cache=media_archive(archive)
     stage.require(voices or cache,"Supply the private Arthur file via --voices DIRECTORY or --cache DIRECTORY.")
     talk=dialogue(voices or cache,RAW,DATA)
     out=RAW/"Generated"
@@ -79,6 +145,7 @@ def prepare(cache=None,voices=None):
     for p in [*talk,DATA/"Voice.tsv",RAW/"A_Reporter.wav",DATA/"Reporter.tsv"]:
         files[p.relative_to(ROOT).as_posix()]=stage.receipt(p)
     (RAW/"ready.json").write_text(json.dumps(files,indent=2),encoding="utf8")
+    contract.confirm_inputs(ROOT)
     print("Ready for independent authoring",len(inventory),"original media files. No editor invoked.")
 
 
@@ -86,6 +153,7 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser()
     group=cli.add_mutually_exclusive_group()
     group.add_argument("--media-only",type=stage.clean,help="Build an original, private-input-free cache in an empty directory")
+    group.add_argument("--archive",type=stage.clean,help="Pinned private ZIP including Arthur. No third-party Python packages required")
     group.add_argument("--cache",type=stage.clean,help="Reuse a verified detached media cache in this recipient")
     cli.add_argument("--voices",type=stage.clean,help="Folder holding the approved original Arthur invitation")
     args=cli.parse_args()
@@ -93,4 +161,4 @@ if __name__=="__main__":
         if args.media_only.exists():raise FileExistsError(args.media_only)
         print("Generated and verified",len(generate(args.media_only)))
     else:
-        prepare(args.cache,args.voices)
+        prepare(args.cache,args.voices,args.archive)

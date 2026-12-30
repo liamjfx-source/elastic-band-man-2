@@ -11,10 +11,11 @@ if not (ROOT/"BornToEscape.uproject").is_file() or Path(__file__).resolve().pare
 sys.path.insert(0,str(ROOT/"Tools"))
 import stage
 import sequence
+import contract
 
 RAW=ROOT/"PrivateIntake"
-GAME="/Game/BornToEscape"
-MAP=GAME+"/Maps/FollowTheLights"
+GAME=contract.GAME
+MAP=contract.MAP
 LIB=u.EditorAssetLibrary
 TOOLS=u.AssetToolsHelpers.get_asset_tools()
 P=u.MaterialProperty
@@ -28,15 +29,28 @@ def ingest(path,folder):
         raise RuntimeError("Refusing asset replacement "+package)
     task=u.AssetImportTask()
     for k,v in dict(filename=str(path),destination_path=folder,destination_name=name,automated=True,
-                    replace_existing=False,save=True,async_=False).items():
-        if k=="async_":
-            continue  # Synchronous is the engine default.
+                    replace_existing=False,save=True).items():
         task.set_editor_property(k,v)
     TOOLS.import_asset_tasks([task])
     obj=LIB.load_asset(package)
     if not obj:
         raise RuntimeError("Import failed "+package)
     return obj
+
+
+def monitor():
+    # Match the runtime SceneColorHDR input. A colour-map sampler on a
+    # linear HDR target can cause a dark image or fail material validation.
+    target=TOOLS.create_asset("RT_Story",GAME+"/Cinema",u.TextureRenderTarget2D,
+                              u.TextureRenderTargetFactoryNew())
+    if not target:
+        raise RuntimeError("Unable to author the chapter monitor")
+    for key,value in (("size_x",64),("size_y",36),
+                      ("render_target_format",u.TextureRenderTargetFormat.RTF_RGBA16F)):
+        target.set_editor_property(key,value)
+    if not LIB.save_loaded_asset(target,False):
+        raise RuntimeError("Saving RT_Story failed")
+    return target
 
 
 def material(style,textures):
@@ -85,7 +99,7 @@ def material(style,textures):
     elif style=="TV":
         mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
         signal=node(u.MaterialExpressionTextureSampleParameter2D,-604,-328,parameter_name="Broadcast",
-                    texture=textures["Frost_C"],sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+                    texture=textures["RT_Story"],sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
         output(signal,P.MP_EMISSIVE_COLOR)
     elif style in ("Glow","Bulb","Beam"):
         mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
@@ -118,9 +132,10 @@ def material(style,textures):
 
 
 def author():
-    seal=json.loads((RAW/"stage.json").read_text(encoding="utf8"))
-    media=json.loads((RAW/"ready.json").read_text(encoding="utf8"))
-    stage.check(ROOT,seal);stage.check(ROOT,media)
+    contract.confirm_inputs(ROOT)
+    owner=Path(u.Paths.convert_relative_path_to_full(u.Paths.get_project_file_path())).resolve()
+    if owner!=ROOT/"BornToEscape.uproject":
+        raise RuntimeError("Wrong project selected")
     if (RAW/"author.json").exists() or LIB.does_asset_exist(MAP) or LIB.list_assets(GAME,True,False):
         raise RuntimeError("Chapter assets found. Never repair in place.")
     if not u.SystemLibrary.get_engine_version().startswith("5.9."):
@@ -140,24 +155,27 @@ def author():
             "ORM":u.TextureCompressionSettings.TC_MASKS}[suffix])
         if not LIB.save_loaded_asset(obj,False):raise RuntimeError("Texture save "+key)
         textures[key]=obj
+    textures["RT_Story"]=monitor()
     for style in [*catalog["styles"],"Firmament"]:material(style,textures)
     for key in list(sounds)+["Reporter","Arthur"]:
         wav=RAW/f"A_{key}.wav" if key in ("Reporter","Arthur") else RAW/"Generated/Foley01"/f"A_{key}.wav"
         clip=ingest(wav,GAME+"/Sound")
         if not isinstance(clip,u.SoundWave):raise RuntimeError(key)
         # The 7 s ambience stems are the only loops. Speech and one-shots never repeat.
-        clip.set_editor_property("looping",key in ("Rain","Crowd","Rotor","Factory","Surf","Engine","Pines"))
-        if key in ("Reporter","Arthur","Rain","Crowd","Rotor","Factory","Surf","Engine","Pines"):
+        clip.set_editor_property("looping",key in contract.LOOPS)
+        if key in contract.LOOPS or key in ("Reporter","Arthur"):
             clip.set_editor_property("virtualization_mode",u.VirtualizationMode.PLAY_WHEN_SILENT)
         if not LIB.save_loaded_asset(clip,False):raise RuntimeError("Sound save "+key)
     levels=u.get_editor_subsystem(u.LevelEditorSubsystem)
     if not levels.new_level(MAP):raise RuntimeError("Cannot create independent test level")
     sequence.create(ROOT,TOOLS)
     if not levels.save_current_level():raise RuntimeError("Detached level save failed")
-    stage.check(ROOT,stage.INTAKE["private_hero"])
-    result={"level":MAP,"packages":sorted(LIB.list_assets(GAME,True,False)),
+    contract.confirm_inputs(ROOT,authored=True)
+    packages={name:stage.receipt(ROOT/contract.file_for(name)) for name in sorted(contract.products())}
+    result={"level":MAP,"packages":packages,
             "engine":u.SystemLibrary.get_engine_version()}
-    (RAW/"author.json").write_text(json.dumps(result,indent=2),encoding="utf8")
+    with (RAW/"author.json").open("x",encoding="utf8") as stream:
+        json.dump(result,stream,indent=2)
     u.log("BTE author pass. Import only. Game, render and reload pending.")
 
 

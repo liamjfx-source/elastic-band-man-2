@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "mount": "/Game/BornToEscape",
+  "map": "/Game/BornToEscape/Maps/FollowTheLights",
+  "reel": "/Game/BornToEscape/Cinema/LS_FollowTheLights",
+  "media": [25253560,"aa6a7e845e090524ae78ae8866a014bf97a191b7679e027448bdf1808641469e"],
+  "envelopes": {
+    "Voice.tsv": "2b766f43f2874f71691d290cbd26f62da353278c94f23dc6a113579e9c5a4810",
+    "ArthurLevel.tsv": "8829833062cc42b392eef6c1f835742019d1072b611148e8fcad690f0f78e85e"
+  },
+  "rig": {
+    "mesh": "/Game/Characters/ClassicCoil/SK_Coil",
+    "skeleton": "/Game/Characters/ClassicCoil/SK_Coil_Skeleton",
+    "palette": "/Game/Characters/ClassicCoil/M_Classic",
+    "bones": 47,
+    "clips": 15,
+    "morphs": ["Smile","Surprise","Purse","Close","Squash","Stretch"]
+  },
+  "acl": {
+    "/ACLPlugin/ACLAnimBoneCompressionSettings": "bb74266d97ade30182a5891bb59b2f84aaac36439c2229152cbc1763562ee93c",
+    "/ACLPlugin/ACLAnimCurveCompressionSettings": "07b2e4f39e11c66450e9a6cd6d8c72619db30e00635b3988bda6dc062e16e706"
+  },
+  "borrowed": {
+    "Source/ElasticBandManV2/StretchTargeting/EBMStretchTargetRules.h": "5d78eb5f84324656bb4177ac8fe1fe13861d2cfa1703d45f632613e96ec924a9",
+    "Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h": "53d09cb8dfb554194a69f74c9aaed446159cac4ab239d40476ba8c50e6d75fb0"
+  }
+}

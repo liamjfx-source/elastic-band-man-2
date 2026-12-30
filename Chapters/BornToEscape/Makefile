@@ -9,6 +9,7 @@ SUITES := First Jig Training Warnings Footholds Lab Chapter Recovery Interrupt T
 .PHONY: all check inspect
 all: $(addprefix $(BUILD)/,$(SUITES))
 check: all
+	python3 -B -S Tests/Intake.py
 	$(BUILD)/Timeline > $(BUILD)/Camera.json
 	cmp Assets/Broadcast.v1.json $(BUILD)/Camera.json
 	$(BUILD)/First

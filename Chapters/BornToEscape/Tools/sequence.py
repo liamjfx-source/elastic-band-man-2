@@ -25,7 +25,7 @@ def track_keys(binding, track_type, count, prop=None):
 
 def key(ch, at, value):
     ch.add_key(time=ue.FrameNumber(at), new_value=float(value),
-               time_unit=ue.SequenceTimeUnit.DISPLAY_RATE,
+               time_unit=ue.MovieSceneTimeUnit.DISPLAY_RATE,
                interpolation=ue.MovieSceneKeyInterpolation.LINEAR)
 
 
@@ -37,6 +37,8 @@ def create(root: Path, tools):
     if library.does_asset_exist(directory + "/" + name):
         raise RuntimeError("Sequence already exists. Refusing to replace a recipient.")
     sequence = tools.create_asset(name, directory, ue.LevelSequence, ue.LevelSequenceFactoryNew())
+    if not sequence or recipe["fps"]!=100 or recipe["end"]!=4500:
+        raise RuntimeError("Broadcast sequence or duration")
     sequence.set_display_rate(ue.FrameRate(recipe["fps"], 1))
     sequence.set_playback_start(0)
     sequence.set_playback_end(recipe["end"])
