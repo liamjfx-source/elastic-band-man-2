@@ -23,6 +23,7 @@ struct Practice {
     int wood=0,part=0,kit=0;
     bool fitted=false,absorb=false,pulled=false;
 };
+inline constexpr double tapeLength=13.8;
 struct Play {
     Progress p{};
     Practice lesson{};
@@ -44,6 +45,7 @@ struct Play {
     enum Exit { Undecided, Ask, Stayed, Cleared };
     Exit doorway=Undecided;
     bool leaving()const{return room()==Room::Chamber&&doorway==Ask;}
+    bool onTape()const{return room()==Room::Archive&&p.record&&clock.tapeAt>=0.&&clock.tapeAt<tapeLength;}
     bool resting()const{return room()==Room::Island&&clock.rest>0.;}
     bool intro()const{return movie<duration;}
     bool active()const{return !intro()&&!paused&&!recover&&!lesson.direction&&!resting();}

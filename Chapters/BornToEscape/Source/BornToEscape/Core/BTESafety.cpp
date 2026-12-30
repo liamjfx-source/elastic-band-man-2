@@ -65,7 +65,13 @@ bool World::lateAction(const Node& n){
     case K::Prototype:
         p.prototype=true;fx=Sound::Creak;say("The prototype pulls tight, then springs back to you.",3.4);break;
     case K::Slide:
-        p.record=true;fx=Sound::Whirr;say("Technician's log. He remembers kindness. Watch for three lights.",5.7);break;
+        if(s.onTape()){
+            t.tapeAt=-1.;say("Tape stopped. It's under Things you found in Pause.");
+        }else{
+            p.record=true;t.tapeAt=0.;fx=Sound::Whirr;
+            say("Watch for three lights. Hear the tape again in Pause.",2.);
+        }
+        break;
     case K::Cable:{
         auto& b=p.boss;Rig arm=b.stage?Rig::ClawR:Rig::ClawL;
         if(b.phase!=Boss::Exposed||!tied(p,arm))return reject("First hold the arm with a loop.");

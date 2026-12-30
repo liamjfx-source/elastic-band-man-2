@@ -156,7 +156,7 @@ void spoolDeck(Mill& m){
     for(double k:{-1.,1.}){
         V pos{3.843+.201*k,-3.392,1.416};
         auto drive=m.newPart("Magnetic spool",[pos](const Cue& c){
-            return about(pos,Y,c.p().record?c.t*2.87:0.);
+            return about(pos,Y,c.calm?0.:std::max(0.,c.play.clock.tapeAt)*2.87);
         });
         drive.tube(pos-Y*.028,pos+Y*.005,.142,iron,20);
         drive.tube(pos+Y*.007,pos+Y*.033,.098,copper,20);
@@ -165,7 +165,14 @@ void spoolDeck(Mill& m){
         drive.bolt(pos+Y*.035,Y,.027,zinc);
         m.tube(pos+Z*.111,pos+Z*.111-X*.401*k,.004,black,5);
     }
-    for(int i=0;i<5;++i)body.plate({-.068,.053*i-.134,-.118},{.076,.044,.077},i==3?red:cream,.006);
+    for(int i=0;i<5;++i){
+        auto key=i==3?body.newPart("Play key",[](const Cue& c){
+            return Transform{c.play.onTape()?-Y*.019:V{}};
+        }):body;
+        key.plate({-.068,.053*i-.134,-.118},{.076,.044,.077},i==3?red:cream,.006);
+    }
+    auto lamp=body.newPart("Tape light",[](const Cue& c){return hide(!c.play.onTape());});
+    lamp.orb({-.064,.191,-.127},.017,mint,10);
     label(body,{-.053,0,-.236},"NIGHT SHIFT",.033,cream);
 }
 void ledger(Mill& m){

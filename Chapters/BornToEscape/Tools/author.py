@@ -157,13 +157,13 @@ def author():
         textures[key]=obj
     textures["RT_Story"]=monitor()
     for style in [*catalog["styles"],"Firmament"]:material(style,textures)
-    for key in list(sounds)+["Reporter","Arthur"]:
-        wav=RAW/f"A_{key}.wav" if key in ("Reporter","Arthur") else RAW/"Generated/Foley01"/f"A_{key}.wav"
+    for key in list(sounds)+["Reporter","Arthur","Tape"]:
+        wav=RAW/f"A_{key}.wav" if key in ("Reporter","Arthur","Tape") else RAW/"Generated/Foley01"/f"A_{key}.wav"
         clip=ingest(wav,GAME+"/Sound")
         if not isinstance(clip,u.SoundWave):raise RuntimeError(key)
         # The 7 s ambience stems are the only loops. Speech and one-shots never repeat.
         clip.set_editor_property("looping",key in contract.LOOPS)
-        if key in contract.LOOPS or key in ("Reporter","Arthur"):
+        if key in contract.LOOPS or key in ("Reporter","Arthur","Tape"):
             clip.set_editor_property("virtualization_mode",u.VirtualizationMode.PLAY_WHEN_SILENT)
         if not LIB.save_loaded_asset(clip,False):raise RuntimeError("Sound save "+key)
     levels=u.get_editor_subsystem(u.LevelEditorSubsystem)

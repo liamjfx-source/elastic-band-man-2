@@ -8,8 +8,8 @@
     "fe11656bfe43095ffb96f0a70391c429cee52ea4b15c072e88e650d09f9eafa0"
   ],
   "Assets/Dialogue.v1.json": [
-    770,
-    "28980703d3119c5fc2f40ec6e3804ba913662fc45f107f1262da9144c41305fd"
+    1554,
+    "fb4dd27b42b4ddf88bfceb659e590c62f6befd20cdde9798df8fff72faf58ce4"
   ],
   "Assets/Foley.v1.json": [
     4212,
@@ -20,8 +20,8 @@
     "74de52f3e584bf5d2baabf0207743ba8cfc0c24cb09cb253b170999f2211314e"
   ],
   "Assets/Native.v1.json": [
-    1281,
-    "05555a0c2f8d246d3302569cd057b4b4a25e8ffd660954c712b7da86ad933d9a"
+    1648,
+    "83b55e11f1611852dd801e2e8c318a694b8fe4700cd3d3beb2ea671f29082f01"
   ],
   "Assets/Surfaces.v1.json": [
     6639,
@@ -68,12 +68,12 @@
     "5ae8766da194093f8c3bef4c536cf8b26107dbe87c188d146bcd5114d83b59a3"
   ],
   "Source/BornToEscape/Core/BTEDirector.cpp": [
-    6658,
-    "031a7d3b02300b4b4bbb73e1846b1742072584ccee0d19bf5d04c8d4aa61fd78"
+    6779,
+    "3ed34c1097d2937b8fd11d9475c7933bc19e7fbd6ee670057b3c8de3102209bb"
   ],
   "Source/BornToEscape/Core/BTEDirector.h": [
-    2810,
-    "dda0048bde5cedc8e3d0d0dbd74e3a22345592fe01cfcd94b5bac8175fc08398"
+    2887,
+    "7e3e0c30456d330883adf607aedaf401d35fd263aa5f2a3e08a34d2429a1e5b6"
   ],
   "Source/BornToEscape/Core/BTEElastic.cpp": [
     5341,
@@ -104,20 +104,20 @@
     "dc791ebc53d1ebd5b6f049a7360f18a169261ee56e5ba78263da563bc4b0d40d"
   ],
   "Source/BornToEscape/Core/BTEMix.h": [
-    2213,
-    "b792aec1ec881ab3f94ded7794d94a6a93257652515c1d67f1ac27d31cda497f"
+    2259,
+    "f07ea82c572c3f7048a4c1a587f649b3f93241d5a102ed2262714252b358c41f"
   ],
   "Source/BornToEscape/Core/BTEMovement.cpp": [
     12984,
     "845f072ec23aaef31a59f8288d098f723d21560e44e73a795fd943ac67d65da8"
   ],
   "Source/BornToEscape/Core/BTEPanel.cpp": [
-    7837,
-    "da901bc3ea928919a8866f7b9e8cde78fcde7276e54359e696262b42bd48824d"
+    8167,
+    "3ea5545ff04bd1084d139350b05ff9416e81c83de90fd651efd25c312bb510ee"
   ],
   "Source/BornToEscape/Core/BTEPassages.cpp": [
-    12378,
-    "ee7b3c9e0b38edf57b6efc8427d41fe2c4a3c1f6571ecbe0e31eead958797e5a"
+    12405,
+    "831c3899de5aa3627739fd067face16b98028da2f035f981e0a423bc0dd9e82f"
   ],
   "Source/BornToEscape/Core/BTEPerformance.cpp": [
     7476,
@@ -132,12 +132,12 @@
     "3ed3d6996c16cbec3736ea23947b626a4b64782b95aab05b3be153d6e5bf8ff6"
   ],
   "Source/BornToEscape/Core/BTESafety.cpp": [
-    11083,
-    "e95428547ae4036a1f27fd0b2ac87cc3254aa2d26fa1cff6804fc26dc9dccdb7"
+    11243,
+    "2e2b2461fa29d3ab992dbd07049cfe3b3a9a55df331bcd3cd33f29e00ef4d2c7"
   ],
   "Source/BornToEscape/Core/BTEScreen.cpp": [
-    25784,
-    "a6226114fa433ce8f1cf8ef7d766aca432572b87d1c60e2337d480f7ec2ea8ad"
+    26287,
+    "942b0b403ee575c607fce862e5e4b17131b98957f8fed9ee2eb9a2639a048beb"
   ],
   "Source/BornToEscape/Core/BTEScreen.h": [
     2951,
@@ -152,8 +152,8 @@
     "6c09d16ead66b4d819a1552653d57abf3ca40d82eb87af525a1302e60c740dac"
   ],
   "Source/BornToEscape/Core/BTETypes.h": [
-    10241,
-    "f2bc2ea4b7f3f11444d8711b7f13098b52030bd07a56db011c969756f7904276"
+    10252,
+    "fc12bb2875fb2fbe197fa02961291bed3505179c8b50824402ca93bde65c58f6"
   ],
   "Source/BornToEscape/Core/BTEVector.h": [
     3979,
@@ -168,12 +168,12 @@
     "1d4cd37beef8cb069e01690f43114051c6f9a5bca141650a5b4c6dd35feaaf9c"
   ],
   "Source/BornToEscape/Core/BTEWorld.cpp": [
-    14385,
-    "a519fec01770ef3c5f0b2d88a63e8779a749320d7e62bbf35929f939c3b1ca65"
+    14448,
+    "ce35b5be50b49748b127b4e62ba78ca4a606677a71829bfa5f12bd28da0f607e"
   ],
   "Source/BornToEscape/Core/BTEWorld.h": [
-    6842,
-    "0f86c6a6324977d0af32e94d9dc2930c8d18fce7c6b7b66de37a13acaaae93bb"
+    6990,
+    "06847dffe5adcd97593aab89d03af3a26b1eaeb1d589a4f6f099c5b84c13666d"
   ],
   "Source/BornToEscape/Runtime/BTECoil.cpp": [
     10338,
@@ -220,12 +220,12 @@
     "c2ab2556174eb67a02d9998016930c19c0daa08e711c57e9ef36d1081a613b63"
   ],
   "Source/BornToEscape/Runtime/BTESound.cpp": [
-    8421,
-    "8565a5a68a68078fe8609f5fce0f271f7e21cc9db4eb3f23bd44ff2784c29ebb"
+    9394,
+    "d311ca60858de8b905ede1917caa530a8076574e5f3602e27a8364b1f087f188"
   ],
   "Source/BornToEscape/Runtime/BTESound.h": [
-    1317,
-    "af688dca74aaaebd7e8ada442458f401a12659b71e0680f41aa0a025c0e448a4"
+    1474,
+    "b84a91baba74ddce8772164842a9dd95c16b3167aaeadb5b26485b4a196f66e1"
   ],
   "Source/BornToEscape/Runtime/BTEStudio.cpp": [
     12314,
@@ -276,8 +276,8 @@
     "67915cd92ae65307cafa7ec7e81f30d2489f1b825908f29f6465b5965104ea9b"
   ],
   "Source/BornToEscape/Stage/BTEFiling.cpp": [
-    11489,
-    "d74e2ad25e916ea58e5aec79e6962353dbffbefc4aefd280054b5a81ee459c99"
+    11805,
+    "527ae66877f0ab70c06aa2c9d2877dd845254c45375d65f11e3d4a8b5eaeda6f"
   ],
   "Source/BornToEscape/Stage/BTEFoundry.cpp": [
     11619,
@@ -388,24 +388,24 @@
     "06fbf9d7a7fa0a672ba2a192f6684db25df211af74c2d0cd059363b10ec6f716"
   ],
   "Tools/audit.py": [
-    10202,
-    "b961507234c8a48b72fa6777aa2bebad9f84aada91c077f8dc7557770085eebe"
+    10212,
+    "1111620721d538c3233d19a051d3365f8b0da581b7c087d3ef1c70ff3f9c7a82"
   ],
   "Tools/author.py": [
-    9335,
-    "a03550916849d404119422666c08de2bc15515539f5d3da598b6c535b4c29090"
+    9356,
+    "a2b40addd6926bd57191aa6b651b7a1abfc9e0d4a6c9ad08e4768f4858ec31bb"
   ],
   "Tools/contract.py": [
-    6078,
-    "a95bfef70558b2902422ae8d743d071e96e2c7b02b5431a640986ccb0cfccf5e"
+    6311,
+    "dc209693aa34751be2f4564c626a4994f2672533f3087f8eb9cef4f227adb97c"
   ],
   "Tools/foley.py": [
     7005,
     "3a30db2cf8972548cb88e4a92d90c45922efc9bdba2b01b5b6f7a71bd1dde6a2"
   ],
   "Tools/prepare.py": [
-    7197,
-    "e08929a8758b5359725b8172c8e10adba10928dbc4dcaf47ee1d12b6c85d5633"
+    7890,
+    "e51225d20481613998a7b2f1ca00a5a66f0efb24c8c4b5efb2bcbea52f61fb73"
   ],
   "Tools/sequence.py": [
     3561,

@@ -44,8 +44,8 @@ def public():
     hero=contract.character()
     acl=list(stage.NATIVE["acl"])
     packages=contract.products()
-    test(len(set(packages)|set(hero))==155 and len(acl)==2 and
-         len(set(acl))==2 and len(prepare.expected_media())==97,"package cardinality")
+    test(len(set(packages)|set(hero))==156 and len(acl)==2 and
+         len(set(acl))==2 and len(prepare.expected_media())==98,"package cardinality")
     test([contract.package_for(contract.file_for(p)) for p in packages]==list(packages),"canonical path")
     # Exercise only the validator against synthetic edges. Real edges must
     # be obtained cold on the private UE host, never inferred from this set.
@@ -110,11 +110,17 @@ def scratch(library,archive):
                 prepare.prepare(archive=archive)
             contract.confirm_inputs(out)
             refuse(lambda: prepare.prepare(archive=archive),"second prepare")
+            tape=prepare.DATA/"Tape.tsv"
+            original=tape.read_bytes()
+            tape.write_bytes(original.replace(b"three lights",b"other lights"))
+            refuse(lambda: contract.confirm_inputs(out),"changed caption")
+            tape.write_bytes(original)
+            contract.confirm_inputs(out)
             test(stage.receipt(src)==testset[key],"scratch input was written")
             (out/"Content"/"Extra.txt").write_text("unexpected",encoding="ascii")
             refuse(lambda: contract.confirm_inputs(out),"additional content")
     print("Private inputs and standard-library media path verified including 18 cues, "
-          "two speech envelopes and 97 cache entries. Text-only copy fixture. No donor, Unreal or gameplay result.")
+          "three speech envelopes, three captions and 98 cache entries. Text-only copy fixture. No donor, Unreal or gameplay result.")
 
 
 if __name__=="__main__":

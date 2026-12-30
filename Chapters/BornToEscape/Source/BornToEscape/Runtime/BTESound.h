@@ -28,7 +28,10 @@ private:
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> Reporter;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> Fisherman;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> Receiver;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> Spool;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> Replay;
     TSharedPtr<FBTESpeaker> Speech;
+    bool bTape=false,bReplay=false;
     bool bWasIntro=false,bPaused=false,bOffer=false,bRadio=false;
     double Played=0.,Quiet=0.,RadioClock=0.;
     int32 Next=0;

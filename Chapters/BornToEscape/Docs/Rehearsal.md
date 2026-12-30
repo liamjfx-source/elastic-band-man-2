@@ -8,7 +8,7 @@ The offscreen diagnostic renderer uses EGL, a texture array, one shadow map, app
 
 Use Linux x86-64 with a C++20 compiler, GNU make, Python 3.11+, FFmpeg with libx264 and AAC, a working EGL desktop context and OpenSans-Regular.ttf and OpenSans-Bold.ttf (pass the folder with `--font`). This run used numpy 2.3.5, scipy 1.17.0, Pillow 13.0.0, moderngl 5.13.0 and glcontext 3.3.0. Allow 2 GiB scratch and at least 3 GiB available memory for a 15 Hz recording. These are engineering allowances for desktop tools, separate from game budgets.
 
-Keep the approved four Library inputs in `$LIB` and extracted private Media01 in `$MEDIA`. Verify their pins. Keep all outputs outside tracked paths. The transcript, envelopes, recordings and rendered frames include private material and must never be committed. No need for a donor game, saved profile or UE for this review.
+Keep the approved four Library inputs in `$LIB` and extracted private Media02 in `$MEDIA`. Verify their pins. Keep all outputs outside tracked paths. The transcript, envelopes, recordings and rendered frames include private material and must never be committed. No need for a donor game, saved profile or UE for this review.
 
 ```bash
 make -s -j3 check PortableBuild/suites/Record

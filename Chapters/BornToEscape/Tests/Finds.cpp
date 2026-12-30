@@ -58,6 +58,22 @@ struct Read:EndToEnd {
                 if(expected>1)press(B::Right);
                 check(pad.menu.page==i,"page forward wraps");
                 inspect(entries[i]);
+                if(entries[i].kind==Kind::Slide){
+                    press(B::Confirm);
+                    check(pad.menu.replay>0.&&s().paused,"play technician tape while paused");
+                    double local=s().clock.elapsed;
+                    for(int tickIndex=0;tickIndex<32;++tickIndex)pad.drive(w,Input{},.125);
+                    check(pad.menu.replay>3.97&&s().clock.elapsed==local,"replay clock independent of trap clock");
+                    pad.focusLost(w);
+                    check(pad.menu.replay<0.&&s().paused,"background silences replay");
+                    press(B::Confirm);
+                    for(int tickIndex=0;tickIndex<114;++tickIndex)pad.drive(w,Input{},.125);
+                    check(pad.menu.replay<0.&&s().clock.elapsed==local,"natural stop");
+                    press(B::Confirm);press(B::Confirm);
+                    check(pad.menu.replay<0.&&s().paused,"stop from page");
+                    press(B::Confirm);
+                }
+                else check(pad.menu.replay<0.,"paging stops old audio");
             }
             if(expected>1){
                 press(B::Left);check(pad.menu.page==expected-2,"previous sheet");
@@ -86,7 +102,19 @@ struct Read:EndToEnd {
         use(K::Photograph,.7);
         check(s().clock.photoTurn<.01&&s().p.photo,"portrait faces us again");
         reload("retained photograph");browse(2);
-        w=chamber;flood(false);current();burner();lift();file();
+        w=chamber;flood(false);current();burner();lift();
+        World arrival=w;go(3.49,-2.27);p=s().p;use(K::Slide,.91);
+        check(s().onTape()&&archive::milestone(p,s()),"pickup starts the recorder");
+        auto elapsed=s().clock.tapeAt;
+        key(Action::Pause);wait(2.);
+        check(s().clock.tapeAt==elapsed,"pause stops tape");
+        key(Action::Pause);use(K::Slide);
+        check(!s().onTape()&&s().p.record,"stop preserves the recording");
+        use(K::Slide,.45);check(s().onTape()&&s().clock.tapeAt<.55,"rewind");
+        wait(13.5);check(!s().onTape(),"reels stop at tail");
+        use(K::Slide);reload("tape starts only on request");
+        check(!s().onTape()&&s().p.record,"no auto replay");
+        w=arrival;file();
         reload("retained file");browse(5);
         collector();skyline();bridge();home();
         reload("retained deed");browse(6);

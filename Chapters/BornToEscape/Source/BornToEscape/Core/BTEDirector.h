@@ -32,6 +32,7 @@ std::vector<Discovery> discoveries(const Play& s);
 struct Panel {
     bool open=false,teach=false;
     int page=-1;
+    double replay=-1.; // a paused reading, never part of the adventure save
     int cursor=0;double sensitivity=1.,voice=1.,ambience=.8,effects=.88;
     bool requestSave=false,requestQuit=false,confirmQuit=false;
     std::vector<Choice> rows(const Play& p)const;

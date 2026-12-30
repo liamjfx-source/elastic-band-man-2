@@ -33,6 +33,7 @@ def review(args):
     prepare.audit_generated(media)
     report = pcm(lib / "Freedom-Bridge.wav")
     talk = pcm(media / "Arthur-Invitation-v1.wav")
+    tape = pcm(media / "Night-Shift-v1.wav")
     sounds = {p.stem[2:]: pcm(p)[:, 0] for p in sorted((media/"Foley01").glob("A_*.wav"))}
     levels = np.atleast_2d(np.loadtxt(root / "Mix.tsv"))
     n = round((levels[-1, 0] + 1 / 30) * RATE)
@@ -56,7 +57,7 @@ def review(args):
             for ear in range(2):
                 segment[:, ear] += .69 * curve * sound[(samples + ear * offset) % len(sound)]
         if speaking:
-            line = talk if speaking == 2 else report
+            line = talk if speaking == 2 else tape if speaking == 4 else report
             start = int(round(local * RATE))
             section = line[start:start+hi-lo]
             segment[:len(section)] += section * (.69 if speaking == 3 else 1.)

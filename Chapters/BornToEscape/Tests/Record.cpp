@@ -95,7 +95,7 @@ struct Recorder {
     ui::Layout layout;
     int tier,old=-127,previous=-1,step=2;
     uint32_t buttons=0;
-    Performance reporter,friendAtSea;
+    Performance reporter,friendAtSea,tape;
     double radio=0.;bool receiving=false;
     explicit Recorder(const fs::path& data,const fs::path& dir,int quality,int stride)
     :root(dir),movie(dir/"Run.dat"),mix(dir/"Mix.tsv"),events(dir/"Sounds.tsv"),manifest(dir/"Chapters.tsv"),
@@ -104,6 +104,7 @@ struct Recorder {
         mix<<std::setprecision(10);events<<std::setprecision(10);
         reporter.load(data/"Reporter.tsv",data/"Voice.tsv",18,2250);
         friendAtSea.load(data/"Arthur.tsv",data/"ArthurLevel.tsv",5,875);
+        tape.load(data/"Tape.tsv",data/"TapeLevel.tsv",7,690);
         movie.integer(0x42544534);movie.integer(size_t(30/stride));
     }
     void sample(run::Pilot& p){
@@ -118,8 +119,8 @@ struct Recorder {
         if(s.room()==Room::Workshop&&s.p.radio){
             radio=receiving?std::fmod(radio+1./p.hz,45.):0.;receiving=true;
         }else{receiving=false;radio=0.;}
-        int talk=s.intro()?1:offering(s)?2:receiving?3:0;
-        double at=talk==1?s.movie:talk==2?s.clock.wave:radio;
+        int talk=s.intro()?1:offering(s)?2:receiving?3:s.onTape()?4:0;
+        double at=talk==1?s.movie:talk==2?s.clock.wave:talk==4?s.clock.tapeAt:radio;
         mix<<p.time<<"\t"<<talk<<"\t"<<at;
         for(double x:balance(s).levels())mix<<'\t'<<x*d.menu.ambience;
         mix<<'\n';
@@ -127,12 +128,12 @@ struct Recorder {
         for(auto& ev:w.events()){
             auto delta=ev.p+origin(s.room())-d.lens.eye;
             events<<p.time<<'\t'<<effects[index(ev.sound)]<<'\t'
-                <<ev.level*d.menu.effects*(talk==2?.29:.85)<<'\t'<<delta.len()<<'\t'
+                <<ev.level*d.menu.effects*(talk==2||talk==4?.29:.85)<<'\t'<<delta.len()<<'\t'
                 <<delta.unit().dot(right)<<'\n';
         }
         buttons|=p.controls.held|p.controls.pressed;
         if(p.ticks%step)return;
-        auto& dialogue=talk==2?friendAtSea:reporter;
+        auto& dialogue=talk==2?friendAtSea:talk==4?tape:reporter;
         double volume=talk&&talk!=3?dialogue.weight(at):0.;
         auto cue=cueFor(w,volume);
         int code=s.intro()?0:1+index(Production::setFor(s.room()));
@@ -202,7 +203,7 @@ int main(int argc,char** argv){
     fs::path dir(argv[2]);if(!fs::create_directory(dir))throw std::runtime_error("Choose an unused private destination");
     Recorder movie(argv[1],dir,q,stride);
     run::Pilot p;p.device=Device::Xbox;p.d.device=p.device;p.d.reset(p.w);p.hz=30.;
-    p.practice=mode=="training";
+    p.practice=mode=="training";p.listen=true;
     p.observer=[&movie](run::Pilot& current){movie.sample(current);};
     movie.sample(p);p.complete(false,mode=="canal");p.frames(.63);
     movie.movie.integer(0xffffffffu);

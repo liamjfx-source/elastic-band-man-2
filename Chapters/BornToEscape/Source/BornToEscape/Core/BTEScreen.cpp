@@ -124,7 +124,15 @@ void Layout::pause(const World& w,const Director& d){
             pad({x-273,571,161,58},d.device==Device::Touch?"Previous":"<  Previous",B::Left,slate,green);
             pad({x+112,571,161,58},d.device==Device::Touch?"Next":"Next  >",B::Right,slate,green);
         }
-        type({x,586},std::to_string(d.menu.page+1)+" / "+std::to_string(n),21,170,honey,A::Middle,true);
+        if(kind==Kind::Slide){
+            bool play=d.menu.replay>=0.;
+            std::string prompt=d.device==Device::Touch?"":glyph(d,B::Confirm)+"  ";
+            pad({x-92.,571,184,58},prompt+(play?"Stop tape":"Play tape"),B::Confirm,honey,dark);
+            if(play){
+                box({x-83.,618,166,4},slate);
+                box({x-83.,618,166*clamp(d.menu.replay/tapeLength),4},green);
+            }
+        }else type({x,586},std::to_string(d.menu.page+1)+" / "+std::to_string(n),21,170,honey,A::Middle,true);
         return;
     }
     if(d.menu.teach){
@@ -369,6 +377,7 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
     const bool home=s.room()==Room::Island;
     const bool artist=offering(s);
     const bool radio=s.room()==Room::Workshop&&s.p.radio;
+    const bool tape=s.onTape()&&w.options.subtitles;
     double widest=std::min(width*.46,544.);
     std::string heading=index(s.room())<=index(Room::Archive)?count(index(s.room())+1)+"    /    ":"";
     heading+=names[index(s.room())];
@@ -394,7 +403,7 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
         type({centre,177},"Break line of sight",17.,224.,rose,A::Middle,true);
         box({centre-104,207,208*clamp(alert),4},rose);
     }
-    if(!artist&&!radio){
+    if(!artist&&!radio&&!tape){
         std::string say=s.messageAge>0?s.message:ui.hint;
         // Two wrong gestures are a request for help even during the first card.
         if(s.p.clamp&&s.room()==Room::Chamber&&!ui.hint.empty()&&!s.recover)say=ui.hint;
@@ -405,7 +414,7 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
             box({centre-sw/2.,y,sw,64.*scale},dark,.936,9.);
             paragraph({centre,y+8.},say,19.5*scale,sw-20.,big?honey:chalk,A::Middle,2);
         }
-    }else if(w.options.subtitles)subtitle(artist?"ARTHUR":"WORKSHOP RADIO",status.subtitle,w.options,false);
+    }else if(w.options.subtitles)subtitle(artist?"ARTHUR":tape?"TECHNICIAN":"WORKSHOP RADIO",status.subtitle,w.options,false);
     if(s.recover)return;
     if(loaded(s.hand.mode)||d.stretching||task(s.hand.mode)){
         bool preview=loaded(s.hand.mode)||d.stretching;
@@ -421,7 +430,7 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
             if(s.hand.rig==Rig::Cuff)caption=s.hand.mode==Work::Wound?"Still armed   /   Secure the loop":"Still armed   /   Wind the loose end";
         }
         if(!caption.empty()){
-            double y=(artist||radio)?height-111.:height-135.;
+            double y=(artist||radio||tape)?height-111.:height-135.;
             box({centre-158,y,316,42},dark,.938,7.);
             type({centre,y+4},caption,17*scale,298,honey,A::Middle,true);
             box({centre-120,y+33,240,4},slate);box({centre-120,y+33,240*clamp(amount),4},green);

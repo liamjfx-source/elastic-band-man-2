@@ -105,15 +105,27 @@ def generate(dest):
 def dialogue(folder,raw,data):
     spec=json.loads((ROOT/"Assets/Dialogue.v1.json").read_text(encoding="utf8"))
     stage.check(folder,spec["files"])
-    source=folder/"Arthur-Invitation-v1.wav"
-    dest=raw/"A_Arthur.wav"
-    shutil.copyfile(source,dest)
-    stage.require(stage.receipt(dest)==spec["files"][source.name],"Altered Arthur voice")
-    performance(dest,data/"ArthurLevel.tsv",spec["samples"])
-    caption=data/"Arthur.tsv"
-    caption.write_text("".join(f"{on}\t{off}\t{line}\n" for on,off,line in spec["lines"]),
-                       encoding="utf8",newline="\n")
-    return [dest,caption,data/"ArthurLevel.tsv"]
+    result=[]
+    for stem,filename,wording in (("Arthur","Arthur-Invitation-v1.wav",spec),
+                                   ("Tape","Night-Shift-v1.wav",spec["tape"])):
+        source=folder/filename
+        dest=raw/f"A_{stem}.wav"
+        level=data/f"{stem}Level.tsv"
+        caption=data/f"{stem}.tsv"
+        stage.require(all(not x.exists() for x in (dest,level,caption)),"Prior dialogue files")
+        shutil.copyfile(source,dest)
+        stage.require(stage.receipt(dest)==spec["files"][source.name],"Altered "+stem+" speech")
+        performance(dest,level,wording["samples"])
+        end=0
+        with caption.open("x",encoding="utf8",newline="\n") as out:
+            for on,off,line in wording["lines"]:
+                stage.require(end<=on<off<=wording["samples"]//48 and line.strip() and
+                              not any(c in line for c in "\t\r\n"),"Invalid speech cue")
+                out.write(f"{on}\t{off}\t{line}\n")
+                end=off
+        stage.require(stage.receipt(caption)[1]==stage.NATIVE["captions"][caption.name],"Subtitle version")
+        result.extend((dest,caption,level))
+    return result
 
 
 def prepare(cache=None,voices=None,archive=None):
@@ -122,9 +134,9 @@ def prepare(cache=None,voices=None,archive=None):
     stage.require(stage.regular_paths(RAW)=={"stage.json","Freedom-Bridge.wav"} and
             stage.regular_paths(DATA)=={"Reporter.tsv"},"Requires one fresh staged recipient")
     if archive:
-        stage.require(not voices,"The archive includes Arthur. Use a single input")
+        stage.require(not voices,"The archive includes the two chapter voices. Use a single input")
         cache=media_archive(archive)
-    stage.require(voices or cache,"Supply the private Arthur file via --voices DIRECTORY or --cache DIRECTORY.")
+    stage.require(voices or cache,"Supply both private dialogue files via --voices DIRECTORY or --cache DIRECTORY.")
     talk=dialogue(voices or cache,RAW,DATA)
     out=RAW/"Generated"
     if cache:
@@ -153,9 +165,9 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser()
     group=cli.add_mutually_exclusive_group()
     group.add_argument("--media-only",type=stage.clean,help="Build an original, private-input-free cache in an empty directory")
-    group.add_argument("--archive",type=stage.clean,help="Pinned private ZIP including Arthur. No third-party Python packages required")
+    group.add_argument("--archive",type=stage.clean,help="Pinned private ZIP including both chapter voices. No third-party Python packages required")
     group.add_argument("--cache",type=stage.clean,help="Reuse a verified detached media cache in this recipient")
-    cli.add_argument("--voices",type=stage.clean,help="Folder holding the approved original Arthur invitation")
+    cli.add_argument("--voices",type=stage.clean,help="Folder holding the invitation and technician's tape")
     args=cli.parse_args()
     if args.media_only:
         if args.media_only.exists():raise FileExistsError(args.media_only)

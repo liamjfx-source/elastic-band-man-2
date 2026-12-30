@@ -26,7 +26,7 @@ std::vector<Discovery> discoveries(const Play& s){
         "If you get lost, look up. We will shine our torches three times. Keep coming."});
     if(p.record)pages.push_back({Kind::Slide,"NIGHT SHIFT   /   TAPE 7","Her recording",
         "I waved once. He waved back. Then I put my hand down and he waited for me to do it again.",
-        "He remembers kindness. Watch for three lights."});
+        "He remembers kindness. If you can hear me, watch for three lights."});
     if(p.prototype)pages.push_back({Kind::Prototype,"ELASTIC TEST BENCH","The first spring",
         "The bands pull tighter as you stretch them. Two fixed posts make a sling.",
         "Tie a moving part to a fixed post instead and it cannot spring shut."});
@@ -81,13 +81,14 @@ void Director::relax(World& w){
     if(w.state().hand.mode==Work::Drawing)w.act({Action::Cancel});
 }
 void Director::focusLost(World& w){
+    menu.replay=-1.;
     if(w.state().paused)return;
     relax(w);menu.open=true;menu.cursor=0;menu.page=-1;menu.teach=false;menu.confirmQuit=false;
     w.act({Action::Pause});handsOff=true;
 }
 void Director::pick(World& w,Choice c,int move){
     if(!menu.open)return;
-    auto close=[&](){menu.open=menu.teach=menu.confirmQuit=false;menu.cursor=0;menu.page=-1;
+    auto close=[&](){menu.open=menu.teach=menu.confirmQuit=false;menu.cursor=0;menu.page=-1;menu.replay=-1.;
         if(w.state().paused)w.act({Action::Pause});
         handsOff=true;};
     auto& o=w.options;
@@ -122,12 +123,19 @@ void Director::pick(World& w,Choice c,int move){
 void Director::stepMenu(World& w,const Input& in){
     using B=Button;
     if(menu.page>=0){
-        int n=int(discoveries(w.state()).size());
-        if(!n||in.hit(B::Menu)||in.hit(B::Back)||in.hit(B::Confirm)||in.hit(B::Interact)){
-            menu.page=-1;return;
+        auto pages=discoveries(w.state());
+        int n=int(pages.size());
+        if(menu.page>=n||in.hit(B::Menu)||in.hit(B::Back)){
+            menu.page=-1;menu.replay=-1.;return;
+        }
+        if(in.hit(B::Confirm)||in.hit(B::Interact)){
+            if(pages[menu.page].kind==Kind::Slide)menu.replay=menu.replay<0.?0.:-1.;
+            else{menu.page=-1;menu.replay=-1.;}
+            return;
         }
         int forward=in.hit(B::Right)||in.hit(B::Next)||in.hit(B::Down);
         int backward=in.hit(B::Left)||in.hit(B::Prev)||in.hit(B::Up);
+        if(forward||backward)menu.replay=-1.;
         menu.page=(menu.page+n+forward-backward)%n;
         return;
     }

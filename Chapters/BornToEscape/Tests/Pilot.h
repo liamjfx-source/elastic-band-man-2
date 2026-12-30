@@ -15,7 +15,7 @@ struct Pilot:Player{
     ui::Glass tablet;
     ui::Layout surface;
     bool tapToHold=false;
-    bool reduced=false,sideBench=false;
+    bool reduced=false,sideBench=false,listen=false;
     int row=-1;
     std::function<void(Pilot&)> observer;
     void buttonAt(Input& in,B k,int finger){
@@ -208,7 +208,8 @@ struct Pilot:Player{
         exit(Room::Lift);
         go(1.632,.14);pick(K::Brake,.18);pick(K::Hook,1.75);
         check(s().pos.z>2.5,"caught emergency beam");tie(Rig::Catch);pick({K::Hook,1},1.82);exit(Room::Archive);
-        go(3.49,-2.27);pick(K::Slide);go(5.743,-.328);
+        go(3.49,-2.27);pick(K::Slide);if(listen)frames(tapeLength);
+        go(5.743,-.328);
         pick(K::Photograph);pick(K::Prototype);pick(K::File);
         go(5.841,2.066);go(9.124,2.296);exit(Room::Collector);
     }

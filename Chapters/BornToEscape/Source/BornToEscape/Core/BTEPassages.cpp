@@ -192,7 +192,7 @@ void World::lateScene(){
         node(K::File,archiveFile,"Read Experiment 001");
         node(K::Prototype,{7.072,-1.398,1.072},"Try the prototype tension jig");
         node(K::Photograph,deskPrint,t.showSketch?"Look at the technician":"Turn over the photograph");
-        node(K::Slide,{3.843,-3.465,1.302},"Listen to the archive spool");
+        node(K::Slide,{3.843,-3.465,1.302},s.onTape()?"Stop the tape":"Listen to the archive spool");
         break;
     case Room::Collector:{
         auto& b=p.boss;auto arm=b.stage?Rig::ClawR:Rig::ClawL;

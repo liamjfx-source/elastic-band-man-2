@@ -76,14 +76,15 @@ UAudioComponent* Station(AActor* Host,bool Spatial)
 }
 struct FBTESpeaker
 {
-    FBTETake News,Arthur;
+    FBTETake News,Arthur,Tape;
     float Current[7]{};
 };
 bool UBTESound::Prime(AActor* Host,FString& Error)
 {
     Speech=MakeShared<FBTESpeaker>();
     if(!Speech->News.Load(TEXT("Reporter.tsv"),TEXT("Voice.tsv"),2250,18)||
-       !Speech->Arthur.Load(TEXT("Arthur.tsv"),TEXT("ArthurLevel.tsv"),875,5))
+       !Speech->Arthur.Load(TEXT("Arthur.tsv"),TEXT("ArthurLevel.tsv"),875,5)||
+       !Speech->Tape.Load(TEXT("Tape.tsv"),TEXT("TapeLevel.tsv"),690,7))
     {
         Error=TEXT("Missing or incomplete dialogue. Verify the private data directory.");return false;
     }
@@ -96,9 +97,11 @@ bool UBTESound::Prime(AActor* Host,FString& Error)
         return Clip;
     };
     auto* News=LoadWave("Reporter");auto* Arthur=LoadWave("Arthur");
-    if(!News||!Arthur||FMath::Abs(News->GetDuration()-45.f)>.04f||FMath::Abs(Arthur->GetDuration()-17.5f)>.04f)
+    auto* ArchiveVoice=LoadWave("Tape");
+    if(!News||!Arthur||!ArchiveVoice||FMath::Abs(ArchiveVoice->GetDuration()-bte::tapeLength)>.04||
+       FMath::Abs(News->GetDuration()-45.f)>.04f||FMath::Abs(Arthur->GetDuration()-17.5f)>.04f)
     {
-        Error=TEXT("Expected the original news broadcast and full Arthur invitation.");return false;
+        Error=TEXT("Check the broadcast, invitation and technician's recording.");return false;
     }
     for(int32 I=1;I<=bte::index(bte::Sound::Salute);++I)if(!LoadWave(bte::effects[I]))return false;
     for(auto* Track:bte::stems)
@@ -112,8 +115,10 @@ bool UBTESound::Prime(AActor* Host,FString& Error)
     Reporter->OnAudioPlaybackPercent.AddDynamic(this,&UBTESound::Progress);
     Fisherman=Station(Host,false);Fisherman->SetSound(Arthur);
     Receiver=Station(Host,false);Receiver->SetSound(News);
+    Spool=Station(Host,false);Spool->SetSound(ArchiveVoice);
+    Replay=Station(Host,false);Replay->SetSound(ArchiveVoice);
     Receiver->SetLowPassFilterEnabled(true);Receiver->SetLowPassFilterFrequency(3860.f);
-    UE_LOG(LogTemp,Display,TEXT("BTE Sound %d assets. News 18 lines, Arthur 5."),Waves.Num());
+    UE_LOG(LogTemp,Display,TEXT("BTE Sound %d assets. News 18 lines, Arthur 5, tape 7."),Waves.Num());
     return true;
 }
 void UBTESound::Progress(const USoundWave* Wave,float Percent)
@@ -151,6 +156,7 @@ FString UBTESound::Caption(const bte::Play& S)const
     if(!Speech)return {};
     if(S.intro())return Speech->News.At(S.movie);
     if(bte::offering(S))return Speech->Arthur.At(S.clock.wave);
+    if(S.onTape())return Speech->Tape.At(S.clock.tapeAt);
     if(S.room()==bte::Room::Workshop&&S.p.radio)return Speech->News.At(RadioClock);
     return {};
 }
@@ -164,11 +170,25 @@ void UBTESound::Update(bte::World& World,const bte::Director& D,float Dt)
         for(const auto& Track:Beds)Track->SetPaused(bPaused);
         for(const auto& Track:Pool)Track->SetPaused(bPaused);
         Reporter->SetPaused(bPaused);Fisherman->SetPaused(bPaused);Receiver->SetPaused(bPaused);
+        if(bTape)Spool->SetPaused(bPaused);
     }
     Reporter->SetVolumeMultiplier(float(Mix.voice));
     Fisherman->SetVolumeMultiplier(float(Mix.voice));
     Receiver->SetVolumeMultiplier(float(.69*Mix.voice));
+    Spool->SetVolumeMultiplier(float(Mix.voice));Replay->SetVolumeMultiplier(float(Mix.voice));
+    const bool Listen=bPaused&&Mix.open&&Mix.replay>=0.;
+    if(Listen!=bReplay)
+    {
+        bReplay=Listen;
+        if(Listen)Replay->Play(float(Mix.replay));else Replay->Stop();
+    }
     if(bPaused)return;
+    const bool InArchive=S.onTape();
+    if(InArchive!=bTape)
+    {
+        bTape=InArchive;
+        if(bTape)Spool->Play(float(S.clock.tapeAt));else Spool->Stop();
+    }
     auto NextLevels=bte::balance(S).levels();
     for(int32 I=0;I<Beds.Num();++I)
     {
@@ -195,7 +215,7 @@ void UBTESound::Update(bte::World& World,const bte::Director& D,float Dt)
         auto* Voice=Pool[Next++%Pool.Num()].Get();
         Next%=Pool.Num();Voice->Stop();Voice->SetSound(Waves.FindChecked(Key).Get());
         Voice->SetWorldLocation(BTEUnits::Point(bte::origin(S.room())+E.p));
-        Voice->SetVolumeMultiplier(float(E.level*Mix.effects*(bOffer?.29:.85)));
+        Voice->SetVolumeMultiplier(float(E.level*Mix.effects*((bOffer||bTape)?.29:.85)));
         Voice->Play();
     }
     World.clearEvents();
@@ -212,4 +232,6 @@ void UBTESound::Stop()
     }
     if(IsValid(Fisherman))Fisherman->Stop();
     if(IsValid(Receiver))Receiver->Stop();
+    if(IsValid(Spool))Spool->Stop();
+    if(IsValid(Replay))Replay->Stop();
 }

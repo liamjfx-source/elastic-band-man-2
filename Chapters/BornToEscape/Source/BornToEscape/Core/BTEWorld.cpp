@@ -67,6 +67,7 @@ void World::step(Control input){
     c.feed=std::max(0.,c.feed-tick);
     move(c.photoTurn,c.showSketch,.66);
     c.pageTurn=std::max(0.,c.pageTurn-tick/.84);
+    if(s.onTape())c.tapeAt=std::min(tapeLength,c.tapeAt+tick);
     move(c.crowd,s.p.joined,1.12);
     move(c.stepAside,s.p.offer,.697);
     if(s.room()==Room::Pursuit&&s.p.cover&&s.pos.y>slatFront-.37&&c.shutter<1.){

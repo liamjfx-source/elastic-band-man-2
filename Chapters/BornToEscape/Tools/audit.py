@@ -126,7 +126,7 @@ def media(assets):
             "Render target precision")
     foley=rules.read(ROOT/"Assets/Foley.v1.json")
     durations={key:v[0]/32000. for key,v in foley.items()}
-    durations.update(Reporter=45.,Arthur=17.5)
+    durations.update(Reporter=45.,Arthur=17.5,Tape=13.8)
     for label,length in durations.items():
         item=assets[rules.GAME+"/Sound/A_"+label]
         require(bool(get(item,"looping"))==(label in rules.LOOPS) and

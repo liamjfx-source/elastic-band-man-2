@@ -3,8 +3,14 @@
   "mount": "/Game/BornToEscape",
   "map": "/Game/BornToEscape/Maps/FollowTheLights",
   "reel": "/Game/BornToEscape/Cinema/LS_FollowTheLights",
-  "media": [25253560,"aa6a7e845e090524ae78ae8866a014bf97a191b7679e027448bdf1808641469e"],
+  "media": [26579898,"231c3c3560b8e8e71e9ea7d097e5d7bf1e4baca74a8612cec5aee2e187feec3c"],
+  "captions": {
+    "Reporter.tsv": "8b55c0b0f3c735d49d6185bbbe98dbb0f4bb77da5fa3ea1280a2df60ab223dce",
+    "Arthur.tsv": "adc0a8b690ef87e6a085a6532433882ad934f3e32cbaecdb5064cb6174e2809c",
+    "Tape.tsv": "dfc931277e18f8c59eda41544adaede539daa4b11fd5f89eec8714535561a506"
+  },
   "envelopes": {
+    "TapeLevel.tsv": "0685cd9cec38dc5f14518d5c37ca8cad76170aa331edd131d090d97a6e495ba0",
     "Voice.tsv": "2b766f43f2874f71691d290cbd26f62da353278c94f23dc6a113579e9c5a4810",
     "ArthurLevel.tsv": "8829833062cc42b392eef6c1f835742019d1072b611148e8fcad690f0f78e85e"
   },

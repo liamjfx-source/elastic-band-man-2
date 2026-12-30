@@ -39,6 +39,7 @@ inline Bed balance(const Play& s){
         return {blend(.19,.57,u),.045*(1.-u),blend(.131,.47,u),
                 blend(s.p.boss.phase==Boss::Down?.193:.61,.42,u),.21*u};
     }
+    if(s.onTape())return {.042,.0,.012,.091};
     if(s.p.radio)return {.044,0,.01,.134};
     return {.127,.032,.041,.367};
 }

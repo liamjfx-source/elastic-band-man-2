@@ -5,7 +5,7 @@ void Director::reset(World& w){
     *this=Director{};
     device=d;menu=mix;
     menu.open=menu.confirmQuit=menu.teach=menu.requestQuit=menu.requestSave=false;
-    menu.page=-1;
+    menu.page=-1;menu.replay=-1.;
     track(w);
 }
 void Director::track(const World& w,double dt){
@@ -145,7 +145,10 @@ void Director::drive(World& w,Input in,double dt){
     if(handsOff){
         handsOff=in.held!=0;in.pressed=0;in.held=0;in.move={};
     }
-    if(menu.open)stepMenu(w,in);
+    if(menu.open){
+        if(menu.replay>=0.&&(menu.replay+=std::min(.25,dt))>=tapeLength)menu.replay=-1.;
+        stepMenu(w,in);
+    }
     else if(in.hit(Button::Menu))focusLost(w);
     else if(w.state().intro()){
         if(in.hit(Button::Skip)){w.act({Action::Skip});handsOff=true;}

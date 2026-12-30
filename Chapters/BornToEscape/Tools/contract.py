@@ -14,6 +14,7 @@ DATA="Content/BornToEscape/Data/"
 VOICE="PrivateIntake/Freedom-Bridge.wav"
 NEWS="PrivateIntake/A_Reporter.wav"
 ARTHUR="PrivateIntake/A_Arthur.wav"
+TAPE="PrivateIntake/A_Tape.wav"
 LOOPS={"Rain","Crowd","Rotor","Factory","Surf","Engine","Pines"}
 
 
@@ -41,9 +42,9 @@ def products(root=ROOT):
         result[f"{GAME}/Surfaces/M_{style}"]="Material"
     for path in surfaces["files"]:
         result[f"{GAME}/Textures/{Path(path).stem}"]="Texture2D"
-    for sound in [*foley,"Reporter","Arthur"]:
+    for sound in [*foley,"Reporter","Arthur","Tape"]:
         result[f"{GAME}/Sound/A_{sound}"]="SoundWave"
-    stage.require(len(result)==124 and LOOPS<=set(foley),"Change the recipe and the receipt together")
+    stage.require(len(result)==125 and LOOPS<=set(foley),"Change the recipe and the receipt together")
     return result
 
 
@@ -117,14 +118,16 @@ def confirm_inputs(root=ROOT,ready=True,authored=False):
     content=set(HERO)|{DATA+"Reporter.tsv"}
     if ready:
         prepared=read(raw/"ready.json")
-        data={DATA+p for p in ("Reporter.tsv","Voice.tsv","Arthur.tsv","ArthurLevel.tsv")}
+        data={DATA+p for p in (*NATIVE["captions"],*NATIVE["envelopes"])}
         textures=read(root/"Assets/Surfaces.v1.json")["files"]
         audio=read(root/"Assets/Foley.v1.json")
         stems={"PrivateIntake/Generated/Surface01/"+k:v[1] for k,v in textures.items()}
         stems.update({f"PrivateIntake/Generated/Foley01/A_{k}.wav":v[1] for k,v in audio.items()})
-        stage.require(set(prepared)==set(stems)|data|{NEWS,ARTHUR},"Prepared media membership")
+        stage.require(set(prepared)==set(stems)|data|{NEWS,ARTHUR,TAPE},"Prepared media membership")
         stage.require(prepared[NEWS]==sealed[VOICE] and
                       prepared[ARTHUR]==read(root/"Assets/Dialogue.v1.json")["files"]["Arthur-Invitation-v1.wav"]
+                      and prepared[TAPE]==read(root/"Assets/Dialogue.v1.json")["files"]["Night-Shift-v1.wav"]
+                      and all(prepared[DATA+k][1]==sha for k,sha in NATIVE["captions"].items())
                       and prepared[DATA+"Reporter.tsv"]==sealed[DATA+"Reporter.tsv"]
                       and all(prepared[k][1]==sha for k,sha in stems.items())
                       and all(prepared[DATA+k][1]==sha for k,sha in NATIVE["envelopes"].items()),
