@@ -291,12 +291,20 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
     const auto& ui=d.prompt;auto& s=w.state();
     bool touchMode=d.device==Device::Touch;
     double centre=width*.5,scale=w.options.textScale;
-    if(s.room()==Room::Crossing||s.lesson.direction){
+    if(s.room()==Room::Crossing){
+        // Keep the boat and the sight of the cove clear of the progress panel.
+        if(s.clock.elapsed<3.72)
+            type({centre,52.},"A new beginning",24*scale,391,chalk,A::Middle,true);
+        pad({width-193.,87.,154.,54.},touchMode?"Skip":glyph(d,B::Skip)+"  Skip",B::Skip,dark,chalk);
+        if(touchMode)pad({width-101.,26.,73.,50.},"II",B::Menu,dark,chalk);
+        return;
+    }
+    if(s.lesson.direction){
         double y=height*.72;
         box({centre-217,y,434,74},dark,.91,8.);
-        type({centre,y+13},s.lesson.direction?"The training lift":"A new beginning",23*scale,400,chalk,A::Middle,true);
+        type({centre,y+13},"The training lift",23*scale,400,chalk,A::Middle,true);
         box({centre-184,y+54,368,4},slate);
-        auto progress=s.lesson.direction?(s.lesson.direction<0?1.-s.lesson.lift:s.lesson.lift):s.clock.travel;
+        auto progress=s.lesson.direction<0?1.-s.lesson.lift:s.lesson.lift;
         box({centre-184,y+54,368*progress,4},honey);
         if(touchMode)pad({width-101.,26.,73.,50.},"II",B::Menu,dark,chalk);
         return;

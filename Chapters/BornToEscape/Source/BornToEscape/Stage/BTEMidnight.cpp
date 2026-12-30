@@ -11,51 +11,109 @@ void lighthouse(Mill& m,V at,double r){
     m.egg(at,{r*2.3,r*2.3,r*.48},{0x91d1ff,Finish::Beam},9,5);
 }
 }
-void sky(Mill& m,V centre,bool morning){
-    // Inward dome with a horizon line, banks of low clouds, no image planes.
-    auto dome=m.newPart("Weather horizon",{},false).offset(centre);
-    auto& mesh=dome.batch().sections[Finish::Glow];
-    size_t cursor=mesh.vertices.size();
-    auto shell=[](double u,double v){
-        double h=blend(-.651,1.566,v);
-        return aim(2*pi*(1.-u),h)*534.;
+namespace {
+// A repeatable field on a ray, continuous through the north seam. Flatten
+// the high cloud deck into long shear bands and break up its sunward edge.
+double cell(double x,double y,double z){
+    auto ix=int(std::floor(x)),iy=int(std::floor(y)),iz=int(std::floor(z));
+    double fx=ease(x-ix),fy=ease(y-iy),fz=ease(z-iz);
+    auto corner=[&](int i,int j,int k){
+        return noise(uint32_t(ix+i)*0x82da43afu+uint32_t(iy+j)*0xb1bbb39bu+uint32_t(iz+k)*0x5caa14ebu);
     };
-    dome.cloth(56,37,6.28,2.17,{0xffffff,Finish::Glow},shell,true);
-    for(size_t i=cursor;i<mesh.vertices.size();++i){
-        auto& v=mesh.vertices[i];
-        V d=(v.p-centre).unit();
-        double g1=clamp((d.z+.02)*1.54);
-        if(morning){
-            double glare=std::pow(clamp(d.dot(aim(-.81,.173))),16.);
-            v.rgb=gradient(gradient(0xc49777,0x507fb4,g1),0xffce88,glare);
-        }else v.rgb=gradient(0x243a47,0x0b1124,g1);
+    auto row=[&](int j,int k){return blend(corner(0,j,k),corner(1,j,k),fx);};
+    auto plane=[&](int k){return blend(row(0,k),row(1,k),fy);};
+    return blend(plane(0),plane(1),fz);
+}
+double bank(V d){
+    double x=(d.x+.41*d.y)*3.18,y=(d.y-.41*d.x)*4.71,z=7.4*d.z;
+    double out=0,n=.548;
+    for(int i=0;i<5;++i){
+        out+=n*cell(x,y,z);
+        x=2.17*x+4.21;y=y*1.87-2.114;z=z*2.091+.383;n*=.47;
+    }
+    return out;
+}
+}
+void sky(Mill& m,V centre,bool morning){
+    // Dawn and a second luminance for the storm are paired at each vertex.
+    // Move the horizon with the hull so the bright path stays under the sun.
+    auto dome=m.newPart("Weather horizon",[centre](const Cue& c){
+        return Transform{c.play.room()==Room::Crossing?boatAt(c.play.clock.travel):centre};
+    },false);
+    auto& mesh=dome.batch().sections[Finish::Firmament];
+    int w=m.detail==2?371:199,h=m.detail==2?124:73;
+    auto shell=[](double u,double v){
+        double angle=v<.123?blend(-.79,.0,v/.123):1.569*std::pow((v-.123)/.877,1.62);
+        return aim(2*pi*(1.-u),angle)*522.;
+    };
+    dome.cloth(w,h,1.,1.,{0xffffff,Finish::Firmament},shell,true);
+    const V sunrise=aim(.544,.142);
+    for(auto& v:mesh.vertices){
+        V d=v.p.unit();
+        double edge=clamp(d.z*1.79);
+        double sun=clamp(d.dot(sunrise));
+        double silver=std::pow(sun,19.),glare=std::pow(sun,198.);
+        double layer=bank(d+Z*.063);
+        double curl=bank(d.spun(-.63)+Z*.414);
+        double storm=ramp(.79*layer+.21*curl,.286,.657);
+        double cover=ramp(layer+.137*(curl-.39)-.239*silver,.377,.663)*ramp(d.z,.017,.168);
+        uint32_t grad=gradient(gradient(0xe4ab89,0x83a9d5,ramp(d.z,.0,.287)),0x365782,edge);
+        uint32_t stratus=gradient(0xf6c79c,0x625c6e,clamp((layer-.4)*2.7-.36*silver));
+        uint32_t glow=gradient(0xf79555,0xffebaf,silver);
+        v.rgb=gradient(gradient(grad,stratus,cover),glow,clamp(.776*silver+.813*glare));
+        // Packed UV carries grey values, not a hidden sky texture.
+        v.u=clamp(.016+.086*(1.-edge)+.132*(1.-storm)*ramp(d.z,-.04,.18));
+        v.v=0.;
     }
     if(morning){
-        V sun=aim(-.81,.173)*402.;
-        dome.orb(sun,11.,{0xffca77,Finish::Bulb},30);
-        for(double w:{17.,23.,31.,53.})dome.orb(sun,w,{0xffcc85,Finish::Beam},19);
-    }
-    if(!morning)for(int i=0;i<76;++i){
-        double f=noise(i+719)*2*pi,z=.177+noise(i+832)*1.15;
-        dome.orb(aim(f,z)*445.,.111+.139*noise(i+7),tone(cold,.28+.39*noise(i+23)),5);
+        auto light=m.newPart("Rising sun",[centre,sunrise](const Cue& c){
+            auto sailing=c.play.room()==Room::Crossing;
+            double k=sailing?firstLight(c.play.clock.travel):1.;
+            V here=sailing?boatAt(c.play.clock.travel):centre;
+            return Transform{here+sunrise*461.-Z*(81.*(1.-k)),{},ramp(k,.24,.878)};
+        },false);
+        light.orb({},7.31,{0xffdfa7,Finish::Bulb},24);
+        for(double l:{10.9,13.6,17.8,26.7,39.3})
+            light.orb({},l,{0xffcc85,Finish::Beam},14);
     }
 }
 void river(Mill& m,V p,double dx,double dy,Ink water,bool coast){
     auto a=m.newPart("Wind against tide",{},false).offset(p);
     auto wave=[&](double x,double y){
-        return .039*std::sin(x*1.41+y*.62)+.077*std::cos(x*.273-y*.71)+.022*std::sin(y*3.58+x*.41);};
+        return .036*std::sin(x*1.41+y*.62)+.067*std::cos(x*.273-y*.71)+.022*std::sin(y*3.58+x*.41);};
+    // Spend vertices around the keel and the beach. Far vertices span
+    // uninterrupted water to the horizon, beyond the lowest sky line.
+    auto distribute=[&](double n,double length,double stretch){
+        double z=2.*n-1.;
+        if(!coast)return z*.5*length;
+        return z*stretch+z*std::pow(std::abs(z),6)*(.86*length-stretch);
+    };
     auto grid=[&](double u,double v){
-        double x=(u-.5)*dx,y=(v-.5)*dy;
+        double x=distribute(u,dx,coast&&p.x>50.?123.:50.),y=distribute(v,dy,35.);
         return V{x,y,wave(x,y)};
     };
-    int n=m.detail==2?147:67;
-    a.cloth(n,n,dx,dy,water,grid);
-    for(int k=0;k<(coast?415:254);++k){
-        double x=(noise(k+42)-.5)*dx,y=(noise(k+374)-.5)*dy;
-        V pos{x,y,.126+wave(x,y)};
-        V along{.233+noise(k+881)*.771,.15,.02};
-        a.tri(pos-along,pos+along,pos+Y*(noise(k+305)*.076+.024),
-              tone(coast?Ink{0xf8c589,Finish::Foam}:milky,.344+.39*noise(k+935)));
+    int nx=coast?(m.detail==2?288:119):(m.detail==2?147:67);
+    int ny=coast?(m.detail==2?153:74):(m.detail==2?147:67);
+    a.cloth(nx,ny,dx,dy,water,grid);
+    if(coast){
+        auto& mesh=a.batch().sections[water.finish];
+        for(auto& v:mesh.vertices){
+            const V local=v.p-a.local.at;
+            double x=local.x+p.x,y=local.y+p.y;
+            double shoreX=x-(p.x>50.?coastOffset.x:0.);
+            double shallow=ramp(shoreX,-63.,1.)*(1.-ramp(std::abs(y),14.,54.));
+            double sheen=.5+.5*std::sin(.202*x-.326*y);
+            auto colour=gradient(0x123344,0x257686,.368+.413*sheen+.076*std::cos(.083*x));
+            v.rgb=gradient(colour,0x41b5b0,.91*shallow);
+            v.u=x*.368+.038*std::sin(y*.5);v.v=y*.583;
+        }
+    }
+    for(int k=0;k<(coast?1071:254);++k){
+        double x=(noise(k+42)-.5)*(coast?235.:dx),y=(noise(k+374)-.5)*(coast?92.:dy);
+        V pos{x,y,.057+wave(x,y)};
+        V along{.056+noise(k+881)*.451,.116,.021};
+        a.tri(pos-along,pos+along,pos+Y*(noise(k+305)*.087+.024),
+              tone(coast?Ink{0xc1e0de,Finish::Foam}:milky,.484+.473*noise(k+935)));
     }
 }
 void vapour(Mill& m,V spout,double size,int seed){
@@ -201,14 +259,6 @@ void smokestack(Mill& m,V base,double tall,int seed,bool cloud){
 namespace bte::art {
 void cloudDeck(Mill& m,V axis,bool dawn){
     dock::sky(m,axis,dawn);
-    auto air=m.newPart("Rolling cloudbanks",{},false);
-    for(int i=0;i<131;++i){
-        double a=i*2.*pi/131.,r=97.+noise(i+77)*153.;
-        V p=axis+aim(a)*r+Z*(22.+53.*noise(i+765));
-        auto tint=dawn?Ink{0xedc1a6,Finish::Frost}:Ink{0x384861,Finish::Frost};
-        air.egg(p,{17.+26.*noise(i),8.+19.*noise(i+873),2.3+noise(i+55)*6.8},
-                tone(tint,.51+.58*noise(i+266)),10,6);
-    }
 }
 void weather(Mill& m,Room r){
     using namespace dock;

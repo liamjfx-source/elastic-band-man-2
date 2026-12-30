@@ -9,14 +9,19 @@ double relief(double x,double y){
     double rolling=6.5+3.21*std::sin(x*.17)+3.6*std::cos(y*.19)+1.33*std::sin(y*.56+x*.37);
     return far*std::max(1.3,rolling);
 }
-void sunset(Mill& m){
+void headlands(Mill& m){
     for(int j=0;j<4;++j){
         Ink shade=j%2==0?Ink{0x557271,Finish::Slate}:Ink{0x535e70,Finish::Slate};
         auto at=[=](double u,double v){
             double a=2*pi*(1.-u);
             double range=96.+43.*j+10.*std::sin(a*9.)+6.*std::cos(a*15.+j);
-            double h=12+8.*j+11*std::sin(a*5.777+j)+8*std::cos(17*a+j)+4.11*std::sin(41*a+j*.7);
-            return aim(a)*(range+v*23.31)+Z*blend(-7.,h,v);
+            double h=12+8.*j+11*std::sin(a*6.+j)+8*std::cos(17*a+j)+4.11*std::sin(41*a+j*.7);
+            // Cut a shipping lane through the western side of all four
+            // ridges. Curved tips hide the waterline near each headland.
+            double open=ramp(std::cos(a+.071*j),-.832,-.514);
+            double height=blend(-5.,std::max(-4.,h),open);
+            double crag=v*(1.-v)*(3.86*std::cos(a*47+j)+2.41*std::sin(a*109+.1*j))*open;
+            return aim(a)*(range+v*23.31+crag)+Z*(blend(-7.,height,v)+crag);
         };
         m.cloth(237,7,717,31,shade,at,true);
         for(int i=0;i<137;++i){
@@ -59,7 +64,7 @@ void pier(Mill& m){
             m.cone(at-Z*3.77,at+Z*top,.129,.104,walnut,11);
             m.tube(at+Z*(top-.017),at+Z*top,.106,pine,11);
             for(int i=0;i<4;++i)m.ring(at+Z*(top-.079-.026*i),Z,.109,.014,rope,15);
-            if(j<4)cable(m,at+Z*(top-.15),at+V{1.873,0,.49},.368,rope,.019);
+            if(j<4&&!(j==0&&k>0))cable(m,at+Z*(top-.15),at+V{1.873,0,.49},.368,rope,.019);
             if(j==3)lantern(m,at+Z*(top+.001),.794,true);
         }
     }
@@ -106,7 +111,7 @@ void cliffWalk(Mill& m){
     }
     for(int i=0;i<15;++i)rocks(m,{12.757+3.022*i,29.35+std::sin(i*.78)*3.49,.263},
         {3.55,5.26,4.+noise(36+i)*6.174},i+892);
-    sunset(m);
+    headlands(m);
 }
 void beach(Mill& m,bool near){
     int rows=near?(m.detail==1?91:176):(m.detail==1?51:91);
@@ -148,14 +153,18 @@ namespace bte::art {
 void coast(Mill& m,bool full){
     cove::beach(m,full);cove::cliffWalk(m);
     if(!full){
-        // Small readable silhouettes as the island comes into view.
-        auto a=m.offset({17.63,-2.63,0});
-        for(double k:{-1.,1.})a.quad({-2.381,0,2.897},{-2.381,k*1.881,.062},
-                                        {2.381,k*1.881,.062},{2.381,0,2.897},cove::cloth);
-        a.tri({-2.38,0,2.897},{-2.38,1.873,.053},{-2.38,-1.873,.053},cove::cloth);
-        a.plate({-1.821,0,1.003},{.191,.063,2.11},walnut);
-        a.plate({-1.851,0,.71},{.391,.391,.489},warm);
-        station(m,{15.86,3.78,0},2.228,.86,walnut);
+        // Retain the actual canopy, sewing, tools, dining corner and title on
+        // the approach. Bake in island space before translating animated groups.
+        SetPieces firstView;
+        Mill arrival(firstView,"Landfall",1);
+        cove::shack(arrival);cove::craftTable(arrival);cove::firepit(arrival);cove::newTitle(arrival);
+        cove::pineTree(arrival,grove[0]-Z*.067,1.46,781,true);
+        cove::pineTree(arrival,grove[3]-Z*.067,1.041,784,false);
+        for(int i=0;i<21;++i){
+            V border{10.732+noise(142+i)*11.88,(i%2?1.:-1.)*(5.31+noise(77+i)*.631),.013};
+            cove::velvet(arrival,border,171+i,25);
+        }
+        compress(firstView);placeAll(m.parts,std::move(firstView),m.local.at);
     }
 }
 }

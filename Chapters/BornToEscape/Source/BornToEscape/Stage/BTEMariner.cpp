@@ -112,8 +112,8 @@ void provisions(Mill& m){
 namespace bte::art {
 void boat(Mill& m,V anchor,bool moving){
     auto craft=m.newPart("Arthur's clinker boat",[anchor,moving](const Cue& c){
-        if(moving)return Transform{anchor+boatAt(c.play.clock.travel)};
-        double swing=c.calm?0.:.044*std::sin(1.852*c.t);
+        if(moving)return Transform{anchor+boatAt(c.play.clock.travel),spin(Z,boatYaw(c.play.clock.travel))};
+        double swing=c.calm?0.:.033*std::sin(1.852*c.t)*ramp(c.t,0.,.71);
         return Transform{anchor+Z*swing,spin(X,.294*swing)};
     });
     cove::ribs(craft);cove::provisions(craft);
@@ -121,19 +121,43 @@ void boat(Mill& m,V anchor,bool moving){
         cast::navigator(m,{{-1.65,0,.171},spin(Z,pi)});
         auto wash=m.newPart("Breaking wake",[](const Cue& c){
             double q=c.play.clock.travel;
-            return Transform{boatAt(q),{},.994*peak(q,1.)};
+            double flow=underway(q);
+            double open=ramp(flow,0.,.094)*(1.-ramp(flow,.918,1.));
+            V keel=boatAt(q).flat()+Z*keelWater;
+            // Do not pull the foam through the hull while accelerating.
+            return Transform{keel,spin(Z,boatYaw(q)),open<.055?0.:1.};
         },false);
         for(int j=0;j<51;++j)for(double k:{-1.,1.}){
             double x=-1.48-j*.174,y=1.46+.041*j+.313*noise(j+15);
-            V p{x,k*y,-.311+.063*noise(j)};
-            wash.egg(p,{.278,.121,.073},tone({0xb3dfda,Finish::Foam},.68+.283*noise(j+9)),6,4);
+            V p{x,k*y,.067+.057*noise(j)};
+            for(int n=0;n<2;++n){
+                V drift{-.31-.312*noise(n+8*j),k*(.311+.566*noise(n+9*j)),.003};
+                V start=p+Y*(k*(noise(j*57+n)*.19-.14));
+                V edge=start+drift+V{-.63,.16*k,0.};
+                wash.tri(start,start+drift+V{-.061,.031*k,.074},edge,
+                    tone({0xb3dfda,Finish::Foam},.68+.283*noise(j+9)));
+                wash.tri(start,start+drift+V{.107,.19*k,-.015},start+drift+V{-.061,.031*k,.074},
+                    tone({0xe5f1df,Finish::Foam},.76+.16*noise(j)));
+            }
         }
     }
 }
 void crossing(Mill& m){
     using namespace dock;
-    cloudDeck(m,{135.,0,-5.},true);
-    river(m,{144.,0,-.461},796.,617.,cove::ocean,true);
+    cloudDeck(m,{71.,0,-3.},true);
+    river(m,{77.,0,keelWater},796.,617.,cove::ocean,true);
+    // Centre the same bridge and stair in the reverse angle. Keep its animated
+    // crowd, but do not remount the TV or duplicate Arthur on the road.
+    SetPieces behind;
+    Mill city(behind,"Last light",1);
+    suspension(city,false);ladderQuay(city);parade(city,false);
+    for(auto& part:behind)if(part.name=="Crowd"||part.name=="They close ranks"){
+        part.animate=[action=std::move(part.animate)](const Cue& c){
+            Play leaving=c.play;leaving.pos={24.21,1.6,0.};leaving.clock.crowd=1.;
+            return action({leaving,{},c.t,c.calm,c.vocal});
+        };
+    }
+    compress(behind);placeAll(m.parts,std::move(behind),-cityMoor);
     boat(m,{},true);
     // The pilot's approach shares the island mesh source and surveyed waterline.
     auto destination=m.offset(origin(Room::Island)-origin(Room::Crossing));
@@ -142,13 +166,13 @@ void crossing(Mill& m){
     for(int i=-8;i<=8;++i){
         double x=-38.-noise(i+72)*29.;
         V height{13.,8.991,7.43+noise(i+933)*22.14};
-        auto city=m.offset({x,i*9.81,-1.41});
-        harbourBlock(city,237+i,height,false);
-        if(!(i%3))smokestack(m,city.local.at+X*2.,height.z*1.61,i+22,false);
+        auto house=m.offset({x,i*9.81,-1.41});
+        harbourBlock(house,237+i,height,false);
+        if(!(i%3))smokestack(m,house.local.at+X*2.,height.z*1.61,i+22,false);
     }
     for(int i=0;i<8;++i){
-        double x=41.678+i*27.073;
-        V at{x,(i%2?1.:-1.)*(20.601+noise(i+73)*7.51),-1.737};
+        double x=43.678+i*11.43;
+        V at{x,(i%2?1.:-1.)*(31.601+noise(i+73)*8.51),-1.737};
         cove::rocks(m,at,{7.36,5.96,2.11+noise(i+86)*4.811},277+i);
     }
 }

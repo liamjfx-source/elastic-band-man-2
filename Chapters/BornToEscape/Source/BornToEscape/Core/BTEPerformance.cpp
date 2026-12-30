@@ -30,8 +30,30 @@ Blocking directCoil(const World& w,const Director& d){
     double u=m.duration>0.?clamp(m.elapsed/m.duration):0.;
     double reach=ramp(.58-m.reach,0.,.103)*ramp(m.reach,0.,.226);
     if(m.motion==Motion::Seat){
-        a.clip=s.room()==Room::Crossing?"Lift":"Idle";
-        a.nod=.086*std::sin(s.clock.elapsed*1.84);return a;
+        if(s.room()!=Room::Crossing)return a;
+        double time=s.clock.elapsed,q=s.clock.travel,isle=time-boarding-passage;
+        if(time<2.9){
+            a.clip="Walk";a.rate=time<1.55?.81:.697;
+            a.nod=-.174*ramp(time,1.03,1.41);
+            a.yaw=bearing(apron(time+.04,m.start)-apron(std::max(0.,time-.04),m.start));return a;
+        }
+        if(time<boarding||isle>.51){
+            bool leave=isle>.51;
+            double t=leave?clamp((isle-.51)/(stepAshore-.51)):clamp((time-2.9)/(boarding-2.9));
+            a.clip=t<.56?"Jump":t<.84?"Fall":"Land";
+            a.phase=t<.56?t/.56:t<.84?(t-.56)/.28:(t-.84)/.16;a.loop=false;
+            a.trail=.16*std::sin(t*pi);a.tilt=(leave?-.15:.12)*std::sin(t*pi);return a;
+        }
+        a.clip="Lift";a.rate=.7;
+        // Settle a palm on the thwart, turn to Arthur and follow his pointing hand.
+        double turn=ramp(q,.31,.451)*(1.-ramp(q,.582,.693));
+        double lookUp=ramp(q,.635,.74)*(1.-ramp(q,.807,.894));
+        a.yaw=boatYaw(q)+1.15*turn;
+        a.turn=.561*turn-.491*lookUp;a.tilt=.106*lookUp;
+        a.nod=.054*std::sin(time*1.84)+.084*lookUp;
+        a.place(1,boatAt(q)+V{-.157,.422,.694}.spun(boatYaw(q)),
+                ramp(time,boarding,boarding+.53)*(1.-ramp(isle,0.,.41))*(1.-turn));
+        return a;
     }
     if(m.motion==Motion::Swing||m.motion==Motion::Rise||m.motion==Motion::Scramble){
         bool climb=m.motion!=Motion::Swing;

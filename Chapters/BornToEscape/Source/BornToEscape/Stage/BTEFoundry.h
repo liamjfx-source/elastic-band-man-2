@@ -8,7 +8,7 @@
 namespace bte::art {
 // One indexed mesh description feeds both the Unreal adapter and portable inspection.
 enum class Finish : uint8_t { Steel, Brass, Paint, Lacquer, Rubber, Timber, Brick, Slate,
-    Tile, Cloth, Skin, Paper, Foliage, Frost, Glass, Glow, Bulb, Beam, Foam, Water, TV, Snow, Count };
+    Tile, Cloth, Skin, Paper, Foliage, Frost, Glass, Glow, Bulb, Beam, Foam, Water, TV, Snow, Firmament, Count };
 constexpr int finishes=index(Finish::Count);
 struct Ink {uint32_t rgb; Finish finish=Finish::Paint;};
 constexpr Ink

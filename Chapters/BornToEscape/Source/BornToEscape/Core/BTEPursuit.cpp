@@ -105,9 +105,15 @@ void World::lateTick(){
             p.joined=true;c.wave=0.;sound(Sound::Cheer,s.pos);say("They made a path for you!",2.74);changed();
         }
     }else if(room==Room::Crossing){
-        c.travel=clamp(c.travel+tick/18.);
-        s.pos=boatAt(c.travel);s.pos.z+=.183;
-        if(c.travel>=1.)enter(Room::Island);
+        double prior=c.elapsed-tick;
+        c.travel=clamp(c.elapsed/voyage);
+        s.pos=passenger(c.travel,s.pose.start);
+        s.yaw=boatYaw(c.travel)+pi*.5*(1.-ramp(c.elapsed,2.99,boarding))-pi*.5*ramp(c.elapsed,boarding+passage,boarding+passage+.6)*(1.-ramp(c.elapsed,voyage-.43,voyage));
+        for(double beat:{.39,.78,1.17,1.61,1.87,2.13,2.39,2.65,2.9})
+            if(beat>prior&&beat<=c.elapsed)sound(Sound::Step,s.pos,.44);
+        if(prior<boarding&&c.elapsed>=boarding)sound(Sound::Knock,s.pos,.44);
+        if(prior<boarding+passage&&c.elapsed>=boarding+passage)sound(Sound::Bell,s.pos,.31);
+        if(c.elapsed+1.e-8>=voyage)enter(Room::Island);
     }else if(room==Room::Island)settlement();
 }
 V World::candidate()const{

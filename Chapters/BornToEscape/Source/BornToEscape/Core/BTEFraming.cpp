@@ -16,10 +16,37 @@ void Director::orbit(const World& w,double dt){
     }
     if(s.room()==Room::Crossing){
         double u=s.clock.travel;
-        V center=feet+Z*.91;
-        double turn=w.options.lowerMotion?.11:blend(-.86,.41,ease(u));
-        V eye=center+V{-7.57,2.36,1.643}.spun(turn+yaw);
-        lens=translateLens({eye,center+X*.31+Z*.243,65.},offset);return;
+        V centre=feet+Z*1.07;
+        double q=underway(u);
+        V hull=boatAt(u);
+        auto deck=[&](V p){return hull+p.spun(boatYaw(u));};
+        Lens art;
+        if(s.clock.elapsed<boarding){
+            // Looking back across the stairs from out over the quay.
+            V eye=blend(V{-2.03,1.361,8.441},V{-4.12,3.146,4.037},u*4.2);
+            art={eye,centre-V{.16,-.42,.106},52.};
+        }else if(w.options.lowerMotion){
+            art={deck({-5.686,6.04,4.738}),centre+Z*.18,68.};
+        }else if(q<.255){
+            // Rain and the yellow of the oilskin against the last lamps.
+            art={deck({5.69-q*4.,4.81+q*9.,2.218}),deck({-1.18,0,1.364}),62.};
+        }else if(q<.584){
+            // A low broadside as the cloud breaks on the bow.
+            art={deck({-1.1-q*4.,5.81-.471*q,1.43+.947*q}),deck({-.167,0,1.043}),69.};
+        }else if(q<.86){
+            // Over Arthur's shoulder. Leave room on screen for his hand.
+            art={deck({-2.41,-.56,2.138}),deck({7.7,.184,1.18}),80.};
+        }else{
+            V behind=deck({-5.632,-5.052,4.48});
+            art={behind,blend(hull+V{1.132,-1.84,1.68},centre,handOver(u)),67.};
+        }
+        if(u*voyage>boarding+passage){
+            double t=handOver(u);
+            art.eye=blend(art.eye,coastOffset+V{-3.184,.395,2.03},t);
+            art.look=blend(art.look,coastOffset+V{4.769,0,.663},t);
+            art.fov=blend(art.fov,75.,t);
+        }
+        lens=translateLens(art,offset);return;
     }
     bool slingMode=loaded(s.hand.mode);
     V pivot=feet+Z*1.31;

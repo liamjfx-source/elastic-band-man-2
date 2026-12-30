@@ -192,21 +192,25 @@ void arthur(Mill& m,bool studio){
     });
 }
 void navigator(Mill& m,Transform base){
-    perform(m,helm,base,[base](const Cue& c){
+    auto first=m.parts.size();
+    perform(m,helm,base,[](const Cue& c){
         Manner s;
-        const V world=boatAt(c.play.clock.travel);
-        V travel{world.dot(base.basis.x)/base.scale,world.dot(base.basis.y)/base.scale,world.dot(base.basis.z)/base.scale};
-        s.shift=travel;
-        for(int j=0;j<2;++j){
-            s.wrist[j]=travel+V{-.41,j?.158:-.158,1.182+std::sin(c.t+.9*j)*.055};
-            s.feet[j]+=travel;
-        }
-        double pointing=ramp(c.play.clock.travel,.61,.684)*(1.-ramp(c.play.clock.travel,.827,.91));
-        s.wrist[0]=blend(s.wrist[0],travel+V{-.707,-.204,1.566},pointing);
-        s.turn=-.24+.14*std::sin(c.t*1.51)+pointing*.491;
+        for(int j=0;j<2;++j)s.wrist[j]={-.41,j?.158:-.158,1.182+std::sin(c.t+.9*j)*.037};
+        double pointing=ramp(c.play.clock.travel,.61,.684)*(1.-ramp(c.play.clock.travel,.827,.904));
+        s.wrist[0]=blend(s.wrist[0],V{-.597,.127,1.52},pointing);
+        s.turn=-.214+.14*std::sin(c.t*1.51)-pointing*.287;
         s.blink=blink(c.t,1.94);s.nod=-.06+.081*std::sin(c.t*1.32);
         return s;
     });
+    // Apply one rigid hull transform after the figure's actions. All hands,
+    // boots, oilskin, wheel and thwart follow the same heading and heave.
+    for(size_t i=first;i<m.parts.size();++i){
+        auto& body=m.parts[i];
+        body.animate=[pose=std::move(body.animate)](const Cue& c){
+            double q=c.play.clock.travel;
+            return Transform{boatAt(q),spin(Z,boatYaw(q))} * pose(c);
+        };
+    }
 }
 void presenter(Mill& m){
     perform(m,reporter,{{13.05,0,0}},[](const Cue& c){

@@ -21,8 +21,8 @@ inline Bed balance(const Play& s){
     if(s.room()==Room::Island)return {0,0,0,0,.48,0,.42};
     if(s.room()==Room::Crossing){
         auto t=s.clock.travel;
-        return {.57*(1.-ramp(t,.03,.53)),.28*(1.-ramp(t,0.,.23)),0,0,
-                .32+.18*t,.61*(1.-.74*ramp(t,.84,1.)),.35*ramp(t,.66,1.)};
+        return {.42*(1.-ramp(t,.15,.491)),.46*(1.-ramp(t,.065,.296)),0,0,
+                .22+.26*t,.56*ramp(t,.107,.226)*(1.-ramp(t,.735,.94)),.42*ramp(t,.66,.986)};
     }
     if(s.room()==Room::Bridge){
         auto t=s.clock.crowd;

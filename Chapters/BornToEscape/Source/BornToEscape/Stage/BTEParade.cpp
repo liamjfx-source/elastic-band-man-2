@@ -181,7 +181,7 @@ void parade(Mill& m,bool studio){
             if(studio&&j<4&&y<2.49)y+=1.346;
             if(!studio&&j<9&&y<1.03)y+=.559;
             // Leave Arthur and the ramp to the near-side berth in the clear.
-            if(x>20.7&&x<26.4&&side>0&&y<3.09)x+=15.862;
+            if(x>20.7&&x<26.4&&side>0&&(y<3.09||(!studio&&x>22.43)))x+=15.862;
             double a=side*(.15+noise(id)*.624);
             auto group=section.offset({x,side*y,0},spin(Z,a),.888+.161*noise(id*56+5));
             int lod=j<(m.detail==2?2:1)?2:j<(m.detail==2?6:3)?1:0;

@@ -69,7 +69,8 @@ void keypoints(){
         }
         dump(("PortableBuild/"+name+".mesh").c_str(),art.scene,cueFor(w,.34),p);
         auto tab=[&](V x){lenses<<"\t"<<x.x<<"\t"<<x.y<<"\t"<<x.z;};
-        lenses<<name;tab(lens.eye-p);tab(lens.look-p);lenses<<"\t"<<lens.fov<<"\n";
+        double dawn=w.state().room()==Room::Island?1.:w.state().room()==Room::Crossing?firstLight(w.state().clock.travel):0.;
+        lenses<<name;tab(lens.eye-p);tab(lens.look-p);lenses<<"\t"<<lens.fov<<"\t"<<dawn<<"\n";
     };
     auto at=[&](const char* name,bool now){if(now&&prior!=name){image(name,r.w);prior=name;}};
     r.capture=[&](run::Player& player){
@@ -111,8 +112,12 @@ void keypoints(){
             if(p.met&&!p.waved)at("welcome",c.wave>.88);
             break;
         case Room::Crossing:
-            if(c.travel<.57)at("atsea",c.travel>.472);
-            else at("ashore",c.travel>.906);
+            if(c.travel<.13)at("embark",c.travel>.093);
+            else if(c.travel<.32)at("leaving",c.travel>.285);
+            else if(c.travel<.57)at("atsea",c.travel>.472);
+            else if(c.travel<.74)at("point",c.travel>.709);
+            else if(c.travel<.946)at("ashore",c.travel>.906);
+            else at("arrival",c.travel>.974);
             break;
         case Room::Island:
             if(!p.home.owned)at("cove",s.pos.x>4.121);

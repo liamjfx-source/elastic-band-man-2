@@ -68,7 +68,21 @@ def material(style,textures):
         mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
         alpha=node(u.MaterialExpressionConstant,-245,100,r=.035 if style=="Beam" else .079)
         output(alpha,P.MP_OPACITY)
-    if style=="TV":
+    if style=="Firmament":
+        mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+        # Render an emissive sky beyond the distance fog. UV0.x carries night
+        # luminance. The simulation owns the dawn weight, including during pause.
+        mat.set_editor_property("is_sky",True)
+        uv=node(u.MaterialExpressionTextureCoordinate,-1290,377)
+        red=node(u.MaterialExpressionComponentMask,-1056,377,r=True,g=False,b=False,a=False)
+        wire(uv,red,"")
+        night=node(u.MaterialExpressionConstant3Vector,-1021,153,constant=u.LinearColor(.194,.386,.643,1.))
+        blue=blend(red,night,230)
+        progress=node(u.MaterialExpressionScalarParameter,-663,541,parameter_name="Sunrise",default_value=0.)
+        colour=node(u.MaterialExpressionLinearInterpolate,-127,165)
+        wire(blue,colour,"A");wire(multiply(vcol,1.38,-120),colour,"B");wire(progress,colour,"Alpha")
+        output(colour,P.MP_EMISSIVE_COLOR)
+    elif style=="TV":
         mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
         signal=node(u.MaterialExpressionTextureSampleParameter2D,-604,-328,parameter_name="Broadcast",
                     texture=textures["Frost_C"],sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
@@ -126,7 +140,7 @@ def author():
             "ORM":u.TextureCompressionSettings.TC_MASKS}[suffix])
         if not LIB.save_loaded_asset(obj,False):raise RuntimeError("Texture save "+key)
         textures[key]=obj
-    for style in catalog["styles"]:material(style,textures)
+    for style in [*catalog["styles"],"Firmament"]:material(style,textures)
     for key in list(sounds)+["Reporter","Arthur"]:
         wav=RAW/f"A_{key}.wav" if key in ("Reporter","Arthur") else RAW/"Generated/Foley01"/f"A_{key}.wav"
         clip=ingest(wav,GAME+"/Sound")

@@ -1,5 +1,6 @@
 #include "BTEWorld.h"
 #include "BTEArchive.h"
+#include "BTEEncounters.h"
 namespace bte {
 World::World(){objects.reserve(54);solids.reserve(60);sounds.reserve(24);collect();}
 void World::sound(Sound cue,V pos,double level){
@@ -83,9 +84,10 @@ void World::enter(Room room){
     s.doorway=Play::Undecided;
     p.room=room;p.visits|=1u<<index(room);p.cart=false;p.locked=false;p.radio=false;
     p.drawer=false;
+    V boardFrom=s.pos-cityMoor;
     s.clock={};s.hand={};s.pose={};s.pos=spawn(room);s.vel={};s.yaw=0.;steps=0.;
     s.message.clear();s.messageAge=0;s.balls.clear();s.trouble=Cause::None;
-    if(room==Room::Crossing)s.pose.motion=Motion::Seat;
+    if(room==Room::Crossing){s.pose.motion=Motion::Seat;s.pose.start=s.pos=boardFrom;s.yaw=pi*.5;}
     changed();collect();sound(Sound::Bell,s.pos,.5);
 }
 void World::checkExit(){
@@ -164,7 +166,7 @@ bool World::resume(const Snapshot& record){
     misses=record.setbacks;
     s.clock.drawer=p.drawer?1.:0.;s.clock.cart=p.cart?1.:0.;s.clock.crowd=p.joined?1.:0.;
     s.clock.door=open()?1.:0.;
-    if(p.room==Room::Crossing)s.pose.motion=Motion::Seat;
+    if(p.room==Room::Crossing){s.pose.motion=Motion::Seat;s.pose.start=s.pos=firstStep;s.yaw=pi*.5;}
     if(p.room==Room::Collector&&(p.boss.phase==Boss::Snag||p.boss.phase==Boss::Exposed))
         s.p.boss.tip=anchors(p.boss.stage?Rig::ClawR:Rig::ClawL).a;
     sounds.clear();collect();steps=0.;
@@ -180,6 +182,10 @@ bool World::act(Action a){
     if(s.paused)return false;
     if(s.intro()){if(a.type!=Action::Skip)return false;begin();return true;}
     if(!s.active())return false;
+    if(s.room()==Room::Crossing){
+        if(a.type!=Action::Skip)return false;
+        enter(Room::Island);return true;
+    }
     if(s.leaving()){
         if(a.type!=Action::Stay&&a.type!=Action::Continue)return false;
         s.doorway=a.type==Action::Stay?Play::Stayed:Play::Cleared;

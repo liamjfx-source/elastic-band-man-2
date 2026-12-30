@@ -108,6 +108,11 @@ void main(){
     col+=pow(tex(u*vec2(.11,5.5)),14.)*.043;
     gloss+=.12*(dust-.44)+.19*tarnish;
  }
+ if(style==22){
+   vec3 H=mix(vec3(.194,.386,.643)*st.x,pow(paint.rgb,vec3(2.2))*1.38,dawn);
+   H=clamp((H*(2.51*H+.03))/(H*(2.43*H+.59)+.14),0.,1.);
+   frag=vec4(pow(H,vec3(1./2.2)),1.);return;
+ }
  if(style==21)col=vec3(.08+.34*dust);
  if(style==20)col=vec3(.035,.082,.12)+vec3(.1,.19,.23)*(.52+.45*sin(u.y*229.));
  vec3 C=col*(vec3(.094,.132,.182)+max(0.,N.z)*vec3(.105,.123,.13));
@@ -118,11 +123,13 @@ void main(){
  if(style==15||style==16)C+=(style==16?4.51:2.48)*col;
  if(style==20||style==21)C+=col;
  if(style==19){
-   col=col*vec3(.61,1.2,1.4);gloss=.198;
+   col=col*vec3(.53,.89,.963);gloss=.198;
+   N=normalize(N+vec3(.061*(detail-.5),.128*(dust-.47),0.));
    C+=vec3(.016,.057,.092);
    vec3 r=reflect(-V,N);
    float slope=clamp(.32+r.z*.64,0.,1.);
-   C+=mix(vec3(.23,.34,.49),vec3(.52,.71,.8),dawn)*(.274+.159*slope);
+   C+=mix(vec3(.073,.171,.24),vec3(.29,.45,.57),dawn)*(.143+.127*slope);
+   C+=vec3(1.,.671,.349)*dawn*pow(max(0.,dot(r,normalize(vec3(.855,.518,.142)))),168.)*2.81;
  }
  if(dawn>.01&&style!=15&&style!=16&&style!=13){
    vec3 L=normalize(vec3(.67,-.75,.36));
@@ -248,15 +255,17 @@ def tag(img, title):
 if __name__ == "__main__":
     route = "--route" in sys.argv
     render = Preview((960, 540) if route else (1280, 720))
+    weather = {}
     if route:
         shots = {}
         for record in (OUT/"views.tsv").read_text().splitlines():
             name,*data = record.split()
             row = list(map(float,data))
+            weather[name] = row[7] if len(row)>7 else 0.
             shots[name] = [(name+"_live",row[:3],row[3:6],row[6])]
         VIEWS = shots
     for name in [a for a in sys.argv[1:] if a!="--route"] or VIEWS:
         render.load(mesh(OUT / (name+".mesh")),VIEWS[name][0][2] if route else None)
         for label, cam, point, lens in VIEWS[name]:
-            shot = render.render(cam, point, lens, 1. if name in ["camp","cove","ashore","atsea"] else 0.)
+            shot = render.render(cam, point, lens, weather.get(name,0.))
             tag(shot, label).save(OUT / (label+".png"))

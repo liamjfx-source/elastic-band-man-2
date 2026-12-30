@@ -6,6 +6,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "GameFramework/Actor.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 namespace
 {
@@ -44,13 +45,15 @@ void ABTEStudio::Illuminate(const bte::World& Game,const bte::Director& Pad,doub
     auto& Q=*Scenery;
     const V Target=Pad.lens.eye;
     const V Focus=S.intro()?Pad.lens.look:origin(S.room())+S.pos+Z;
-    const double Dawn=S.room()==Room::Island?1.:S.room()==Room::Crossing?ramp(S.clock.travel,.05,.94):0.;
+    const double Dawn=S.room()==Room::Island?1.:S.room()==Room::Crossing?firstLight(S.clock.travel):0.;
     bool Exterior=S.intro()?C.film.set!=Set::Lab:S.room()>=Room::Pursuit&&S.room()<=Room::Island;
     const float Haze=Exterior?float(blend(.037,.010,Dawn)):.004f;
     if(Q.LastHaze!=Haze||Q.LastSun!=Dawn||Q.LastRoom!=Q.Mode)
     {
         const FLinearColor Moon(.55f,.758f,1.f),Amber(1.f,.682f,.385f);
-        KeyLight->SetWorldRotation(FRotator(-31.+Dawn*10.,-118.+Dawn*69.,0.));
+        if(auto* Sky=Cast<UMaterialInstanceDynamic>(Surfaces[index(art::Finish::Firmament)].Get()))
+            Sky->SetScalarParameterValue(TEXT("Sunrise"),float(Dawn));
+        KeyLight->SetWorldRotation(FRotator(-31.+Dawn*15.,-118.-Dawn*30.8,0.));
         KeyLight->SetLightColor(FLinearColor::LerpUsingHSV(Moon,Amber,float(Dawn)),false);
         KeyLight->SetIntensity(float(blend(2.1,7.24,Dawn)));
         KeyLight->SetCastShadows(!Game.options.simple);

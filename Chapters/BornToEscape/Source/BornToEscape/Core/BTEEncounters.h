@@ -90,9 +90,56 @@ inline V dronePlace(int i,double t){
 inline V droneLook(int i,double t){
     return {12.85+19.91*i+4.12*std::sin(.65*t+i),5.34*std::sin(.91*t+.6*i),-1.34};
 }
-inline V boatAt(double q){
-    return {290.*ease(q),12.*std::sin(q*pi)+2.99*ramp(q,.73,1.),.093*std::sin(q*17.*pi)};
+// One fixed clock drives Arthur, hull, passenger, wash, shot cuts and audio.
+inline constexpr double boarding=3.82,passage=21.4,stepAshore=2.2,voyage=boarding+passage+stepAshore;
+inline constexpr V cushion{-.012,.013,.172};
+inline double underway(double q){return clamp((q*voyage-boarding)/passage);}
+inline double tide(double q){
+    // Integral of a trapezoidal speed curve with ease-in/out. Zero speed at both piers.
+    constexpr double acceleration=.217;
+    double t=underway(q),z=std::min(t,1.-t);
+    double d=z<acceleration?z*z/(2.*acceleration):z-.5*acceleration;
+    d/=1.-acceleration;
+    return t<.5?d:1.-d;
 }
+inline V channel(double d){
+    V end=coastOffset+islandMoor;
+    const double bend=std::sin(pi*d);
+    return X*(d*end.x)+Y*(end.y*ease(d)+4.48*bend*bend);
+}
+inline double boatYaw(double q){
+    double d=tide(q);
+    return bearing(channel(clamp(d+.0001))-channel(clamp(d-.0001)));
+}
+inline V boatAt(double q){
+    const auto t=underway(q);
+    double lift=.057*std::sin(19.*pi*t)*ramp(t,0.,.073)*(1.-ramp(t,.93,1.));
+    return channel(tide(q))+Z*lift;
+}
+inline V apron(double time,V start){
+    // Walk through the open crowd, down the timber stair and hop over the gunwale.
+    constexpr V lip{-.639,-4.326,3.61},pier{-.639,-1.896,1.19};
+    if(time<1.58)return blend(start,lip,ramp(time,0.,1.58));
+    if(time<2.9){
+        double f=ramp(time,1.58,2.9);
+        return blend(lip,pier,f)+Z*(.042*std::abs(std::sin(f*pi*11.)));
+    }
+    double t=clamp((time-2.9)/(boarding-2.9));
+    return blend(pier,cushion,t)+Z*(4.*t*(1.-t)*.928);
+}
+inline V disembark(double time){
+    double f=ramp(time,.51,stepAshore);
+    V start=islandMoor+cushion,finish=spawn(Room::Island);
+    return blend(start,finish,f)+Z*(4.14*f*(1.-f));
+}
+inline V passenger(double q,V start){
+    double t=q*voyage;
+    if(t<boarding)return apron(t,start);
+    if(t>boarding+passage)return coastOffset+disembark(t-boarding-passage);
+    return boatAt(q)+cushion.spun(boatYaw(q));
+}
+inline double firstLight(double q){return ramp(underway(q),.024,.79);}
+inline double handOver(double q){return ramp(q*voyage,boarding+passage-.23,voyage);}
 inline bool plot(V p,bool expanded){
     return p.x>12.02&&p.x<(expanded?30.66:23.1)&&p.y>(expanded?-7.14:-5.12)&&p.y<(expanded?9.:5.71);
 }

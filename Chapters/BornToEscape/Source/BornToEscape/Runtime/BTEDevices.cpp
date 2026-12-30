@@ -51,7 +51,7 @@ bte::Input FBTEFlow::Poll(APlayerController& PC,float Dt)
             }
         }
     }
-    else if(Game.state().intro())
+    else if(Game.state().intro()||Game.state().room()==bte::Room::Crossing)
     {
         Key(EKeys::Enter,B::Skip);Key(EKeys::Gamepad_FaceButton_Bottom,B::Skip);
         Key(EKeys::SpaceBar,B::Skip);

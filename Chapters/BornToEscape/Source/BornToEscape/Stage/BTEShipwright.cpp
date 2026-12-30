@@ -129,11 +129,11 @@ void craftTable(Mill& m){
 namespace bte::art {
 void shore(Mill& m,Room){
     cloudDeck(m,{},true);
-    dock::river(m,{-9.37,0,-1.911},237.,301.,cove::ocean,true);
+    dock::river(m,{-8.25,0,islandMoor.z+keelWater},735.,669.,cove::ocean,true);
     coast(m,true);
     cove::shack(m);cove::craftTable(m);cove::firepit(m);
     cove::newTitle(m);cove::plots(m);cove::islandClutter(m);
-    boat(m,{.13,3.11,-1.451},false);
+    boat(m,islandMoor,false);
     // Arthur has gone ahead of the player and points to the island sign.
     cast::perform(m,cast::helm,{{11.839,-1.779,0},spin(Z,-.228)},[](const Cue& c){
         cast::Manner s;
@@ -148,12 +148,27 @@ void islandEffects(Mill& m,const World& w){
     double age=w.options.lowerMotion?.41:s.clock.elapsed;
     if(s.room()==Room::Crossing){
         // Ripples originate alongside the moving hull and spread astern.
-        V root=boatAt(s.clock.travel)-Z*.329;
+        double travel=s.clock.travel;
+        V root=boatAt(travel)-Z*.387;
+        auto foam=m.offset(root,spin(Z,boatYaw(travel)));
         for(double k:{-1.,1.})for(int i=0;i<5;++i){
             double q=std::fmod(.819*age+i*.2,1.);
-            V p=root+V{1.896-3.736*q,k*(.944+.204*q),0};
-            m.bend(p,p+V{-.363,k*.433,.059},p+V{-1.269,k*.523,0},.008+.022*peak(q,1.),
+            V p=V{1.896-3.736*q,k*(.944+.204*q),0};
+            foam.bend(p,p+V{-.363,k*.433,.059},p+V{-1.269,k*.523,0},.008+.022*peak(q,1.),
                    {0x91b1b7,Finish::Foam},4);
+        }
+        if(s.clock.travel>.174&&s.clock.travel<.913){
+            double flow=ramp(s.clock.travel,.174,.286)*(1.-ramp(s.clock.travel,.798,.913));
+            for(int n=0;n<(m.detail==2?141:54);++n){
+                double age1=std::fmod(age*1.59+noise(n*353+13),1.);
+                double x=1.533-age1*(1.721+noise(n*245+578)*2.76);
+                double y=.791+age1*(noise(n+815)*.934+.486);
+                double z=age1*(1.-age1)*flow*(1.216+noise(n*3737+731));
+                double radius=flow*(.011+noise(n+742)*.044)*std::sin(pi*age1);
+                if(radius<.0002)continue;
+                V at{x,(n%2?-1.:1.)*y,z-.057};
+                foam.tri(at-X*(radius*1.71),at+X*radius,at+Z*radius,{0xd4edee,Finish::Foam});
+            }
         }
         return;
     }

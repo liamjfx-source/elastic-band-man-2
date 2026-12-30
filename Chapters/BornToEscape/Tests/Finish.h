@@ -73,9 +73,9 @@ struct EndToEnd:Route{
         use(K::Response,2.57);check(s().p.waved,"return the wave");
         go(19.09,-1.35);wait(12.);go(17.055,.022);use(K::Accept);
         go(23.9,1.06);use(K::Boat,.21);check(s().room()==Room::Crossing,"aboard");
-        wait(8.);
+        wait(voyage*.5-.21);
         check(s().pose.motion==Motion::Seat&&s().pos.x>60.,"moving passage");
-        wait(10.34);checkpoint(Room::Island);
+        wait(voyage*.5+.44);checkpoint(Room::Island);
     }
     void home(){
         go(11.92,0.);use(K::Deed);check(!w.use(K::Deed),"one title");

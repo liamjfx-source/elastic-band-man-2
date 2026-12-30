@@ -26,7 +26,7 @@ const TCHAR* const Coatings[]={
     TEXT("Steel"),TEXT("Brass"),TEXT("Paint"),TEXT("Lacquer"),TEXT("Rubber"),TEXT("Timber"),
     TEXT("Brick"),TEXT("Slate"),TEXT("Tile"),TEXT("Cloth"),TEXT("Skin"),TEXT("Paper"),
     TEXT("Foliage"),TEXT("Frost"),TEXT("Glass"),TEXT("Glow"),TEXT("Bulb"),TEXT("Beam"),
-    TEXT("Foam"),TEXT("Water"),TEXT("TV"),TEXT("Snow")
+    TEXT("Foam"),TEXT("Water"),TEXT("TV"),TEXT("Snow"),TEXT("Firmament")
 };
 static_assert(UE_ARRAY_COUNT(Coatings)==finishes);
 FTransform Pose(Transform T)
@@ -128,6 +128,9 @@ bool ABTEStudio::Prepare(FString& Error)
         if(!Mat){Error=TEXT("Missing chapter material ")+Path;return false;}
         Surfaces.Add(Mat);
     }
+    auto* Horizon=UMaterialInstanceDynamic::Create(Surfaces[bte::index(Finish::Firmament)].Get(),this);
+    if(!Horizon){Error=TEXT("Cannot attach the chapter sky.");return false;}
+    Surfaces[bte::index(Finish::Firmament)]=Horizon;
     Picture=NewObject<UTextureRenderTarget2D>(this);
     Picture->ClearColor=FLinearColor(.013f,.02f,.019f);
     Picture->RenderTargetFormat=RTF_RGBA16f;

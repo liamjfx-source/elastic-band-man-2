@@ -87,7 +87,10 @@ void road(Mill& m,double start,double finish,double w){
     for(double k:{-1.,1.}){
         for(int i=0;i<2;++i)m.plate(c+V{0,k*(3.04+.112*i),.003},{span,.052,.004},peel);
         m.plate(c+V{0,k*4.71,-.013},{span,1.421,.038},curb);
-        m.plate(c+V{0,k*5.334,.083},{span,.41,.226},verdigris,.035);
+        if(k>0&&start<22.4&&finish>26.34){
+            for(auto range:{std::pair<double,double>{start,22.4},{26.34,finish}})
+                m.plate({.5*(range.first+range.second),5.334,.083},{range.second-range.first,.41,.226},verdigris,.035);
+        }else m.plate(c+V{0,k*5.334,.083},{span,.41,.226},verdigris,.035);
     }
     for(double x=start+.7;x<finish-.32;x+=2.1)m.plate({x,0,.005},{.612,.064,.005},peel);
     m.plate(c-Z*.617,{span,10.73,.114},iron);
@@ -136,7 +139,7 @@ void van(Mill& m){
     m.orb({-.56,.714,4.488},.054,ember,8);
 }
 }
-void suspension(Mill& m){
+void suspension(Mill& m,bool water){
     for(double x:{-15.,29.81,75.29}){
         auto ironwork=m.offset(X*x);
         suspensionTower(ironwork);
@@ -150,14 +153,14 @@ void suspension(Mill& m){
         strand(m,c,{97.81,k*5.776,1.23},1.48,14);
         for(double z:{-.81,-1.47,.541,1.136}){
             V at{0,k*5.39,z};
-            bool gap=k>0&&z>0.;
+            bool gap=k>0;
             m.tube(at-X*28.62,at+X*(gap?22.56:97.74),z<0?.112:.043,verdigris,8);
             if(gap)m.tube(at+X*26.,at+X*97.76,.043,verdigris,8);
         }
         for(int j=-20;j<68;++j){
             V at{j*1.437,k*5.39,0};
             if(!(k>0&&at.x>22.55&&at.x<26.))m.tube(at-Z*.575,at+Z*1.173,.051,iron,6);
-            m.bar(at-Z*1.46,at+V{1.437,0,-.76},.122,.121,verdigris);
+            if(!(k>0&&at.x>21.09&&at.x<26.))m.bar(at-Z*1.46,at+V{1.437,0,-.76},.122,.121,verdigris);
             if(j%6==0)gaslamp(m,at-Y*.33*k);
         }
         for(int j=0;j<3;++j){
@@ -178,10 +181,11 @@ void suspension(Mill& m){
         double x=i==0?4.991:i==1?12.399:8.28;
         m.stripe({x,0,.011},Y,X,i==2?3.48:10.76,.078,hazard);
     }
+    if(!water)return;
     auto river=m.newPart("Below the bridge",{},false);
-    river.plate({31.74,0,-4.23},{200.32,421.,.33},{0x224853,Finish::Water});
+    river.plate({31.74,0,cityMoor.z+keelWater-.165},{200.32,421.,.33},{0x224853,Finish::Water});
     for(int k=0;k<132;++k){
-        V at{-16.+noise(k+371)*111.,(k%2?-1.:1.)*(5.52+34.*noise(k)),-4.053};
+        V at{-16.+noise(k+371)*111.,(k%2?-1.:1.)*(5.52+34.*noise(k)),cityMoor.z+keelWater+.013};
         double w=.054+.176*noise(k+190);
         river.egg(at,{w*1.71,w,.014},tone(k%4?milky:warm,.63),6,4);
     }
@@ -214,18 +218,35 @@ void terminal(Mill& m){
         m.ring(hook-Y*.305,Y,.062,.017,mint);
         m.light(hook-Z*.19,0xffca7c,72.,2.45);
     }
+    ladderQuay(m);
+    boat(m,cityMoor,false);
+}
+void ladderQuay(Mill& m){
     for(double k:{-1.,1.}){
-        V post{24.556+1.647*k,4.98,0};
+        V post{24.556+1.647*k,5.562,0};
         bollard(m,post+Z*1.32,0);
         m.tube(post+Z*1.31,post+Z*1.436,.033,iron);
         m.orb(post+Z*1.478,.077,warm,10);
-        for(int i=0;i<4;++i)m.bar(post+V{0,.31*i,-.263*i},post+V{0,.31*(i+1),-.263*i},.223,.114,oak);
+        V bottom=post+V{0,2.346,-2.42};
+        m.bar(post-Z*.145,bottom-Z*.145,.136,.224,iron);
+        m.bar(post+Z*.937,bottom+Z*.937,.066,.057,brass);
+        m.bar(bottom-Z*1.89,bottom+Z*.938,.144,.17,walnut,.023);
+        for(int i=1;i<5;++i){
+            V root=blend(post,bottom,i/5.);
+            m.tube(root-Z*.27,root+Z*.949,.023,iron,8);
+        }
+        m.tube(bottom+Z*.922,bottom+Z*1.018,.096,bronze,10);
+        m.orb(bottom+Z*1.11,.083,warm,12);
     }
-    for(int i=0;i<9;++i)m.plate({24.55,5.161+i*.304,-.19*i},{3.37,.291,.113},walnut,.018);
-    m.plate({24.55,7.796,-1.554},{3.397,1.11,.139},oak,.019);
-    m.plate({24.56,5.022,.932},{2.41,.09,.461},petrol,.019);
-    m.type("BOAT  >",{24.561,4.968,.935},-X,Z,.199,cream,.9);
-    m.plate({24.55,5.041,.424},{.099,.094,.858},iron);
+    for(int i=0;i<11;++i){
+        V foot{24.55,5.694+i*.212,-.054-.22*(i+1)};
+        m.plate(foot,{3.197,.222,.108},walnut,.014);
+        m.plate(foot+V{0,.076,.054},{3.112,.029,.011},hazard);
+    }
+    m.plate({24.55,8.177,-2.49},{3.37,.587,.14},oak,.011);
+    m.plate({25.663,5.474,.941},{.952,.083,.357},petrol,.019);
+    m.type("BOAT",{25.663,5.426,.941},X,Z,.177,cream,.91);
+    m.tube({25.667,5.474,.01},{25.667,5.474,.924},.045,iron,9);
     // Ring the boarding bell from solid decking. Arthur moors below this landing.
     m.tube(jetty-Z*.47,jetty+Z*.37,.038,verdigris,9);
     m.tube(jetty+Z*.37,jetty+V{0,.316,.37},.032,bronze);
@@ -233,6 +254,6 @@ void terminal(Mill& m){
     m.orb(jetty+V{0,.261,.073},.045,dark);
     m.bend(jetty+V{0,.258,.086},jetty+V{0,.123,0},jetty,.013,cream);
     m.text("BOARD",jetty+V{-.044,.087,-.169},.063,hazard);
-    boat(m,{24.503,9.917,-3.61},false);
+
 }
 }

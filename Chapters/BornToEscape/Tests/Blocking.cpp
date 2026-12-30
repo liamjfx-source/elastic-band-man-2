@@ -123,7 +123,17 @@ int rehearse(int quality){
     test.film(master.scene,scene,false);test.film(master.scene,scene,true);
     run::EndToEnd r;r.continuous=true;Director d;d.reset(r.w);
     Production people;people.build(Room::Bridge,quality);SightLines audience(people.scene);
-    int swings=0,meeting=0;
+    Production water;water.build(Room::Crossing,quality);SightLines channelCheck(water.scene);
+    int swings=0,meeting=0,ship=0;
+    double fastest=0;
+    V last{};
+    archive::Bytes arrival{};
+    const V launch=origin(Room::Bridge)+cityMoor;
+    const V land=origin(Room::Island)+islandMoor;
+    r.check(distance(origin(Room::Crossing)+boatAt(0),launch)<.001&&
+            distance(origin(Room::Crossing)+boatAt(1.),land)<.001,"exact moorings");
+    r.check(distance(origin(Room::Crossing)+passenger(1.,firstStep),origin(Room::Island)+spawn(Room::Island))<.001,
+            "step to jetty in world coordinates");
     r.capture=[&](run::Player& player){
         d.track(player.w,1./30.);
         auto& s=player.s();
@@ -131,6 +141,39 @@ int rehearse(int quality){
         if(s.room()==Room::Collector&&s.hand.rig==Rig::Giant&&loaded(s.hand.mode)){
             r.check(eye.z>.148&&eye.z<5.8,"giant boom above floor");
             ++swings;
+        }
+        if(s.room()==Room::Crossing){
+            double q=s.clock.travel;
+            auto c=cueFor(player.w);
+            V boat=boatAt(q);
+            if(ship==0||ship==352||ship==800){
+                World viaSkip=player.w;Director pad;pad.reset(viaSkip);
+                Input skip{};skip.device=Device(ship==0?0:ship==352?1:2);skip.hold(Button::Skip);
+                pad.drive(viaSkip,skip,.017);
+                auto bytes=archive::encode(viaSkip.snapshot(),1);
+                if(!ship)arrival=bytes;
+                r.check(viaSkip.state().room()==Room::Island&&!bytes.empty()&&bytes==arrival,"voyage skip and save");
+                World reload;
+                r.check(reload.resume(player.w.snapshot())&&reload.state().room()==Room::Crossing&&
+                    distance(reload.state().pos,firstStep)<.001,"safe boarding after relaunch");
+            }
+            if(ship>0)fastest=std::max(fastest,horizontal(boat,last)*30.);
+            last=boat;
+            {
+                auto base=origin(Room::Crossing);
+                auto head=s.pos+base+Z*(q>.14&&q<.929?1.119:1.329);
+                test.check(water.scene,channelCheck,c,d.lens,head,"passenger",.059,q);
+                auto still=player.w;still.options.lowerMotion=true;
+                Director quiet;quiet.track(still);
+                test.check(water.scene,channelCheck,cueFor(still),quiet.lens,head,"calm",.059,q);
+            }
+            if(q>.165&&q<.89){
+                V keel=boat+origin(Room::Crossing);
+                for(auto& part:water.scene)if(part.name=="Arthur's clinker boat")
+                    r.check(distance(part.animate(c).at,keel)<1.e-6,"hull and passenger clock");
+                r.check(distance(s.pos-boat,cushion.spun(boatYaw(q)))<1.e-6,"passenger stays on thwart");
+            }
+            ++ship;
         }
         if(s.room()==Room::Bridge&&s.p.met&&!s.p.offer&&s.pos.x<17.4){
             r.check(eye.x>14.&&eye.z>1.,"camera follows through opening crowd");
@@ -145,7 +188,10 @@ int rehearse(int quality){
         }
     };
     r.lab(false,false);r.collector();r.skyline();r.bridge();
-    r.check(swings>10&&meeting>4&&test.rays>410,"sight sample coverage");
+    r.check(ship>800&&swings>10&&meeting>4&&test.rays>410,"sight sample coverage");
+    r.check(fastest<9.48,"speed bound");
+    r.check(arrival==archive::encode(r.w.snapshot(),1),"identical skip and arrival saves");
+    std::cout<<"Voyage "<<ship<<" samples, max horizontal speed "<<fastest<<" m/s, skip aligned\n";
     std::cout<<"Camera checks "<<test.rays<<" set sight lines, "<<swings
              <<" loaded giant, "<<meeting<<" meeting, failures "<<test.failed<<"\n";
     return test.failed!=0;

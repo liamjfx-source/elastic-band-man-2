@@ -4,7 +4,7 @@ Source baseline `d9c05423107ecd788f1c29ef9ad9746e66d75e17`. All work is within t
 
 | State | Scope |
 |---|---|
-| Implemented | Standalone game mode, portable chapter from film to first home, practice lift, approved character adapters, twenty-two finishes, lab, city, bridge, crossing and island scene generators |
+| Implemented | Standalone game mode, portable chapter from film to first home, practice lift, approved character adapters, twenty-three finishes, lab, city, bridge, crossing and island scene generators |
 | Partially implemented | Production art review, mobile detail tier, scriptable verification of the UE recipient and final import procedure |
 | Tested | Private reference manifest, 18 timed news captions and eleven cuts. GCC tests now link the campaign, interface, animation direction and every scene, including traversal of both city branches |
 | Awaiting native verification | All Unreal paths including Sequencer bindings, graphics, held pose, material, character, audio and controller tests |
@@ -102,3 +102,9 @@ The portable suites check geometry, hand contact inputs and logical controls, in
 Net tracking and locking, the socket latch, the second warning and jaw closure are drawn directly from the same state and thresholds as the attack. The stationary brackets and closing chevrons are distinct without colour or sound. A separate bearing points back to an off-screen threat. The visible socket radius is 1.22 m. A linked pair of rings confirms where the claw will seat. The floor shield opens as the wrist strains against the secured loop. The loose-end gesture freezes the 18-second timer, and cancelling resumes it. Connectors cannot be pulled early.
 
 `Tests/Warnings.cpp` follows a real lure to the socket, steps away during the lock, checks the extra closure interval and keeps a half-tie for over 26 seconds. It samples the tablet HUD primitives in reduced motion, with no aim assistance. These 431 checks validate the model and its visual cues. Verify on a muted tablet that a player recognises the area, lock, jam, tie and plug sequence without adult instruction.
+
+## Checkpoint R · the passage to the cove
+
+The boat and shore share both moorings and the same waterline in metres. The harbour stair, coloured hull, traveller and helmsman move together. A western opening in the coastal ridges keeps the channel clear. During the 27.42 second crossing, the storm lifts and Arthur points out the cove. The material M_Firmament takes its sunrise weight from the same simulation clock as the lighting. This additional material is generated from the sky mesh, with no extra media dependencies.
+
+The first camera pass caught the hanging lantern across Arthur's gesture and the mast across the passenger. The revised cameras passed 2,515 triangle sight lines per art tier, including 823 samples with each of the ordinary and reduced-motion voyage cameras. The test targets the planned head location with the supplied character absent. It cannot measure the actual seated clip or hull contact in UE. Simulated peak horizontal speed was 9.331 m/s. Skipping at three points yielded identical serialized arrival bytes to a full crossing. Native checks include boarding from both sides of the bell, clip contact with the thwart, the first view of land and a cut or relaunch during transit.
