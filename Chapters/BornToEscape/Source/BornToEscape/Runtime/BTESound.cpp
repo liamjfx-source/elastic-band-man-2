@@ -22,6 +22,10 @@ struct FBTETake
         TArray<FString> Rows,Volume;
         if(!FFileHelper::LoadFileToStringArray(Rows,*FPaths::Combine(Dir,Captions))||
            !FFileHelper::LoadFileToStringArray(Volume,*FPaths::Combine(Dir,Level)))return false;
+        // Some text readers retain the final LF as an extra empty line.
+        // Leave embedded blanks and additional rows visible to validation.
+        if(Rows.Num()==Entries+1&&Rows.Last().IsEmpty())Rows.Pop();
+        if(Volume.Num()==Samples+1&&Volume.Last().IsEmpty())Volume.Pop();
         if(Rows.Num()!=Entries||Volume.Num()!=Samples)return false;
         int32 Last=0;
         for(auto& Row:Rows)

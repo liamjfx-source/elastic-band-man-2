@@ -184,8 +184,11 @@ bool ABTEStudio::Shoot(const bte::World& W,const bte::Director& Pad,FString& Err
         CameraPose=Cinema->GetActorTransform();Angle=Lens->GetHorizontalFieldOfView();
         const auto Expected=bte::worldLens(bte::frame(Frame*.01));
         if(CameraPose.ContainsNaN()||!FMath::IsFinite(Angle)||
-           FVector::Dist(CameraPose.GetLocation(),BTEUnits::Point(Expected.eye))>95.||
-           FMath::Abs(Angle-Expected.fov)>5.5)
+           FVector::Dist(CameraPose.GetLocation(),BTEUnits::Point(Expected.eye))>100.*bte::lensToleranceMetres||
+           FVector::DotProduct(CameraPose.GetRotation().GetForwardVector(),
+              BTEUnits::Normal((Expected.look-Expected.eye).unit()))<bte::headingToleranceDot||
+           FMath::Abs(CameraPose.Rotator().Roll)>bte::rollToleranceDeg||
+           FMath::Abs(Angle-Expected.fov)>bte::fovToleranceDeg)
         {
             Error=FString::Printf(TEXT("Check the Sequencer binding at frame %d."),Frame);
             return false;

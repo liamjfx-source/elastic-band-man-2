@@ -67,7 +67,22 @@ int main(){
                          <<" tris="<<b.triangles<<" batches="<<b.batches<<" lights="<<b.lights
                          <<" moving="<<b.dynamic<<"\n"<<std::flush;
                 asset(set,false,q);
-                for(auto& part:set)part.sections.clear();
+                int liveFeeds=0,bulbs=0;
+                for(auto& part:set){
+                    liveFeeds+=int(part.sections.count(Finish::TV));
+                    if(part.name=="Bridge signal on monitor"){
+                        ++bulbs;
+                        auto quiet=part.animate({p.s(),{},.2,true});
+                        need(quiet.scale==1.&&part.animate({p.s(),{},5.5,true}).scale==1.,
+                             "reduced motion must keep the three lights steady");
+                        auto strong=part.animate({p.s(),{},.8+1.6*(bulbs-1),false});
+                        need(strong.scale>.99&&part.animate({p.s(),{},5.5,false}).scale<.5,
+                             "each of the three lights needs its own beat");
+                    }
+                    part.sections.clear();
+                }
+                need(liveFeeds==(code<0?1:0),"a live image must never be carried into play");
+                need(bulbs==(code==index(Room::Chamber)?3:0),"missing chamber signal after the film");
             }
             auto cue=cueFor(p.w,.31);
             animate(production.scene,cue);

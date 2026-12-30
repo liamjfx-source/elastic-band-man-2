@@ -139,7 +139,7 @@ void prototype(Mill& m,V p){
     m.tube(p+V{-.054,0,.258},p+V{-.054,0,.261},.08,clear,24);
 }
 }
-void chamber(Mill& m){
+void chamber(Mill& m,bool broadcast){
     chassis(m);liftEntrance(m);
     station(m,{2.035,0,0},3.39,.98,petrol);
     for(double y:{-.81,0.,.81})drawer(m,{1.54,y,.672},.778,.414,jade,false);
@@ -148,9 +148,33 @@ void chamber(Mill& m){
     brassFrame(m,tv+X*.021,{.032,.529,.321},iron);
     m.plate(tv+V{.117,0,-.411},{.109,.125,.466},dark,.024);
     m.plate(tv+V{.11,0,-.61},{.234,.389,.051},bronze,.018);
-    // Broadcast surface is a live render-target material in the isolated recipient.
+    // The feed exists only on the film set. Once the player takes over,
+    // the monitor has the same signal after a skip, a reload or a full film.
     m.quad(tv+V{-.008,.228,-.129},tv+V{-.008,-.228,-.129},
-           tv+V{-.008,-.228,.129},tv+V{-.008,.228,.129},{0xffffff,Finish::TV},false);
+           tv+V{-.008,-.228,.129},tv+V{-.008,.228,.129},
+           broadcast?Ink{0xffffff,Finish::TV}:Ink{0x0c2837,Finish::Glow},false);
+    if(!broadcast){
+        auto sign=m.offset(tv-X*.009);
+        sign.text("FOLLOW THE LIGHTS",{0,0,.087},.029,mint,.82);
+        sign.text("FREEDOM BRIDGE",{0,0,-.091},.024,cold,.8);
+        sign.bar({0,-.196,-.039},{0,.196,-.039},.001,.004,cold);
+        for(int side:{-1,1}){
+            V pier{0,side*.127,.052};
+            sign.bar(pier,pier-Z*.112,.006,.002,cold);
+            sign.bend(pier,pier-Y*(side*.055)-Z*.085,V{0,0,-.026},.0017,cold,8);
+            sign.bend(pier,pier+Y*(side*.04),V{0,side*.193,-.04},.0016,cold,6);
+        }
+        for(int k=0;k<3;++k){
+            V bulb=tv+V{-.012,(k-1)*.051,.011};
+            m.ring(bulb,X,.012,.0014,white,14);
+            auto pulse=m.newPart("Bridge signal on monitor",[k,bulb](const Cue& c){
+                auto sweep=torches(c.t,c.calm);
+                double radius=c.calm?1.:(sweep.pulse==k+1?.41+.59*sweep.intensity:.41);
+                return Transform{bulb*(1.-radius),{},radius};
+            },false);
+            pulse.orb(bulb,.008,warm,10);
+        }
+    }
     m.orb(tv+V{-.009,-.231,-.136},.006,mint);
     m.light(tv-X*.12,0x8ccdec,9.,1.51);
     gauge(m,{2.23,-.493,1.522},.15,.64);

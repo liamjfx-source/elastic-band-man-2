@@ -77,7 +77,7 @@ void Production::build(Room where,int quality){
 void Production::prologue(int quality){
     scene.clear();room=Room::Chamber;
     Mill lab(scene,"Experiment zero",quality);
-    architecture(lab,Room::Chamber);chamber(lab);labCast(lab);
+    architecture(lab,Room::Chamber);chamber(lab,true);labCast(lab);
     // Give each film set its own culling bounds.
     compress(scene);
     SetPieces city;

@@ -9,6 +9,12 @@ enum class Cut { Storm, Swing, Reporter, Assembly, Hands, Order, March, Signal, 
 struct Lens {V eye,look; double fov;};
 struct Shot {Cut cut;Set set;double start,end;Lens a,b;};
 inline constexpr double duration=45.;
+// Physical key interpolation is measured by Timeline at every display tick.
+// Unreal still has to bind the right camera, roll, heading and physical lens.
+inline constexpr double lensToleranceMetres=.08;
+inline constexpr double headingToleranceDot=.99998;
+inline constexpr double rollToleranceDeg=.35;
+inline constexpr double fovToleranceDeg=.25;
 inline constexpr double returnToReporter=39.66;
 inline constexpr Lens broadcastLens{{232.832,-.13,1.563},{235.06,0,1.596},42.};
 inline constexpr V monitor{2.29,-.05,1.59};

@@ -14,7 +14,7 @@ struct Production {
 Cue cueFor(const World& w,double vocal=0.);
 void gym(Mill& m);
 void liftEntrance(Mill& m);
-void chamber(Mill& m);
+void chamber(Mill& m,bool broadcast=false);
 void atelier(Mill& m);
 void architecture(Mill& m,Room r);
 void gallery(Mill& m,Room r);
