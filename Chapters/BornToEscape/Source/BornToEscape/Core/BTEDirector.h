@@ -62,6 +62,7 @@ private:
     Room set=Room::Count;
     bool wasIntro=true,handsOff=false,pulled=false,aimLock=false;
     uint32_t previous=0;
+    int attempts=0;
     void updatePrompt(const World& w);
     void orbit(const World& w,double dt);
     void stepMenu(World& w,const Input& now);

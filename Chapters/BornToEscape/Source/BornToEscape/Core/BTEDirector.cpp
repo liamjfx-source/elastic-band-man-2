@@ -37,6 +37,11 @@ void Director::steer(World& w,const Input& in,double dt){
     double az=clamp(in.yaw,-1.,1.)*menu.sensitivity;
     double el=clamp(in.pitch,-1.,1.)*menu.sensitivity;
     bool motion=std::abs(az)+std::abs(el)>.001;
+    if(s.room()==Room::Chamber&&s.p.clamp){
+        if(in.hit(B::Grip)||in.hit(B::Loop)||in.hit(B::Jump)||in.hit(B::Pull))
+            attempts=std::min(2,attempts+1);
+        if(in.hit(B::Interact)&&primary(w).kind==Kind::Vice)attempts=0;
+    }
     linger=std::max(0.,linger-dt);zoomHome=std::max(0.,zoomHome-dt);
     if(linger<=0||motion){linger=0;selected={};}
     if(in.hit(B::ToggleHint))help=!help;
@@ -140,9 +145,18 @@ void Director::drive(World& w,Input in,double dt){
     else if(w.state().intro()){
         if(in.hit(Button::Skip)){w.act({Action::Skip});handsOff=true;}
         else w.advance(dt);
+    }else if(w.state().leaving()&&!w.state().paused){
+        // The two decisions have distinct buttons. No movement or auto-repeat
+        // may confirm either choice, including the input that opened the panel.
+        if(in.hit(Button::Back)||in.hit(Button::Confirm)){
+            bool stay=in.hit(Button::Back);
+            w.act({stay?Action::Stay:Action::Continue});
+            handsOff=true;selected={};help=false;
+        }
     }else if(!w.state().paused){
         if(w.state().active()&&w.state().room()!=Room::Crossing)steer(w,in,dt);
         w.advance(dt,{stretching?V{}:in.move.flat().spun(yaw),in.run});
+        if(w.state().leaving()){relax(w);handsOff=true;}
     }
     previous=in.held;
     if(!w.state().paused)track(w,dt);

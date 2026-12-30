@@ -115,6 +115,10 @@ void operationDoor(Mill& m,Room r,Ink accent){
     auto green=m.newPart("Exit open",[](const Cue& c){return hide(c.play.clock.door<.1);},false);
     green.plate({gate-.407,0,3.677},{.021,1.49,.078},mint);
     green.light({gate-.714,0,3.448},0x4cf1c1,91.,3.74);
+    if(r==Room::Chamber){
+        m.plate({gate-.361,0,4.052},{.111,2.52,.423},teal,.031);
+        m.text("WORKSHOP",{gate-.423,0,4.05},.241,cream);
+    }
     auto sill=m.offset({gate+1.03,0,0});
     for(double k:{-1.,1.})sill.plate({0,k*1.58,1.721},{2.16,.15,3.445},iron);
     sill.plate({1.109,0,1.722},{.08,3.26,3.45},milky);

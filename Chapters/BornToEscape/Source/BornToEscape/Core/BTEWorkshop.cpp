@@ -11,12 +11,12 @@ void World::fittings(Rig r,double reach){
 void World::scene(){
     using K=Kind;
     if(s.room()==Room::Chamber){
-        node(K::Vice,{1.72,-.97,1.09},"Release clamp",3.);
+        node(K::Vice,{1.72,-.97,1.09},s.p.clamp?"Open the brass clamp":"Close the clamp",3.);
         node(K::Spool,{1.76,-1.2,1.15},s.p.found?"Refill spare loops":"Reach for a spare loop",3.);
         node(K::ToggleLamp,{1.86,1.15,1.23},s.p.lamp?"Switch lamp off":"Switch lamp on",3.3);
         node(K::TurnReel,{1.94,-1.51,1.12},"Turn the reel",3.4);
         node(K::Notes,{1.64,.99,1.02},"Read the lab notes",3.);
-        node(K::Release,{1.65,.73,1.12},"Press door release",3.);
+        node(K::Release,{1.65,.73,1.12},"Press the open-cuff button",3.);
         fittings(Rig::Cuff,3.1);
         if(s.p.free)node(K::Training,practiceLift+V{0,-.92,1.04},"Training room downstairs",2.48);
         if(s.p.free)node({K::Catch,Rig::Cuff},{3.07,1.92,1.0},"Lock the safety catch");
@@ -102,10 +102,16 @@ Tip World::bindTip(Rig r,const char* why)const{
     const auto& t=s.hand;
     if(!s.p.spare)return {"Take a loop from the striped reel.",Kind::Spool,why};
     if(t.mode==Work::Free)return {"Choose a spare loop.",{},why,true};
-    if(t.mode==Work::Selected)return {"Attach the first end.",{Kind::First,r},why};
+    if(t.mode==Work::Selected)return {r==Rig::Cuff?"Attach to hook one.":"Attach the first end.",{Kind::First,r},why};
     if(t.rig!=r)return {"Finish this tie or cancel.",{},why};
     if(t.mode==Work::Draping&&r==Rig::Blower&&!t.guided)
         return {"Pass the loop round the high wheel.",{Kind::Guide,r},why};
+    if(r==Rig::Cuff){
+        Key end{t.reverse?Kind::First:Kind::Second,r};
+        if(t.mode==Work::Wound)return {"Secure the loop to stop the cuff.",end,"It can still snap shut until you secure it."};
+        return {t.reverse?"Wind round hook one.":"Wind round hook two.",end,
+                "The cuff is still armed. Follow the loose end."};
+    }
     return {t.mode==Work::Wound?"Secure the loop.":"Wind round the other hook.",
             {t.reverse?Kind::First:Kind::Second,r},why};
 }
@@ -125,15 +131,15 @@ Tip World::hint()const{
     if(s.intro())return {"Follow the lights",{},""};
     if(s.room()==Room::Training)return lessonHint();
     if(s.room()==Room::Chamber&&s.p.free&&s.pos.x<6.9)
-        return {"Walk to the exit or practise downstairs.",Kind::Training,"The optional lift is on the left. You can learn as you go."};
+        return {"Exit now, or practise first. You choose.",Kind::Training,"The optional lift is on the left. You can learn as you go."};
     if(s.recover)return {s.message,{},""};
     if(open()&&index(s.room())<index(Room::Collector))
         return {"Walk through the lit doorway.",{},"You can come off the controls now."};
     if(s.room()==Room::Chamber){
-        if(s.p.clamp)return {"Stretch to release the clamp.",Kind::Vice,"Look through the opening towards the yellow reel."};
-        if(!s.p.found)return {"Reach through for a spare loop.",Kind::Spool,"The yellow loop is on the clamp."};
-        if(!s.safe(Rig::Cuff))return bindTip(Rig::Cuff,"Tie the red lever to the brass hook.");
-        return {"Press the green release button.",Kind::Release,"The loop will hold the red lever back."};
+        if(s.p.clamp)return {"Reach through to open the clamp.",Kind::Vice,"Look through the opening towards the yellow reel."};
+        if(!s.p.found)return {"Take the loose loop. You stay whole.",Kind::Spool,"Take the loop from the peg."};
+        if(!s.safe(Rig::Cuff))return bindTip(Rig::Cuff,"Tie both hooks to stop the cuff.");
+        return {"Press the button with the open cuff.",Kind::Release,"The same shape is on your cuff."};
     }
     if(s.room()==Room::Workshop)return shotTip(Rig::Bench);
     return lateTip();

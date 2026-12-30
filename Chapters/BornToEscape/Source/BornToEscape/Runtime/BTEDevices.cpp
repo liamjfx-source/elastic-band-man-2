@@ -15,7 +15,7 @@ bte::Input FBTEFlow::Poll(APlayerController& PC,float Dt)
     bte::Input Out;Out.device=Pad.device;
     int32 W=0,H=0;
     PC.GetViewportSize(W,H);Layout.size(W,H);
-    bool bInteractive=bTitle||Pad.menu.open;
+    bool bInteractive=bTitle||Pad.menu.open||Game.state().leaving();
     auto Held=[&](FKey K){return PC.IsInputKeyDown(K);};
     auto Axis=[&](FKey K){return Dead(PC.GetInputAnalogKeyState(K));};
     auto Key=[&](FKey K,B To){
@@ -31,7 +31,9 @@ bte::Input FBTEFlow::Poll(APlayerController& PC,float Dt)
     if(bInteractive)
     {
         B Go=bTitle?B::Resume:B::Confirm;
-        Key(EKeys::Enter,Go);Key(EKeys::SpaceBar,Go);Key(EKeys::Gamepad_FaceButton_Bottom,Go);
+        Key(EKeys::Enter,Go);
+        if(!Game.state().leaving())Key(EKeys::SpaceBar,Go);
+        Key(EKeys::Gamepad_FaceButton_Bottom,Go);
         Key(EKeys::Up,B::Up);Key(EKeys::Down,B::Down);Key(EKeys::Left,B::Left);Key(EKeys::Right,B::Right);
         Key(EKeys::Gamepad_DPad_Up,B::Up);Key(EKeys::Gamepad_DPad_Down,B::Down);
         Key(EKeys::Gamepad_DPad_Left,B::Left);Key(EKeys::Gamepad_DPad_Right,B::Right);

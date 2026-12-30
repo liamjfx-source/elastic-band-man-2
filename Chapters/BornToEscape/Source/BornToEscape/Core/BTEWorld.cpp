@@ -19,7 +19,7 @@ void World::begin(){
     say(firstGoal,4.);sound(Sound::Bell,s.pos,.42);
 }
 void World::advance(double seconds,Control control){
-    if(!(seconds>0)||!std::isfinite(seconds)||s.paused)return;
+    if(!(seconds>0)||!std::isfinite(seconds)||s.paused||s.leaving())return;
     if(!control.walk.finite())control.walk={};
     // Retain accumulated substeps. Never skip simulation on a render hitch.
     remainder+=std::min(60.,seconds);
@@ -29,6 +29,7 @@ void World::advance(double seconds,Control control){
             s.movie+=tick;
             if(s.movie+1.e-8>=duration)begin();
         }else step(control);
+        if(s.leaving()){remainder=0;break;}
     }
 }
 void World::step(Control input){
@@ -79,6 +80,7 @@ void World::enter(Room room){
     }
     for(auto& lens:p.eyes)lens.alarm=0;
     p.ammo=std::min(ammoMax,p.ammo+int(s.balls.size()));
+    s.doorway=Play::Undecided;
     p.room=room;p.visits|=1u<<index(room);p.cart=false;p.locked=false;p.radio=false;
     p.drawer=false;
     s.clock={};s.hand={};s.pose={};s.pos=spawn(room);s.vel={};s.yaw=0.;steps=0.;
@@ -87,6 +89,18 @@ void World::enter(Room room){
     changed();collect();sound(Sound::Bell,s.pos,.5);
 }
 void World::checkExit(){
+    if(s.room()==Room::Chamber&&s.p.free){
+        if(s.pos.x<10.88)s.doorway=Play::Undecided;
+        if(s.doorway!=Play::Cleared){
+            if(s.pose.motion==Motion::Ground&&std::abs(s.pos.y)<1.64&&
+               (s.pos.x>gate-.64||(s.pos.x>11.52&&s.doorway==Play::Undecided))){
+                // Also cover a jump or stretch which lands beyond the threshold.
+                s.pos.x=std::min(s.pos.x,gate-.72);
+                s.doorway=Play::Ask;s.vel={};cancel();sound(Sound::Bell,s.pos,.38);
+            }
+            return;
+        }
+    }
     if(index(s.room())<index(Room::Collector)&&s.clock.door>.97&&s.pos.x>gate+.32&&
        std::abs(s.pos.y)<1.46&&s.pose.motion==Motion::Ground)
         enter(Room(index(s.room())+1));
@@ -166,6 +180,14 @@ bool World::act(Action a){
     if(s.paused)return false;
     if(s.intro()){if(a.type!=Action::Skip)return false;begin();return true;}
     if(!s.active())return false;
+    if(s.leaving()){
+        if(a.type!=Action::Stay&&a.type!=Action::Continue)return false;
+        s.doorway=a.type==Action::Stay?Play::Stayed:Play::Cleared;
+        if(s.doorway==Play::Stayed)say("The practice lift is back by the glass chamber.",3.);
+        else say("Walk through the door to the workshop.",2.);
+        s.hintAge=0.;return true;
+    }
+    if(a.type==Action::Stay||a.type==Action::Continue)return false;
     if(a.type==Action::LeaveTraining)return s.room()==Room::Training&&training();
     if(a.type==Action::Restart){s.message="Back at the safe spot.";recover();return true;}
     if(a.type==Action::Cancel){cancel();return true;}

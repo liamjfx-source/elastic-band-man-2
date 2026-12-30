@@ -124,7 +124,13 @@ struct Player {
         go(.1,2.49);go(3.62,2.49);
         use({Kind::Catch,Rig::Cuff});use({Kind::Second,Rig::Cuff});
         check(s().p.spare==1&&!tied(s().p,Rig::Cuff),"far-side interlock");
-        go(4,0);go(14.25,0,true);
+        go(4,0);
+        for(int i=0;i<120&&!s().leaving();++i)wait(.033,{X,true});
+        check(s().leaving(),"choice before practice ends");
+        auto foot=s().pos;
+        wait(.43,{X,true});
+        check(distance(s().pos,foot)==0.&&!w.act({Action::Jump}),"no walking through choice");
+        key(Action::Continue,.02);go(14.25,0,true);
         check(s().room()==Room::Workshop,"first doorway");
     }
     void bench(){

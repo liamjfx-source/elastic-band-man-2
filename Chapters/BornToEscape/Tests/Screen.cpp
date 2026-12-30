@@ -54,8 +54,13 @@ struct TouchCheck:EndToEnd {
         glass.feed(screen,in,0,false,{},true);direction.drive(w,in,time);
         audit();
     }
+    bool says(const std::string& text){
+        for(auto& item:screen.graphics)if(item.kind==Ink::Type&&item.words==text)return true;
+        return false;
+    }
     void actual(){
         direction.reset(w);tap(B::Skip);check(!s().intro(),"tap skips");
+        check(says("Use")&&!says("Jump")&&!says("Grip")&&!says("Stretch")&&!says("Loop"),"one featured reach");
         tap(B::Interact);tap(B::Interact);tap(B::Loop);
         tap(B::Interact);tap(B::Interact,.52);tap(B::Interact);tap(B::Interact,1.3);
         check(s().p.free,"touch cuff sequence");
@@ -69,6 +74,16 @@ struct TouchCheck:EndToEnd {
         glass.feed(screen,in,1,true,Point{900,305}*screen.units,true);
         check(in.move.x>.99&&in.run&&in.yaw>.01&&in.pitch>.01,"two fingers look and run");
         glass.release();
+        check(says("Stretch")&&!says("Pull"),"stretch label");
+        go(.17,-2.47);go(4.,-2.47);go(4.,0.);
+        wait(1.81,{X,true});check(s().leaving(),"touch stop");
+        tap(B::Back);check(!s().leaving(),"tap stay");
+        go(10.7,0);wait(.64,{X,true});check(s().leaving(),"touch re-enter");
+        audit();check(says("Stay")&&says("Go to workshop"),"both choices visible");
+        tap(B::Confirm);wait(.62,{X,true});check(s().room()==Room::Workshop,"tap go");
+        go(2.08,0);use(K::Drawer,.5);use(K::Balls);knot(Rig::Bench);use({K::Sling,Rig::Bench});audit();
+        check(says("Pull")&&!says("Stretch"),"sling label");
+        w.options.toggle=true;tap(B::Pull);check(says("Release")&&!says("Pull"),"tap-release mode");
     }
 };
 int main(){

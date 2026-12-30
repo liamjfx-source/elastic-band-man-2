@@ -14,6 +14,16 @@ struct Blocking {
 inline V carryPalm(const Play& s){return s.pos+aim(s.yaw)*.36+Y.spun(s.yaw)*.32+Z*1.153;}
 inline V spoolTip(const World& w){
     auto& s=w.state();auto& h=s.hand;V hand=carryPalm(s);
+    if(h.mode==Work::Selected){
+        // Pinch a spare from the separate wrist reel, then lift it and show it.
+        V reel=s.pos+V{.207,.19,.858}.spun(s.yaw);
+        double lift=ramp(.58-s.pose.reach,.032,.419);
+        hand=blend(reel,hand,lift)+Z*(.088*std::sin(pi*lift));
+    }
+    if(h.mode==Work::Draping){
+        double reach=ramp(.58-s.pose.reach,0.,.103)*ramp(s.pose.reach,0.,.226);
+        hand=blend(hand,s.pose.contact,reach);
+    }
     if(h.mode==Work::Wound){
         Pair pair=w.anchors(h.rig);
         V peg=h.reverse?pair.a:pair.b;

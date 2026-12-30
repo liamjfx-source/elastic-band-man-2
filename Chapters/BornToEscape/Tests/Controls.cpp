@@ -48,6 +48,11 @@ struct Session:Player {
         tap(B::Back);tap(B::Menu);
         if(skip)tap(B::Skip);else frames(45.);
         check(!s().intro()&&distance(initialView.eye,d.lens.eye)<.001,"identical shoulder handoff");
+        std::string hand=Director::glyph(device,B::Interact);
+        check(d.prompt.tip.objective=="Tap "+hand+" to reach through.","contextual clamp hint matches trigger");
+        tap(B::Jump);tap(B::Grip);
+        check(s().p.clamp&&!d.prompt.hint.empty()&&d.prompt.hint.find("once")!=std::string::npos,
+            "two unsuitable taps produce a one-tap hint");
         actOn(Kind::Vice);
         auto old=d.prompt.target;
         tap(B::Next);check(d.prompt.target!=old,"cycling");
@@ -66,6 +71,7 @@ struct Session:Player {
         check(s().pos.z>.39,"low mat");
         Input aimStick;aimStick.hold(B::Pull);
         frames(.26,aimStick);
+        check(d.prompt.tip.objective.find(Director::glyph(device,B::Pull))!=std::string::npos,"stretch action named");
         check(d.stretching&&d.arc.allowed&&distance(d.arc.first.centre,practicePad)<.01,"stretch landing marker");
         frames(2.34);check(horizontal(s().pos,practicePad)<.01,"land on pad");
         tap(B::Grip,1.83);
@@ -76,11 +82,20 @@ struct Session:Player {
     }
     void breakLens(){
         Input movement;movement.move=X;movement.run=true;
+        for(int i=0;i<int(4*hz)&&!s().leaving();++i)input(movement);
+        check(s().leaving(),"show workshop decision");
+        frames(.15,movement);tap(B::Back);
+        check(!s().leaving()&&s().room()==Room::Chamber,"stay to practise");
+        walk(10.64,0.);
+        for(int i=0;i<int(2*hz)&&!s().leaving();++i)input(movement);
+        check(s().leaving(),"repeat workshop decision");
+        frames(.12);tap(B::Confirm);
         for(int i=0;i<int(4*hz)&&s().room()==Room::Chamber;++i)input(movement);
         check(s().room()==Room::Workshop,"room boundary");
         walk(2.12,0.);
         actOn(Kind::Drawer,.55);actOn(Kind::Balls);
         pressLoop(Rig::Bench);actOn(Kind::Sling);
+        check(d.prompt.tip.objective.find(device==Device::Touch?"Pull":Director::glyph(device,B::Pull))!=std::string::npos,"correct draw verb");
         Input trigger;trigger.hold(B::Pull);
         frames(.75,trigger);d.focusLost(w);
         check(s().paused&&s().hand.mode==Work::Free,"focus loss never fires");

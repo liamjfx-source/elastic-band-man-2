@@ -1,5 +1,18 @@
 #include "BTEStage.h"
 namespace bte::art {
+namespace {
+// Emboss the same open cuff and hinge rivet on the panel and on the metal
+// cuff itself. Seen from the chamber, the gap opens upward in both places.
+void cuffMark(Mill& m,V p,double radius,Ink ink){
+    m.ring(p,X,radius,radius*.165,ink,22,2.295,7.12);
+    V hinge=p-Z*radius;
+    m.tube(hinge+X*.001,hinge-X*(radius*.115),radius*.257,ink,11);
+    for(double side:{-1.,1.}){
+        V tip=p+Y*side*radius*.672+Z*radius*.741;
+        m.bar(tip-X*.001,tip+Z*radius*.33-Y*side*radius*.17,radius*.34,radius*.32,ink);
+    }
+}
+}
 void shackle(Mill& m,V p,int side){
     auto hand=m.newPart("Solenoid cuff",[side,p](const Cue& c){
         double end=c.play.intro()?c.film.lock:c.p().free?0.:1.;
@@ -7,6 +20,11 @@ void shackle(Mill& m,V p,int side){
         return about(p,Z,side*(1.-compression)*1.12);
     });
     m.tube(p-Y*side*.14,p+Y*side*.18,.062,dark);
+    if(side<0){
+        m.tube(p-X*.019,p-X*.081,.077,bronze,17);
+        m.tube(p-X*.082,p-X*.086,.064,dark,17);
+        cuffMark(m,p-X*.088,.039,mint);
+    }
     hand.ring(p+X*.096,Y,.119,.031,brass,23,-2.,2.);
     for(double k:{-1.,1.})hand.tube(p+Z*k*.11,p+Z*k*.11+X*.104,.028,iron);
 }
@@ -131,7 +149,13 @@ void chamber(Mill& m){
     teacup(m,{1.929,-.826,.962});
     notepad(m,{1.744,1.012,.96});
     mechanism(m,Rig::Cuff);
-    tap(m,{1.664,.73,1.12},.085,mint);
+    auto button=m.newPart("Open cuff button",[](const Cue& q){
+        auto& r=q.play.mech(Rig::Cuff);
+        return Transform{X*(.026*ramp(.82-r.attempt,0,.08)*ramp(r.attempt,.38,.62))};
+    });
+    tap(button,{1.664,.73,1.12},.097,mint);
+    button.tube({1.619,.73,1.12},{1.598,.73,1.12},.073,jade,22);
+    cuffMark(button,{1.595,.73,1.12},.048,cream);
     m.plate({1.748,.73,1.065},{.145,.262,.213},iron,.018);
     auto moving=m.newPart("Reel ratchet",[](const Cue& q){return about({1.94,-1.51,1.06},Z,q.p().reel?1.9:0.);});
     loopSpool(moving,{1.94,-1.51,.96},.111,.194,lemon);
@@ -141,12 +165,25 @@ void chamber(Mill& m){
     m.tube(post,post+Z*.18,.033,brass,14);
     auto first=m.newPart("First spare loop",[](const Cue& q){return hide(q.p().found);});
     for(int j=0;j<4;++j)first.ring(post+Z*(.16+j*.011),Z,.069,.006,lemon,18);
+    first.ring(post+Z*.122,Z,.082,.008,warm,23);
+    first.light(post+V{-.088,-.061,.256},0xffdb80,2.,.54);
     m.tube({1.72,-.97,.96},{1.72,-.97,1.113},.029,dark);
     auto handle=m.newPart("Clamp pivot",[](const Cue& q){return about({1.72,-.97,1.09},X,q.p().clamp?0.:-1.08);});
     handle.bar({1.72,-.97,1.1},{1.74,-1.163,1.159},.029,.027,brass,.005);
     handle.orb({1.72,-.97,1.099},.042,red);
     auto spare=m.newPart("Recessed service spool",[](const Cue& q){return hide(!q.p().found);});
     spiral(spare,post+Z*.025,post+Z*.137,.056,.007,9.,lemon);
+    // Two gouges are visible on hook two even when selected first.
+    auto fixed=pairFor(Rig::Cuff);
+    for(int j=0;j<=1;++j){
+        auto end=j?fixed.b:fixed.a;
+        V plate=end+V{-.126,0,-.072};
+        m.plate(plate,{.018,.119,.071},dark,.005);
+        for(int mark=0;mark<=j;++mark){
+            V notch=plate+V{-.011,.032*(mark-.5*j),0};
+            m.plate(notch,{.007,.012,.048},warm);
+        }
+    }
     m.tube({3.07,1.92,0},{3.07,1.92,1.05},.058,iron);
     auto safety=m.newPart("Safety dog",[](const Cue& q){return about({3.07,1.92,1.0},X,q.play.mech(Rig::Cuff).caught?.82:0.);});
     wheel(safety,{3.07,1.92,1.0},-X,.154,jade);

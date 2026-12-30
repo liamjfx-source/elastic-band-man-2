@@ -100,7 +100,7 @@ void World::lessonObjects(){
     fittings(Rig::Cushion);fittings(Rig::Practice);
     node(K::Test,spot[index(Lesson::Tie)],"Test the foam pad");
     if(s.down(Camera::Target))node(K::Rewind,{3.45,7.6,1.076},"Raise target again");
-    node(id(Lesson::Reach),spot[0],"Stretch to the switch",4.26);
+    node(id(Lesson::Reach),spot[0],"Reach for the switch",4.26);
     node(K::Hook,spot[3],"Swing over the foam",5.74);
     node(id(Lesson::Rebound),spot[4],"Plant hands and spring back",2.18);
     node(id(Lesson::Roll),spot[5],"Roll under the arch",1.75);
@@ -163,7 +163,7 @@ Tip World::lessonHint()const{
     if(loaded(s.hand.mode)||s.hand.rig==Rig::Practice)return shotTip(Rig::Practice);
     if(s.hand.rig==Rig::Cushion)return bindTip(Rig::Cushion,"A good tie holds the pad back.");
     switch(Lesson(t.choose)){
-    case Lesson::Reach:return {"Stretch to the high switch.",id(Lesson::Reach),"Use it from behind the stripe."};
+    case Lesson::Reach:return {"Reach for the high switch.",id(Lesson::Reach),"Use it from behind the stripe."};
     case Lesson::Jump:return {"Jump onto the low mat.",{},"Run towards the yellow pad and jump."};
     case Lesson::Stretch:return {"Aim a stretch at the gold circle.",{},"Hold until the landing ring is clear, then release."};
     case Lesson::Swing:return {"Swing from the high bar.",Kind::Hook,"Start on the round mat."};

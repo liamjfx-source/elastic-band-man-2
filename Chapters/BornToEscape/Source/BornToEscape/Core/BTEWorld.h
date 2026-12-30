@@ -40,7 +40,10 @@ struct Play {
     double angle=0;
     bool movingChest=false;
     bool paused=false;
-    int gesture=0;
+    // Leaving the practice wing is an explicit, non-persistent choice.
+    enum Exit { Undecided, Ask, Stayed, Cleared };
+    Exit doorway=Undecided;
+    bool leaving()const{return room()==Room::Chamber&&doorway==Ask;}
     bool intro()const{return movie<duration;}
     bool active()const{return !intro()&&!paused&&!recover&&!lesson.direction;}
     Room room()const{return p.room;}
@@ -56,7 +59,7 @@ struct Tip {
 };
 struct Sight {V start,dir;double reach=0,angle=0;bool active=false;};
 struct Action {
-    enum Type : uint8_t { Use, Select, Cancel, Untie, Draw, Loose, Jump, Grapple, Skip, Restart, Assist, Rotate, Pause, LeaveTraining };
+    enum Type : uint8_t { Use, Select, Cancel, Untie, Draw, Loose, Jump, Grapple, Skip, Restart, Assist, Rotate, Pause, LeaveTraining, Stay, Continue };
     Type type=Use;
     Key key{};
 };

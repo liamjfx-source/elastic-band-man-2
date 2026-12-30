@@ -3,7 +3,7 @@ namespace bte {
 const char* Director::glyph(Device d,Button b){
     static constexpr const char* marks[][3]{
         {"E","Y","Use"},{"Q","RB","Loop"},{"Space","A","Jump"},{"RMB","LB","Grip"},
-        {"LMB","RT","Pull"},{"F","LT","Line up"},{"R","B","Back"},{"Tab","Right","Next"},
+        {"LMB","RT","Stretch"},{"F","LT","Line up"},{"R","B","Back"},{"Tab","Right","Next"},
         {"Shift+Tab","Left","Prev"},{"C","R3","Face"},{"Esc","Menu","Pause"},{"Enter","A","Skip"},
         {"H","Up","Hint"},{"Enter","A","OK"},{"Up","Up","Up"},{"Down","Down","Down"},
         {"Left","Left","Left"},{"Right","Right","Right"},{"Enter","A","Play"},

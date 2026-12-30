@@ -96,7 +96,6 @@ Blocking directCoil(const World& w,const Director& d){
             point+=aim(5.*pi*h.wound)*r*ease(h.wound*2.);
             if(h.wound>.98)point=(h.reverse?post.a:post.b)-X*r;
         }
-        if(h.mode==Work::Draping&&reach>0)point=blend(point,m.contact,reach);
         a.place(1,point);a.nod=-.122;
     }else if(reach>0.){
         int hand=(cuff||(m.contact-s.pos).dot(Y.spun(a.yaw))>0.)?1:0;

@@ -121,7 +121,7 @@ void ABTEPlayer::LostFocus()
 void ABTEPlayer::CaptureMode()
 {
     auto& S=*Session;
-    const bool Show=S.bTitle||S.Pad.menu.open||!S.Hold.IsEmpty();
+    const bool Show=S.bTitle||S.Pad.menu.open||S.Game.state().leaving()||!S.Hold.IsEmpty();
     if(bShowMouseCursor==Show&&S.bShowCursor==Show&&S.bInitialFrame==false)return;
     S.bShowCursor=Show;bShowMouseCursor=Show;
     if(Show)

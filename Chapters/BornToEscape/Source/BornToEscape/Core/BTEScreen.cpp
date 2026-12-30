@@ -91,7 +91,8 @@ void Layout::pause(const World& w,const Director& d){
         for(int i=0;i<10;++i){
             double y=195.+i*44;
             box({x-276,y-4.,99.,32},slate,1.,5.);
-            type({x-226,y},glyph(d,actions[i]),18,83,honey,A::Middle,true);
+            type({x-226,y},actions[i]==B::Pull&&d.device==Device::Touch?"Stretch / Pull":glyph(d,actions[i]),
+                 18,83,honey,A::Middle,true);
             type({x-156,y},help[i],18.,429,chalk,A::Left);
         }
         return;
@@ -160,6 +161,44 @@ void Layout::compass(const World& w,const Director& d){
         result={width*.5+f*v.dot(right)/depth,height*.5-f*v.dot(up)/depth};
         return result.x>12.&&result.y>12.&&result.x<width-12.&&result.y<height-12.;
     };
+    if(s.room()==Room::Chamber&&!s.p.free&&!s.recover){
+        Point p{};
+        if(s.p.clamp&&!s.p.found&&project({1.76,-1.2,1.15},p)){
+            // Outline the independent spare. Do not suggest a stick gesture.
+            ring(p,24.,5.1,dark,.9);ring(p,24.,2.4,honey);
+        }
+        if(task(s.hand.mode)){
+            auto pair=w.anchors(Rig::Cuff);
+            for(int i=0;i<2;++i){
+                if(!project((i?pair.b:pair.a)+Z*.183,p))continue;
+                bool next=ui.tip.key.kind==(i?Kind::Second:Kind::First);
+                disc(p,13.,dark,.96);ring(p,13.,2.,next?honey:silver);
+                type(p+Point{0,-8.},std::to_string(i+1),16.,20.,next?honey:chalk,A::Middle,true);
+            }
+        }
+        if(ui.target.kind==Kind::Release&&s.safe(Rig::Cuff)&&project({1.595,.73,1.12},p)){
+            ring(p,23,5.,dark,.9);ring(p,23,2.5,green);
+        }
+    }
+    if(s.room()==Room::Chamber&&s.p.free&&s.pos.x<8.86){
+        for(int k:{0,1}){
+            Point c{};
+            if(!project(k?V{gate,0,2.85}:practiceLift+Z*1.61,c)||
+               c.x<72||c.x>width-82||c.y<192||c.y>height-238)continue;
+            box({c.x-58,c.y-19,116,38},dark,.9,6.);
+            if(k){
+                box({c.x-44,c.y-11,17,22},chalk);
+                box({c.x-41,c.y-8,11,19},dark);
+                line({c.x-35,c.y},{c.x-20,c.y},2.,green);
+                for(double v:{-4.,4.})line({c.x-24,c.y+v},{c.x-20,c.y},2.,green);
+            }else{
+                ring({c.x-35,c.y},10.,2.,honey);disc({c.x-35,c.y},4.,honey);
+                line({c.x-18,c.y-8},{c.x-18,c.y+7},2.,honey);
+                for(double v:{-4.,4.})line({c.x-18+v,c.y+3},{c.x-18,c.y+7},2.,honey);
+            }
+            type({c.x+17.,c.y-9.},k?"Exit":"Practice",17.,69.,k?green:honey,A::Middle,true);
+        }
+    }
     if(ui.marker&&!loaded(s.hand.mode)&&!d.stretching){
         Point p;bool shown=project(ui.guidePoint,p);
         if(!shown||p.x<61||p.x>width-61||p.y<128||p.y>height-142){
@@ -238,12 +277,15 @@ void Layout::touchPad(const World& w,const Director& d){
     pad({width-92.,27.,65.,51.},"II",B::Menu,dark,chalk);
     pad({width-170.,27.,65.,51.},"?",B::ToggleHint,dark,chalk);
     pad({width-92.,88.,65.,51.},"Face",B::Center,dark,chalk);
-    if(!shot&&!d.stretching&&s.hand.mode==Work::Free){
+    const bool locked=s.room()==Room::Chamber&&!s.p.free;
+    if(!shot&&!d.stretching&&s.hand.mode==Work::Free&&!locked){
         pad({width-130.,height-101.,94.,67.},"Jump",B::Jump,slate,chalk);
         if(d.prompt.nearby>1)pad({width-279.,height-100.,108.,58.},"Next",B::Next,dark,silver);
         pad({width-126.,height-194.,91.,68.},"Grip",B::Grip,slate,chalk);
     }
-    if(s.hand.mode==Work::Free||s.hand.mode==Work::Placing)
+    if(locked&&s.hand.mode==Work::Free&&d.prompt.nearby>1)
+        pad({width-130.,height-101.,94.,67.},"Next",B::Next,dark,silver);
+    if((s.hand.mode==Work::Free&&(!locked||s.p.spare))||s.hand.mode==Work::Placing)
         pad({width-270.,height-191.,96.,61.},s.hand.mode==Work::Placing?"Turn":"Loop",B::Loop,slate,honey);
     if(task(s.hand.mode)){
         pad({width-130.,height-102.,94.,62.},"Next",B::Next,slate,silver);
@@ -251,10 +293,10 @@ void Layout::touchPad(const World& w,const Director& d){
     }
     if(shot||d.stretching||s.hand.mode!=Work::Free)pad({width-135.,height-277.,105.,58.},"Cancel",B::Back,dark,chalk);
     if(shot&&s.hand.rig!=Rig::Giant&&w.options.assist)pad({width-275.,height-193.,114.,68.},"Line up",B::Aim,dark,honey);
-    if(shot||d.stretching)
-        pad({width-151.,height-115.,118.,78.},d.stretching?"Stretch":s.hand.mode==Work::Drawing?"Release":"Pull",B::Pull,honey,dark);
+    if(shot)
+        pad({width-151.,height-115.,118.,78.},w.options.toggle&&s.hand.mode==Work::Drawing?"Release":"Pull",B::Pull,honey,dark);
     else if(s.hand.mode==Work::Free&&!(s.room()==Room::Chamber&&!s.p.free))
-        pad({width-269.,height-277.,112.,58.},"Stretch",B::Pull,dark,silver);
+        pad({width-269.,height-277.,112.,58.},"Stretch",B::Pull,d.stretching?honey:dark,d.stretching?dark:silver);
 }
 void Layout::overlay(const World& w,const Director& d,const Intro& status){
     const auto& ui=d.prompt;auto& s=w.state();
@@ -302,6 +344,8 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
     }
     if(!artist&&!radio){
         std::string say=s.messageAge>0?s.message:ui.hint;
+        // Two wrong gestures are a request for help even during the first card.
+        if(s.p.clamp&&s.room()==Room::Chamber&&!ui.hint.empty()&&!s.recover)say=ui.hint;
         bool big=say==firstGoal;
         if(!say.empty()){
             double sw=std::min(touchMode?width-557.:width*.61,699.);
@@ -322,6 +366,7 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
         }else if(s.hand.rig!=Rig::None){
             auto q=w.quality(s.hand.rig,s.hand.guided);
             caption=q==Tension::Sound?"=   Good tension":q==Tension::Loose?"~   Slack":q==Tension::Excess?"!   Too tight":"X   Blocked";
+            if(s.hand.rig==Rig::Cuff)caption=s.hand.mode==Work::Wound?"Still armed   /   Secure the loop":"Still armed   /   Wind the loose end";
         }
         if(!caption.empty()){
             double y=(artist||radio)?height-111.:height-135.;
@@ -336,6 +381,18 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
         if(!touchMode)label=key+"    "+label;
         double span=std::min(width-(touchMode?580.:222.),std::max(292.,215.+label.size()*6.2));
         pad({centre-span*.5,height-86.,span,56.},label,ui.button,green,dark);
+        if(touchMode&&ui.button==B::Interact){
+            // Round palm, four fingers and a thumb. The button remains labelled.
+            Point at{centre-span*.5+31.,height-55.};
+            disc(at,10.,dark);
+            for(int j=0;j<4;++j){
+                Point q=at+Point{-7.5+5.*j,-4.};
+                Point tip=q-Point{0,j==1?12.:j==3?7.:10.};
+                line(q,tip,3.8,dark);disc(tip,1.9,dark);
+            }
+            line(at-Point{7.,-3.},at-Point{14.,4.},5.,dark);
+            disc(at-Point{14.,4.},2.5,dark);
+        }
     }else if(!touchMode){
         std::string cue=s.hand.mode==Work::Placing?glyph(d,B::Loop)+"   Rotate":
            s.room()==Room::Pursuit&&s.pos.x>21.&&s.pos.z>-5.?glyph(d,B::Pull)+"   Aim a stretch":
@@ -364,6 +421,17 @@ void Layout::render(const World& w,const Director& d,const Intro& info){
     if(info.title)title(info,d);
     else if(s.paused)pause(w,d);
     else if(s.intro())film(w,d,info);
+    else if(s.leaving()){
+        double cx=width*.5,cy=height*.5;
+        bool touch=d.device==Device::Touch;
+        box({0,0,width,height},dark,.52);
+        box({cx-305,cy-125,610,250},dark,.962,18.);
+        type({cx,cy-98},"Leaving ends practice. Stay or go?",29.*w.options.textScale,560.,chalk,A::Middle,true);
+        type({cx,cy-35},"Your loops and practice stamps are safe.",20.*w.options.textScale,538.,green,A::Middle);
+        pad({cx-260,cy+33,247,62},touch?"Stay":glyph(d,B::Back)+"   Stay",B::Back,slate,chalk);
+        pad({cx+13,cy+33,247,62},touch?"Go to workshop":glyph(d,B::Confirm)+"   Go to workshop",
+            B::Confirm,honey,dark);
+    }
     else overlay(w,d,info);
     if(!info.notice.empty()&&!s.intro()&&(info.warning||s.paused||info.title||s.messageAge<=0.)){
         auto y=info.warning?height*.336:12.;

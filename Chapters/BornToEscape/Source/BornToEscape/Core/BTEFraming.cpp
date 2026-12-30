@@ -116,6 +116,27 @@ void Director::updatePrompt(const World& w){
     for(const auto& k:w.nodes())if(w.reachable(k))++ui.nearby;
     ui.focusable=n&&w.reachable(*n);
     if(ui.focusable)ui.action=w.verb(ui.target);
+    // Select the label after the input mode and the gesture are known. The
+    // physical trigger is shared. The on-screen verbs are deliberately distinct.
+    const auto name=[&](Button b){return std::string(glyph(device,b));};
+    const bool touch=device==Device::Touch;
+    const bool reachForLoop=ui.target.kind==Kind::Vice&&s.p.clamp&&ui.focusable;
+    if(reachForLoop){
+        ui.tip.objective="Tap "+name(Button::Interact)+" to reach through.";
+        ui.tip.extra=touch?"Tap the hand button once.":"Tap "+name(Button::Interact)+" once. Your arm reaches for the clamp.";
+        if(touch)ui.action="Use";
+    }
+    if(ui.target.kind==Kind::Release&&s.safe(Rig::Cuff))
+        ui.tip.extra="Find the open cuff. Tap "+name(Button::Interact)+".";
+    if(ui.target.kind==Kind::Drill&&ui.target.item==index(Lesson::Reach))
+        ui.tip.objective="Tap "+name(Button::Interact)+" to reach the switch.";
+    if((s.room()==Room::Training&&s.lesson.choose==index(Lesson::Stretch)&&idle(s))||
+       (s.room()==Room::Pursuit&&s.pos.x>22.28&&s.pos.x<27.91&&s.pos.z> -2.&&idle(s))){
+        const std::string key=name(Button::Pull);
+        ui.tip.objective=(w.options.toggle?"Tap ":"Hold ")+key+" to aim a stretch.";
+        ui.tip.extra=(touch?"Drag to aim. ":"Aim for the landing ring. ")+
+            (w.options.toggle?"Tap "+key+" again.":"Let go of "+key+" to fly.");
+    }
     auto* guideNode=w.get(ui.tip.key);
     if(guideNode&&s.hand.mode!=Work::Placing){
         ui.marker=true;ui.guidePoint=guideNode->p;
@@ -125,19 +146,33 @@ void Director::updatePrompt(const World& w){
         if(s.lesson.choose==index(Lesson::Stretch)){ui.marker=true;ui.guidePoint=practicePad+Z*.12;}
         if(s.lesson.choose==index(Lesson::Jump)){ui.marker=true;ui.guidePoint={4.89,0,.69};}
     }else if(s.room()==Room::Pursuit){ui.marker=true;ui.guidePoint={45.,0,2.26};}
+    if(selected&&n&&ui.focusable){ui.marker=true;ui.guidePoint=n->p;}
     if(s.hand.mode==Work::Free&&!selected&&ui.tip.chooseLoop){
         ui.action="Choose a spare loop";ui.button=Button::Loop;ui.focusable=false;ui.target={};
     }else if(loaded(s.hand.mode)){
         ui.button=Button::Pull;
-        ui.action=s.hand.mode!=Work::Drawing?(w.options.toggle?"Tap to pull":"Hold to pull"):
-            (w.options.toggle?"Tap to release":"Release to launch");
+        std::string key=touch?"Pull":name(Button::Pull);
+        bool drawing=s.hand.mode==Work::Drawing;
+        ui.action=drawing?(w.options.toggle?"Tap to release":"Let go to launch"):
+            (w.options.toggle?"Tap to pull":"Hold to pull");
+        if(s.hand.rig!=Rig::Giant){
+            ui.tip.objective=w.options.toggle?
+                (drawing?"Aim, then tap "+(touch?std::string("Release"):key)+".":"Tap "+key+" to pull."):
+                (drawing?"Aim the dots. Let go to fire.":"Hold "+key+", aim, then let go.");
+            ui.tip.extra=w.options.toggle?"Wait for the arc to grow. Cancel keeps the ball.":
+                "Keep holding until the dots reach farther. Cancel keeps the ball.";
+        }
     }else if(stretching){
         ui.button=Button::Pull;
-        ui.action=arc.allowed?"Launch to the ring":"Find a clear landing";
+        ui.action=arc.allowed?(w.options.toggle?"Tap again to fly":"Let go to fly"):"Find a clear landing";
+        ui.tip.objective=arc.allowed?
+            (w.options.toggle?"Tap "+name(Button::Pull)+" again to fly.":"Let go of "+name(Button::Pull)+" to fly."):
+            "Aim at a clear landing.";
+        ui.tip.extra=touch?"Drag to aim. Cancel to stay here.":"Move your view to place the landing ring.";
     }else if(ui.focusable&&ui.target.kind==Kind::Hook)ui.button=Button::Grip;
     else if(ui.focusable&&isEnd(ui.target.kind)&&s.hand.mode==Work::Free&&!tied(s.p,n->rig()))
         ui.button=Button::Loop;
-    if((help||(w.options.hints&&(w.failures()>=2||s.hintAge>14.)))&&!s.recover)ui.hint=ui.tip.extra;
+    if((help||(w.options.hints&&(w.failures()>=2||s.hintAge>14.||(reachForLoop&&attempts>=2))))&&!s.recover)ui.hint=ui.tip.extra;
     if(s.hand.mode==Work::Placing){ui.action=w.canPlace()?"Place chest":"Find open ground";ui.button=Button::Interact;}
 }
 }

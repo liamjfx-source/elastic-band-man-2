@@ -185,6 +185,16 @@ void Mill::egg(V p,V r,Ink ink,int n,int m){
 void Mill::orb(V p,double r,Ink ink,int n){egg(p,{r,r,r},ink,n,std::max(4,n*2/3));}
 void Mill::line(const std::vector<V>& path,double radius,Ink ink,int n,bool loop){
     int count=int(path.size());if(count<2)return;
+    // When a wrist reaches a guide exactly, that span momentarily vanishes.
+    // Only build tube frames from distinct consecutive points.
+    for(int i=1;i<count+int(loop);++i){
+        if((path[i%count]-path[i-1]).len2()>1.e-14)continue;
+        std::vector<V> unique;
+        for(auto p:path)if(unique.empty()||(p-unique.back()).len2()>1.e-14)unique.push_back(p);
+        if(loop&&unique.size()>1&&(unique.front()-unique.back()).len2()<=1.e-14)unique.pop_back();
+        if(unique.size()>=size_t(2+int(loop)))line(unique,radius,ink,n,loop);
+        return;
+    }
     if(detail==0)n=std::min(n,5);
     if(detail==1)n=std::min(n,radius*local.scale<.018?4:6);
     auto& m=batch().sections[ink.finish];V side{};double alongLen=0.;

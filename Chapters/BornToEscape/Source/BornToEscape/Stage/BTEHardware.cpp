@@ -111,10 +111,7 @@ void rubber(Mill& m,const World& w,Rig r){
     auto start=pair.a,end=pair.b;
     double size=r==Rig::Giant?.044:.009;
     bool drawing=loaded(h.mode)&&h.rig==r;
-    V palm=carryPalm(s);
-    if(h.rig==r&&!placed)end=palm;
-    if(placed&&h.mode==Work::Wound&&h.rig==r)
-        end=blend(palm,end,ease(h.wound*2.));
+    if(h.rig==r&&!linkage.tied)end=spoolTip(w);
     double ripple=linkage.ring*.036*std::sin(linkage.ring*74.);
     for(double k:{-1.,1.}){
         V a=start+Z*k*size,b=end+Z*k*size;
@@ -139,7 +136,7 @@ void rubber(Mill& m,const World& w,Rig r){
 void animated(Mill& m,const World& w){
     const auto& s=w.state();
     for(size_t i=0;i<rigs;++i)if(rigRoom(asRig(i))==s.room())rubber(m,w,asRig(i));
-    if(s.hand.mode==Work::Selected)m.ring(carryPalm(s),Y.spun(s.yaw),.11,.011,lemon);
+    if(s.hand.mode==Work::Selected)m.ring(spoolTip(w),Y.spun(s.yaw),.11,.011,lemon);
     for(auto& b:s.balls)m.orb(b.p,ballR,azure,13);
     auto watchCone=w.scan();
     if(watchCone.active){
