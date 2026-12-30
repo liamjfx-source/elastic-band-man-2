@@ -211,7 +211,7 @@ void navigator(Mill& m,Transform base){
 void presenter(Mill& m){
     perform(m,reporter,{{13.05,0,0}},[](const Cue& c){
         Manner s;
-        if(c.t>7.)s.shift.z=-40.;
+        if(c.t>=7.&&c.t<returnToReporter)s.shift.z=-40.;
         s.turn=.049*std::sin(3.4*c.t);
         s.nod=.041*std::sin(4.51*c.t)+.064*c.vocal;
         s.stoop=.038;
@@ -220,7 +220,7 @@ void presenter(Mill& m){
         s.jaw=c.vocal;s.blink=blink(c.t,1.91);
         return s;
     });
-    auto lamp=m.newPart("Truck light",[](const Cue& c){return hide(c.t>7.);},false);
+    auto lamp=m.newPart("Truck light",[](const Cue& c){return hide(c.t>=7.&&c.t<returnToReporter);},false);
     lamp.light({11.66,-.84,2.51},0xffe1b8,137.,3.45,{1.,.48,-.612},42.);
     lamp.light({14.22,.853,2.12},0x9cddff,84.,2.65);
 }
@@ -230,7 +230,7 @@ void labCast(Mill& m){
     using namespace cast;
     // Keep both camera splines clear of the personnel. The technician's
     // right palm meets the cylindrical wall opposite Coil's copied gesture.
-    perform(m,technician,{{.842,-1.618,0},spin(Z,-.942),.962},[](const Cue& c){
+    perform(m,technician,{{1.262,-1.59,0},spin(Z,-.844),.962},[](const Cue& c){
         Manner s;
         if(c.t<6.87||c.t>=26.86){s.shift.z=-50.;return s;}
         double retreat=c.film.retreat,step=1.62*retreat;
@@ -244,7 +244,7 @@ void labCast(Mill& m){
         s.tilt=-.033;s.nod=-.082+.034*std::sin(c.t*1.991);
         s.wrist[0]=back+V{-.234,-.254,.991};
         s.wrist[1]=back+V{-.33,.263,1.018};
-        raise(s,1,c.film.tech,handshake(c.t,15.28));
+        raise(s,0,c.film.tech,handshake(c.t,15.28));
         s.blink=blink(c.t,1.109);
         return s;
     });
@@ -253,9 +253,13 @@ void labCast(Mill& m){
         if(c.t<6.87||c.t>=26.86){s.shift.z=-50.;return s;}
         double v=c.film.voss,order=ramp(c.t,20.,20.93);
         s.stoop=.094+.236*v;
-        s.turn=-.147+.486*order;s.nod=-.079-.201*v;
-        s.wrist[0]=V{-.324,-.235,1.129};
-        s.wrist[1]=blend(V{-.308,.276,1.041},{-.793,.209,1.526-.526*order},v);
+        // Half-step to the side of the chamber as the two hands meet.
+        double away=ramp(c.t,12.26,13.96)*(1.-ramp(c.t,19.54,20.78));
+        s.shift=V{.83,-.218,0}*away;
+        for(int j:{0,1})s.feet[j]+=s.shift+V{.19*(j?1.:-1.),0,.064}*std::sin(pi*away);
+        s.turn=-.147+.486*order+.47*away;s.nod=-.079-.201*v;
+        s.wrist[0]=s.shift+V{-.324,-.235,1.129};
+        s.wrist[1]=s.shift+blend(V{-.308,.276,1.041},{-.793,.209,1.526-.526*order},v);
         s.palm[0]=order*v;s.blink=blink(c.t,.019);
         s.jaw=order*v*(.44+.42*std::sin(c.t*24.));
         return s;

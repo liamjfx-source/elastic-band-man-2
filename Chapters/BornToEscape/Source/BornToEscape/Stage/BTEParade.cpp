@@ -193,7 +193,7 @@ void parade(Mill& m,bool studio){
             auto close=m.newPart("They close ranks",[side](const Cue& c){
                 if(!c.p().joined)return Transform{{0,side*.155,0}};
                 double open=ease(c.play.clock.crowd);
-                double clear=ramp(c.play.pos.x,15.795,17.25);
+                double clear=ramp(c.play.pos.x,19.64,20.94);
                 return Transform{{0,side*(1.612*open*(1.-clear)-.078*clear),0}};
             });
             for(int i=0;i<2;++i){

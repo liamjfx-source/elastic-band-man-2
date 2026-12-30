@@ -222,7 +222,11 @@ Key World::focus(V eye,V forward,bool guided)const{
 }
 V World::cameraSafe(V from,V wanted)const{
     double t=1.;
-    for(const auto& o:solids)if(o.body||o.type==Mount::View){
+    // A walkable surface is still a camera occluder. Do not pull a boom
+    // through a deck when aiming high, even after rotation or smoothing.
+    const double plane=support(from)+.195;
+    if(from.z>=plane&&wanted.z<plane)wanted.z=plane;
+    for(const auto& o:solids)if(o.body||o.type==Mount::View||o.type==Mount::Deck){
         auto h=slab(from,wanted,o.box.grow(.095));
         if(h)t=std::min(t,std::max(.0,h.t-.04));
     }

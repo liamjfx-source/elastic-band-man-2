@@ -17,9 +17,9 @@ void Director::orbit(const World& w,double dt){
     if(s.room()==Room::Crossing){
         double u=s.clock.travel;
         V center=feet+Z*.91;
-        double turn=w.options.lowerMotion?.48:blend(-1.02,.52,ease(u));
-        V eye=center+V{-5.15,2.01,1.78}.spun(turn+yaw);
-        lens=translateLens({eye,center+X*1.94,68.},offset);return;
+        double turn=w.options.lowerMotion?.11:blend(-.86,.41,ease(u));
+        V eye=center+V{-7.57,2.36,1.643}.spun(turn+yaw);
+        lens=translateLens({eye,center+X*.31+Z*.243,65.},offset);return;
     }
     bool slingMode=loaded(s.hand.mode);
     V pivot=feet+Z*1.31;
@@ -29,7 +29,7 @@ void Director::orbit(const World& w,double dt){
     if(slingMode){
         spin=s.hand.yaw*.91;elevation=clamp(s.hand.pitch*.43-.174,-.24,.29);
         distanceBack=1.78;side=.725;FOV=64.;
-        if(s.hand.rig==Rig::Giant){elevation=.41;distanceBack=3.87;FOV=81.;}
+        if(s.hand.rig==Rig::Giant){elevation=.108;distanceBack=4.21;FOV=91.;}
     }
     if(stretching){elevation=-.245;distanceBack=3.89;FOV=80.;}
     if(s.lesson.direction){elevation=-.26;distanceBack=1.58;}
@@ -49,10 +49,24 @@ void Director::orbit(const World& w,double dt){
     V look=pivot+forward*4.52+Z*.21;
     if(slingMode){
         look=w.launchSpot()+aim(s.hand.yaw,s.hand.pitch*.71)*6.1;
-        if(s.hand.rig==Rig::Giant)look=w.launchSpot()+V{6.,0,5.3};
+        if(s.hand.rig==Rig::Giant)look=w.launchSpot()+V{3.8,0,2.37};
     }
     if(stretching)look=blend(look,aimHere+Z*.61,.68);
     if(s.pose.motion==Motion::Giant&&s.pose.duration>0)look=pivot+aim(spin,clamp(s.vel.z-g*s.pose.elapsed,-5.,4.)*.085)*4.;
+    if(s.room()==Room::Bridge&&s.p.joined&&!s.p.offer&&horizontal(feet,guide)<3.25
+           &&zoomHome<=0&&s.pose.motion==Motion::Ground){
+        // Keep the gap through the greeters clear for Arthur's return wave.
+        V toward=(guide-feet).flat().unit();
+        if(toward.len2()<.1)toward=X;
+        V flank=Z.cross(toward);
+        double kneel=s.p.met?ramp(s.clock.wave,0.,.82):0.;
+        if(s.p.waved)kneel=1.;
+        if(feet.x<guide.x-.12){
+            safeEye=w.cameraSafe(pivot,feet-toward*1.742+flank*1.062+Z*(1.64-.27*kneel));
+            look=blend(feet,guide,.82)-flank*.185+Z*(1.412-.351*kneel);
+            FOV=57.;
+        }
+    }
     Lens dest=translateLens({safeEye,look,FOV},offset);
     if(dt>0&&dt<.1&&distance(lens.eye,dest.eye)<2.68){
         double a=1.-std::exp(-dt*18.);

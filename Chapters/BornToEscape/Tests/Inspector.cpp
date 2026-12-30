@@ -1,4 +1,5 @@
-#include "Player.h"
+#include "Finish.h"
+#include <iomanip>
 #include "Stage/BTEStage.h"
 #include <iostream>
 using namespace bte;
@@ -11,7 +12,7 @@ template<class T>void stream(std::ofstream& out,const std::vector<T>& values){
     out.write(reinterpret_cast<const char*>(&count),4);
     out.write(reinterpret_cast<const char*>(values.data()),sizeof(T)*count);
 }
-void dump(const char* path,const SetPieces& scene,const Cue& cue){
+void dump(const char* path,const SetPieces& scene,const Cue& cue,V offset={}){
     std::ofstream out(path,std::ios::binary);
     if(!out)throw std::runtime_error("Choose a writable development output");
     std::vector<Packed> verts;
@@ -23,7 +24,7 @@ void dump(const char* path,const SetPieces& scene,const Cue& cue){
         for(auto& [style,mesh]:group.sections){
             auto base=uint32_t(verts.size());
             for(const auto& v:mesh.vertices){
-                V p=xf.point(v.p),n=xf.basis.turn(v.n);uint32_t c=v.rgb;
+                V p=xf.point(v.p)-offset,n=xf.basis.turn(v.n);uint32_t c=v.rgb;
                 verts.push_back({{float(p.x),float(p.y),float(p.z)},
                     {float(n.x),float(n.y),float(n.z)},{float(v.u),float(v.v)},
                     {float((c>>16)&255)/255.f,float((c>>8)&255)/255.f,float(c&255)/255.f,float(index(style))}});
@@ -32,7 +33,7 @@ void dump(const char* path,const SetPieces& scene,const Cue& cue){
             for(uint32_t i:mesh.indices)target.push_back(i+base);
         }
         for(const auto& light:group.lights){
-            auto at=xf.point(light.at),dir=xf.basis.turn(light.direction);
+            auto at=xf.point(light.at)-offset,dir=xf.basis.turn(light.direction);
             auto c=light.tint;
             lamps.push_back({{float(at.x),float(at.y),float(at.z)},float(light.lumens),
                 {float((c>>16)&255)/255.f,float((c>>8)&255)/255.f,float(c&255)/255.f},
@@ -46,7 +47,84 @@ void dump(const char* path,const SetPieces& scene,const Cue& cue){
              <<" dynamic="<<b.dynamic<<" lights="<<b.lights<<"\n";
 }
 }
-int main(){
+void keypoints(){
+    std::ofstream lenses("PortableBuild/views.tsv");
+    lenses<<std::setprecision(8);
+    run::EndToEnd r;r.continuous=true;
+    Production art;std::string prior="";
+    Director d;d.reset(r.w);
+    auto image=[&](std::string name,const World& w){
+        art.scene.clear();
+        if(w.state().intro())art.prologue();else art.build(w.state().room());
+        SetPieces moving;art.moving(w,moving);
+        for(auto& g:moving)art.scene.push_back(std::move(g));
+        V p=origin(w.state().room());
+        auto lens=d.lens;
+        if(name=="news"){
+            dump("PortableBuild/feed.mesh",art.scene,cueFor(w,.76),p);
+            const auto& a=broadcastLens;
+            V eye=a.eye-p,look=a.look-p;
+            lenses<<"feed\t"<<eye.x<<"\t"<<eye.y<<"\t"<<eye.z<<"\t"<<look.x<<"\t"
+                  <<look.y<<"\t"<<look.z<<"\t"<<a.fov<<"\n";
+        }
+        dump(("PortableBuild/"+name+".mesh").c_str(),art.scene,cueFor(w,.34),p);
+        auto tab=[&](V x){lenses<<"\t"<<x.x<<"\t"<<x.y<<"\t"<<x.z;};
+        lenses<<name;tab(lens.eye-p);tab(lens.look-p);lenses<<"\t"<<lens.fov<<"\n";
+    };
+    auto at=[&](const char* name,bool now){if(now&&prior!=name){image(name,r.w);prior=name;}};
+    r.capture=[&](run::Player& player){
+        auto& s=player.s();auto& p=s.p;auto& c=s.clock;
+        d.track(player.w,1./30.);
+        if(s.intro()){
+            const double t=s.movie;
+            for(auto point:std::vector<std::pair<double,const char*>>{
+                {1.04,"storm"},{3.45,"swing"},{5.34,"reporter"},{8.1,"assembly"},{11.12,"winding"},
+                {16.8,"greeting"},{19.8,"answer"},{23.68,"order"},{28.83,"march"},{33.48,"signal"},
+                {37.14,"banner"},{39.05,"television"},{40.9,"news"},{43.41,"return"}})
+                at(point.second,t>=point.first&&t<point.first+.05);
+            return;
+        }
+        switch(s.room()){
+        case Room::Chamber:at("slot",!p.free&&s.mech(Rig::Cuff).stops==0&&s.mech(Rig::Cuff).tied);break;
+        case Room::Workshop:at("camera",s.down(Camera::Door)&&s.p.eyes[0].spin>1.42);break;
+        case Room::Press:at("press",s.mech(Rig::West).stops==1&&s.mech(Rig::East).fires==1&&c.cart>.971);break;
+        case Room::Laser:at("laser",s.safe(Rig::Laser)&&s.pos.x>3.72);break;
+        case Room::Fan:at("fan",s.safe(Rig::Blower)&&s.pos.x>5.01);break;
+        case Room::Flood:at("flood",c.water>.861);break;
+        case Room::Current:at("current",s.safe(Rig::Platform)&&s.pos.x>2.74);break;
+        case Room::Furnace:at("furnace",s.pos.x>1.4);break;
+        case Room::Lift:at("lift",s.pos.z>2.47);break;
+        case Room::Archive:at("records",p.archive);break;
+        case Room::Collector:
+            if(p.boss.phase==Boss::Exposed&&p.boss.stage==0)at("plug",true);
+            else if(p.boss.phase==Boss::NetOut&&!p.boss.stage&&p.boss.clock>.47)at("net",true);
+            else if(s.hand.rig==Rig::Giant&&s.hand.draw>.941)at("giant",true);
+            else if(s.pose.motion==Motion::Giant&&s.pose.elapsed>1.03)at("rooflight",true);
+            break;
+        case Room::Pursuit:
+            if(s.pos.x<7.)at("chase",s.pos.x>4.);
+            if(s.pos.x>20.)at("pursuit",s.pos.x>23.37);
+            break;
+        case Room::Bridge:
+            if(!p.joined)at("cables",s.pos.x>3.87);
+            if(p.joined&&!p.met)at("bravo",c.crowd>.975);
+            if(p.met&&!p.waved)at("welcome",c.wave>.88);
+            break;
+        case Room::Crossing:
+            if(c.travel<.57)at("atsea",c.travel>.472);
+            else at("ashore",c.travel>.906);
+            break;
+        case Room::Island:
+            if(!p.home.owned)at("cove",s.pos.x>4.121);
+            else if(p.home.chest&&p.home.stash)at("camp",true);
+            break;
+        default:break;
+        }
+    };
+    r.lab(false,true);r.collector();r.skyline();r.bridge();r.home();
+}
+int main(int argc,char** argv){
+    if(argc==2&&std::string(argv[1])=="route"){keypoints();return 0;}
     run::Player player;auto& w=player.w;
     {
         SetPieces set;Mill lab(set);

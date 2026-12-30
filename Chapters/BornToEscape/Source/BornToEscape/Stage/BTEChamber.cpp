@@ -47,7 +47,7 @@ void chassis(Mill& m){
         V a=V{-.14,0,0}+aim(angle)*1.52;
         m.tube(a,a+Z*3.42,.041,iron,12);
         for(double z:{.06,1.43,3.24})m.tube(a+Z*z,a+Z*(z+.083),.065,brass,10);
-        if(k<4){
+        if(k<7){
             V b=aim(angle+pi*.25)*1.49-X*.14;
             m.quad(a,b,b+Z*3.3,a+Z*3.3,clear);
         }

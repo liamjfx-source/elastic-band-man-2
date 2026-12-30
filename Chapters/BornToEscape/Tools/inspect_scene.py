@@ -69,7 +69,7 @@ void main(){p=a;normal=n;st=uv;paint=colour;gl_Position=vp*vec4(a,1.);}
 FRAG = """#version 330
 in vec3 p,normal;in vec2 st;in vec4 paint;
 out vec4 frag;
-uniform vec3 eye;uniform int count;uniform vec4 lamps[96];
+uniform vec3 eye;uniform float dawn;uniform int count;uniform vec4 lamps[96];
 uniform sampler2D grain;uniform sampler2DShadow castA,castB;uniform mat4 A,B;uniform int ka,kb;
 float tex(vec2 u){return texture(grain,u).x;}
 float blurred(vec2 v){return tex(v)*.6+tex(v*3.1)*.24+tex(v*8.)*.16;}
@@ -117,7 +117,17 @@ void main(){
  if(style==13)C+=col*.786*vec3(.7,1.05,1.3);
  if(style==15||style==16)C+=(style==16?4.51:2.48)*col;
  if(style==20||style==21)C+=col;
- if(style==19)C+=vec3(.04,.09,.145);
+ if(style==19){
+   col=col*vec3(.61,1.2,1.4);gloss=.198;
+   C+=vec3(.016,.057,.092);
+   vec3 r=reflect(-V,N);
+   float slope=clamp(.32+r.z*.64,0.,1.);
+   C+=mix(vec3(.23,.34,.49),vec3(.52,.71,.8),dawn)*(.274+.159*slope);
+ }
+ if(dawn>.01&&style!=15&&style!=16&&style!=13){
+   vec3 L=normalize(vec3(.67,-.75,.36));
+   C+=dawn*col*(max(dot(N,L),0.)*vec3(1.65,1.12,.754)+vec3(.29,.351,.43));
+ }
  for(int i=0;i<count;i++){
    vec4 a=lamps[i*3],b=lamps[i*3+1],d=lamps[i*3+2];
    vec3 ray=a.xyz-p;float l=length(ray);
@@ -137,7 +147,9 @@ void main(){
  float fres=pow(1.-max(0.,dot(N,V)),4.);
  vec3 R=reflect(-V,N);
  C+=vec3(.115,.181,.218)*(m*.45+fres*.9)*(1.+max(0.,R.z)*.5);
- float fog=1.-exp(-length(eye-p)*.012);C=mix(C,vec3(.083,.138,.17),fog);
+ float fog=1.-exp(-length(eye-p)*mix(.009,.0034,dawn));
+ if(style==15||style==13)fog*=.48;
+ C=mix(C,mix(vec3(.05,.092,.154),vec3(.74,.76,.74),dawn),fog);
  C*=1.13;
  C=clamp((C*(2.51*C+.03))/(C*(2.43*C+.59)+.14),0.,1.);
  frag=vec4(pow(C,vec3(1./2.2)),alpha);
@@ -165,13 +177,17 @@ class Preview:
             a.compare_func = "<="
         self.resources = []
 
-    def load(self, data):
+    def load(self, data, focus=None):
         for resource in self.resources:
             resource.release()
         self.resources = []
         c = self.ctx
         c.enable(gl.DEPTH_TEST)
         vertices, indices, glass, lights = data
+        if focus is not None and len(lights):
+            centre = np.array(focus, float)
+            score = np.sqrt(lights[:, 3])/(9+((lights[:, :3]-centre)**2).sum(axis=1))
+            lights = lights[np.argsort(-score, kind="stable")]
         lights = lights[:32]
         vb, ib = c.buffer(vertices), c.buffer(indices)
         b = [(vb, "3f 3f 2f 4f", "a", "n", "uv", "colour")]
@@ -205,7 +221,8 @@ class Preview:
             self.casters[j].use(j+1)
         self.out.use()
 
-    def render(self, eye, target, fov):
+    def render(self, eye, target, fov, dawn=0.):
+        self.program['dawn'] = dawn
         self.out.use()
         self.out.clear(.126, .183, .218, 1., depth=1.)
         self.program["vp"].write(look(eye, target, fov, self.size[0]/self.size[1]))
@@ -229,9 +246,17 @@ def tag(img, title):
 
 
 if __name__ == "__main__":
-    render = Preview((1280, 720))
-    for name in sys.argv[1:] or VIEWS:
-        render.load(mesh(OUT / (name+".mesh")))
+    route = "--route" in sys.argv
+    render = Preview((960, 540) if route else (1280, 720))
+    if route:
+        shots = {}
+        for record in (OUT/"views.tsv").read_text().splitlines():
+            name,*data = record.split()
+            row = list(map(float,data))
+            shots[name] = [(name+"_live",row[:3],row[3:6],row[6])]
+        VIEWS = shots
+    for name in [a for a in sys.argv[1:] if a!="--route"] or VIEWS:
+        render.load(mesh(OUT / (name+".mesh")),VIEWS[name][0][2] if route else None)
         for label, cam, point, lens in VIEWS[name]:
-            shot = render.render(cam, point, lens)
+            shot = render.render(cam, point, lens, 1. if name in ["camp","cove","ashore","atsea"] else 0.)
             tag(shot, label).save(OUT / (label+".png"))

@@ -190,7 +190,8 @@ bool ABTEStudio::Shoot(const bte::World& W,const bte::Director& Pad,FString& Err
     }
     if(S.movie>=38.56&&S.movie-Scenery->LastCapture>=(W.options.simple?.079:.033))
     {
-        auto News=bte::worldLens(bte::frame(38.699,W.options.lowerMotion));
+        const auto News=S.movie<bte::returnToReporter ?
+            bte::worldLens(bte::frame(38.699,W.options.lowerMotion)):bte::broadcastLens;
         Feed->SetWorldLocationAndRotation(BTEUnits::Point(News.eye),BTEUnits::Normal(News.look-News.eye).Rotation());
         Feed->FOVAngle=float(News.fov);Feed->CaptureScene();Scenery->LastCapture=S.movie;
     }

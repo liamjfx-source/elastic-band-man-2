@@ -7,7 +7,7 @@ Limits World::area()const{
     case Room::Bridge:return {-1.8,26.,-5.2,5.2};
     case Room::Crossing:return {-2.3,2.3,-.88,.88};
     case Room::Island:return {-.9,39.,-16.,16.};
-    case Room::Collector:return {-1.6,14.7,-5.8,5.8};
+    case Room::Collector:return {-1.6,14.7,-4.8,4.8};
     default:return {-1.6,14.75,-4.8,4.8};
     }
 }
@@ -21,6 +21,10 @@ void World::layout(){
         for(double j:{-1.,1.})obstacle({gate,j*3.21,2.92},{.42,3.44,6});
         obstacle({gate,0,4.89},{.42,3.,3.24});
         if(s.clock.door<.99)obstacle({gate,0,1.65+3.4*ease(s.clock.door)},{.28,3.06,3.3},Mount::Latch);
+    }
+    if(r==Room::Collector){
+        for(double side:{-1.,1.})obstacle({6.5,5.*side,3.},{19,.4,6});
+        obstacle({-1.8,0,3.},{.4,10,6});
     }
     if(r==Room::Chamber){
         obstacle({2.035,0,.46},{.98,3.39,.92},Mount::Furniture);

@@ -6,6 +6,7 @@
   "Plugins": [
     {"Name":"AndroidFileServer","Enabled":false},
     {"Name":"ProceduralMeshComponent","Enabled":true},
+    {"Name":"ACLPlugin","Enabled":true},
     {"Name":"EditorScriptingUtilities","Enabled":true,"TargetAllowList":["Editor"]},
     {"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]},
     {"Name":"SequencerScripting","Enabled":true,"TargetAllowList":["Editor"]}
