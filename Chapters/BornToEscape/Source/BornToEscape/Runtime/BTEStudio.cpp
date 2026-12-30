@@ -224,7 +224,7 @@ bool ABTEStudio::Present(const bte::World& W,const bte::Director& Pad,double Voc
             Item->ClearAllMeshSections();
             Item->SetVisibility(false);
         }
-        Prep.Changes.clear();
+        Prep.Changes.clear();Prep.Previous.clear();
         Prep.LastCapture=-100.;
         Fixed.Reset();Prep.Mode=Code;Prep.Quality=Quality;
         Prep.LastRoom=-99;
@@ -258,6 +258,7 @@ bool ABTEStudio::Present(const bte::World& W,const bte::Director& Pad,double Voc
         }
         else if(Item->IsVisible())Item->SetVisibility(false);
     }
+    Prep.Previous.swap(Prep.Changes);
     Prep.Stage.moving(W,Prep.Changes,Quality);
     if(!withinLimits(budget(Prep.Changes),Quality,true))
     {
@@ -271,8 +272,20 @@ bool ABTEStudio::Present(const bte::World& W,const bte::Director& Pad,double Voc
         auto T=G.animate?G.animate(Cue):Transform{};
         auto* Item=Contact[I].Get();
         Item->SetWorldTransform(T.scale>0.?Pose(T):FTransform::Identity);
-        Write(*Item,G,Surfaces);
-        if(T.scale<=0.)Item->SetVisibility(false);
+        const auto* Old=size_t(I)<Prep.Previous.size()?&Prep.Previous[size_t(I)]:nullptr;
+        const auto Plan=contactUpload(Item->IsRegistered()?Old:nullptr,G);
+        if(Plan.replace)Write(*Item,G,Surfaces);
+        else if(Plan.vertices)
+        {
+            int32 Slot=0;
+            for(const auto& [Style,MeshData]:G.sections)
+            {
+                if(Plan.changed(Style))Prep.Uploads.Send(*Item,Slot,MeshData);
+                ++Slot;
+            }
+        }
+        const bool Visible=T.scale>0.&&!G.sections.empty();
+        if(Item->IsVisible()!=Visible)Item->SetVisibility(Visible);
     }
     for(int32 I=Count;I<Contact.Num();++I)Contact[I]->SetVisibility(false);
     Illuminate(W,Pad,Vocal);

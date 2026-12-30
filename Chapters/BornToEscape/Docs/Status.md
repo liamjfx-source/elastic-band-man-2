@@ -185,3 +185,9 @@ GCC Linux check passed, including 57 disk, selection and exit checks against tem
 The right hand gradually uncurls all twelve digit joints from the same four original chains. The index leads, followed by the rest of the hand, with the full palm facing back towards the technician and later Arthur. The cold authoring audit checks those chains, and the adapter copies their rest rotations on the game thread. No bone additions, face changes, new materials or modifications to the approved packages.
 
 Rebuilt the portable route and scene suites under GCC with shadow warnings, undefined macro checks and RTTI disabled. They passed. The chapter's cold rig check, palm orientation, mesh weighting and actual performance on screen require the approved Unreal recipient. Private rehearsal AC checks the direction and timing without displaying the donor.
+
+## Checkpoint AF · send only what moves
+
+Live contacts keep one previous small geometry buffer. An exact per-finish comparison distinguishes a new section layout, a deformation with the same triangles, and an unchanged section. Transform, lamp and visibility updates remain independent. New topology still takes the complete upload path. A new room or quality change clears the history.
+
+In 17,066 portable frame samples the planner chose 3,003 cold or rebuilt sections, 12,711 deformation updates and 9,902 unchanged sections. It omitted 7,170,385 of 15,839,952 moving source vertices. The regression compared all fields of each omitted vertex, including tiny changes, and exercised removed geometry, material swaps, shadow and winding changes. The full strict GCC run passed. This is a source work count. GPU time and UE frame time have not been measured.

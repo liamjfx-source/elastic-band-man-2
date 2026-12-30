@@ -224,8 +224,8 @@
     "55c552d74b1f8a84455e6b6ae7ad36ecab7895f1c78a48d2d817e152559fb2a0"
   ],
   "Source/BornToEscape/Runtime/BTEScenery.h": [
-    462,
-    "c2ab2556174eb67a02d9998016930c19c0daa08e711c57e9ef36d1081a613b63"
+    1422,
+    "84925294c43716c647ca3d677e2348e9a48e9b21c9ed606bcc48eb95a641b28d"
   ],
   "Source/BornToEscape/Runtime/BTESound.cpp": [
     9394,
@@ -236,8 +236,8 @@
     "b84a91baba74ddce8772164842a9dd95c16b3167aaeadb5b26485b4a196f66e1"
   ],
   "Source/BornToEscape/Runtime/BTEStudio.cpp": [
-    12314,
-    "238190c938dc366e8358083faf067ca627d4f07ce9f07d80813a608fae643778"
+    12897,
+    "f7b4dc4117c48b5e0f16c640ba7000c5c40590de55ed41c31e6a2bbfa548f39a"
   ],
   "Source/BornToEscape/Runtime/BTEStudio.h": [
     1972,
@@ -278,6 +278,10 @@
   "Source/BornToEscape/Stage/BTECollector.cpp": [
     13619,
     "cd5829fd26dd06364a100a590f0704966aab94b7391618729a9dd8ce748458f9"
+  ],
+  "Source/BornToEscape/Stage/BTEContact.h": [
+    1377,
+    "94a311fb531663e4e783af82e4db4a38ed3d178bc37d0815167b570e123b77e0"
   ],
   "Source/BornToEscape/Stage/BTECove.h": [
     1089,
