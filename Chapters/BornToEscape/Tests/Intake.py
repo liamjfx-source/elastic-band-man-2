@@ -17,6 +17,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"Tools"))
 import contract
+import attest
 import stage
 import prepare
 import pin
@@ -55,6 +56,29 @@ def public():
     edges[mesh]=acl+["/Script/Engine","/Engine/Default"]
     edges[contract.GAME+"/Surfaces/M_TV"]=[contract.FEED]
     test(contract.validate_edges(edges)==2,"expected closure")
+    # Schema consistency only. Exercise a deliberately synthetic dictionary
+    # in memory without producing author, cold or gameplay receipts.
+    recipe=contract.read(ROOT/"Assets/Broadcast.v1.json")
+    spec=stage.NATIVE["rig"]
+    bones=["root","pelvis","spine_01","spine_02","spine_03","neck_01","head"]
+    bones.extend(a+"_"+side for a in ("clavicle","upperarm","lowerarm","hand","thigh","calf","foot")
+                 for side in ("l","r"))
+    bones.extend(f"{finger}_0{n}_r" for n in range(1,4) for finger in ("index","middle","ring","thumb"))
+    bones+=[f"schema{x}" for x in range(spec["bones"]-len(bones))]
+    clips={k.rsplit("/",1)[1]:1 for k,v in hero.items() if v=="AnimSequence"}
+    rig=dict(bones=bones,morphs=spec["morphs"],material=spec["palette"],poses=clips)
+    source=dict(engine="5.9.schema-test",level=contract.MAP,packages={k:None for k in packages})
+    sequence=dict(fps=100,end=4500,channels=7,key_count=7*len(recipe["camera"]),director=contract.MAP+".schema")
+    fixture=dict(engine=source["engine"],packages=source["packages"],edges=edges,character=rig,
+                 compression={k:[1,v] for k,v in stage.NATIVE["acl"].items()},sequence=sequence,
+                 media=dict(sounds=45,textures=54,styles=23))
+    test(attest.report(source,fixture)["references"]==156,"report schema")
+    for variant in (dict(engine="5.8"),dict(compression={}),dict(packages={}),
+                    dict(edges={**edges,mesh:[*acl,other]}),dict(character={**rig,"poses":{}}),
+                    dict(character={**rig,"bones":bones[1:]}),dict(character={**rig,"material":"other"}),
+                    dict(sequence={**sequence,"key_count":1}),dict(sequence={**sequence,"director":other}),
+                    dict(media={})):
+        refuse(lambda:attest.report(source,{**fixture,**variant}),"inconsistent report "+next(iter(variant)))
     check=lambda e: lambda: contract.validate_edges(e)
     for target,link in [(mesh,other),(mesh,"/Game/LocalTown/Sky"),(other,"/Game/Unlisted"),
                        (other,"/Game/Characters/ClassicCoil/SK_Coil"),(other,acl[1]),
@@ -80,7 +104,7 @@ def public():
         else:
             refuse(lambda: stage.clean(link),"link instead of export")
     print(f"Source checks {len(code)} recipient inputs, 2 pinned headers, {len(packages)} planned assets, "
-          f"{len(hero)} donor entries, 10 negative closure cases. No UE load.")
+          f"{len(hero)} donor entries, 10 negative closure cases and 10 report inconsistencies. No UE load.")
 
 
 def scratch(library,archive):

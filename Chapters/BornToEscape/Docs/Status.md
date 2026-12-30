@@ -4,14 +4,14 @@ Source baseline `d9c05423107ecd788f1c29ef9ad9746e66d75e17`. All work is within t
 
 | State | Scope |
 |---|---|
-| Implemented | Standalone game mode, portable chapter from film to first home, practice lift, approved character adapters, twenty-three finishes, lab, city, bridge, crossing and island scene generators |
-| Partially implemented | Production art review, mobile detail tier, scriptable verification of the UE recipient and final import procedure |
-| Tested | Private reference manifest, 18 timed news captions and eleven cuts. GCC tests now link the campaign, interface, animation direction and every scene, including traversal of both city branches |
-| Awaiting native verification | All Unreal paths including Sequencer bindings, graphics, held pose, material, character, audio and controller tests |
-| Blocked locally | This environment lacks the approved private model packages and UE 5.9. No native pass or promotion claimed |
-| Remaining work | Geometry inspection, performance tuning, native adapter review and gated handoff |
+| Implemented in source | Standalone game, film, ten encounters, optional practice, Collector, both city routes, Freedom Bridge, crossing, base building, placement, storage, sleep, expansion and recovery. Approved-rig adapter, procedural scenery and finishes, sound, controls, captions, journal, staging, authoring and observation code. |
+| Partially assessed | Scenic composition, lighting and animation through portable inspection. The diagnostic renderer omits the private character. Production art quality and native timing remain open. |
+| Tested in the cloud | Reference and media pins, original track and captions, timeline, interactions, training, both escapes across three simulated inputs, settlement and two cold reads. Strict and instrumented C++20 suites on Linux. See AH for scope. |
+| Awaiting native verification | UE 5.9 target builds, private import, cold audit, D3D12 graphics and sound, original Coil in motion, cameras, captures, hardware input, performance, native recovery, save and exit. Real touch hardware and mobile budgets require separate evidence. |
+| Blocked locally | Neither Unreal Engine nor the approved binary donor is in this environment. The independent owner has the input list. |
+| Remaining work | Follow [the runbook](Native.md) on a separate recipient. Resolve any native findings in a fresh revision. No host promotion, legacy profile import, or real-world map connection is enabled. |
 
-This is a work in progress. No change to any live map or save.
+The entries below are chronological. Earlier package counts, save versions and partial milestones are historical. Use the latest pinned source and Media02 for a new attempt. No changes to a live map or save.
 
 ## Checkpoint B · first playable rules
 
@@ -197,3 +197,11 @@ In 17,066 portable frame samples the planner chose 3,003 cold or rebuilt section
 A non-shipping, opt-in -BTEObserve flag samples real changes after a successful presentation, plus canonical page checksums on confirmed writes and reads. It has no movement, commands, unlocks, test profiles, shortcuts or asset operations. Tools/receipt.py reads copies of private finished logs. It checks the first milestone or an explicitly selected QA route and one or more cold resumes. A valid alternative player route need not produce this exact QA trace.
 
 Both portable player routes fed the same observer. The tests covered a normal and skipped film, the workshop, optional practice, both escapes, improved home and a fresh reader. The parser rejected 46 incomplete cases. The full strict GCC suite passed. Simulated inputs and syntax cases are not Windows sessions or evidence of native success.
+
+## Checkpoint AH · standalone delivery
+
+Added deterministic packet creation and a clean extraction check, a Git-free recipient manifest check, cold file and report comparison from the trusted source directory, [native steps](Native.md) and [player controls](Controls.md). None changes the game, the two shared headers or the 110 inputs in the recipient. Confirm the separately supplied SHA-256 before running any extracted code. There is no private character, voice, recording, editor output or player data in the source packet.
+
+Strict GCC 14 Linux and a second build with undefined-behaviour checks, no recovery, libstdc++ assertions, shadow and undefined macro warnings, and RTTI disabled passed for the portable implementation. Each opening path ran 3,411 checks. The six continuous input runs covered keyboard, Xbox and touch logic on both routes. The extended runs included 14 of 14 practice stations. Additional checks covered 119 suspensions, 19,836 interrupted writes, 8,465 safe frame samples, 57 slot and exit checks and 46 incomplete observation cases. Two fresh processes restored generation 42, including the extended home, shelter, exact inventory, respawn and canonical bytes. The private preparation check used the real four references and 98 cache members with a **text-only file-copy fixture** in place of any private hero operation. Ten dependency closure cases and ten inconsistent report cases were rejected. No native cold report was generated here.
+
+A separate 329.93 s cloud rehearsal at AC documents cue order, the sets, HUD, private speech and one route. It predates the later disk, hand and upload refinements and contains no private mesh. It remains separate from the source. Native results must be attached to the exact revision exercised, including any compatibility adaptation.

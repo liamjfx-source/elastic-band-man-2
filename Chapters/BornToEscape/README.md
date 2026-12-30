@@ -4,18 +4,18 @@ V2-BTE01 is an opt-in, independent Unreal 5.9 game project for chapter one. It s
 
 ## Development status
 
-See [the live checklist](Docs/Status.md). During development, only the steps marked tested have execution evidence. The first slice is the broadcast, first reach, cuff release and practical ball launcher.
+The isolated implementation covers the news, ten lab rooms, optional underground practice, the Collector, rooftop and canal escapes, Freedom Bridge, Arthur's boat, a first night and an expandable home. The portable checks reach both endings and cold restart. **No native Unreal or device pass is claimed.** Follow the [native runbook](Docs/Native.md) and [controls and acceptance routes](Docs/Controls.md). The [checklist](Docs/Status.md) separates current evidence from outstanding gates. The [private cloud review path](Docs/Rehearsal.md) omits the character mesh and cannot certify the native presentation.
 
 ## Private inputs
 
-Use an isolated checkout and Python 3.11+. Each input has an exact byte count and SHA-256 in [the intake manifest](Assets/Intake.v1.json). Store all four reference files under a private Library export directory. The two artwork files and assignment never enter the staged game. Only the user's recorded reporter and derived captions are required by the packaged runtime. The approved 47-bone Classic Coil is mandatory. Never replace it with a proxy or add facial features. Use a detached read-only export preserving the 31 listed Content paths from the approved donor. Exclude all other packages, saved data and maps.
+Use an isolated checkout and Python 3.11+. Each input has an exact byte count and SHA-256 in [the intake manifest](Assets/Intake.v1.json). Store all four reference files under a private Library export directory. The two artwork files and assignment never enter the staged game. Of the four references only the news recording, derived captions and speech envelope feed runtime content. Separate generated media and two independent dialogue takes come from the private Media02 packet. The approved 47-bone Classic Coil is mandatory. Never replace it with a proxy or add facial features. Use a detached read-only export preserving the 31 listed Content paths from the approved donor. Exclude all other packages, saved data and maps.
 
 Run from this directory.
 
-```sh
-python Tools/stage.py --library PRIVATE_REFERENCES
-python Tools/stage.py --library PRIVATE_REFERENCES --hero-export DETACHED_EXPORT --out NEW_RECIPIENT
-```
+~~~sh
+python -B -S Tools/stage.py --library PRIVATE_REFERENCES
+python -B -S Tools/stage.py --library PRIVATE_REFERENCES --hero-export DETACHED_EXPORT --out NEW_RECIPIENT
+~~~
 
 The first command checks the references and prints timed captions. The second constructs a new standalone recipient in an existing neutral parent outside this repository. An existing recipient, changed inputs or linked paths stop intake. The unchanged EB2 stretch planning and pose headers are copied into the recipient from the pinned checkout. Relative package paths for private dependencies remain unchanged in the recipient only. Game art and the camera belong in `/Game/BornToEscape/`.
 
@@ -32,10 +32,12 @@ No existing campaign entry point changes. Rollback is to leave this optional rec
 
 ## Portable campaign regressions
 
-From this directory, after creating PortableBuild as above, use GCC or Clang with C++20.
+From this directory use GCC or Clang with C++20 on Linux. For a standalone source packet, verify the clean extraction first, before creating PortableBuild. The native build only needs the verified recipient inputs. These optional portable tools stay in the source packet.
 
 ~~~sh
 make -s -j4 check
+# Separate, optional GCC run with undefined-behaviour checks
+make -s -j3 BUILD=PortableBuild/instrumented CXXFLAGS='-Wshadow -Wundef -fno-rtti -g1 -fsanitize=undefined -fno-sanitize-recover=all -D_GLIBCXX_ASSERTIONS' LDFLAGS='-fsanitize=undefined' check
 ~~~
 
 ## Instrument room and materials
