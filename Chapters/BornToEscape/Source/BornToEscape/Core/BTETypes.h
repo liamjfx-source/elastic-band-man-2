@@ -121,7 +121,7 @@ struct Boss {
 };
 struct Cabin {
     bool owned=false,tools=false,plan=false,packed=false,chest=false,stored=false,rested=false;
-    bool lantern=false,fire=false,expanded=false;
+    bool lantern=false,fire=false,expanded=false,roofed=false;
     int timber=0,stash=0,harvest=0,used=0;
     V at{},respawn{};
     double angle=0;
@@ -133,6 +133,9 @@ struct Progress {
     std::array<Watch,cameras> eyes{}; // surveillance only
     bool clamp=true,found=false,lamp=true,reel=false,notes=false,free=false;
     bool drawer=false,radio=false,fuse=false,cart=false,locked=false,photo=false;
+    // Exactly one brass pair. The locking jig can clip to either support.
+    bool cabinet=false,jig=false;
+    int tray=ammoMax;
     bool opened=false,drained=false,cover=false,archive=false,prototype=false,record=false;
     bool signalled=false,met=false,waved=false,offer=false,joined=false;
     uint32_t visits=1,lessons=0;
@@ -140,6 +143,7 @@ struct Progress {
 };
 struct SceneTime {
     double elapsed=0,door=0,cart=0,shutter=0,drawer=0,water=0,crowd=0,wave=0,travel=0;
+    double cabinet=0,transfer=0,feed=0;
     double attention=0,lift=0,alarm=0,flashAge=1.,rest=0,stepAside=0;
     bool flood=false,falling=false,danger=false;
     int hop=0,missedSockets=0;
@@ -191,12 +195,15 @@ inline Room rigRoom(Rig r){
 }
 inline V giantGrip(V seat,int side){return seat+V{.404,side?.358:-.358,0};}
 inline V collectorArm(int side){return {8.7,side?2.55:-2.55,1.45};}
-inline Pair pairFor(Rig r,double cart=0.){
+inline V repairCart(double position){return {4.14+1.69*ease(position),-2.54,0};}
+inline Pair pairFor(Rig r,double cart=0.,bool jig=false){
     switch(r){
     case Rig::Cushion:return {{3.6,-4.87,1.02},{3.6,-3.87,.43},{},false,false,.93};
     case Rig::Practice:return {{4.13,5.62,1.29},{4.13,7.22,1.29},{},false,true,1.24,Camera::Target};
     case Rig::Cuff:return {{1.78,-.58,1.08},{1.79,.38,1.14},{},false,false,.758};
-    case Rig::Bench:return {{3.87,-.8,1.29},{3.87,.8,1.29},{},false,true,1.24,Camera::Door};
+    case Rig::Bench:
+        if(jig)return {repairCart(cart)+V{0,-.58,1.32},repairCart(cart)+V{0,.58,1.32},{},false,true,.90,Camera::Door};
+        return {{3.87,-.8,1.29},{3.87,.8,1.29},{},false,true,1.24,Camera::Door};
     case Rig::West:return {{4.35,-2.63,1.03},{4.36,-1.97,.22},{},false,false,.85};
     case Rig::East:return {{4.35,2.63,1.03},{4.36,1.97,.22},{},false,false,.85};
     case Rig::Laser:return {{3.12,-2.32,1.05},{3.1,-1.24,.58},{},false,false,.92};

@@ -151,6 +151,22 @@ bool World::homeAction(const Node& n){
         }
         s.hand.mode=Work::Placing;s.movingChest=false;s.angle=0.;s.placement=candidate();
         say("Walk to open ground. Rotate, then place the chest.",4.2);break;
+    case K::Blueprint:
+        if(!h.expanded||!h.rested||h.roofed||!idle(s))return false;
+        s.awningPreview=true;fx=Sound::Page;say("A roof costs four timber. Put the plan away to cancel.",4.4);break;
+    case K::Fold:
+        if(!s.awningPreview)return false;
+        s.awningPreview=false;fx=Sound::Page;break;
+    case K::Plank:
+        if(!s.awningPreview||!h.expanded||!h.rested||h.roofed||!idle(s))return false;
+        if(h.timber<4){
+            s.awningPreview=false;collect();return reject("Pick up two bundles. Come back with four timber.");
+        }
+        for(int k:{-1,1})if(horizontal(canopyPost(k),s.pos)<.397)
+            return reject("Stand clear of the two roof posts.");
+        if(s.pos.z>.61)return reject("Stand on the grass first.");
+        s.awningPreview=false;h.timber-=4;h.used+=4;h.roofed=true;
+        fx=Sound::Hammer;say("A dry spot for the tools. Thanks, Arthur.",4.);break;
     case K::Move:
         if(!h.chest)return false;
         s.hand.mode=Work::Placing;s.movingChest=true;s.angle=h.angle;s.placement=candidate();fx=Sound::Slide;break;
@@ -185,6 +201,9 @@ bool World::homeAction(const Node& n){
 }
 void World::settlement(){
     if(s.pos.z<-.71){fail(Cause::Water,"Back to the jetty. Your things are safe.");return;}
+    if(s.awningPreview&&(!idle(s)||horizontal(s.pos,canopyPlan)>2.46)){
+        s.awningPreview=false;say("Roof plan put away. You kept your timber.");
+    }
     if(s.p.home.rested)s.clock.wave+=tick;
 }
 }

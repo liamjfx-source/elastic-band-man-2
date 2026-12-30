@@ -130,6 +130,11 @@ void vise(Mill& m,V p){
         m.plate(jaw-X*.061*side+Z*.062,{.011,.2,.054},iron);
         for(int i=0;i<11;++i)m.tube(jaw+V{-.068*side,.017*i-.091,.041},jaw+V{-.068*side,.017*i-.078,.08},.002,steel,4);
     }
+    // The leading screw side has lost the paint around the jaws and housing.
+    if(m.detail>1)for(int j=0;j<21;++j){
+        V at=p+V{-.1683,-.072+noise(96+j)*.144,.106+noise(821+j)*.046};
+        m.tri(at,at+Y*(.004+noise(j+5)*.011),at+Z*(.002+noise(j+1)*.004),j%3?zinc:dark);
+    }
     V grip=p-X*.243+Z*.144;
     m.tube(grip,p+Z*.144,.034,steel);
     m.tube(grip-X*.027,grip+X*.028,.043,bronze);
@@ -157,6 +162,10 @@ void wrenches(Mill& m,V p,double w){
     for(int j=0;j<10;++j){
         V a=originPt+Y*(w*(.22-.066*j))+Z*.26-X*.03;double k=1.28-.066*j;
         V b=a-Z*.351*k;
+        V shadow=X*.026+Y*.009-Z*.006;
+        m.tube(a+shadow,b+shadow,.026*k,dark,7);
+        m.tube(a+shadow+X*.003,a+shadow-X*.003,.044*k,dark,10);
+        m.ring(b+shadow,-X,.034*k,.014*k,dark,12,-.69,pi+.69);
         m.tube(a+X*.04,a-X*.033,.011,bronze,8);
         m.ring(a,X,.026*k,.009*k,zinc,12);
         m.bar(a-Z*.026*k,b+Z*.031*k,.035*k,.012,steel,.003);

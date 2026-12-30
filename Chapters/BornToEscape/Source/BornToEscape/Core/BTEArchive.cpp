@@ -4,7 +4,7 @@
 namespace bte::archive {
 namespace {
 constexpr uint32_t signature=0x31455442u;
-constexpr uint32_t version=2;
+constexpr uint32_t version=3;
 uint32_t crc(const uint8_t* p,size_t n){
     uint32_t c=~0u;
     while(n--){
@@ -42,7 +42,7 @@ struct Format {
     void walk(Snapshot& s,uint64_t& sequence){
         uint32_t app=signature,schema=version;
         fields(app,schema,sequence,s.revision,s.returnAt);
-        if(app!=signature||schema!=version||!sequence||sequence>0x7fffffffffffffffull)ok=false;
+        if(app!=signature||(schema!=version&&schema!=2)||!sequence||sequence>0x7fffffffffffffffull)ok=false;
         for(auto& n:s.setbacks)field(n);
         auto& p=s.progress;
         fields(p.room,p.spare,p.ammo,p.visits,p.lessons);
@@ -57,6 +57,9 @@ struct Format {
         auto& h=p.home;
         fields(h.owned,h.tools,h.plan,h.packed,h.chest,h.stored,h.rested,h.lantern,h.fire,
                h.expanded,h.timber,h.stash,h.harvest,h.used,h.at,h.respawn,h.angle);
+        // v2 ends here. The default fit is the original fixed workbench and open camp.
+        if(schema>=3)fields(p.cabinet,p.jig,p.tray,h.roofed);
+        else if(reading&&p.room==Room::Workshop)p.tray=ammoMax-p.ammo;
     }
 };
 }
@@ -65,7 +68,7 @@ bool milestone(const Progress& committed,const Play& current){
     if(p.room==Room::Training)return p.lessons!=committed.lessons;
     if(p.room!=committed.room||p.boss.stage!=committed.boss.stage||
        p.free!=committed.free||p.cover!=committed.cover||p.joined!=committed.joined||p.waved!=committed.waved||
-       p.offer!=committed.offer||p.archive!=committed.archive||p.found!=committed.found||
+       p.fuse!=committed.fuse||p.jig!=committed.jig||p.offer!=committed.offer||p.archive!=committed.archive||p.found!=committed.found||
        p.opened!=committed.opened||p.lessons!=committed.lessons)return true;
     for(size_t i=0;i<cameras;++i)if(p.eyes[i].dead!=committed.eyes[i].dead)return true;
     for(size_t i=0;i<rigs;++i)if(p.mechanisms[i].tied!=committed.mechanisms[i].tied||
@@ -82,6 +85,9 @@ bool valid(const Snapshot& d){
     if(p.spare<0||p.spare>capacity||p.ammo<0||p.ammo>ammoMax||p.boss.stage<0||p.boss.stage>2||
        p.boss.phase>Boss::Down||p.boss.clock!=0||!p.boss.tip.finite()||!p.boss.net.finite()||
        !p.boss.target.finite())return false;
+    if(p.tray<0||p.tray>ammoMax||(p.room!=Room::Workshop&&(p.jig||p.cabinet||p.tray!=ammoMax||p.radio))||
+       (p.room<Room::Workshop&&(p.fuse||p.drawer||p.ammo))||
+       (p.drawer&&p.room!=Room::Workshop&&p.room!=Room::Flood&&p.room!=Room::Bridge))return false;
     if((p.found&&p.clamp)||(p.free&&!p.found)||(p.room>Room::Chamber&&!p.free)||
         (p.room>Room::Workshop&&!broken(p,Camera::Door))||(p.room>Room::Flood&&!broken(p,Camera::Coolant))||
         (p.room>Room::Collector&&p.boss.phase!=Boss::Down)||(p.room>Room::Bridge&&!p.offer)||
@@ -125,7 +131,7 @@ bool valid(const Snapshot& d){
        !h.at.finite()||!h.respawn.finite()||!std::isfinite(h.angle)||std::abs(h.angle)>2*pi||
        (h.owned&&p.room!=Room::Island)||(h.packed&&h.chest)||((h.packed||h.chest)&&!h.owned)||
        (h.stash&&!h.chest)||(h.stored&&!h.chest)||(h.rested&&(!h.stored||!h.owned))||
-       (h.expanded&&!h.chest))return false;
+       (h.expanded&&!h.chest)||(h.roofed&&(!h.expanded||!h.rested)))return false;
     if((!h.owned&&(h.tools||h.harvest||h.fire))||(h.plan&&!h.tools)||
        ((h.packed||h.chest)&&!h.plan)||(h.stash&&!h.stored)||
        (!h.rested&&h.respawn.len2())||(!h.chest&&(h.at.len2()||h.angle))||
@@ -135,7 +141,7 @@ bool valid(const Snapshot& d){
         std::remainder(h.at.x,.25)!=0.||std::remainder(h.at.y,.25)!=0.))return false;
     int piles=0;
     for(int k=0;k<8;++k)piles+=(h.harvest>>k)&1;
-    if(h.used+h.timber+h.stash!=piles*2||h.used!=3*(int(h.packed||h.chest)+int(h.expanded)))return false;
+    if(h.used+h.timber+h.stash!=piles*2||h.used!=3*(int(h.packed||h.chest)+int(h.expanded))+4*int(h.roofed))return false;
     V expected=p.room==Room::Bridge&&p.joined?V{14.25,0,0}:spawn(p.room);
     // An older compatible page could have left the shutter down and
     // loaded on the roof. New pages use the protected point by the wheel.

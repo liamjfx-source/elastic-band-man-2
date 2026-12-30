@@ -15,7 +15,7 @@ struct Pilot:Player{
     ui::Glass tablet;
     ui::Layout surface;
     bool tapToHold=false;
-    bool reduced=false;
+    bool reduced=false,sideBench=false;
     int row=-1;
     std::function<void(Pilot&)> observer;
     void buttonAt(Input& in,B k,int finger){
@@ -171,7 +171,15 @@ struct Pilot:Player{
         check(s().leaving(),"practice optional");frames(.16);tap(B::Confirm);
         for(int i=0;i<3*hz&&s().room()==Room::Chamber;++i)walk(X,true);
         check(s().room()==Room::Workshop,"workshop entered");
-        go(2.12,0.);pick(K::Drawer,.65);pick(K::Balls);tie(Rig::Bench);draw(Rig::Bench);
+        go(2.12,0.);pick(K::Drawer,.65);pick(K::Balls);
+        if(sideBench){
+            pick(K::Bin);pick(K::Tap,.67);pick(K::Balls);pick(K::Drawer,.55);
+            pick(K::Cabinet,.51);pick(K::Fuse);pick(K::Cabinet,.51);
+            go(2.53,-1.496);pick(K::Fold,1.02);go(2.49,-2.493);pick(K::Trolley,1.65);
+            go(4.087,-2.551,true);
+            check(s().p.jig&&s().p.cart&&s().p.fuse,"flexible bench positions");
+        }
+        tie(Rig::Bench);draw(Rig::Bench);
         frames(1.55);check(s().down(Camera::Door)&&w.open(),"workshop rescue camera out");
     }
     void exit(Room room){
@@ -293,6 +301,18 @@ struct Pilot:Player{
         auto disk=archive::encode(w.snapshot(),14);World fresh;Snapshot saved;uint64_t seq=0;
         check(archive::decode(disk,saved,seq)&&fresh.resume(saved)&&seq==14,"separate new instance");
         check(archive::encode(fresh.snapshot(),seq)==disk&&distance(fresh.state().pos,sleepHere)<.001,"reload at camp");
+    }
+    void improve(){
+        go(14.1,-2.13);go(12.08,-2.871);pick({K::Branch,2});
+        go(13.71,-5.951);pick({K::Branch,4});
+        go(12.91,-1.866);pick(K::Expand);
+        go(13.68,5.783);pick({K::Branch,3});go(17.821,5.812);pick({K::Branch,5});
+        go(13.88,5.756);go(14.19,3.865);pick(K::Blueprint);
+        check(s().awningPreview,"optional lean-to preview");tap(B::Back);
+        check(!s().awningPreview&&s().p.home.timber==5,"preview refund");
+        pick(K::Blueprint);pick(K::Plank);
+        auto& h=s().p.home;
+        check(h.roofed&&h.timber==1&&h.stash==1&&h.used==10,"optional lean-to materials");
     }
     void complete(bool skip,bool road){
         boot(skip);rooms();robot();if(road)street();else roofs();freedom();settle();

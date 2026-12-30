@@ -51,7 +51,7 @@ void Director::steer(World& w,const Input& in,double dt){
     if(in.hit(B::ToggleHint))help=!help;
     if(in.hit(B::Back)){
         selected={};help=false;relax(w);
-        if(s.hand.mode!=Work::Free)w.act({Action::Cancel});
+        if(s.hand.mode!=Work::Free||s.awningPreview)w.act({Action::Cancel});
         return;
     }
     if(loaded(s.hand.mode)){

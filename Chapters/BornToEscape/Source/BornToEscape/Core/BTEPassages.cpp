@@ -125,6 +125,10 @@ void World::lateLayout(){
         auto& h=p.home;
         for(V tree:grove)obstacle(tree+V{0,-.088,2.155},{1.06,1.056,4.31},Mount::Solid);
         obstacle(benchHome+V{.38,0,-.499},{.86,2.228,.962},Mount::Furniture);
+        if(h.roofed){
+            for(int k:{-1,1})obstacle(canopyPost(k)+Z*1.203,{.116,.116,2.406},Mount::Solid);
+            obstacle({15.778,3.78,2.63},{1.884,2.909,.542},Mount::Solid);
+        }
         obstacle({19.18,2.98,.205},{1.458,1.455,.41},Mount::Furniture);
         for(int i:{-1,1})obstacle({17.615,-2.63+i*1.623,1.1},{4.52,.161,2.2});
         obstacle({19.894,-2.63,1.1},{.16,3.271,2.2});
@@ -221,11 +225,16 @@ void World::lateScene(){
         if(s.hand.mode==Work::Placing){
             node(K::Place,candidate()+Z*.648,"Place here",3.);break;
         }
+        if(s.awningPreview){
+            node(K::Plank,canopyPlan,h.timber<4?"Gather four timber":"Build roof for 4 timber");
+            node(K::Fold,canopyPlan-Y*.307,"Put plan away");break;
+        }
         if(!h.owned)node(K::Deed,deed,"Claim this plot");
         for(int i=0;i<8;++i)if(!(h.harvest&(1<<i)))node({K::Branch,i},woodPile[i]+Z*.246,"Gather timber");
-        node(K::Tools,benchHome-Y*.768,"Open the toolbox");
+        if(!h.tools)node(K::Tools,benchHome-Y*.768,"Open the toolbox");
         node(K::Light,benchHome+Y*.846+Z*.22,h.lantern?"Put out lantern":"Light lantern");
-        node(K::Plan,benchHome+Z*.037,"Choose storage blueprint");
+        if(!h.plan)node(K::Plan,benchHome+Z*.037,"Choose storage blueprint");
+        if(h.expanded&&h.rested&&!h.roofed)node(K::Blueprint,canopyPlan,"Preview a workbench roof");
         if(h.plan&&!h.chest)node(K::Build,benchHome-X*.08+Z*.132,h.packed?"Preview chest":"Craft storage chest");
         if(h.chest){
             node(K::Stow,h.at+Z*.662,"Store a piece of timber");

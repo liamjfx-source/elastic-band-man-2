@@ -198,7 +198,7 @@ void gym(Mill& m){
     m.type("ROLL",{15.634,4.36,1.54},-Y,Z,.2,cream,.87);
     mark(m,{20.1,4.35,0},"SQUEEZE",7);
     station(m,{4.13,6.42,0},3.43,1.25,petrol);
-    ballTray(m,Room::Workshop,{3.38,5.98,.728});
+    drawer(m,{3.38,5.98,.728},1.09,.58,petrol,true);
     auto posts=pairFor(Rig::Practice);
     bollard(m,posts.a,.96);bollard(m,posts.b,.96);
     supply(m,{3.821,5.09,.96});tap(m,{3.45,7.6,1.076},.068,jade);

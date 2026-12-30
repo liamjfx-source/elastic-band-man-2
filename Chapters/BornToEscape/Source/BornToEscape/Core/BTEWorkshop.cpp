@@ -23,14 +23,30 @@ void World::scene(){
     }
     if(s.room()==Room::Workshop){
         node(K::Drawer,{3.09-.45*ease(s.clock.drawer),-.53,.69},s.p.drawer?"Close drawer":"Open drawer");
-        if(s.clock.drawer>.91&&s.p.drawer)
-            node(K::Balls,{2.82,-.61,.83},"Take practice balls");
+        if(s.clock.drawer>.91&&s.p.drawer){
+            if(s.p.tray&&s.p.ammo<ammoMax)
+                node(K::Balls,{2.802,-.53,.821},"Take practice balls");
+            if(s.p.tray<ammoMax){
+                if(s.p.ammo)node(K::Bin,{2.676,-.89,.784},"Put one ball back");
+                node(K::Tap,{2.683,-.113,.78},"Restock from hopper");
+            }
+        }
+        node(K::Cabinet,{3.018-.45*ease(s.clock.cabinet),.62,.685},s.p.cabinet?"Close spares drawer":"Open spares drawer");
+        if(s.clock.cabinet>.96&&s.p.cabinet&&!s.p.fuse)
+            node(K::Fuse,{2.784,.62,.739},"Take the fuse");
         node(K::Spool,{3.39,-1.19,1.17},"Refill spare loops");
         node(K::ToggleLamp,{3.45,1.23,1.14},s.p.lamp?"Switch lamp off":"Switch lamp on");
         node(K::Radio,{3.61,1.56,1.12},s.p.radio?"Quiet the radio":"Tune to Freedom Bridge");
-        if(!s.p.fuse)node(K::Fuse,{3.03,.66,.73},"Take the fuse");
-        node(K::Trolley,{3.65+1.69*ease(s.clock.cart),-2.54,.93},"Roll the repair trolley");
-        fittings(Rig::Bench);
+        auto& c=s.clock;
+        if(c.cart==0.||c.cart==1.){
+            if(c.transfer==0.||c.transfer==1.){
+                if(!tied(s.p,Rig::Bench)){
+                    node(K::Trolley,repairCart(c.cart)+V{-.49,0,.98},s.p.cart?"Park beside workbench":"Roll to second stripe");
+                    if(!s.p.cart)node(K::Fold,{3.227,-1.613,1.063},s.p.jig?"Fit posts to bench":"Fit posts to trolley");
+                }
+                fittings(Rig::Bench);
+            }
+        }else if(!s.p.jig)fittings(Rig::Bench);
     }
 }
 bool World::interact(const Node& n){
@@ -66,14 +82,38 @@ bool World::interact(const Node& n){
             setCatch(Rig::West);setCatch(Rig::East);
         }else setCatch(n.rig());
         cue=Sound::Latch;break;
-    case K::Drawer:p.drawer=!p.drawer;cue=Sound::Slide;break;
+    case K::Drawer:case K::Cabinet:{
+        bool& opened=k==K::Drawer?p.drawer:p.cabinet;
+        if(!opened&&s.room()==Room::Workshop&&s.pos.x>2.345&&s.pos.x<3.1&&
+            std::abs(s.pos.y-(k==K::Drawer?-.53:.62))<.807)
+            return reject("Step back to pull the drawer out.");
+        opened=!opened;cue=Sound::Slide;break;}
     case K::Balls:
         if(p.ammo>=ammoMax)return reject("The pouch is full.");
-        p.ammo=ammoMax;cue=Sound::Pickup;break;
+        if(s.room()==Room::Workshop){
+            int batch=std::min(ammoMax-p.ammo,p.tray);
+            if(!batch)return reject("Turn the little wheel to refill it.");
+            p.tray-=batch;p.ammo+=batch;
+        }else p.ammo=ammoMax;
+        cue=Sound::Pickup;break;
+    case K::Bin:
+        if(!p.ammo||p.tray>=ammoMax)return false;
+        --p.ammo;++p.tray;cue=Sound::Knock;break;
+    case K::Tap:
+        if(p.tray>=ammoMax)return false;
+        p.tray=ammoMax;s.clock.feed=.62;cue=Sound::Whirr;break;
+    case K::Fold:
+        if(s.room()==Room::Island)return homeAction(n);
+        if(p.cart||s.clock.cart>0.||tied(p,Rig::Bench))return false;
+        p.jig=!p.jig;cue=Sound::Latch;
+        say(p.jig?"Two posts on the trolley. Roll it or tie here.":"Brass posts locked on the bench.",3.25);break;
     case K::Radio:p.radio=!p.radio;cue=Sound::Crackle;break;
     case K::Fuse:p.fuse=true;cue=Sound::Pickup;say("A good fuse. Keep it for the lift.",3.6);break;
     case K::Trolley:
         if(s.room()!=Room::Workshop)return lateAction(n);
+        if(tied(p,Rig::Bench))return reject("Untie the loop before you roll the trolley.");
+        if(std::abs(s.pos.y+2.54)<.4+radius&&s.pos.x>4.14-.535-radius&&s.pos.x<5.83+.535+radius)
+            return reject("Stand behind the handle or beside the rail.");
         p.cart=!p.cart;cue=Sound::Slide;break;
     default:return s.room()==Room::Training?lessonUse(n):lateAction(n);
     }
@@ -120,8 +160,12 @@ Tip World::shotTip(Rig r)const{
         for(const auto& n:objects)if(n.key.kind==Kind::Pickup&&reachable(n))
             return {"Pick up your practice ball.",n.key,"You can always refill from the drawer."};
         if(!s.p.drawer)return {"Open the ball drawer.",Kind::Drawer,"Look under the work surface."};
+        if(r==Rig::Bench&&!s.p.tray)
+            return {"Turn the hopper wheel to refill.",Kind::Tap,"It feeds free practice balls into the drawer."};
         return {"Take some practice balls.",Kind::Balls,"The drawer restocks for free."};
     }
+    if(r==Rig::Bench&&!get({Kind::First,r}))
+        return {"Watch the posts lock into place.",{},"Stand behind the trolley or bench."};
     if(!tied(s.p,r))return bindTip(r,"Make a sling between the two brass posts.");
     if(s.hand.mode==Work::Drawing)return {"Aim the dotted arc. Release to shoot.",{},"Hold longer for a faster shot. Cancel to relax."};
     if(s.hand.mode==Work::Loaded)return {"Pull the ball back.",{Kind::Sling,r},"Line up the ring on the camera."};

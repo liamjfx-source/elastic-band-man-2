@@ -30,7 +30,7 @@ void pipeRack(Mill& m,V a,V b,double radius,Ink c,int brackets);
 void gauge(Mill& m,V p,double r,double value);
 void articulated(Mill& m,V p,bool flip=false);
 void locker(Mill& m,V p,int rows,int cols,Ink skin);
-void drawer(Mill& m,V p,double width,double depth,Ink paint,bool isLive);
+void drawer(Mill& m,V p,double width,double depth,Ink paint,bool isLive,bool spare=false,bool hopper=false);
 void loopSpool(Mill& m,V p,double r,double height,Ink rubber);
 void toolbox(Mill& m,V p,Ink color);
 void teacup(Mill& m,V p);

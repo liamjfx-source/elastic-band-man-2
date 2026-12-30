@@ -38,7 +38,7 @@ struct Play {
     double movie=0;
     V placement{};
     double angle=0;
-    bool movingChest=false;
+    bool movingChest=false,awningPreview=false;
     bool paused=false;
     // Leaving the practice wing is an explicit, non-persistent choice.
     enum Exit { Undecided, Ask, Stayed, Cleared };
@@ -101,7 +101,7 @@ public:
     bool wayClear(V feet)const;
     V launchSpot()const;
     V pullPoint()const;
-    Pair anchors(Rig r)const{return pairFor(r,s.clock.cart);}
+    Pair anchors(Rig r)const{return pairFor(r,s.clock.cart,s.p.jig);}
     double strain(Rig r,bool guided)const;
     Tension quality(Rig r,bool guided)const;
     bool danger(Rig r)const;

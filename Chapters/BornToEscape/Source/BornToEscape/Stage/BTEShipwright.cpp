@@ -87,6 +87,77 @@ void crate(Mill& m,V p,double turn,Ink timber,bool ghost){
     box.plate(Z*.532,{1.061,.711,.025},bronze);
     for(double k:{-1.,1.})box.plate({.419*k,0,.621},{.069,.698,.022},walnut,.005);
 }
+// A cantilever leaves the seaward side open. No front posts can
+// materialize under the player, inside the chest or across the footpath.
+void woodshop(Mill& m){
+    auto roof=m.newPart("Arthur's roof timbers",[](const Cue& c){
+        return hide(!c.p().home.roofed);
+    });
+    auto sketch=m.newPart("Carpenter's chalk line",[](const Cue& c){
+        return hide(!c.play.awningPreview);
+    },false);
+    const V peak{16.683,3.78,2.861},lip{14.86,3.78,2.441};
+    for(double y:{-1.405,1.405}){
+        V a=lip+Y*y,b=peak+Y*y;
+        sketch.bar(a,b,.033,.034,mint);
+        roof.bar(a-Z*.065,b-Z*.065,.101,.112,walnut,.007);
+        roof.bolt(a-Z*.065-X*.041,-X,.021,brass);
+    }
+    for(V p:{peak,lip}){
+        sketch.tube(p-Y*1.403,p+Y*1.403,.017,mint,8);
+        roof.plate(p-Z*.082,{.068,2.928,.163},tone(oak,.853),.006);
+    }
+    for(int side:{-1,1}){
+        V foot=canopyPost(side);
+        sketch.tube(foot,foot+Z*2.69,.015,mint,8);
+        sketch.ring(foot+Z*.015,Z,.119,.013,cream,13);
+        roof.plate(foot+Z*1.318,{.115,.115,2.636},walnut,.008);
+        roof.plate(foot+Z*.142,{.146,.146,.284},iron,.008);
+        roof.bar(foot+Z*1.822,foot-X*.91+Z*2.39,.096,.124,oak,.008);
+        roof.bar(foot+Z*2.013,foot+X*.437+Z*2.682,.088,.11,walnut,.007);
+        roof.bolt(foot+Z*.164-X*.074,-X,.017,zinc);
+        for(double z:{1.872,2.08,2.52})roof.bolt(foot+Z*z+Y*(.06*side),Y*side,.017,brass);
+    }
+    for(int k=-2;k<=2;++k){
+        V mid=Y*(.58*k);
+        roof.bar(lip+mid-Z*.05,peak+mid-Z*.05,.075,.092,oak,.008);
+    }
+    for(int n=0;n<15;++n){
+        V a=Y*((n-7)*.1932)+Z*.026;
+        roof.bar(lip+a,peak+a,.191,.046,tone(pine,.74+noise(n+22)*.23),.004);
+    }
+    auto tin=roof.offset(lip+Z*.073,spin(Y,-std::atan2(.42,1.823)));
+    tin.plate({.94,0,0},{1.94,2.96,.018},teal,.004);
+    for(int i=-7;i<=7;++i)tin.tube({-.03,i*.2,.006},{1.909,i*.2,.006},.016,bronze,7);
+    for(double k:{-1.,1.})tin.plate({.94,k*1.473,0},{1.946,.041,.079},bronze,.006);
+    for(int j=0;j<3;++j){
+        V p{16.11,3.78,1.412+j*.238};
+        roof.plate(p,{.052,2.359,.186},tone(oak,.789+noise(j+27)*.15),.009);
+        for(double y:{-.978,.978})roof.bolt(p+Y*y-X*.033,-X,.012,bronze);
+        for(int i=-2;i<=2;++i){
+            V q=p-X*.034+Y*(.39*i);
+            if(!j)roof.tube(q,q-X*.067+Z*.024,.012,iron,9);
+            if(j==0&&i>0)roof.ring(q-X*.041-Z*.046,X,.062,.017,twine,16);
+        }
+    }
+    roof.text("DRY STORE",{16.072,3.78,1.88},.136,cream);
+    roof.plate({16.002,3.78,2.021},{.284,2.316,.057},pine,.005);
+    for(int i=0;i<5;++i){
+        V p{15.986,3.78+.321*(i-2),2.052};
+        roof.tube(p,p+Z*.171,.088,i%2?teal:petrol,15);
+        roof.tube(p+Z*.171,p+Z*.194,.091,zinc,15);
+        roof.plate(p+V{-.086,0,.089},{.012,.092,.061},sheet);
+    }
+    V bar{16.123,3.78,2.412};
+    roof.plate(bar,{.139,2.468,.109},walnut,.008);
+    for(int i=-4;i<=4;++i){
+        double y=i*.282;
+        V p=bar+Y*y-Z*(.119-.004*i*i);
+        roof.tube(bar+Y*y,p,.006,black,6);
+        roof.tube(p,p-Z*.04,.021,brass,9);
+        roof.egg(p-Z*.071,{.037,.037,.046},warm,8,6);
+    }
+}
 void craftTable(Mill& m){
     V p=benchHome-Z*.019;
     for(int k:{-1,1})for(int j:{-1,1}){
@@ -131,7 +202,7 @@ void shore(Mill& m,Room){
     cloudDeck(m,{},true);
     dock::river(m,{-8.25,0,islandMoor.z+keelWater},735.,669.,cove::ocean,true);
     coast(m,true);
-    cove::shack(m);cove::craftTable(m);cove::firepit(m);
+    cove::shack(m);cove::craftTable(m);cove::firepit(m);cove::woodshop(m);
     cove::newTitle(m);cove::plots(m);cove::islandClutter(m);
     boat(m,islandMoor,false);
     // Arthur has gone ahead of the player and points to the island sign.

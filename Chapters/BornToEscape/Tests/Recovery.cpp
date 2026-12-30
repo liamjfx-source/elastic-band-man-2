@@ -20,7 +20,7 @@ struct Safety:EndToEnd {
         go(2.071,2.01);go(5.06,2.33,true);go(8.,.12,true);
         trial(Cause::Sighting,{},8.);
         w=start;
-        go(2.49,0);use(K::Drawer,.57);use(K::Balls);use(K::Drawer,.55);knot(Rig::Bench);
+        go(2.09,0);use(K::Drawer,.57);use(K::Balls);use(K::Drawer,.55);go(2.49,0);knot(Rig::Bench);
         World ready=w;
         bool interrupted=false;
         for(int delay=0;delay<52&&!interrupted;++delay){
@@ -43,6 +43,33 @@ struct Safety:EndToEnd {
         check(interrupted,"physical shot while camera is acquiring");
         w=start;
     }
+    void improve(){
+        cycleAudit=true;
+        check(s().p.home.rested&&!w.get(K::Blueprint),"sleep before building second structure");
+        go(14.1,-2.13);go(12.08,-2.871);use({K::Branch,2});
+        go(13.71,-5.951);use({K::Branch,4});
+        go(12.91,-1.866);use(K::Expand);
+        check(s().p.home.expanded&&!w.use(K::Expand)&&s().p.home.timber==1,"stakes once");
+        go(13.905,3.318);use(K::Blueprint);
+        check(!w.use(K::Plank)&&!s().awningPreview&&!s().p.home.roofed,"no free upgrade");
+        go(13.68,5.783);use({K::Branch,3});go(17.821,5.812);use({K::Branch,5});
+        go(13.88,5.756);go(14.19,3.865);use(K::Blueprint);
+        auto before=w.snapshot();
+        check(!before.progress.home.roofed&&s().awningPreview,"preview only");
+        key(Action::Cancel);
+        check(!s().awningPreview&&s().p.home.timber==5,"cancel keeps lumber");
+        use(K::Blueprint);reload("unconfirmed roof discarded");
+        check(!s().awningPreview&&s().p.home.timber==5,"restart retains all five timber");
+        go(14.246,-2.067);go(14.128,3.587);use(K::Blueprint);
+        check(!w.get(K::Move)&&!w.get(K::Branch),"preview isolates other actions");
+        use(K::Plank);
+        auto after=s().p.home;
+        check(after.roofed&&after.expanded&&after.used==10&&after.timber==1&&after.stash==1&&
+              !w.use(K::Plank)&&!w.use(K::Blueprint)&&after.at.x==before.progress.home.at.x&&
+              after.at.y==before.progress.home.at.y&&after.angle==before.progress.home.angle,"postgame upgrade debit once");
+        check(archive::milestone(before.progress,s()),"immediate upgrade write");
+        reload("expanded shelter");
+    }
     void hazards(){
         opening(true);alarms();bench();
         go(1.97,2.132);go(5.526,2.209);go(6.25,0);exit(Room::Press);
@@ -61,7 +88,7 @@ struct Safety:EndToEnd {
         }
         check(caught,"net capture");
         wait(1.42);reload("net");collector();street();
-        bridge();home();
+        bridge();home();improve();
         auto bad=w.snapshot();++bad.progress.home.stash;
         check(archive::encode(bad,1).empty()&&!w.resume(bad),"reject added inventory");
         bad=w.snapshot();bad.progress.home.at=sleepHere;
@@ -83,10 +110,11 @@ int main(int argc,char** argv){
         World fresh;
         if(!fresh.resume(current))return 3;
         const auto& h=fresh.state().p.home;
-        if(!(h.owned&&h.chest&&h.stash==1&&!h.timber&&h.rested&&h.harvest==3&&h.used==3&&
+        if(!(h.owned&&h.chest&&h.stash==1&&h.timber==1&&h.rested&&h.harvest==63&&h.used==10&&
+           h.expanded&&h.roofed&&h.lantern&&
            distance(fresh.state().pos,sleepHere)<.01))return 4;
         if(read("B.bte")!=archive::encode(fresh.snapshot(),42))return 5;
-        std::cout<<"cold process loaded sequence 42, verified exact inventory, transform, respawn and journal bytes\n";
+        std::cout<<"cold process loaded sequence 42, verified extended plot, roof, exact inventory, transform, respawn and journal bytes\n";
         return 0;
     }
     Safety r;r.hazards();

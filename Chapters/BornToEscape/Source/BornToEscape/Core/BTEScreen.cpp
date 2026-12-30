@@ -274,17 +274,17 @@ void Layout::touchPad(const World& w,const Director& d){
     }
     if(locked&&s.hand.mode==Work::Free&&d.prompt.nearby>1)
         pad({width-130.,height-101.,94.,67.},"Next",B::Next,dark,silver);
-    if((s.hand.mode==Work::Free&&(!locked||s.p.spare))||s.hand.mode==Work::Placing)
+    if((!s.awningPreview&&s.hand.mode==Work::Free&&(!locked||s.p.spare))||s.hand.mode==Work::Placing)
         pad({width-270.,height-191.,96.,61.},s.hand.mode==Work::Placing?"Turn":"Loop",B::Loop,slate,honey);
     if(task(s.hand.mode)){
         pad({width-130.,height-102.,94.,62.},"Next",B::Next,slate,silver);
         pad({width-253.,height-102.,94.,62.},"Prev",B::Prev,slate,silver);
     }
-    if(shot||d.stretching||s.hand.mode!=Work::Free)pad({width-135.,height-277.,105.,58.},"Cancel",B::Back,dark,chalk);
+    if(s.awningPreview||shot||d.stretching||s.hand.mode!=Work::Free)pad({width-135.,height-277.,105.,58.},"Cancel",B::Back,dark,chalk);
     if(shot&&s.hand.rig!=Rig::Giant&&w.options.assist)pad({width-275.,height-193.,114.,68.},"Line up",B::Aim,dark,honey);
     if(shot)
         pad({width-151.,height-115.,118.,78.},w.options.toggle&&s.hand.mode==Work::Drawing?"Release":"Pull",B::Pull,honey,dark);
-    else if(s.hand.mode==Work::Free&&!(s.room()==Room::Chamber&&!s.p.free))
+    else if(!s.awningPreview&&s.hand.mode==Work::Free&&!(s.room()==Room::Chamber&&!s.p.free))
         pad({width-269.,height-277.,112.,58.},"Stretch",B::Pull,d.stretching?honey:dark,d.stretching?dark:silver);
 }
 void Layout::overlay(const World& w,const Director& d,const Intro& status){

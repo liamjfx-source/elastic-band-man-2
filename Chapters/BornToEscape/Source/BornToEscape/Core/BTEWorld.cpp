@@ -63,6 +63,8 @@ void World::step(Control input){
     }
     auto move=[](double& v,bool goal,double durationSec){v=clamp(v+(goal?1.:-1.)*tick/durationSec);};
     move(c.cart,s.p.cart,1.55);move(c.drawer,s.p.drawer,.42);move(c.door,open(),.58);
+    move(c.cabinet,s.p.cabinet,.42);move(c.transfer,s.p.jig,.85);
+    c.feed=std::max(0.,c.feed-tick);
     move(c.crowd,s.p.joined,1.12);
     move(c.stepAside,s.p.offer,.697);
     if(s.room()==Room::Pursuit&&s.p.cover&&s.pos.y>slatFront-.37&&c.shutter<1.){
@@ -102,7 +104,7 @@ void World::enter(Room room){
     p.ammo=std::min(ammoMax,p.ammo+int(s.balls.size()));
     s.doorway=Play::Undecided;
     p.room=room;p.visits|=1u<<index(room);p.cart=false;p.locked=false;p.radio=false;
-    p.drawer=false;
+    p.drawer=p.cabinet=p.jig=false;p.tray=ammoMax;
     V boardFrom=s.pos-cityMoor;
     const auto running=s.clock.elapsed;
     const V approach=s.pos+origin(Room::Pursuit)-origin(Room::Bridge);
@@ -197,6 +199,7 @@ bool World::resume(const Snapshot& record){
        p.spare<0||p.spare>capacity||p.ammo<0||p.ammo>ammoMax)return false;
     s=Play{};s.p=p;s.pos=record.returnAt;s.movie=duration;rev=record.revision;
     misses=record.setbacks;
+    s.clock.cabinet=p.cabinet?1.:0.;s.clock.transfer=p.jig?1.:0.;
     s.clock.drawer=p.drawer?1.:0.;s.clock.cart=p.cart?1.:0.;s.clock.crowd=p.joined?1.:0.;
     s.clock.door=open()?1.:0.;s.clock.shutter=p.cover?1.:0.;
     if(p.room==Room::Bridge&&p.offer){s.clock.wave=16.;s.clock.stepAside=1.;}
@@ -207,8 +210,8 @@ bool World::resume(const Snapshot& record){
     return true;
 }
 void World::cancel(){
-    if(s.hand.mode==Work::Free)return;
-    s.hand={};s.movingChest=false;sound(Sound::Unwind,s.pos,.6);
+    if(s.hand.mode==Work::Free&&!s.awningPreview)return;
+    s.hand={};s.movingChest=s.awningPreview=false;collect();sound(Sound::Unwind,s.pos,.6);
     say("Relaxed. Your supplies are safe.",1.4);
 }
 bool World::act(Action a){
@@ -241,6 +244,7 @@ bool World::act(Action a){
         s.pose.start=s.pos;s.vel.z=5.9;s.pose.motion=Motion::Air;sound(Sound::Whoosh,s.pos);return true;
     }
     if(a.type==Action::Select){
+        if(s.awningPreview)return reject("Finish the roof or cancel the preview.");
         if(s.hand.mode!=Work::Free)return reject("Finish this move or cancel first.");
         if(!s.p.spare)return reject("No spare loops. Look for the striped reel.");
         s.hand.mode=Work::Selected;contact(s.pos+Z*1.08-Y*.29,Sound::Unwind);

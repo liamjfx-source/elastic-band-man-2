@@ -136,7 +136,9 @@ struct Player {
     void bench(){
         check(!w.use(Kind::Drawer),"out of reach drawer");
         go(2.08,0);use(Kind::Drawer,.52);use(Kind::Balls);
-        use(Kind::Fuse);use(Kind::Radio);use(Kind::Radio);use(Kind::ToggleLamp);use(Kind::ToggleLamp);
+        check(!w.use(Kind::Fuse),"closed drawer conceals fuse");
+        use(Kind::Cabinet,.52);use(Kind::Fuse);use(Kind::Cabinet,.52);
+        use(Kind::Radio);use(Kind::Radio);use(Kind::ToggleLamp);use(Kind::ToggleLamp);
         knot(Rig::Bench,true);use({Kind::Sling,Rig::Bench});
         key(Action::Draw,.32);auto weak=w.preview();
         wait(.95);auto strong=w.preview();

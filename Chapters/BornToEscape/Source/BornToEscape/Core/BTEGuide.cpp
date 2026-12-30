@@ -87,6 +87,12 @@ Tip World::lateTip()const{
         auto& h=p.home;
         if(!h.owned)return {"Claim your plot.",K::Deed,"Follow the jetty to Arthur's sign."};
         if(s.hand.mode==Work::Placing)return {"Choose a clear space. Place the chest.",K::Place,"Rotate it, or cancel to keep your kit."};
+        if(s.awningPreview)return {"Build the roof or put the plan away.",K::Plank,"Four timber. Walk away to keep your wood."};
+        if(h.rested){
+            if(!h.expanded)return {"Home at last",{},"Explore, or extend your plot at the sign for three timber."};
+            if(!h.roofed)return {"Home at last",{},"The workbench has a new roof plan. It takes four timber."};
+            return {"Home at last",{},"You can move your chest, light the lantern or rest here."};
+        }
         if((!h.chest&&!h.packed&&h.timber<3)||(h.chest&&!h.stash&&!h.timber)){
             int best=0;double nearest=1.e5;
             for(int i=0;i<8;++i)if(!(h.harvest&(1<<i))&&distance(woodPile[i],s.pos)<nearest){

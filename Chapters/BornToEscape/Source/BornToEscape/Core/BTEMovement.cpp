@@ -51,9 +51,20 @@ void World::layout(){
     }
     if(r==Room::Workshop){
         obstacle({3.83,0,.48},{1.42,3.54,.96},Mount::Furniture);
+        if(s.p.drawer&&s.clock.drawer<1.)obstacle({2.875,-.53,.588},{.48,1.02,.18},Mount::Dynamic,true,false,false);
+        if(s.p.cabinet&&s.clock.cabinet<1.)obstacle({2.875,.62,.588},{.48,1.02,.18},Mount::Dynamic,true,false,false);
         if(s.clock.drawer>.04)obstacle({3.1-.225*ease(s.clock.drawer),-.53,.588},
             {.48*ease(s.clock.drawer),1.02,.18},Mount::Dynamic,true,true,false);
-        obstacle({4.14+1.69*ease(s.clock.cart),-2.54,.435},{1.07,.8,.87},Mount::Dynamic);
+        if(s.clock.cabinet>.04)obstacle({3.1-.225*ease(s.clock.cabinet),.62,.588},
+            {.48*ease(s.clock.cabinet),1.02,.18},Mount::Dynamic,true,true,false);
+        V tool=repairCart(s.clock.cart);
+        obstacle(tool+Z*.435,{1.07,.8,.87},Mount::Dynamic);
+        if(s.clock.cart>.001&&s.clock.cart<.999){
+            // Reserve only the unswept part of the rail while the trolley rolls.
+            V last=repairCart(s.p.cart?1.:0.);
+            obstacle((tool+last)*.5+Z*.434,{std::abs(last.x-tool.x)+1.07,.8,.868},
+                Mount::Dynamic,true,false,false);
+        }
         obstacle({8.35,3.91,1.17},{.56,1.5,2.35},Mount::Furniture);
         obstacle({8.96,-3.695,.937},{.56,1.963,1.875},Mount::Furniture);
         obstacle({4.98,-4.3,1.05},{3.125,.83,2.1},Mount::Furniture);

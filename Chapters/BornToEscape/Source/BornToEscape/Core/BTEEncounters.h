@@ -148,6 +148,10 @@ inline V passenger(double q,V start){
 }
 inline double firstLight(double q){return ramp(underway(q),.024,.79);}
 inline double handOver(double q){return ramp(q*voyage,boarding+passage-.23,voyage);}
+// The lean-to fits the original no-build area. Both uprights stay clear
+// of any legal chest position, including chests made by the v2 draft.
+inline constexpr V canopyPlan{15.49,3.8,1.044};
+inline V canopyPost(int k){return {16.153,3.78+1.197*k,0.};}
 inline bool plot(V p,bool expanded){
     return p.x>12.02&&p.x<(expanded?30.66:23.1)&&p.y>(expanded?-7.14:-5.12)&&p.y<(expanded?9.:5.71);
 }
