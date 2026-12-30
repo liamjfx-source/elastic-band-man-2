@@ -17,6 +17,8 @@ inline constexpr V railGrab[]={{5.78,.13,4.29},{11.07,-.163,4.41}};
 inline constexpr V guide{17.77,.61,0};
 inline constexpr V jetty{24.34,1.403,.47};
 inline constexpr V deed{12.766,-.58,1.17},benchHome{15.48,3.78,.98},sleepHere{17.4,-2.05,0};
+inline constexpr V grove[]={{21.279,-8.13,0},{32.58,11.377,0},{35.125,-10.274,0},
+                           {13.83,-10.91,0},{24.14,13.13,0}};
 inline constexpr V woodPile[]={{8.4,1.95,0},{10.64,3.11,0},{11.16,-3.4,0},{13.84,6.14,0},
                               {15.6,-6.86,0},{18.13,6.06,0},{23.38,-5.28,0},{28.1,1.34,0}};
 inline constexpr V supplyTable{1.14,3.122,0};
@@ -48,7 +50,7 @@ inline V droneLook(int i,double t){
     return {12.85+19.91*i+4.12*std::sin(.65*t+i),5.34*std::sin(.91*t+.6*i),-1.34};
 }
 inline V boatAt(double q){
-    return {290.*ease(q),12.*std::sin(q*pi),.093*std::sin(q*17.*pi)};
+    return {290.*ease(q),12.*std::sin(q*pi)+2.99*ramp(q,.73,1.),.093*std::sin(q*17.*pi)};
 }
 inline bool plot(V p,bool expanded){
     return p.x>12.02&&p.x<(expanded?30.66:23.1)&&p.y>(expanded?-7.14:-5.12)&&p.y<(expanded?9.:5.71);

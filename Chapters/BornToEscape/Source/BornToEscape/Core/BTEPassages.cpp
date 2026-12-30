@@ -105,6 +105,7 @@ void World::lateLayout(){
         break;
     case Room::Island:{
         auto& h=p.home;
+        for(V tree:grove)obstacle(tree+V{0,-.088,2.155},{1.06,1.056,4.31},Mount::Solid);
         obstacle(benchHome+V{.38,0,-.499},{.86,2.228,.962},Mount::Furniture);
         obstacle({19.18,2.98,.205},{1.458,1.455,.41},Mount::Furniture);
         for(int i:{-1,1})obstacle({17.615,-2.63+i*1.623,1.1},{4.52,.161,2.2});

@@ -4,12 +4,12 @@ Source baseline `d9c05423107ecd788f1c29ef9ad9746e66d75e17`. All work is within t
 
 | State | Scope |
 |---|---|
-| Implemented | Fresh-recipient intake, immutable inputs, speaker clock, hand gesture timing, three sweeps, eleven shot definitions, camera curve export, separate project descriptor |
-| Partially implemented | Offline camera and Sequencer authoring. Portable type, axis and mechanism contracts |
-| Tested | Verified both corrected artwork files, private script and 45 s stereo PCM WAV against the intake manifest. All 18 caption spans consume the six voice paragraphs in order. GCC timeline run at 100 samples per second, sweep count, wave order and final view checks |
+| Implemented | Standalone game mode, portable chapter from film to first home, practice lift, approved character adapters, twenty-two finishes, lab, city, bridge, crossing and island scene generators |
+| Partially implemented | Production art review, mobile detail tier, scriptable verification of the UE recipient and final import procedure |
+| Tested | Private reference manifest, 18 timed news captions and eleven cuts. GCC tests now link the campaign, interface, animation direction and every scene, including traversal of both city branches |
 | Awaiting native verification | All Unreal paths including Sequencer bindings, graphics, held pose, material, character, audio and controller tests |
-| Blocked locally | This environment has neither the private 31 packages nor UE 5.9. No native pass or promotion claimed |
-| Remaining work | Native bridge, controls, later environments, builds, coverage and handoff |
+| Blocked locally | This environment lacks the approved private model packages and UE 5.9. No native pass or promotion claimed |
+| Remaining work | Geometry inspection, performance tuning, native adapter review and gated handoff |
 
 This is a work in progress. No change to any live map or save.
 
@@ -59,4 +59,14 @@ Standalone controller, game mode, third-person camera, render-target television,
 
 The Linux checks run without an Unreal SDK. Screen generated 25,164 logical layouts and exercised 163,986 button rectangles from one recorded route across 1024×768, 1280×720 and 2340×1080. It checked targets for overlaps and size, pressed the cuff sequence through actual button coordinates and exercised two simultaneous touch points. This does not measure physical devices, text legibility or GPU budget.
 
-The new stage composer references later art constructors still in development. At this draft checkpoint, a complete link of Stage or a native build is premature. Core tests link only the simulation and interface used by the game. The standalone Inspector can still export the three first areas directly.
+At checkpoint I later constructors were still in development. Checkpoint L supersedes this limit.
+
+## Checkpoints J and K · storm and laboratory
+
+The film now contains the lectern, moving protesters, gesturing technician, Dr Voss at the control, rotating searchlights, rooftop skyline, articulated Arthur and the reporter. The cast is original procedural geometry. The only hero in the game is the approved private pawn, kept separate from the rest of the cast. The stage generators cover all ten laboratory rooms and the two city routes, including the maintenance trolley and both independent pressure rams, fan brake, laser gap, floating crates, overhead grips, moving conveyor, emergency cage and the Experiment 001 archive.
+
+## Checkpoint L · Collector to home
+
+The tracked retrieval unit targets the current capture point. Its joints are evaluated against the same wrist, socket, lead, net, plate and throw coordinates as gameplay. The hinged roof opens when the player releases a charged giant sling. The crossing uses the full hero, Arthur at the helm, an original plank-built boat and the same cove coordinate system as the island. The settlement draws the title, timber, tools, plan, preview, chest contents, light, campfire and extension from the checked home state.
+
+The first complete portable link on Linux reported 16,378 sampled frames over both art settings, 915,072 animated group evaluations and zero invalid checks. Crossed the chapter twice in Production, from the full film through the two city routes to stored timber. The largest source scene was the detailed cove with 1,513,149 vertices. This is an optimisation target. No resident-memory or frame-rate claim. The separate gameplay suite passed all four routes including checkpoint resumes and both independent cold-process loads. These scripted runs use deliberate inputs and no production state edits. They do not replace player testing with the approved rig or devices.

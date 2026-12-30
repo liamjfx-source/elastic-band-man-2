@@ -5,7 +5,7 @@ FLAGS := -ISource/BornToEscape -std=c++20 -Wall -Wextra -Werror -O1 -MMD -MP
 CORE := $(wildcard Source/BornToEscape/Core/*.cpp)
 ART := $(wildcard Source/BornToEscape/Stage/*.cpp)
 OBJ := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE) $(ART))
-SUITES := First Training Lab Chapter Recovery Timeline Controls Access Performance Screen
+SUITES := First Training Lab Chapter Recovery Timeline Controls Access Performance Screen Production
 .PHONY: all check inspect
 all: $(addprefix $(BUILD)/,$(SUITES))
 check: all
@@ -17,6 +17,7 @@ check: all
 	$(BUILD)/Performance
 	$(BUILD)/Screen
 	$(BUILD)/Training
+	$(BUILD)/Production
 	$(BUILD)/Lab
 	$(BUILD)/Chapter
 	@set -e; target=$$(mktemp -d "$(BUILD)/cold.XXXXXX"); \
@@ -25,7 +26,7 @@ check: all
 	  $(BUILD)/Recovery load "$$target/test"
 inspect: $(BUILD)/Inspector
 	$(BUILD)/Inspector
-$(BUILD)/Inspector: $(filter-out %/BTEMount.o,$(OBJ)) $(BUILD)/obj/Tests/Inspector.o
+$(BUILD)/Inspector $(BUILD)/Production: $(BUILD)/%: $(OBJ) $(BUILD)/obj/Tests/%.o
 	$(CXX) $(LDFLAGS) $^ -o $@
 $(BUILD)/%: $(filter $(BUILD)/obj/Source/BornToEscape/Core/%,$(OBJ)) $(BUILD)/obj/Tests/%.o
 	$(CXX) $(LDFLAGS) $^ -o $@

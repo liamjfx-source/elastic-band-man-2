@@ -201,7 +201,9 @@ void navigator(Mill& m,Transform base){
             s.wrist[j]=travel+V{-.41,j?.158:-.158,1.182+std::sin(c.t+.9*j)*.055};
             s.feet[j]+=travel;
         }
-        s.turn=-.24+.14*std::sin(c.t*1.51);
+        double pointing=ramp(c.play.clock.travel,.61,.684)*(1.-ramp(c.play.clock.travel,.827,.91));
+        s.wrist[0]=blend(s.wrist[0],travel+V{-.707,-.204,1.566},pointing);
+        s.turn=-.24+.14*std::sin(c.t*1.51)+pointing*.491;
         s.blink=blink(c.t,1.94);s.nod=-.06+.081*std::sin(c.t*1.32);
         return s;
     });

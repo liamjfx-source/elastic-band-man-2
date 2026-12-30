@@ -14,7 +14,6 @@ void islandEffects(Mill& m,const World& w);
 void protest(Mill& m,bool studio);
 void parade(Mill& m,bool studio);
 void crossing(Mill& m);
-void estuary(Mill& m);
 void boat(Mill& m,V anchor,bool moving);
 void coast(Mill& m,bool full);
 void labCast(Mill& m);
