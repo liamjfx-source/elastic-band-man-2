@@ -18,6 +18,7 @@ void World::scene(){
         node(K::Notes,{1.64,.99,1.02},"Read the lab notes",3.);
         node(K::Release,{1.65,.73,1.12},"Press door release",3.);
         fittings(Rig::Cuff,3.1);
+        if(s.p.free)node(K::Training,practiceLift+V{0,-.92,1.04},"Training room downstairs",2.48);
         if(s.p.free)node({K::Catch,Rig::Cuff},{3.07,1.92,1.0},"Lock the safety catch");
     }
     if(s.room()==Room::Workshop){
@@ -34,6 +35,7 @@ void World::scene(){
 }
 bool World::interact(const Node& n){
     using K=Kind;auto& p=s.p;K k=n.key.kind;
+    if(k==K::Training)return training();
     if(isEnd(k)||k==K::Guide)return bind(n);
     if(k==K::Sling)return load(n);
     if(k==K::Pickup){
@@ -73,11 +75,12 @@ bool World::interact(const Node& n){
     case K::Trolley:
         if(s.room()!=Room::Workshop)return lateAction(n);
         p.cart=!p.cart;cue=Sound::Slide;break;
-    default:return lateAction(n);
+    default:return s.room()==Room::Training?lessonUse(n):lateAction(n);
     }
     contact(n.p,cue);changed();return true;
 }
 bool World::open()const{
+    if(s.room()==Room::Training)return false;
     if(s.room()==Room::Chamber)return s.p.free;
     if(s.room()==Room::Workshop)return s.down(Camera::Door);
     return lateOpen();
@@ -120,6 +123,9 @@ Tip World::shotTip(Rig r)const{
 }
 Tip World::hint()const{
     if(s.intro())return {"Follow the lights",{},""};
+    if(s.room()==Room::Training)return lessonHint();
+    if(s.room()==Room::Chamber&&s.p.free&&s.pos.x<6.9)
+        return {"Walk to the exit or practise downstairs.",Kind::Training,"The optional lift is on the left. You can learn as you go."};
     if(s.recover)return {s.message,{},""};
     if(open()&&index(s.room())<index(Room::Collector))
         return {"Walk through the lit doorway.",{},"You can come off the controls now."};

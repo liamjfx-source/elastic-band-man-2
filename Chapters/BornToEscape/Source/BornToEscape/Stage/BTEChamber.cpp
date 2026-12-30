@@ -109,7 +109,7 @@ void prototype(Mill& m,V p){
 }
 }
 void chamber(Mill& m){
-    chassis(m);
+    chassis(m);liftEntrance(m);
     station(m,{2.035,0,0},3.39,.98,petrol);
     for(double y:{-.81,0.,.81})drawer(m,{1.54,y,.672},.778,.414,jade,false);
     V tv=monitor;

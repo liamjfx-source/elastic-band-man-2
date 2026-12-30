@@ -3,6 +3,7 @@
 namespace bte {
 inline V origin(Room r){
     if(index(r)<=index(Room::Collector))return {16.*index(r),0,0};
+    if(r==Room::Training)return {5.36,-3.11,-9.4};
     if(r==Room::Pursuit)return {177,0,10};
     if(r==Room::Bridge)return {222,0,0};
     if(r==Room::Crossing)return {250,0,-1.45};

@@ -29,7 +29,7 @@ void mechanism(Mill& m,Rig r){
     bool small=r==Rig::Cuff;
     if(!small){
         double dz=r==Rig::Catch?2.6:0.;
-        m.plate({p.a.x+.13,p.a.y,(p.a.z+dz)*.5},{.42,.46,p.a.z-dz},petrol,.026);
+        m.plate({p.a.x+.33,p.a.y,(p.a.z+dz)*.5},{.42,.46,p.a.z-dz},petrol,.026);
         m.plate({p.a.x+.06,p.a.y,p.a.z-.31},{.551,.562,.172},iron,.018);
         m.stripe({p.a.x-.222,p.a.y,p.a.z-.305},-Y,Z,.513,.104,hazard,.123);
         pipeRack(m,{p.b.x+.11,p.b.y,dz},p.b+X*.11,.04,iron,2);
@@ -66,7 +66,9 @@ void watchman(Mill& m,Camera c){
     },false);
     V mount=a+V{.34,0,.431};
     m.tube(a+X*.272,mount,.056,bronze);
-    if(c==Camera::Tracker){
+    if(c==Camera::Target){
+        m.bar(mount,{12.83,6.45,3.644},.11,.11,brass);
+    }else if(c==Camera::Tracker){
         m.tube(mount,{mount.x,-4.2,mount.z+.076},.071,iron);
     }else{
         m.plate({gate-.337,a.y,3.889},{.181,.264,.338},iron,.015);
@@ -83,7 +85,7 @@ void watchman(Mill& m,Camera c){
     eye.orb(a-X*.087,.076,ember);
     eye.light(a-X*.162,0xff421e,22.,1.375);
     eye.ring(a-X*.052,X,.195,.011,ember,26);
-    if(c!=Camera::Tracker){
+    if(c!=Camera::Tracker&&c!=Camera::Target){
         V monitorPos{gate-.514,-3.62,1.678};
         brassFrame(m,monitorPos,{.245,1.061,.75},dark);
         auto staticPanel=m.newPart("Local monitor static",[c](const Cue& q){

@@ -2,6 +2,7 @@
 namespace bte {
 Limits World::area()const{
     switch(s.room()){
+    case Room::Training:return {-1.9,25.1,-10.8,10.8};
     case Room::Pursuit:return {-1.8,45.1,-8.9,8.9};
     case Room::Bridge:return {-1.8,26.,-5.2,5.2};
     case Room::Crossing:return {-2.3,2.3,-.88,.88};
@@ -47,12 +48,17 @@ void World::layout(){
         obstacle({4.197,1.197,1.14},{.427,.256,.34},Mount::Furniture);
         obstacle({3.74,1.56,1.13},{.24,.343,.306},Mount::Furniture,true,true,false);
     }
-    if(index(r)>=index(Room::Press))lateLayout();
+    if(r==Room::Training)lessonLayout();
+    else if(index(r)>=index(Room::Press))lateLayout();
     if(r!=Room::Pursuit&&r!=Room::Current&&r!=Room::Lift&&r!=Room::Fan&&r!=Room::Island)
         obstacle({(a.minX+a.maxX)/2,0,-.21},{a.maxX-a.minX+1.,2*a.maxY+.4,.42},Mount::Deck,false,true,false);
 }
 double World::floor(V at)const{
-    double f=support(at);
+    double f=s.room()==Room::Training?0.:support(at);
+    if(s.room()==Room::Training){
+        if(at.x>3.95&&at.x<5.82&&std::abs(at.y)<1.42)f=.41;
+        if(horizontal(at,practicePad)<1.26)f=.50;
+    }
     for(auto& o:solids){
         if(!o.body||o.type!=Mount::Furniture)continue;
         const auto& b=o.box;
@@ -164,6 +170,7 @@ V World::arcPoint(double elapsed)const{
         V orbit=m.anchor+dir*(blend(l.len(),r.len(),u)+.09*std::sin(u*pi));
         return blend(p,orbit,.62)+Z*(.32*std::sin(u*pi));
     }
+    if(m.motion==Motion::Roll||m.motion==Motion::Squeeze)return blend(m.start,m.landing,ease(u));
     if(m.motion==Motion::Scramble||m.motion==Motion::Rise)
         return blend(m.start,m.landing,ease(u))+Z*(1.22*std::sin(pi*u));
     return parabola(m.start,s.vel,elapsed);
@@ -171,12 +178,19 @@ V World::arcPoint(double elapsed)const{
 void World::flight(){
     auto& m=s.pose;m.elapsed=std::min(m.duration,m.elapsed+tick);
     V next=arcPoint(m.elapsed);
-    if(m.motion!=Motion::Giant&&(!wayClear(next)||!swingFree(next))){
+    if(m.motion!=Motion::Giant&&(!wayClear(next)||(s.room()!=Room::Training&&!swingFree(next)))){
         s.vel={};m.motion=Motion::Air;say("That way is blocked.");return;
     }
     s.pos=next;
     if(m.elapsed+1.e-8>=m.duration){
         if(m.motion==Motion::Giant){enter(Room::Pursuit);return;}
+        if(s.room()==Room::Training){
+            if(m.motion==Motion::Swing)teach(Lesson::Swing);
+            if(m.motion==Motion::Bounce)teach(Lesson::Rebound);
+            if(m.motion==Motion::Roll)teach(Lesson::Roll);
+            if(m.motion==Motion::Squeeze)teach(Lesson::Squeeze);
+            if(m.motion==Motion::Stretch&&horizontal(m.landing,practicePad)<1.13)teach(Lesson::Stretch);
+        }
         s.pos=m.landing;s.vel={};m.motion=Motion::Ground;m.settle=.36;
         sound(Sound::Land,s.pos);changed();
     }

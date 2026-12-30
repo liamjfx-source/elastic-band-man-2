@@ -48,6 +48,12 @@ void dump(const char* path,const SetPieces& scene,const Cue& cue){
 }
 int main(){
     run::Player player;auto& w=player.w;
+    {
+        SetPieces set;Mill lab(set);
+        World practice;practice.act({Action::Skip});
+        gym(lab);
+        dump("PortableBuild/training.mesh",set,cueFor(practice));
+    }
     for(Room r:{Room::Chamber,Room::Workshop}){
         SetPieces scene;Mill m(scene);
         architecture(m,r);

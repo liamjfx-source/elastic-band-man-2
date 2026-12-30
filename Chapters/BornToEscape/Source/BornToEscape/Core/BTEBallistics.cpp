@@ -125,6 +125,7 @@ void World::cutAlarm(Camera c){
     auto& w=s.p.eyes[index(c)];if(w.dead)return;
     w.dead=true;w.alarm=0.;w.spin=1.55;
     sound(Sound::Snap,cameraSpot(c));sound(Sound::Crackle,cameraSpot(c),.82);
+    if(c==Camera::Target)teach(Lesson::Launch);
     say("Camera off. The way is clear!",2.3);changed();
 }
 void World::ballistics(){
@@ -154,7 +155,7 @@ void World::ballistics(){
 }
 Sight World::scan()const{
     auto c=localCamera(s.room());
-    if(c==Camera::None||s.down(c))return {};
+    if(c==Camera::None||c==Camera::Target||s.down(c))return {};
     V originPt=cameraSpot(c);
     double y=scanSpeed(s.clock.elapsed);
     V lookout{6.6,2.95*y,1.11};

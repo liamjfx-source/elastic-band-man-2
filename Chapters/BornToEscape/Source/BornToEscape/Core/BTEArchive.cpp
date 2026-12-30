@@ -3,7 +3,7 @@
 namespace bte::archive {
 namespace {
 constexpr uint32_t signature=0x31455442u;
-constexpr uint32_t version=1;
+constexpr uint32_t version=2;
 uint32_t crc(const uint8_t* p,size_t n){
     uint32_t c=~0u;
     while(n--){
@@ -44,7 +44,7 @@ struct Format {
         if(app!=signature||schema!=version||!sequence||sequence>0x7fffffffffffffffull)ok=false;
         for(auto& n:s.setbacks)field(n);
         auto& p=s.progress;
-        fields(p.room,p.spare,p.ammo,p.visits);
+        fields(p.room,p.spare,p.ammo,p.visits,p.lessons);
         for(auto& m:p.mechanisms)
             fields(m.tied,m.guided,m.caught,m.held,m.attempt,m.travel,m.ring,m.tries,m.fires,m.stops);
         for(auto& w:p.eyes)fields(w.dead,w.alarm,w.spin,w.sightings);
@@ -61,7 +61,7 @@ struct Format {
 }
 bool valid(const Snapshot& d){
     const auto& p=d.progress;
-    if(!d.revision||d.revision>0x7fffffffffffffffull||index(p.room)>=int(rooms)||
+    if(!d.revision||d.revision>0x7fffffffffffffffull||index(p.room)>=index(Room::Training)||(p.lessons&~lessonMask)!=0||
         p.visits!=((1u<<(index(p.room)+1))-1u)||!d.returnAt.finite())return false;
     if(p.spare<0||p.spare>capacity||p.ammo<0||p.ammo>ammoMax||p.boss.stage<0||p.boss.stage>2||
        p.boss.phase>Boss::Down||p.boss.clock!=0||!p.boss.tip.finite()||!p.boss.net.finite()||

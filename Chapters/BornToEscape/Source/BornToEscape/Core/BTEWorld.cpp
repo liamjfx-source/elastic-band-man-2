@@ -31,6 +31,7 @@ void World::advance(double seconds,Control control){
     }
 }
 void World::step(Control input){
+    if(s.room()==Room::Training&&s.lesson.direction){lessonTick();return;}
     s.messageAge=std::max(0.,s.messageAge-tick);
     if(s.recover>0){
         s.recover=std::max(0.,s.recover-tick);
@@ -51,14 +52,16 @@ void World::step(Control input){
     motion(input);
     if(s.recover)return;
     ballistics();surveillance();machinery();
-    if(!s.recover)crossCheck();
-    if(!s.recover&&index(s.room())>=index(Room::Press))lateTick();
+    if(!s.recover&&s.room()!=Room::Training)crossCheck();
+    if(!s.recover&&s.room()==Room::Training)lessonTick();
+    else if(!s.recover&&index(s.room())>=index(Room::Press))lateTick();
     if(!s.recover)checkExit();
     collect();
 }
 void World::collect(){
     objects.clear();layout();scene();
-    if(index(s.room())>=index(Room::Press))lateScene();
+    if(s.room()==Room::Training)lessonObjects();
+    else if(index(s.room())>=index(Room::Press))lateScene();
     for(size_t i=0;i<s.balls.size();++i){
         const auto& b=s.balls[i];
         if(b.resting)node({Kind::Pickup,int(i)},b.p,"Pick up ball",2.85);
@@ -95,10 +98,21 @@ void World::fail(Cause reason,const char* message){
     sound(Sound::Fail,s.pos);changed();
 }
 void World::recover(){
+    if(s.room()==Room::Training){
+        s.pos={};s.vel={};s.pose={};s.hand={};s.recover=0;s.trouble=Cause::None;
+        s.p.spare=capacity;s.p.ammo=ammoMax;
+        say("Back on the mat. Try again when you like.");collect();return;
+    }
     auto msg=s.message;auto p=snapshot();resume(p);s.message=msg;s.messageAge=3.;
     sound(Sound::Bell,s.pos,.5);changed();
 }
 Snapshot World::snapshot()const{
+    if(s.room()==Room::Training){
+        World safe;
+        safe.s.p=prior;safe.s.p.lessons=s.p.lessons;
+        safe.s.movie=duration;safe.misses=misses;safe.rev=rev;
+        return safe.snapshot();
+    }
     Snapshot out{s.p,spawn(s.room()),misses,rev};
     auto& p=out.progress;
     if(p.home.rested&&s.room()==Room::Island)out.returnAt=p.home.respawn;
@@ -144,6 +158,7 @@ bool World::act(Action a){
     if(s.paused)return false;
     if(s.intro()){if(a.type!=Action::Skip)return false;begin();return true;}
     if(!s.active())return false;
+    if(a.type==Action::LeaveTraining)return s.room()==Room::Training&&training();
     if(a.type==Action::Restart){s.message="Back at the safe spot.";recover();return true;}
     if(a.type==Action::Cancel){cancel();return true;}
     if(a.type==Action::Jump){

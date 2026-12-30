@@ -5,27 +5,27 @@
 namespace bte {
 enum class Room : uint8_t {
     Chamber, Workshop, Press, Laser, Fan, Flood, Current, Furnace, Lift, Archive,
-    Collector, Pursuit, Bridge, Crossing, Island, Count
+    Collector, Pursuit, Bridge, Crossing, Island, Training, Count
 };
 enum class Rig : uint8_t {
     Cuff, Bench, West, East, Laser, Blower, Inlet, Truck, Platform, Belt, Burner,
-    Catch, ClawL, ClawR, Giant, Rail, Count, None=255
+    Catch, ClawL, ClawR, Giant, Rail, Cushion, Practice, Count, None=255
 };
-enum class Camera : uint8_t { Door, Coolant, Tracker, Count, None=255 };
+enum class Camera : uint8_t { Door, Coolant, Tracker, Target, Count, None=255 };
 enum class Kind : uint8_t {
     None, Spool, First, Second, Guide, Sling, Catch, Release, ToggleLamp, TurnReel, Notes, Vice,
     Drawer, Balls, Pickup, Radio, Fuse, Trolley, Switch, Plate, Drain, Photograph, Hatch, Lock,
     Hook, Ladder, Retrieve, BeltDoor, Brake, File, Prototype, Slide, Lever, Socket, Cable, Shelter,
     Arthur, Response, Accept, Boat, Deed, Branch, Tools, Plan, Build, Place, Chest, Bed, Fire,
     Stow, Move, Timber, Beacon, Light, Cabinet, Crate, Tap, Shutter, Plank, Spin, Fold, Seat,
-    Bin, Blueprint, Expand, Torch, Seatbelt, Chime
+    Bin, Blueprint, Expand, Torch, Seatbelt, Chime, Training, Mark, Check, Drill, Test, Rewind
 };
 enum class Sound : uint8_t {
     None, Chime, Unwind, Pull, Snap, Creak, Brake, Knock, Gong, Slide, Pickup, Fling,
     Bounce, Crackle, Whirr, Fail, Warning, Hydraulic, Latch, Net, Spark, Splash, Cuff,
     Step, Wave, Cheer, Page, Hammer, Rustle, Whoosh, Click, Saw, Ember, Land, Bell, Salute
 };
-enum class Motion : uint8_t { Ground, Air, Stretch, Swing, Bounce, Rise, Giant, Seat, Scramble };
+enum class Motion : uint8_t { Ground, Air, Stretch, Swing, Bounce, Rise, Giant, Seat, Scramble, Roll, Squeeze };
 enum class Work : uint8_t { Free, Selected, Draping, Wound, Loaded, Drawing, Placing, Aimed };
 enum class Mount : uint8_t { Solid, Furniture, Latch, Dynamic, Partition, Deck, View, Trim };
 enum class Cause : uint8_t { None, Caught, Sighting, Pressed, Beam, Draft, Bath, Floor, Heat, Shaft, Net, Water };
@@ -38,7 +38,7 @@ inline constexpr V safeStart{.05,0,0};
 inline constexpr std::array<const char*,rooms> names{{
     "Containment","Experimental workshop","Compression","Laser security","Turbine hall",
     "Coolant control","Live floor","Incinerator","Service lift","Experiment 001",
-    "The Collector","Follow the lights","Freedom Bridge","Arthur's boat","Home cove"
+    "The Collector","Follow the lights","Freedom Bridge","Arthur's boat","Home cove","Underground training"
 }};
 struct Control {
     V walk{}; // world direction, length 0..1
@@ -134,7 +134,7 @@ struct Progress {
     bool drawer=false,radio=false,fuse=false,cart=false,locked=false,photo=false;
     bool opened=false,drained=false,cover=false,archive=false,prototype=false,record=false;
     bool signalled=false,met=false,waved=false,offer=false,joined=false;
-    uint32_t visits=1;
+    uint32_t visits=1,lessons=0;
     Boss boss{};Cabin home{};
 };
 struct SceneTime {
@@ -158,11 +158,12 @@ inline bool protectedBy(const Progress& p,Rig r){
     const auto& m=p.mechanisms[index(r)];
     return m.caught||(m.tied&&(r!=Rig::Blower||m.guided));
 }
-inline bool sling(Rig r){return r==Rig::Bench||r==Rig::Truck||r==Rig::Rail||r==Rig::Giant;}
+inline bool sling(Rig r){return r==Rig::Bench||r==Rig::Truck||r==Rig::Rail||r==Rig::Giant||r==Rig::Practice;}
 inline double firingLine(Rig r){return r==Rig::Cuff?.68:.8;}
 inline double peak(double age,double length){return std::sin(pi*clamp(age/length));}
 inline V cameraSpot(Camera c){
     switch(c){
+    case Camera::Target:return {12.45,6.45,3.14};
     case Camera::Door:return {11.85,.55,3.04};
     case Camera::Coolant:return {11.72,-.38,3.54};
     case Camera::Tracker:return {9.72,.37,3.25};
@@ -171,6 +172,7 @@ inline V cameraSpot(Camera c){
 }
 inline Camera localCamera(Room r){
     switch(r){
+    case Room::Training:return Camera::Target;
     case Room::Workshop:return Camera::Door;
     case Room::Flood:return Camera::Coolant;
     case Room::Bridge:return Camera::Tracker;
@@ -183,12 +185,14 @@ inline V playerSocket(int i){return V{4.6+2.*i,i?3.2:-3.2,0};}
 inline Room rigRoom(Rig r){
     constexpr Room owner[rigs]={Room::Chamber,Room::Workshop,Room::Press,Room::Press,Room::Laser,
         Room::Fan,Room::Flood,Room::Flood,Room::Current,Room::Furnace,Room::Furnace,Room::Lift,
-        Room::Collector,Room::Collector,Room::Collector,Room::Bridge};
+        Room::Collector,Room::Collector,Room::Collector,Room::Bridge,Room::Training,Room::Training};
     return r==Rig::None?Room::Count:owner[index(r)];
 }
 inline V collectorArm(int side){return {8.7,side?2.55:-2.55,1.45};}
 inline Pair pairFor(Rig r,double cart=0.){
     switch(r){
+    case Rig::Cushion:return {{3.6,-4.87,1.02},{3.6,-3.87,.43},{},false,false,.93};
+    case Rig::Practice:return {{4.13,5.62,1.29},{4.13,7.22,1.29},{},false,true,1.24,Camera::Target};
     case Rig::Cuff:return {{1.78,-.58,1.08},{1.79,.38,1.14},{},false,false,.758};
     case Rig::Bench:return {{3.87,-.8,1.29},{3.87,.8,1.29},{},false,true,1.24,Camera::Door};
     case Rig::West:return {{4.35,-2.63,1.03},{4.36,-1.97,.22},{},false,false,.85};

@@ -9,6 +9,8 @@ struct Production {
     void moving(const World& w,SetPieces& parts,int quality=2)const;
 };
 Cue cueFor(const World& w,double vocal=0.);
+void gym(Mill& m);
+void liftEntrance(Mill& m);
 void chamber(Mill& m);
 void atelier(Mill& m);
 void architecture(Mill& m,Room r);

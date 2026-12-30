@@ -8,8 +8,24 @@ struct Snapshot {
     std::array<uint16_t,rooms> setbacks{};
     uint64_t revision=0;
 };
+enum class Lesson : uint8_t { Reach, Jump, Stretch, Swing, Rebound, Roll, Squeeze, Tie, Launch, Capacity, Wood, Scrap, Make, Fit, Count };
+constexpr uint32_t lessonMask=(1u<<index(Lesson::Count))-1u;
+constexpr V practiceLift{5.36,-3.11,0.};
+constexpr V practicePad{10.52,0,.5};
+constexpr std::array<const char*,size_t(Lesson::Count)> drillNames{{
+    "Long reach","Jump and land","Aimed stretch","Swing","Wall bounce","Roll","Squeeze",
+    "Tie a release","Catapult","Band capacity","Gathering","Salvaging","Crafting","Construction"
+}};
+struct Practice {
+    double lift=0,soft=0;
+    int direction=0,choose=0;
+    uint32_t rack=0;
+    int wood=0,part=0,kit=0;
+    bool fitted=false,absorb=false,pulled=false;
+};
 struct Play {
     Progress p{};
+    Practice lesson{};
     V pos=chamberSpawn,vel{};
     double yaw=0;
     Tie hand{};
@@ -26,7 +42,7 @@ struct Play {
     bool paused=false;
     int gesture=0;
     bool intro()const{return movie<duration;}
-    bool active()const{return !intro()&&!paused&&!recover;}
+    bool active()const{return !intro()&&!paused&&!recover&&!lesson.direction;}
     Room room()const{return p.room;}
     const Mechanism& mech(Rig r)const{return p.mechanisms[index(r)];}
     bool safe(Rig r)const{return protectedBy(p,r);}
@@ -39,7 +55,7 @@ struct Tip {
 };
 struct Sight {V start,dir;double reach=0,angle=0;bool active=false;};
 struct Action {
-    enum Type : uint8_t { Use, Select, Cancel, Untie, Draw, Loose, Jump, Grapple, Skip, Restart, Assist, Rotate, Pause };
+    enum Type : uint8_t { Use, Select, Cancel, Untie, Draw, Loose, Jump, Grapple, Skip, Restart, Assist, Rotate, Pause, LeaveTraining };
     Type type=Use;
     Key key{};
 };
@@ -105,7 +121,15 @@ private:
     bool reject(const char* text){say(text);return false;}
     void sound(Sound cue,V pos,double volume=1.);
     void contact(V pos,Sound cue);
+    Progress prior{};
     void collect();
+    bool training();
+    void lessonTick();
+    void lessonLayout();
+    void lessonObjects();
+    bool lessonUse(const Node& n);
+    Tip lessonHint()const;
+    void teach(Lesson d);
     void layout();
     void scene();
     void lateScene();
