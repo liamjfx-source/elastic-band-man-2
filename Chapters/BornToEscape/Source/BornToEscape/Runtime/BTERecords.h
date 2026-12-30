@@ -26,5 +26,6 @@ struct FBTERecords
     bool Save(const bte::World& W,bool bManual=false);
     void Step(double Dt){NoticeTime=FMath::Max(0.,NoticeTime-Dt);}
 private:
+    bool bFreshRun=false;
     bool Reject(const TCHAR* Why);
 };

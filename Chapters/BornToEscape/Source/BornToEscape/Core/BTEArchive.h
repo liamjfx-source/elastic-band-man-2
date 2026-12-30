@@ -4,6 +4,9 @@
 namespace bte::archive {
 using Bytes=std::vector<uint8_t>;
 bool valid(const Snapshot& data);
+// Flush substantive milestones before another gameplay frame. Smaller
+// incidental changes still coalesce and flush on suspend or explicit save.
+bool milestone(const Progress& committed,const Play& current);
 Bytes encode(const Snapshot& data,uint64_t sequence);
 bool decode(const Bytes& bytes,Snapshot& data,uint64_t& sequence);
 struct Journal {

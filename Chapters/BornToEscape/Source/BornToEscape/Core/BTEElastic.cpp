@@ -57,7 +57,7 @@ bool World::danger(Rig r)const{
     case Rig::West:case Rig::East:return s.pos.x>5.35&&s.pos.x<9.88;
     case Rig::Laser:case Rig::Blower:case Rig::Platform:case Rig::Belt:case Rig::Burner:return s.pos.x>4.6;
     case Rig::Inlet:return s.clock.flood||s.p.opened;
-    case Rig::ClawL:case Rig::ClawR:return s.p.boss.phase==Boss::Exposed;
+    case Rig::ClawL:case Rig::ClawR:return s.p.boss.phase==Boss::Exposed||s.p.boss.phase==Boss::Snag;
     case Rig::Catch:return s.clock.falling;
     default:return loaded(s.hand.mode);
     }

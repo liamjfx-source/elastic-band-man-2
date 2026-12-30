@@ -130,9 +130,14 @@ Snapshot World::snapshot()const{
         m.travel=m.held&&!m.caught?.31:0.;
     }
     if(p.room==Room::Press&&!p.mechanisms[index(Rig::West)].held)p.cart=false;
-    if(p.room==Room::Collector&&p.boss.phase!=Boss::Down){
-        if(p.boss.phase!=Boss::Exposed)p.boss.phase=Boss::Seek;
-        p.boss.clock=0.;p.boss.net={};p.boss.target={};p.boss.tip={};
+    // Do not serialize a live attack. A jam with a half-tie is transient.
+    // Once the knot has consumed a loop, retain the wrist at its socket and
+    // replay any unfinished resistance stroke before uncovering the power plug.
+    auto& boss=p.boss;
+    boss.clock=0.;boss.net={};boss.target={};boss.tip={};
+    if(p.room==Room::Collector&&boss.phase!=Boss::Down){
+        auto& m=p.mechanisms[index(boss.stage?Rig::ClawR:Rig::ClawL)];
+        boss.phase=!m.tied?Boss::Seek:(m.stops?Boss::Exposed:Boss::Snag);
     }
     return out;
 }
@@ -146,6 +151,8 @@ bool World::resume(const Snapshot& record){
     s.clock.drawer=p.drawer?1.:0.;s.clock.cart=p.cart?1.:0.;s.clock.crowd=p.joined?1.:0.;
     s.clock.door=open()?1.:0.;
     if(p.room==Room::Crossing)s.pose.motion=Motion::Seat;
+    if(p.room==Room::Collector&&(p.boss.phase==Boss::Snag||p.boss.phase==Boss::Exposed))
+        s.p.boss.tip=anchors(p.boss.stage?Rig::ClawR:Rig::ClawL).a;
     sounds.clear();collect();steps=0.;
     return true;
 }

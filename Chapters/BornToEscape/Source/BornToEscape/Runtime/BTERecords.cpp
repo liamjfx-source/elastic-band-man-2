@@ -3,6 +3,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/Guid.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 namespace
 {
@@ -53,14 +55,14 @@ void FBTERecords::New()
 {
     Active=FBTEBookmark{};Confirmed=0;
     Active.Folder=FGuid::NewGuid().ToString(EGuidFormats::Digits);
-    bError=false;NoticeTime=0.;
+    bFreshRun=true;bError=false;NoticeTime=0.;
 }
 bool FBTERecords::Resume(bte::World& W)
 {
     if(!Profiles.IsValidIndex(Cursor))return false;
     auto Fresh=Profiles[Cursor];
     if(!ReadPair(Fresh)||!W.resume(Fresh.Safe))return Reject(TEXT("That chapter has changed. Please choose another."));
-    Active=MoveTemp(Fresh);Confirmed=W.revision();
+    Active=MoveTemp(Fresh);Confirmed=W.revision();bFreshRun=false;
     Notice=TEXT("Back at your safe spot");NoticeTime=2.;bError=false;
     UE_LOG(LogTemp,Display,TEXT("BTE READ %s generation %llu"),*Active.Folder,
            static_cast<unsigned long long>(Active.Journal.sequence));
@@ -78,10 +80,17 @@ bool FBTERecords::Save(const bte::World& W,bool bManual)
     if(!bManual&&(bError||Confirmed==W.revision()))return !bError;
     if(!IsChapterName(Active.Folder))return Reject(TEXT("No independent chapter selected."));
     auto& Journal=Active.Journal;
-    const FString Folder=FPaths::Combine(Volume(),Active.Folder);
+    FString Folder=FPaths::Combine(Volume(),Active.Folder);
     auto& Disk=IFileManager::Get();
     if(Journal.slot<0)
     {
+        // Retry of a failed first write must not reuse or delete a directory
+        // which may already contain a good page from the failed attempt.
+        if(Disk.DirectoryExists(*Folder)&&bFreshRun&&bManual&&bError)
+        {
+            Active.Folder=FGuid::NewGuid().ToString(EGuidFormats::Digits);
+            Folder=FPaths::Combine(Volume(),Active.Folder);
+        }
         if(Disk.DirectoryExists(*Folder)||!Disk.MakeDirectory(*Folder,true))
             return Reject(TEXT("Choose a new chapter folder. Existing files were left alone."));
     }
@@ -102,8 +111,17 @@ bool FBTERecords::Save(const bte::World& W,bool bManual)
     Buffer.Append(Bytes.data(),int32(Bytes.size()));
     // Read the staged bytes first. Only retire the older sibling. The last
     // confirmed page remains in place through interruption at either step.
-    if(!FFileHelper::SaveArrayToFile(Buffer,*Temp)||PageBytes(Temp)!=Bytes||
-        !Disk.Move(*Final,*Temp,true,false,false,true)||!Journal.commit(Bytes,PageBytes(Final)))
+    if(!FFileHelper::SaveArrayToFile(Buffer,*Temp,FILEWRITE_NoReplaceExisting)||PageBytes(Temp)!=Bytes)
+        return Reject(TEXT("Save could not be staged. Check free space and try again."));
+#if !UE_BUILD_SHIPPING
+    // QA can stop a *new* chapter between verified temp write and publish.
+    // Never attach this test hook to an existing profile. Do not exit the app.
+    int32 BeforePublish=0;
+    if(bFreshRun&&!bManual&&FParse::Value(FCommandLine::Get(),TEXT("BTETestStopBefore="),BeforePublish)
+       &&BeforePublish>=2&&uint64(BeforePublish)==Journal.sequence+1)
+        return Reject(TEXT("Test break before publish. The previous page remains live."));
+#endif
+    if(!Disk.Move(*Final,*Temp,true,false,false,true)||!Journal.commit(Bytes,PageBytes(Final)))
         return Reject(TEXT("Save could not be verified. Check free space and try again."));
     Confirmed=Snapshot.revision;Active.Safe=Snapshot;bError=false;
     Notice=TEXT("Saved at your safe spot");NoticeTime=bManual?2.5:.79;

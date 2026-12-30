@@ -60,6 +60,21 @@ struct Format {
     }
 };
 }
+bool milestone(const Progress& committed,const Play& current){
+    const auto& p=current.p;
+    if(p.room==Room::Training)return p.lessons!=committed.lessons;
+    if(p.room!=committed.room||p.boss.stage!=committed.boss.stage||
+       p.free!=committed.free||p.joined!=committed.joined||p.waved!=committed.waved||
+       p.offer!=committed.offer||p.archive!=committed.archive||p.found!=committed.found||
+       p.opened!=committed.opened||p.lessons!=committed.lessons)return true;
+    for(size_t i=0;i<cameras;++i)if(p.eyes[i].dead!=committed.eyes[i].dead)return true;
+    for(size_t i=0;i<rigs;++i)if(p.mechanisms[i].tied!=committed.mechanisms[i].tied||
+        p.mechanisms[i].caught!=committed.mechanisms[i].caught)return true;
+    auto& a=committed.home;auto& b=p.home;
+    return a.owned!=b.owned||a.timber!=b.timber||a.stash!=b.stash||a.used!=b.used||
+           a.packed!=b.packed||a.chest!=b.chest||a.rested!=b.rested||
+           a.angle!=b.angle||distance(a.at,b.at)>0.;
+}
 bool valid(const Snapshot& d){
     const auto& p=d.progress;
     if(!d.revision||d.revision>0x7fffffffffffffffull||index(p.room)>=index(Room::Training)||(p.lessons&~lessonMask)!=0||
@@ -72,8 +87,32 @@ bool valid(const Snapshot& d){
         (p.room>Room::Collector&&p.boss.phase!=Boss::Down)||(p.room>Room::Bridge&&!p.offer)||
         (p.joined&&!broken(p,Camera::Tracker))||(p.met&&!p.joined)||(p.waved&&!p.met)||
         (p.offer&&!p.waved))return false;
+    // Validate the safe checkpoint as a whole, not just the field ranges.
+    if((p.room>Room::Archive&&!p.archive)||(p.room<Room::Archive&&p.archive)||
+       (p.room<Room::Bridge&&(p.joined||p.signalled||broken(p,Camera::Tracker)))||
+       (p.room<Room::Workshop&&broken(p,Camera::Door))||
+       (p.room<Room::Flood&&broken(p,Camera::Coolant))||broken(p,Camera::Target)||
+       (p.lessons&&!p.free)||(p.locked&&(!p.cart||p.room!=Room::Flood))||
+       (tied(p,Rig::Truck)&&!p.locked))return false;
+    const auto& boss=p.boss;
+    if(boss.target.len2()||boss.tip.len2()||boss.net.len2()||
+       ((boss.stage==2)!=(boss.phase==Boss::Down))||
+       (p.room<Room::Collector&&(boss.stage||boss.phase!=Boss::Seek)))return false;
+    if(p.room==Room::Collector){
+        for(int k=0;k<2;++k){
+            auto& arm=p.mechanisms[index(k?Rig::ClawR:Rig::ClawL)];
+            if(arm.caught!=(k<boss.stage)||(arm.caught&&!arm.stops))return false;
+            if(k!=boss.stage){if(arm.tied)return false;continue;}
+            if(arm.tied){
+                if(boss.phase!=(arm.stops?Boss::Exposed:Boss::Snag))return false;
+            }else if(boss.phase!=Boss::Seek||arm.stops)return false;
+        }
+        if(boss.stage!=2&&tied(p,Rig::Giant))return false;
+    }
     for(size_t i=0;i<rigs;++i){
         const auto& m=p.mechanisms[i];Rig r=asRig(i);
+        if((rigRoom(r)<p.room&&!m.caught)||(rigRoom(r)>p.room&&
+           (m.tied||m.tries||m.held||m.caught))||m.tries==UINT32_MAX)return false;
         if(m.attempt!=0||m.ring!=0||m.travel!=(m.held&&!m.caught?.31:0.)||
            m.stops>m.tries||m.fires>m.tries-m.stops||
            (m.guided&&(!m.tied||r!=Rig::Blower))||(m.tied&&rigRoom(r)!=p.room)||
@@ -82,12 +121,18 @@ bool valid(const Snapshot& d){
     }
     for(auto& w:p.eyes)if(w.spin!=0||w.alarm!=0)return false;
     auto& h=p.home;
-    if(h.timber<0||h.stash<0||h.timber+h.stash>30||h.used<0||h.used>30||h.harvest<0||h.harvest>255||
+    if(h.timber<0||h.timber>16||h.stash<0||h.stash>16||h.timber+h.stash>16||h.used<0||h.used>30||h.harvest<0||h.harvest>255||
        !h.at.finite()||!h.respawn.finite()||!std::isfinite(h.angle)||std::abs(h.angle)>2*pi||
        (h.owned&&p.room!=Room::Island)||(h.packed&&h.chest)||((h.packed||h.chest)&&!h.owned)||
        (h.stash&&!h.chest)||(h.stored&&!h.chest)||(h.rested&&(!h.stored||!h.owned))||
        (h.expanded&&!h.chest))return false;
-    if(h.chest&&!spotForChest(h.at,h.expanded))return false;
+    if((!h.owned&&(h.tools||h.harvest||h.fire))||(h.plan&&!h.tools)||
+       ((h.packed||h.chest)&&!h.plan)||(h.stash&&!h.stored)||
+       (!h.rested&&h.respawn.len2())||(!h.chest&&(h.at.len2()||h.angle))||
+       (h.lantern&&p.room!=Room::Island))return false;
+    if(h.chest&&(!spotForChest(h.at,h.expanded)||h.at.z!=0.||
+        std::abs(std::remainder(h.angle,pi*.5))>1.e-8||
+        std::remainder(h.at.x,.25)!=0.||std::remainder(h.at.y,.25)!=0.))return false;
     int piles=0;
     for(int k=0;k<8;++k)piles+=(h.harvest>>k)&1;
     if(h.used+h.timber+h.stash!=piles*2||h.used!=3*(int(h.packed||h.chest)+int(h.expanded)))return false;
@@ -116,7 +161,8 @@ bool Journal::read(const Bytes& a,const Bytes& b,Snapshot& out){
     bool first=decode(a,one,x),second=decode(b,two,y);
     if(!first&&!second)return false;
     if(first&&second&&x==y&&a!=b)return false;
-    slot=x>=y?0:1;sequence=std::max(x,y);out=slot==0?one:two;return true;
+    slot=first&&(!second||x>=y)?0:1;
+    sequence=slot==0?x:y;out=slot==0?one:two;return true;
 }
 bool Journal::commit(const Bytes& expected,const Bytes& disk){
     Snapshot tmp;uint64_t gen=0;

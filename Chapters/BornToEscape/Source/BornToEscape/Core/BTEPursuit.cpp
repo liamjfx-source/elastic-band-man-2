@@ -51,7 +51,7 @@ void World::boss(){
     case Boss::Snag:
         b.tip=anchors(rig).a;
         if(tied(s.p,rig)){
-            if(!s.mech(rig).tries)lever(rig);
+            if(!s.mech(rig).stops&&s.mech(rig).attempt<=0.)lever(rig);
             if(s.mech(rig).stops){
                 next(Boss::Exposed);sound(Sound::Whirr,giantCable[b.stage]);changed();
             }

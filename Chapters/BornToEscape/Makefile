@@ -5,7 +5,7 @@ FLAGS := -ISource/BornToEscape -std=c++20 -Wall -Wextra -Werror -O1 -MMD -MP
 CORE := $(wildcard Source/BornToEscape/Core/*.cpp)
 ART := $(wildcard Source/BornToEscape/Stage/*.cpp)
 OBJ := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE) $(ART))
-SUITES := First Training Lab Chapter Recovery Timeline Controls Access Performance Screen Production Blocking Residency
+SUITES := First Training Lab Chapter Recovery Interrupt Timeline Controls Access Performance Screen Production Blocking Residency
 .PHONY: all check inspect
 all: $(addprefix $(BUILD)/,$(SUITES))
 check: all
@@ -17,6 +17,7 @@ check: all
 	$(BUILD)/Performance
 	$(BUILD)/Screen
 	$(BUILD)/Training
+	$(BUILD)/Interrupt
 	$(BUILD)/Production
 	$(BUILD)/Blocking
 	$(BUILD)/Residency > $(BUILD)/Residency.tsv

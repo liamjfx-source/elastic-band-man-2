@@ -192,7 +192,9 @@ void ABTEPlayer::PlayerTick(float Dt)
     S.Pad.drive(S.Game,In,GameDt);
     auto& Menu=S.Pad.menu;
     S.Debounce-=Dt;
-    if(Menu.requestSave||Menu.requestQuit||(!State.paused&&S.Debounce<=0.))
+    const bool bCheckpoint=!State.intro()&&!S.Book.bError&&S.Game.revision()!=S.Book.Confirmed&&
+        (S.Book.Active.Journal.slot<0||bte::archive::milestone(S.Book.Active.Safe.progress,State));
+    if(Menu.requestSave||Menu.requestQuit||bCheckpoint||(!State.paused&&S.Debounce<=0.))
     {
         if(!State.intro())S.Book.Save(S.Game,Menu.requestSave);
         S.Debounce=.32;Menu.requestSave=false;
