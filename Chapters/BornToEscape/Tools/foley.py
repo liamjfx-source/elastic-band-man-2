@@ -139,12 +139,12 @@ def write_wav(path,samples,loop):
     return [len(y),hashlib.sha256(path.read_bytes()).hexdigest()]
 
 
-def performance(wav,dest):
+def performance(wav,dest,nframes=2160000):
     with wave.open(str(wav)) as f:
-        if f.getparams()[:4]!=(2,2,48000,2160000):
-            raise RuntimeError("Reporter must be the pinned PCM recording")
+        if f.getparams()[:4]!=(2,2,48000,nframes):
+            raise RuntimeError("Voice must be the pinned PCM recording")
         samples=np.frombuffer(f.readframes(f.getnframes()),"<i2").astype(float)
-    rms=np.sqrt(np.mean(samples.reshape((2250,1920))**2,axis=1))
+    rms=np.sqrt(np.mean(samples.reshape((nframes//960,1920))**2,axis=1))
     shape=np.minimum(1.,rms/np.quantile(rms,.91))
     dest.write_text("\n".join(f"{v:.4f}" for v in shape),encoding="ascii")
 

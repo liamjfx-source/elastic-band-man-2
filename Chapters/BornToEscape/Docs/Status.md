@@ -46,3 +46,9 @@ Three scripted runs using virtual buttons and axes reached CCTV shutdown through
 The private staging adapter now also pins the existing CoilStretchPose.h. On Unreal it requires SK_Coil, its real 47-bone hierarchy, M_Classic and the same 15 compatible sequences. The chapter instance samples the clips on its own visual pawn. The additional pose layer targets the wrists, extends the original forearm axes for high bars, varies head attitude and blends the right fingers back towards their original open rest pose. The mouth remains the unmodified approved open aperture. There is no substitute character.
 
 The new portable Performance test sampled 7,968 direction frames from the start of the broadcast to a first home, including 161 fully raised wave samples and a longest reach of 5.579 m. It checked the left restraint and the midpoint of the two hands at every sling draw. It does not execute the UE pose worker or certify mesh deformation.
+
+## Checkpoint H · audio, dialogue and private profiles
+
+The dry Arthur performance was listened to against the requested line. The chosen take is a single 17.5 s spoken invitation with the final consonant before 14.9 s. Five caption windows use its actual pause positions. The offer unlocks at 15.12 s and can wait indefinitely. The master stays in the private media pack. Verified all 97 extracted members against their sources. The broadcast uses the owner's WAV without replacement.
+
+The chapter owns an independent native audio pool, seven ambience components, foreground speech and a filtered radio. Its profile adapter limits reads to the new chapter's GUID directories and verifies generation and bytes before advancing a journal page. File writes are local to this new project. No UE playback, disk or native asset acceptance has occurred.

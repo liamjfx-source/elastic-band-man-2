@@ -190,7 +190,7 @@ void World::lateScene(){
         if(p.joined){
             if(!p.met)node(K::Arthur,guide+Z*1.36,"Approach Arthur",3.22);
             else if(!p.waved)node(K::Response,guide+Z*1.034,"Wave back",3.22);
-            else if(!p.offer)node(K::Accept,guide+Z*1.09,"Accept Arthur's offer",3.22);
+            else if(!p.offer&&s.clock.wave>=15.12)node(K::Accept,guide+Z*1.09,"Accept Arthur's offer",3.22);
             if(p.offer)node(K::Boat,jetty,"Board the fishing boat");
         }
         break;

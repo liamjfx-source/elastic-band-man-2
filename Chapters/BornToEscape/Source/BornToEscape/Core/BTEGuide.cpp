@@ -65,6 +65,7 @@ Tip World::lateTip()const{
         if(!p.joined)return {"Swing across both cables.",{K::Hook,c.hop?1:0},"Pause on the middle platform."};
         if(!p.met)return {"Walk through the crowd to Arthur.",K::Arthur,"Look for the yellow waterproof."};
         if(!p.waved)return {"Wave back.",K::Response,"It's the wave from the lab."};
+        if(!p.offer&&c.wave<15.12)return {"Arthur's invitation",{},"Listen or explore. Arthur will wait."};
         if(!p.offer)return {"Accept the offer when you're ready.",K::Accept,"Arthur will wait."};
         return {"Board Arthur's fishing boat.",K::Boat,"Walk towards the jetty."};
     case Room::Crossing:return {"A new beginning",{},""};

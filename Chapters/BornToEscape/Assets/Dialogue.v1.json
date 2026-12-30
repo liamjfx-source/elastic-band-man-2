@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "provenance": "Original game dialogue using Sound, catalogue voice. Keep the master out of the public checkout. Spoken invitation supplied by the project owner.",
+  "files": {
+    "Arthur-Invitation-v1.wav": [
+      3360044,
+      "9b94581993e36fd3b4291384b7f0ead52b16d1752ba87f184e9419a7adfd17c6"
+    ]
+  },
+  "clock_hz": 48000,
+  "samples": 840000,
+  "lines": [
+    [
+      460,
+      2150,
+      "I saw you wave."
+    ],
+    [
+      2490,
+      5920,
+      "I thought, somebody ought to wave back."
+    ],
+    [
+      7080,
+      9580,
+      "I've got a bit of land on my island."
+    ],
+    [
+      10400,
+      12370,
+      "There's a tent up there already."
+    ],
+    [
+      12500,
+      15120,
+      "It's yours if you fancy it."
+    ]
+  ]
+}

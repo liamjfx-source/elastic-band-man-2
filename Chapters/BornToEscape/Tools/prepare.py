@@ -40,10 +40,26 @@ def generate(dest):
     return audit_generated(dest)
 
 
-def prepare(cache=None):
+def dialogue(folder,raw,data):
+    spec=json.loads((ROOT/"Assets/Dialogue.v1.json").read_text(encoding="utf8"))
+    stage.check(folder,spec["files"])
+    source=folder/"Arthur-Invitation-v1.wav"
+    dest=raw/"A_Arthur.wav"
+    shutil.copyfile(source,dest)
+    stage.require(stage.receipt(dest)==spec["files"][source.name],"Altered Arthur voice")
+    performance(dest,data/"ArthurLevel.tsv",spec["samples"])
+    caption=data/"Arthur.tsv"
+    caption.write_text("".join(f"{on}\t{off}\t{line}\n" for on,off,line in spec["lines"]),
+                       encoding="utf8",newline="\n")
+    return [dest,caption,data/"ArthurLevel.tsv"]
+
+
+def prepare(cache=None,voices=None):
     seal=RAW/"stage.json"
     stage.require(seal.is_file() and not (RAW/"ready.json").exists(),"Requires one fresh staged recipient")
     stage.check(ROOT,json.loads(seal.read_text(encoding="utf8")))
+    stage.require(voices or cache,"Supply the private Arthur file via --voices DIRECTORY or --cache DIRECTORY.")
+    talk=dialogue(voices or cache,RAW,DATA)
     out=RAW/"Generated"
     if cache:
         inventory=audit_generated(cache)
@@ -60,7 +76,7 @@ def prepare(cache=None):
     shutil.copyfile(voice,RAW/"A_Reporter.wav")
     stage.require(stage.receipt(RAW/"A_Reporter.wav")==stage.INTAKE["library"][voice.name],"Altered voice")
     files={"PrivateIntake/Generated/"+k:v for k,v in inventory.items()}
-    for p in [DATA/"Voice.tsv",RAW/"A_Reporter.wav",DATA/"Reporter.tsv"]:
+    for p in [*talk,DATA/"Voice.tsv",RAW/"A_Reporter.wav",DATA/"Reporter.tsv"]:
         files[p.relative_to(ROOT).as_posix()]=stage.receipt(p)
     (RAW/"ready.json").write_text(json.dumps(files,indent=2),encoding="utf8")
     print("Ready for independent authoring",len(inventory),"original media files. No editor invoked.")
@@ -71,9 +87,10 @@ if __name__=="__main__":
     group=cli.add_mutually_exclusive_group()
     group.add_argument("--media-only",type=stage.clean,help="Build an original, private-input-free cache in an empty directory")
     group.add_argument("--cache",type=stage.clean,help="Reuse a verified detached media cache in this recipient")
+    cli.add_argument("--voices",type=stage.clean,help="Folder holding the approved original Arthur invitation")
     args=cli.parse_args()
     if args.media_only:
         if args.media_only.exists():raise FileExistsError(args.media_only)
         print("Generated and verified",len(generate(args.media_only)))
     else:
-        prepare(args.cache)
+        prepare(args.cache,args.voices)

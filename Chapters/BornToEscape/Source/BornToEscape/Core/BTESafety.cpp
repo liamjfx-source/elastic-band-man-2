@@ -82,9 +82,9 @@ bool World::lateAction(const Node& n){
         p.met=true;t.wave=0;fx=Sound::Wave;say("Arthur gives you a little wave. Just like the technician.",3.7);break;
     case K::Response:
         if(t.wave<.82)return reject("Arthur is waving to you.");
-        p.waved=true;t.wave=0;s.pose.wave=2.18;fx=Sound::Salute;say(welcome,14.5);break;
+        p.waved=true;t.wave=0;s.pose.wave=2.18;fx=Sound::Salute;say(welcome,15.12);break;
     case K::Accept:
-        if(t.wave<1.94)return reject("Finish your little wave first.");
+        if(t.wave<15.12)return reject("Arthur is telling you about his island.");
         p.offer=true;say("Aye! I'll wait for you by the boat.",4.);fx=Sound::Bell;break;
     case K::Boat:
         if(!p.offer)return false;
