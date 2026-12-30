@@ -101,7 +101,7 @@ std::string World::verb(Key k)const{
 Tip World::bindTip(Rig r,const char* why)const{
     const auto& t=s.hand;
     if(!s.p.spare)return {"Take a loop from the striped reel.",Kind::Spool,why};
-    if(t.mode==Work::Free)return {"Choose a spare loop.",{},why};
+    if(t.mode==Work::Free)return {"Choose a spare loop.",{},why,true};
     if(t.mode==Work::Selected)return {"Attach the first end.",{Kind::First,r},why};
     if(t.rig!=r)return {"Finish this tie or cancel.",{},why};
     if(t.mode==Work::Draping&&r==Rig::Blower&&!t.guided)

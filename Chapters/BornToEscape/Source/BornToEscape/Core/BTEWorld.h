@@ -52,6 +52,7 @@ struct Tip {
     std::string objective;
     Key key{};
     std::string extra;
+    bool chooseLoop=false;
 };
 struct Sight {V start,dir;double reach=0,angle=0;bool active=false;};
 struct Action {

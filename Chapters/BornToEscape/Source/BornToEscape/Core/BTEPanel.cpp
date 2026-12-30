@@ -1,0 +1,110 @@
+#include "BTEDirector.h"
+namespace bte {
+const char* Director::glyph(Device d,Button b){
+    static constexpr const char* marks[][3]{
+        {"E","Y","Use"},{"Q","RB","Loop"},{"Space","A","Jump"},{"RMB","LB","Grip"},
+        {"LMB","RT","Pull"},{"F","LT","Line up"},{"R","B","Back"},{"Tab","Right","Next"},
+        {"Shift+Tab","Left","Prev"},{"C","R3","Face"},{"Esc","Menu","Pause"},{"Enter","A","Skip"},
+        {"H","Up","Hint"},{"Enter","A","OK"},{"Up","Up","Up"},{"Down","Down","Down"},
+        {"Left","Left","Left"},{"Right","Right","Right"},{"Enter","A","Play"},
+        {"N","X","New"},{"U","View","Lift"}
+    };
+    static_assert(sizeof(marks)/sizeof(*marks)==index(Button::Count));
+    return marks[index(b)][index(d)];
+}
+std::vector<Choice> Panel::rows(const Play& p)const{
+    using C=Choice;
+    std::vector<C> page{C::Resume};
+    if(p.room()==Room::Training&&!p.lesson.direction)page.push_back(C::PracticeExit);
+    if(!p.intro()&&!p.lesson.direction&&p.room()!=Room::Crossing)page.push_back(C::Retry);
+    for(C c:{C::Controls,C::Help,C::Subtitles,C::Large,C::Guide,C::Toggle,C::Motion,C::Light,
+             C::Sensitivity,C::Voice,C::Ambience,C::Effects})page.push_back(c);
+    if(!p.intro())page.push_back(C::Save);
+    page.push_back(C::Quit);
+    return page;
+}
+std::string Panel::row(Choice c,const World& w)const{
+    auto yes=[](bool b){return b?"On":"Off";};
+    auto percent=[](double n){return std::to_string(int(std::round(n*100)))+"%";};
+    using C=Choice;const auto& o=w.options;
+    switch(c){
+    case C::Resume:return "Back to the game";
+    case C::PracticeExit:return "Take the lift back up";
+    case C::Retry:return "Back to the last safe spot";
+    case C::Controls:return "Show the controls";
+    case C::Help:return std::string("Extra hints    ")+yes(o.hints);
+    case C::Subtitles:return std::string("Subtitles    ")+yes(o.subtitles);
+    case C::Large:return "Text size    "+percent(o.textScale);
+    case C::Guide:return std::string("Aim help    ")+yes(o.assist);
+    case C::Toggle:return std::string("Tap to pull, tap to release    ")+yes(o.toggle);
+    case C::Motion:return std::string("Less motion and steady lights    ")+yes(o.lowerMotion);
+    case C::Light:return std::string("Lighter graphics    ")+yes(o.simple);
+    case C::Sensitivity:return "Look speed    "+percent(sensitivity);
+    case C::Voice:return "Speech    "+percent(voice);
+    case C::Ambience:return "Weather and crowds    "+percent(ambience);
+    case C::Effects:return "Sound effects    "+percent(effects);
+    case C::Save:return "Save at the last safe spot";
+    case C::Quit:return confirmQuit?"Confirm exit from this chapter":"Exit the chapter";
+    default:return {};
+    }
+}
+void Director::relax(World& w){
+    stretching=pulled=aimLock=false;drawAge=0;arc={};
+    if(w.state().hand.mode==Work::Drawing)w.act({Action::Cancel});
+}
+void Director::focusLost(World& w){
+    if(w.state().paused)return;
+    relax(w);menu.open=true;menu.cursor=0;menu.teach=false;menu.confirmQuit=false;
+    w.act({Action::Pause});handsOff=true;
+}
+void Director::pick(World& w,Choice c,int move){
+    if(!menu.open)return;
+    auto close=[&](){menu.open=menu.teach=menu.confirmQuit=false;menu.cursor=0;
+        if(w.state().paused)w.act({Action::Pause});
+        handsOff=true;};
+    auto& o=w.options;
+    if(c!=Choice::Quit)menu.confirmQuit=false;
+    auto slide=[move](double& val,double lo=0.,double hi=1.){
+        double next=std::round(val*10.+(move<0?-1.:1.))*.1;
+        val=next>hi+1.e-4?lo:(next<lo-1.e-4?hi:clamp(next,lo,hi));
+    };
+    using C=Choice;
+    switch(c){
+    case C::Resume:close();break;
+    case C::PracticeExit:close();w.act({Action::LeaveTraining});break;
+    case C::Retry:close();w.act({Action::Restart});selected={};break;
+    case C::Controls:menu.teach=true;break;
+    case C::Help:o.hints=!o.hints;break;
+    case C::Subtitles:o.subtitles=!o.subtitles;break;
+    case C::Large:slide(o.textScale,1.,1.4);break;
+    case C::Guide:o.assist=!o.assist;break;
+    case C::Toggle:o.toggle=!o.toggle;break;
+    case C::Motion:o.lowerMotion=!o.lowerMotion;break;
+    case C::Light:o.simple=!o.simple;break;
+    case C::Sensitivity:slide(menu.sensitivity,.4,2.);break;
+    case C::Voice:slide(menu.voice);break;
+    case C::Ambience:slide(menu.ambience);break;
+    case C::Effects:slide(menu.effects);break;
+    case C::Save:menu.requestSave=true;break;
+    case C::Quit:if(menu.confirmQuit)menu.requestQuit=true;else menu.confirmQuit=true;break;
+    default:break;
+    }
+}
+void Director::stepMenu(World& w,const Input& in){
+    using B=Button;
+    if(menu.teach){
+        if(in.hit(B::Menu)||in.hit(B::Back)||in.hit(B::Confirm)||in.hit(B::Interact))menu.teach=false;
+        return;
+    }
+    if(in.hit(B::Menu)||in.hit(B::Back)){pick(w,Choice::Resume);return;}
+    auto rows=menu.rows(w.state());
+    int n=int(rows.size());
+    int dir=int(in.hit(B::Down))-int(in.hit(B::Up));
+    menu.cursor=(menu.cursor+n+dir)%n;
+    if(dir)menu.confirmQuit=false;
+    Choice choice=rows[menu.cursor];
+    int turnBy=int(in.hit(B::Right))-int(in.hit(B::Left));
+    if(in.hit(B::Confirm)||in.hit(B::Interact)||
+        (turnBy&&choice>=Choice::Help&&choice<=Choice::Effects))pick(w,choice,turnBy);
+}
+}

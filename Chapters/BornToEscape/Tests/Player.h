@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/BTEArchive.h"
+#include "Core/BTEDirector.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -46,7 +47,32 @@ struct Player {
         check(n<400,"path to "+std::to_string(x)+","+std::to_string(y));
         wait(.05);
     }
+    int switches=0,directed=0,maxSwitches=0;
+    bool cycleAudit=false;
+    void cycleProof(Key k){
+        World model=w;
+        Director pad;pad.reset(model);Input keys;keys.device=Device::Xbox;
+        // The player sees a highlighted label, then presses Y. We may only
+        // use the user-facing Next button to reach an optional prop.
+        int count=0;
+        keys.press(Button::Next);
+        for(;count<=int(model.nodes().size())&&pad.prompt.target!=k;++count)
+            pad.drive(model,keys,0.);
+        check(pad.prompt.target==k&&pad.prompt.focusable,"accessible focus "+std::to_string(index(k.kind)));
+        switches+=count;++directed;maxSwitches=std::max(maxSwitches,count);
+        keys.pressed=0;keys.press(Button::Interact);
+        pad.drive(model,keys,0.);
+        World direct=w;
+        check(direct.use(k),"reachable test action");
+        const auto& a=model.state();const auto& b=direct.state();
+        check(archive::encode(model.snapshot(),7)==archive::encode(direct.snapshot(),7)
+              &&a.pose.motion==b.pose.motion&&a.hand.mode==b.hand.mode&&a.hand.rig==b.hand.rig
+              &&a.hand.reverse==b.hand.reverse&&a.hand.guided==b.hand.guided&&a.message==b.message
+              &&a.lesson.direction==b.lesson.direction&&model.events().size()==direct.events().size(),
+              "highlighted action differs from the interaction");
+    }
     void use(Key k,double dt=.14){
+        if(cycleAudit)cycleProof(k);
         check(w.use(k),"use "+std::to_string(index(k.kind))+" ("+std::to_string(k.item)+")");
         wait(dt);
     }
