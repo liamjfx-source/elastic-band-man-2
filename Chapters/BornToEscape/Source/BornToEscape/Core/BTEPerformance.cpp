@@ -121,7 +121,14 @@ Blocking directCoil(const World& w,const Director& d){
         a.yaw=h.yaw;a.lean=-.224*h.draw;a.height=1.-.092*h.draw;
         for(int i=0;i<2;++i){
             V delta=Y.spun(h.yaw)*(i?1.:-1.);
-            a.place(i,w.pullPoint()+delta*(h.rig==Rig::Giant?.28:.089));
+            if(h.rig==Rig::Giant){
+                // Grips sit in front of the shoulder pad. Lock hands only
+                // after stepping between the two wrists.
+                a.yaw=0.;
+                a.place(i,giantGrip(w.pullPoint(),i),ramp(h.stepIn,.02,.78));
+                a.nod=.387*ramp(h.draw,0.,.85);
+                a.lean=-.134*h.draw;
+            }else a.place(i,w.pullPoint()+delta*.089);
         }
     }else if(task(h.mode)){
         V point=spoolTip(w);

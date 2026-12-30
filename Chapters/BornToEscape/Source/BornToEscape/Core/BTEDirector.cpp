@@ -10,9 +10,13 @@ void Director::reset(World& w){
 void Director::track(const World& w,double dt){
     const auto& s=w.state();
     if(s.room()!=set||wasIntro!=s.intro()){
-        zoomHome=linger=0.;yaw=0;pitch=-.196;selected={};help=false;arc={};
+        const bool landing=set==Room::Collector&&s.room()==Room::Pursuit;
+        const bool bridge=set==Room::Pursuit&&s.room()==Room::Bridge;
+        if(!bridge){yaw=0.;pitch=-.196;}
+        if(!landing&&!bridge)dt=0.;
+        zoomHome=linger=0.;selected={};help=false;arc={};
         stretching=pulled=aimLock=false;
-        set=s.room();wasIntro=s.intro();dt=0.;
+        set=s.room();wasIntro=s.intro();
     }
     if(!s.active()||(!idle(s)&&!loaded(s.hand.mode))){
         stretching=false;pulled=aimLock=false;

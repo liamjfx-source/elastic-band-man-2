@@ -24,7 +24,14 @@ int main(){
         if(s.pose.motion==Motion::Scramble&&b.grip[0]>.91)++climb;
         if(loaded(s.hand.mode)){
             auto centre=(b.reach[0]+b.reach[1])*.5;
-            r.check(distance(centre,w.pullPoint())<1.e-4,"both hands pull same loop");
+            if(s.hand.rig==Rig::Giant){
+                for(int side:{0,1})r.check(distance(giantGrip(w.pullPoint(),side),b.reach[side])<1.e-6,"both hands on bridle");
+                if(s.hand.stepIn>=1.){
+                    r.check(distance(w.pullPoint(),s.pos+V{-.197,0,1.16-s.hand.draw*.162})<1.e-6,
+                            "launch pocket stays against shoulders");
+                    r.check(b.grip[0]>.99&&b.grip[1]>.99,"two firm grips");
+                }
+            }else r.check(distance(centre,w.pullPoint())<1.e-4,"both hands pull same loop");
         }
         ++frames;
     };

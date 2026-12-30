@@ -34,7 +34,11 @@ inline Bed balance(const Play& s){
         return {.57,.22*clamp(s.pos.x/43.),.47,.42,.21};
     }
     if(s.room()==Room::Training)return {0,0,0,.119};
-    if(s.room()==Room::Collector)return {.19,.045,.131,s.p.boss.phase==Boss::Down?.193:.61};
+    if(s.room()==Room::Collector){
+        double u=s.pose.motion==Motion::Giant?ramp(s.pos.z,3.,8.73):0.;
+        return {blend(.19,.57,u),.045*(1.-u),blend(.131,.47,u),
+                blend(s.p.boss.phase==Boss::Down?.193:.61,.42,u),.21*u};
+    }
     if(s.p.radio)return {.044,0,.01,.134};
     return {.127,.032,.041,.367};
 }

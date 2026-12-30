@@ -4,6 +4,9 @@ namespace bte::art {
 struct Production {
     SetPieces scene{};
     Room room=Room::Chamber;
+    // The workshop boss and chase have one resident set across the launch.
+    // Group identities and component arrays stay intact until the bridge.
+    static Room setFor(Room location){return location==Room::Pursuit?Room::Collector:location;}
     void build(Room where,int quality=2);
     void prologue(int quality=2);
     void moving(const World& w,SetPieces& parts,int quality=2)const;

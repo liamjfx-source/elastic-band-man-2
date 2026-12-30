@@ -201,7 +201,8 @@ void outerWorks(Mill& m){
         m.bar({-1.842,k*2.055,7.023},{15.14,k*2.055,7.023},.141,.237,hull);
         auto sash=m.newPart("Skylight escape",[k](const Cue& c){
             const auto& pose=c.play.pose;
-            double f=pose.motion==Motion::Giant?ramp(pose.elapsed,.075,.284):0.;
+            double f=c.play.room()==Room::Pursuit?1.:
+                pose.motion==Motion::Giant?ramp(pose.elapsed,.075,.284):0.;
             return about({7.,k*2.045,7.012},X,-k*f*1.831);
         });
         for(int j=0;j<9;++j){
@@ -213,22 +214,16 @@ void outerWorks(Mill& m){
         m.plate({6.56,3.466*k,6.575},{16.88,2.841,.063},iron);
     }
     m.light({8.712,-1.06,6.931},0x89c6ff,1254.,8.49,{.16,.21,-1.},49.,true);
-    // Eave seen from above the opening. The matching chase roof starts in
-    // these exact coordinates and becomes the only live route on landing.
-    V root=origin(Room::Pursuit)-origin(Room::Collector);
-    m.plate(root+V{2.18,0,-.197},{8.03,7.03,.397},wet,.013);
-    for(int j=0;j<3;++j){
-        auto bay=m.offset(root+V{13.3+10.3*j,0,-11.09-.54*j});
-        harbourBlock(bay,j+13,{5.27,6.413,10.},false);
+    // The exact playable city is mounted beyond this opening. No duplicate
+    // horizon, roof or billboard geometry is resident behind the landing.
+    for(double side:{-1.,1.}){
+        for(int i=0;i<5;++i){
+            V p{-.79+3.27*i,side*5.03,6.322};
+            m.tube(p,p+X*2.85,.047,bronze,8);
+            m.tube(p,p+Z*.373,.041,iron,9);
+            m.orb(p+Z*.415,.072,ember,10);
+        }
     }
-    for(double k:{-1.,1.})for(int j=0;j<5;++j){
-        V p{16.818+j*6.491,k*(8.87+noise(j)*5.774),-.113};
-        auto bay=m.offset(p);
-        harbourBlock(bay,33+j,{5.521,7.31,7.66+noise(177+j)*9.721},false);
-        if(j%2==0)smokestack(m,p+Y*2.,19.37+noise(j)*8.447,j,false);
-    }
-    cloudDeck(m,{},false);
-    squall(m,{18.,0,13.76},27.,16.,13.,588);
 }
 }
 void sentinel(Mill& m){

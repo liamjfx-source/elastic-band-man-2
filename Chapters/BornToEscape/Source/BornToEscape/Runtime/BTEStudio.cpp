@@ -204,7 +204,7 @@ bool ABTEStudio::Present(const bte::World& W,const bte::Director& Pad,double Voc
 {
     const auto& S=W.state();
     auto& Prep=*Scenery;
-    const int32 Code=S.intro()?-2:bte::index(S.room());
+    const int32 Code=S.intro()?-2:bte::index(bte::art::Production::setFor(S.room()));
     int32 Quality=W.options.simple?1:2;
     if(Code!=Prep.Mode||Quality!=Prep.Quality)
     {

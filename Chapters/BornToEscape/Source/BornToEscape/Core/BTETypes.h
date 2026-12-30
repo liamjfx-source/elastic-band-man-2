@@ -105,6 +105,7 @@ struct Tie {
     Rig rig=Rig::None;
     bool reverse=false,guided=false;
     double wound=0,draw=0,yaw=0,pitch=0;
+    V stepFrom{};double stepIn=0.;
 };
 struct Pose {
     V contact{},anchor{},landing{},start{};
@@ -188,6 +189,7 @@ inline Room rigRoom(Rig r){
         Room::Collector,Room::Collector,Room::Collector,Room::Bridge,Room::Training,Room::Training};
     return r==Rig::None?Room::Count:owner[index(r)];
 }
+inline V giantGrip(V seat,int side){return seat+V{.404,side?.358:-.358,0};}
 inline V collectorArm(int side){return {8.7,side?2.55:-2.55,1.45};}
 inline Pair pairFor(Rig r,double cart=0.){
     switch(r){

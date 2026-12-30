@@ -112,10 +112,32 @@ void rubber(Mill& m,const World& w,Rig r){
     double size=r==Rig::Giant?.044:.009;
     bool drawing=loaded(h.mode)&&h.rig==r;
     if(h.rig==r&&!linkage.tied)end=spoolTip(w);
+    const bool seat=r==Rig::Giant&&(drawing||s.pose.motion==Motion::Giant);
+    // The launch pad snaps forward and returns with a damped overshoot.
+    V saddle;
+    if(seat){
+        auto elapsed=s.pose.elapsed;
+        double rebound=std::cos(23.*elapsed)*std::exp(-elapsed*6.4);
+        V pocket=pair.centre();
+        saddle=drawing?w.pullPoint():pocket+(s.pose.anchor-pocket)*rebound;
+        m.plate(saddle,{.109,.642,.304},petrol,.051);
+        for(int side:{-1,1}){
+            V grip=giantGrip(saddle,int(side>0));
+            V stitch=saddle+Y*(.292*side);
+            for(int k:{-1,1})m.bar(stitch+Z*(k*.109),grip+Z*(k*.113),.044,.051,lemon,.006);
+            m.tube(grip-Z*.127,grip+Z*.127,.039,iron,10);
+            m.tube(grip-Z*.084,grip+Z*.084,.044,hazard,10);
+            m.tube(stitch-Z*.157,stitch+Z*.157,.022,brass,9);
+        }
+    }
     double ripple=linkage.ring*.036*std::sin(linkage.ring*74.);
     for(double k:{-1.,1.}){
         V a=start+Z*k*size,b=end+Z*k*size;
-        if(drawing||wrap){
+        if(seat){
+            V left=saddle-Y*.292+Z*k*size,right=saddle+Y*.292+Z*k*size;
+            m.bend(a,(a+left)*.5+Z*ripple,left,size,lemon,7);
+            m.bend(right,(b+right)*.5+Z*ripple,b,size,lemon,7);
+        }else if(drawing||wrap){
             V middle=(drawing?w.pullPoint():pair.guide)+Z*k*size;
             m.bend(a,(a+middle)*.5+Z*ripple,middle,size,lemon,5);
             m.bend(middle,(middle+b)*.5+Z*ripple,b,size,lemon,5);

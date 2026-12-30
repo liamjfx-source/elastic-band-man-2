@@ -47,7 +47,9 @@ void ABTEStudio::Illuminate(const bte::World& Game,const bte::Director& Pad,doub
     const V Focus=S.intro()?Pad.lens.look:origin(S.room())+S.pos+Z;
     const double Dawn=S.room()==Room::Island?1.:S.room()==Room::Crossing?firstLight(S.clock.travel):0.;
     bool Exterior=S.intro()?C.film.set!=Set::Lab:S.room()>=Room::Pursuit&&S.room()<=Room::Island;
-    const float Haze=Exterior?float(blend(.037,.010,Dawn)):.004f;
+    const double Outside=Exterior?1.:S.pose.motion==Motion::Giant?ramp(S.pos.z,3.,8.73):0.;
+    Exterior=Outside>.46;
+    const float Haze=float(blend(.004,blend(.037,.010,Dawn),Outside));
     if(Q.LastHaze!=Haze||Q.LastSun!=Dawn||Q.LastRoom!=Q.Mode)
     {
         const FLinearColor Moon(.55f,.758f,1.f),Amber(1.f,.682f,.385f);
@@ -59,10 +61,10 @@ void ABTEStudio::Illuminate(const bte::World& Game,const bte::Director& Pad,doub
         KeyLight->SetCastShadows(!Game.options.simple);
         SkyFill->SetWorldRotation(FRotator(-35.,13.,0.));
         SkyFill->SetLightColor(Exterior?FLinearColor(.54f,.746f,.98f):FLinearColor(.72f,.888f,.94f),false);
-        SkyFill->SetIntensity(float(Exterior?1.29+1.18*Dawn:.88));
+        SkyFill->SetIntensity(float(blend(.88,1.29+1.18*Dawn,Outside)));
         Mist->SetFogDensity(Haze);
         Mist->SetFogHeightFalloff(Exterior?.105f:.22f);
-        Mist->SetFogMaxOpacity(Exterior?.855f:.36f);
+        Mist->SetFogMaxOpacity(float(blend(.36,.855,Outside)));
         Mist->SetStartDistance(Exterior?425.f:210.f);
         Mist->SetFogInscatteringColor(FLinearColor::LerpUsingHSV(
             FLinearColor(.07f,.143f,.21f),FLinearColor(.81f,.57f,.31f),float(Dawn)));

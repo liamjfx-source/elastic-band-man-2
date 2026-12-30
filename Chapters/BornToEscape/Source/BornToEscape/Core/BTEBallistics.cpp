@@ -10,6 +10,10 @@ bool World::load(const Node& n){
     if(r!=Rig::Giant&&s.down(anchors(r).camera))return reject("The lens has folded away.");
     if(s.pos.x>=n.p.x-.25||std::abs(s.pos.y-n.p.y)>1.3)return reject("Stand behind the middle of the loop.");
     h.rig=r;h.mode=Work::Loaded;h.draw=0.;h.yaw=0.;h.pitch=19.*deg;
+    if(r==Rig::Giant){
+        h.stepFrom=s.pos;h.stepIn=0.;h.pitch=0.;
+        say("Hold the sling. Let go when the path clears.",3.18);
+    }
     contact(n.p,Sound::Latch);return true;
 }
 V World::launchSpot()const{
@@ -17,18 +21,24 @@ V World::launchSpot()const{
     return anchors(s.hand.rig).centre()+Z*.055;
 }
 V World::pullPoint()const{
-    V v=aim(s.hand.yaw,s.hand.pitch)*(.14+s.hand.draw*(s.hand.rig==Rig::Giant?2.3:1.01));
+    // On the big sling the actor is the payload. Its loop bears the
+    // shoulder blades while the two palms take the bridle handles.
+    if(s.hand.rig==Rig::Giant){
+        V seat=s.pos-X*.197+Z*(1.16-s.hand.draw*.162);
+        return blend(launchSpot(),seat,ramp(s.hand.stepIn,.15,.89));
+    }
+    V v=aim(s.hand.yaw,s.hand.pitch)*(.14+s.hand.draw*1.01);
     v.z=clamp(v.z,-.36,.215);
     return launchSpot()-v;
 }
 bool World::draw(){
     auto& h=s.hand;
     if(h.mode!=Work::Loaded)return reject("Load the middle of the sling first.");
-    h.mode=Work::Drawing;h.draw=0;sound(Sound::Pull,pullPoint());return true;
+    h.mode=Work::Drawing;if(h.rig!=Rig::Giant)h.draw=0;sound(Sound::Pull,pullPoint());return true;
 }
 void World::aimBy(double yaw,double pitch){
     auto& h=s.hand;
-    if(!loaded(h.mode)||!s.active()||!std::isfinite(yaw)||!std::isfinite(pitch))return;
+    if(!loaded(h.mode)||h.rig==Rig::Giant||!s.active()||!std::isfinite(yaw)||!std::isfinite(pitch))return;
     h.yaw=clamp(h.yaw+yaw,-1.05,1.05);h.pitch=clamp(h.pitch+pitch,-.29,1.21);
 }
 void World::setAim(V p){
@@ -99,7 +109,9 @@ Curve World::preview()const{
     Curve arc;
     V dest=origin(Room::Pursuit)-origin(Room::Collector)+spawn(Room::Pursuit);
     arc.allowed=s.hand.draw>=.74;
-    double t=2.52;V v=toPoint(s.pos,dest,t);arc.v=v;arc.time=t;
+    // Elastic work adds loft. At 74% the shoes and head clear both
+    // open sashes. Discharge cannot push sideways into either support.
+    double t=2.37+.15*ramp(s.hand.draw,.74,1.);V v=toPoint(s.pos,dest,t);arc.v=v;arc.time=t;
     for(int i=0;i<=48;++i)arc.marks.push_back(parabola(s.pos,v,t*i/48.));
     arc.first.centre=dest;return arc;
 }
@@ -110,8 +122,11 @@ bool World::fire(){
     if(!centre||!reachable(*centre)||!tied(s.p,h.rig)){cancel();return false;}
     if(h.rig==Rig::Giant){
         auto arc=preview();
-        if(!arc.allowed){s.hand.mode=Work::Loaded;s.hand.draw=0;return reject("Pull farther to clear the skylight.");}
-        s.hand={};advanceArc(arc.v,arc.first.centre,arc.time,Motion::Giant);
+        if(!arc.allowed){s.hand.mode=Work::Loaded;return reject("Pull farther to clear the skylight.");}
+        V sling=pullPoint();
+        s.p.mechanisms[index(Rig::Giant)].ring=.56;
+        s.hand={};advanceArc(arc.v,arc.first.centre,arc.time,Motion::Giant,sling);
+        sound(Sound::Snap,sling,.93);
         sound(Sound::Fling,s.pos);return true;
     }
     if(!s.p.ammo)return reject("Refill the ball drawer.");

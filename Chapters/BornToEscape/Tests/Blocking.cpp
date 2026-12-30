@@ -124,7 +124,10 @@ int rehearse(int quality){
     run::EndToEnd r;r.continuous=true;Director d;d.reset(r.w);
     Production people;people.build(Room::Bridge,quality);SightLines audience(people.scene);
     Production water;water.build(Room::Crossing,quality);SightLines channelCheck(water.scene);
-    int swings=0,meeting=0,ship=0;
+    Production pursuit;pursuit.build(Room::Collector,quality);SightLines overCity(pursuit.scene);
+    int swings=0,meeting=0,ship=0,flight=0;
+    bool lightRelease=false;
+    V lastHero{},lastEye{};Room prior=Room::Chamber;double lastTime=0.;
     double fastest=0;
     V last{};
     archive::Bytes arrival{};
@@ -140,8 +143,42 @@ int rehearse(int quality){
         auto eye=d.lens.eye-origin(s.room());
         if(s.room()==Room::Collector&&s.hand.rig==Rig::Giant&&loaded(s.hand.mode)){
             r.check(eye.z>.148&&eye.z<5.8,"giant boom above floor");
+            if(!lightRelease&&s.hand.mode==Work::Drawing&&s.hand.draw>.739&&s.hand.draw<.8){
+                auto minimum=player.w;
+                auto low=minimum.preview();
+                r.check(low.allowed&&low.time<2.433&&minimum.act({Action::Loose}),"safe lower launch");
+                auto director=d;
+                bool through=false;
+                for(int j=0;j<80&&minimum.state().room()==Room::Collector;++j){
+                    auto& motion=minimum.state().pose;
+                    auto centre=origin(Room::Collector)+minimum.state().pos;
+                    if(motion.elapsed>.014)test.check(pursuit.scene,overCity,cueFor(minimum),director.lens,
+                                        centre+Z*1.442,"lower launch",.051,motion.elapsed);
+                    const V head=centre+Z*1.681;
+                    if(head.z>7.1&&centre.z<=7.)through=true;
+                    minimum.advance(1./30.);director.track(minimum,1./30.);
+                }
+                r.check(through&&minimum.state().room()==Room::Pursuit&&
+                    distance(low.first.centre+origin(Room::Collector),origin(Room::Pursuit)+minimum.state().pos)<.001,
+                    "low endpoint matches the roof");
+                lightRelease=true;
+            }
             ++swings;
         }
+        V worldFeet=origin(s.room())+s.pos;
+        if(s.pose.motion==Motion::Giant){
+            auto location=worldFeet+Z*1.442;
+            test.check(pursuit.scene,overCity,cueFor(player.w),d.lens,location,"launch",.051,s.pose.elapsed);
+            ++flight;
+        }
+        if(prior==Room::Collector&&s.room()==Room::Pursuit){
+            r.check(s.clock.elapsed>=lastTime&&s.clock.elapsed-lastTime<.042,"continuous scenery clock");
+            r.check(distance(worldFeet,lastHero)<.67,"same landing surface");
+            r.check(distance(lastEye,d.lens.eye)<1.6,"camera stays with the player on impact");
+        }
+        if(prior==Room::Pursuit&&s.room()==Room::Bridge)
+            r.check(distance(lastHero,worldFeet)<.202,"bridge preserves lane");
+        prior=s.room();lastHero=worldFeet;lastEye=d.lens.eye;lastTime=s.clock.elapsed;
         if(s.room()==Room::Crossing){
             double q=s.clock.travel;
             auto c=cueFor(player.w);
@@ -188,12 +225,12 @@ int rehearse(int quality){
         }
     };
     r.lab(false,false);r.collector();r.skyline();r.bridge();
-    r.check(ship>800&&swings>10&&meeting>4&&test.rays>410,"sight sample coverage");
+    r.check(ship>800&&swings>10&&flight>70&&lightRelease&&meeting>4&&test.rays>410,"sight sample coverage");
     r.check(fastest<9.48,"speed bound");
     r.check(arrival==archive::encode(r.w.snapshot(),1),"identical skip and arrival saves");
     std::cout<<"Voyage "<<ship<<" samples, max horizontal speed "<<fastest<<" m/s, skip aligned\n";
     std::cout<<"Camera checks "<<test.rays<<" set sight lines, "<<swings
-             <<" loaded giant, "<<meeting<<" meeting, failures "<<test.failed<<"\n";
+             <<" loaded giant, "<<flight<<" flight, "<<meeting<<" meeting, failures "<<test.failed<<"\n";
     return test.failed!=0;
 }
 int main(){return rehearse(1)+rehearse(2);}

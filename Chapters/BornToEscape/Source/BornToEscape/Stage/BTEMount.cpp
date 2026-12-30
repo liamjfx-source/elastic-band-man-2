@@ -47,14 +47,16 @@ void compress(SetPieces& parts){
     parts=std::move(result);
 }
 void Production::build(Room where,int quality){
-    scene.clear();room=where;Mill m(scene,"Room",quality);
+    scene.clear();room=where;
+    if(where==Room::Pursuit)where=Room::Collector;
+    Mill m(scene,"Room",quality);
     if(index(where)<=index(Room::Collector))architecture(m,where);
     switch(where){
     case Room::Training:gym(m);break;
     case Room::Chamber:chamber(m);break;
     case Room::Workshop:atelier(m);watchman(m,Camera::Door);break;
     case Room::Collector:sentinel(m);break;
-    case Room::Pursuit:cityChase(m);break;
+    case Room::Pursuit:break;
     case Room::Bridge:suspension(m);protest(m,false);terminal(m);break;
     case Room::Crossing:crossing(m);break;
     case Room::Island:shore(m,where);break;
@@ -65,6 +67,11 @@ void Production::build(Room where,int quality){
     SetPieces whole;
     compress(scene);
     placeAll(whole,std::move(scene),origin(where));
+    if(where==Room::Collector){
+        SetPieces city;Mill roof(city,"Rooftop pursuit",quality);
+        cityChase(roof);weather(roof,Room::Pursuit);compress(city);
+        placeAll(whole,std::move(city),origin(Room::Pursuit));
+    }
     scene=std::move(whole);
 }
 void Production::prologue(int quality){
@@ -89,15 +96,16 @@ void Production::moving(const World& w,SetPieces& parts,int quality)const{
     SetPieces local;
     Mill details(local,"Live contact",quality);
     const Play& s=w.state();
+    const Room live=s.room();
     if(!s.intro()){
         animated(details,w);
-        if(room==Room::Collector)sentinelEffects(details,w);
-        else if(room==Room::Island||room==Room::Crossing)islandEffects(details,w);
-        else if(room==Room::Bridge)audience(details,w);
-        else if(room>=Room::Press&&room<=Room::Pursuit)escapeEffects(details,w);
+        if(live==Room::Collector)sentinelEffects(details,w);
+        else if(live==Room::Island||live==Room::Crossing)islandEffects(details,w);
+        else if(live==Room::Bridge)audience(details,w);
+        else if(live>=Room::Press&&live<=Room::Pursuit)escapeEffects(details,w);
     }
     if(s.intro())broadcast(details,w);
     if(local.size()>1)compress(local);
-    placeAll(parts,std::move(local),origin(room));
+    placeAll(parts,std::move(local),origin(live));
 }
 }

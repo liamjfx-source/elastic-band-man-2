@@ -53,6 +53,14 @@ void World::step(Control input){
     }
     if(s.hand.mode==Work::Wound)s.hand.wound=clamp(s.hand.wound+tick/.43);
     if(s.hand.mode==Work::Drawing)s.hand.draw=clamp(s.hand.draw+tick/1.16);
+    if(loaded(s.hand.mode)&&s.hand.rig==Rig::Giant){
+        auto& sling=s.hand;
+        if(sling.mode==Work::Loaded)sling.draw=clamp(sling.draw-tick/.43);
+        sling.stepIn=clamp(sling.stepIn+tick/.47);
+        auto seat=anchors(Rig::Giant).centre().flat()-X*(.377+1.632*sling.draw);
+        s.pos=blend(sling.stepFrom,seat,ease(sling.stepIn));
+        s.vel={};s.yaw=0.;
+    }
     auto move=[](double& v,bool goal,double durationSec){v=clamp(v+(goal?1.:-1.)*tick/durationSec);};
     move(c.cart,s.p.cart,1.55);move(c.drawer,s.p.drawer,.42);move(c.door,open(),.58);
     move(c.crowd,s.p.joined,1.12);
@@ -95,8 +103,21 @@ void World::enter(Room room){
     p.room=room;p.visits|=1u<<index(room);p.cart=false;p.locked=false;p.radio=false;
     p.drawer=false;
     V boardFrom=s.pos-cityMoor;
+    const auto running=s.clock.elapsed;
+    const V approach=s.pos+origin(Room::Pursuit)-origin(Room::Bridge);
+    const V stride=s.vel;const double heading=s.yaw;
     s.clock={};s.hand={};s.pose={};s.pos=spawn(room);s.vel={};s.yaw=0.;steps=0.;
     s.message.clear();s.messageAge=0;s.balls.clear();s.trouble=Cause::None;
+    if(room==Room::Pursuit){
+        // The launch and the roof use the same storm set. The trains, scouts,
+        // rain and sweeping lights must not jump back to time zero at impact.
+        s.clock.elapsed=running;s.pose.settle=.36;sound(Sound::Land,s.pos);
+    }
+    if(room==Room::Bridge){
+        // Keep the player's actual lane. Cold starts still use the safe
+        // checkpoint just inside the bridge.
+        s.pos=approach;s.pos.z=0.;s.yaw=heading;s.vel=stride;
+    }
     if(room==Room::Crossing){s.pose.motion=Motion::Seat;s.pose.start=s.pos=boardFrom;s.yaw=pi*.5;}
     changed();collect();sound(Sound::Bell,s.pos,.5);
 }
