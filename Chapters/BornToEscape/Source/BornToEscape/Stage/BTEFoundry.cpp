@@ -36,6 +36,26 @@ uint32_t Mill::vert(Mesh& m,V p,V n,V tangent,double u,double v,Ink ink)const{
 void Mill::face(Mesh& mesh,uint32_t a,uint32_t b,uint32_t c,uint32_t d){
     auto& i=mesh.indices;i.insert(i.end(),{a,b,c,a,c,d});
 }
+void Mill::cloth(int nx,int ny,double width,double height,Ink ink,
+                 const std::function<V(double,double)>& at,bool period){
+    if(nx<1||ny<1)return;
+    Mesh& mesh=batch().sections[ink.finish];
+    size_t stride=size_t(nx+1);
+    std::vector<V> pts(stride*(ny+1));
+    for(int j=0;j<=ny;++j)for(int i=0;i<=nx;++i)
+        pts[j*stride+i]=at(double(i)/nx,double(j)/ny);
+    for(int j=0;j<=ny;++j)for(int i=0;i<=nx;++i){
+        int prev=i?i-1:period?nx-1:0;
+        int next=i==nx?period?1:nx:i+1;
+        V u=pts[j*stride+next]-pts[j*stride+prev];
+        V v=pts[std::min(j+1,ny)*stride+i]-pts[std::max(j-1,0)*stride+i];
+        V n=u.cross(v).unit();
+        if(n.len2()<.8)n=along(u.len2()>.00001?u:X).y;
+        auto k=vert(mesh,pts[j*stride+i],n,u.len2()>1.e-12?u.unit():along(n).x,
+                    width*double(i)/nx,height*(1.-double(j)/ny),ink);
+        if(i&&j)face(mesh,k-nx-2,k-nx-1,k,k-1);
+    }
+}
 void Mill::quad(V a,V b,V c,V d,Ink ink,bool tile){
     auto& m=batch().sections[ink.finish];V t=(b-a).unit(),n=t.cross(d-a).unit();
     if(n.len2()<.5)return;

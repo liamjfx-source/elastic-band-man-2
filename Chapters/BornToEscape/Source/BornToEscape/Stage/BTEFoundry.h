@@ -73,6 +73,9 @@ struct Mill {
     Group& batch(){return parts[group];}
     void light(V at,uint32_t tint,double lumens,double range,V direction={},double cone=60.,bool shadow=false);
     // All solid surfaces use outward normals. UV units are metres unless explicitly decal space.
+    // Parametric UV patch. U cross V is the outside. Periodic seams share a normal.
+    void cloth(int across,int up,double width,double height,Ink ink,
+               const std::function<V(double,double)>& surface,bool periodic=false);
     void quad(V a,V b,V c,V d,Ink ink,bool tile=true);
     void tri(V a,V b,V c,Ink ink);
     void plate(V centre,V dimensions,Ink ink,double round=.0);
