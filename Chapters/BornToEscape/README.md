@@ -29,3 +29,12 @@ cmp Assets/Broadcast.v1.json PortableBuild/Broadcast.json
 ```
 
 No existing campaign entry point changes. Rollback is to leave this optional recipient unopened and select the unchanged existing build. Never copy its Saved directory to another game. No deployment or promotion.
+
+## First interaction regression
+
+From this directory, after creating PortableBuild as above, use GCC or Clang with C++20.
+
+~~~sh
+g++ -std=c++20 -Wall -Wextra -Werror -ISource/BornToEscape Source/BornToEscape/Core/*.cpp Tests/First.cpp Tests/FirstBoundary.cpp -o PortableBuild/First
+PortableBuild/First
+~~~

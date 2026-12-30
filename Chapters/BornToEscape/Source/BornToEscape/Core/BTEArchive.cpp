@@ -1,0 +1,121 @@
+#include "BTEArchive.h"
+#include <cstring>
+namespace bte::archive {
+namespace {
+constexpr uint32_t signature=0x31455442u;
+constexpr uint32_t version=1;
+uint32_t crc(const uint8_t* p,size_t n){
+    uint32_t c=~0u;
+    while(n--){
+        c^=*p++;
+        for(int i=0;i<8;++i)c=(c>>1)^(0xedb88320u&uint32_t(-int(c&1u)));
+    }
+    return ~c;
+}
+struct Format {
+    Bytes& data;bool reading=false,ok=true;size_t cursor=0;
+    void field(uint8_t& v){
+        if(!reading){data.push_back(v);return;}
+        if(cursor>=data.size()){ok=false;return;}
+        v=data[cursor++];
+    }
+    void field(bool& b){uint8_t v=b?1:0;field(v);if(v>1)ok=false;b=v==1;}
+    template<class T>void integer(T& v){
+        T out=0;
+        for(unsigned n=0;n<sizeof(T);++n){
+            uint8_t part=uint8_t(v>>(n*8));field(part);
+            out|=T(part)<<(n*8);
+        }
+        v=out;
+    }
+    void field(uint16_t& v){integer(v);}
+    void field(uint32_t& v){integer(v);}
+    void field(uint64_t& v){integer(v);}
+    void field(double& v){uint64_t bits=0;std::memcpy(&bits,&v,8);integer(bits);
+        std::memcpy(&v,&bits,8);if(!std::isfinite(v))ok=false;}
+    void field(int& v){uint32_t x=uint32_t(v);field(x);if(x>1000000)ok=false;v=int(x);}
+    void field(Room& room){uint8_t v=uint8_t(room);field(v);room=Room(v);}
+    void field(Boss::Phase& p){uint8_t v=uint8_t(p);field(v);p=Boss::Phase(v);}
+    void field(V& v){field(v.x);field(v.y);field(v.z);}
+    template<class... Ts>void fields(Ts&... parts){(field(parts),...);}
+    void walk(Snapshot& s,uint64_t& sequence){
+        uint32_t app=signature,schema=version;
+        fields(app,schema,sequence,s.revision,s.returnAt);
+        if(app!=signature||schema!=version||!sequence||sequence>0x7fffffffffffffffull)ok=false;
+        for(auto& n:s.setbacks)field(n);
+        auto& p=s.progress;
+        fields(p.room,p.spare,p.ammo,p.visits);
+        for(auto& m:p.mechanisms)
+            fields(m.tied,m.guided,m.caught,m.held,m.attempt,m.travel,m.ring,m.tries,m.fires,m.stops);
+        for(auto& w:p.eyes)fields(w.dead,w.alarm,w.spin,w.sightings);
+        fields(p.clamp,p.found,p.lamp,p.reel,p.notes,p.free,p.drawer,p.radio,p.fuse,p.cart,p.locked,
+            p.photo,p.opened,p.drained,p.cover,p.archive,p.prototype,p.record,p.signalled,p.met,
+            p.waved,p.offer,p.joined);
+        auto& b=p.boss;
+        fields(b.phase,b.stage,b.target,b.tip,b.net,b.clock);
+        auto& h=p.home;
+        fields(h.owned,h.tools,h.plan,h.packed,h.chest,h.stored,h.rested,h.lantern,h.fire,
+               h.expanded,h.timber,h.stash,h.harvest,h.used,h.at,h.respawn,h.angle);
+    }
+};
+}
+bool valid(const Snapshot& d){
+    const auto& p=d.progress;
+    if(!d.revision||d.revision>0x7fffffffffffffffull||index(p.room)>=int(rooms)||
+        p.visits!=((1u<<(index(p.room)+1))-1u)||!d.returnAt.finite())return false;
+    if(p.spare<0||p.spare>capacity||p.ammo<0||p.ammo>ammoMax||p.boss.stage<0||p.boss.stage>2||
+       p.boss.phase>Boss::Down||p.boss.clock!=0||!p.boss.tip.finite()||!p.boss.net.finite()||
+       !p.boss.target.finite())return false;
+    if((p.found&&p.clamp)||(p.free&&!p.found)||(p.room>Room::Chamber&&!p.free)||
+        (p.room>Room::Workshop&&!broken(p,Camera::Door))||(p.room>Room::Flood&&!broken(p,Camera::Coolant))||
+        (p.room>Room::Collector&&p.boss.phase!=Boss::Down)||(p.room>Room::Bridge&&!p.offer)||
+        (p.joined&&!broken(p,Camera::Tracker))||(p.met&&!p.joined)||(p.waved&&!p.met)||
+        (p.offer&&!p.waved))return false;
+    for(size_t i=0;i<rigs;++i){
+        const auto& m=p.mechanisms[i];Rig r=asRig(i);
+        if(m.attempt!=0||m.ring!=0||m.travel!=(m.held&&!m.caught?.31:0.)||
+           m.stops>m.tries||m.fires>m.tries-m.stops||
+           (m.guided&&(!m.tied||r!=Rig::Blower))||(m.tied&&rigRoom(r)!=p.room)||
+           (m.tied&&r==Rig::Blower&&!m.guided)||
+           (m.held&&(!p.cart||p.room!=Room::Press||(r!=Rig::West&&r!=Rig::East)||!protectedBy(p,r))))return false;
+    }
+    for(auto& w:p.eyes)if(w.spin!=0||w.alarm!=0)return false;
+    auto& h=p.home;
+    if(h.timber<0||h.stash<0||h.timber+h.stash>30||h.used<0||h.used>30||h.harvest<0||h.harvest>255||
+       !h.at.finite()||!h.respawn.finite()||!std::isfinite(h.angle)||std::abs(h.angle)>2*pi||
+       (h.owned&&p.room!=Room::Island)||(h.packed&&h.chest)||((h.packed||h.chest)&&!h.owned)||
+       (h.stash&&!h.chest)||(h.stored&&!h.chest)||(h.rested&&(!h.stored||!h.owned))||
+       (h.expanded&&!h.chest))return false;
+    V expected=p.room==Room::Bridge&&p.joined?V{14.25,0,0}:spawn(p.room);
+    if(h.rested){
+        expected={17.4,-2.05,0};
+        if(distance(expected,h.respawn)>.001)return false;
+    }
+    return distance(d.returnAt,expected)<.001;
+}
+Bytes encode(const Snapshot& d,uint64_t sequence){
+    if(!valid(d))return {};
+    Snapshot copy=d;Bytes out;out.reserve(1200);
+    Format f{out};f.walk(copy,sequence);if(!f.ok)return {};
+    auto digest=crc(out.data(),out.size());f.field(digest);return out;
+}
+bool decode(const Bytes& bytes,Snapshot& d,uint64_t& seq){
+    if(bytes.size()<32||bytes.size()>4096)return false;
+    Bytes b=bytes;Format f{b,true};Snapshot s{};uint64_t versionNo=0;
+    f.walk(s,versionNo);uint32_t stored=0;f.field(stored);
+    if(!f.ok||f.cursor!=bytes.size()||stored!=crc(bytes.data(),bytes.size()-4)||!valid(s))return false;
+    d=s;seq=versionNo;return true;
+}
+bool Journal::read(const Bytes& a,const Bytes& b,Snapshot& out){
+    Snapshot one{},two{};uint64_t x=0,y=0;
+    bool first=decode(a,one,x),second=decode(b,two,y);
+    if(!first&&!second)return false;
+    if(first&&second&&x==y&&a!=b)return false;
+    slot=x>=y?0:1;sequence=std::max(x,y);out=slot==0?one:two;return true;
+}
+bool Journal::commit(const Bytes& expected,const Bytes& disk){
+    Snapshot tmp;uint64_t gen=0;
+    if(expected!=disk||!decode(disk,tmp,gen)||gen!=sequence+1)return false;
+    slot=next();sequence=gen;return true;
+}
+}
