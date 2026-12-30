@@ -51,7 +51,7 @@ bte::Input FBTEFlow::Poll(APlayerController& PC,float Dt)
             }
         }
     }
-    else if(Game.state().intro()||Game.state().room()==bte::Room::Crossing)
+    else if(Game.state().intro()||Game.state().room()==bte::Room::Crossing||Game.state().resting())
     {
         Key(EKeys::Enter,B::Skip);Key(EKeys::Gamepad_FaceButton_Bottom,B::Skip);
         Key(EKeys::SpaceBar,B::Skip);
@@ -128,5 +128,5 @@ void FBTEFlow::Refresh(const FString& Caption)
     Label.subtitle=TCHAR_TO_UTF8(*Caption);
     Layout.render(Game,Pad,Label);
     if(Pad.device==bte::Device::Touch&&!bTitle&&Game.state().active()&&
-       Game.state().room()!=bte::Room::Crossing&&Hold.IsEmpty())Layout.touch(Touch.stick);
+       Game.state().room()!=bte::Room::Crossing&&!Game.state().resting()&&Hold.IsEmpty())Layout.touch(Touch.stick);
 }

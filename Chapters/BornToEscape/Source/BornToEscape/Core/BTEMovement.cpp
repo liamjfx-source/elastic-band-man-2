@@ -1,4 +1,4 @@
-#include "BTEWorld.h"
+#include "BTEEncounters.h"
 namespace bte {
 Limits World::area()const{
     switch(s.room()){
@@ -87,7 +87,7 @@ bool World::wayClear(V at)const{
 void World::motion(Control in){
     auto& h=s.hand;
     auto mode=s.pose.motion;
-    if(mode==Motion::Seat)return;
+    if(mode==Motion::Seat||s.resting())return;
     if(mode!=Motion::Ground&&mode!=Motion::Air){flight();return;}
     auto d=in.walk.flat();if(d.len2()>1.)d=d.unit();
     if(loaded(h.mode)||(s.room()==Room::Chamber&&!s.p.free))d={};
@@ -114,11 +114,14 @@ void World::motion(Control in){
         }
     }
     double ground=floor(s.pos);
-    if(mode==Motion::Ground&&s.pos.z-ground>.3){s.vel.z=0;s.pose.motion=Motion::Air;}
+    if(mode==Motion::Ground&&s.pos.z-ground>.3){s.pose.start=last;s.vel.z=0;s.pose.motion=Motion::Air;}
     if(s.pose.motion==Motion::Air){
         double after=s.pos.z+s.vel.z*tick-.5*g*tick*tick;
         s.vel.z-=g*tick;
         if(s.vel.z<=0&&after<=ground&&s.pos.z>=ground-.08){
+            if(passedGap(s.pose.start.x,s.pos.x)){
+                fail(Cause::Shaft,"Try the overhead grip to get across safely.");return;
+            }
             s.pos.z=ground;s.pose.motion=Motion::Ground;s.pose.settle=.28;s.vel.z=0;
             sound(Sound::Land,s.pos,.55);
         }else if(wayClear({s.pos.x,s.pos.y,after}))s.pos.z=after;
@@ -130,6 +133,48 @@ void World::motion(Control in){
     }
     if(h.mode==Work::Placing)s.placement=candidate();
     if(s.pos.z < -16.)fail(Cause::Water,"Let's try that crossing again.");
+}
+bool World::passedGap(double before,double after)const{
+    // Each required swing or beam has its own take-off ledge. A plain jump can
+    // still land on the same ledge. Never trap the player on the wrong side.
+    const auto crossed=[=](double x){return std::min(before,after)<x&&std::max(before,after)>=x;};
+    switch(s.room()){
+    case Room::Fan:return crossed(8.);
+    case Room::Current:return crossed(4.6)||crossed(9.);
+    case Room::Lift:return crossed(4.78)||crossed(9.26);
+    case Room::Bridge:return crossed(6.17)||crossed(10.89);
+    default:return false;
+    }
+}
+bool World::landingSafe(V target)const{
+    if(!wayClear(target)||passedGap(s.pos.x,target.x))return false;
+    switch(s.room()){
+    case Room::Fan:case Room::Current:case Room::Bridge:case Room::Lift:
+        if(target.z<-.29)return false;
+        break;
+    case Room::Island:
+        if(!ashore(target)||target.z<-.01)return false;
+        break;
+    case Room::Pursuit:
+        if(target.z<-9.1&&std::abs(target.y)>8.63)return false;
+        break;
+    case Room::Laser:
+        if(target.x>4.26&&!s.safe(Rig::Laser))return false;
+        break;
+    case Room::Press:
+        if(target.x>5.49&&(!s.safe(Rig::West)||!s.safe(Rig::East)))return false;
+        break;
+    case Room::Furnace:
+        if(target.x>4.72&&(!s.safe(Rig::Belt)||!s.safe(Rig::Burner)))return false;
+        break;
+    default:break;
+    }
+    // Reject a sharply dropping rim even when its centre point has support.
+    for(V edge:{X,-X,Y,-Y}){
+        auto at=target+edge*(.84*radius);
+        if(floor(at)<target.z-.307)return false;
+    }
+    return true;
 }
 bool World::ballisticSafe(const stretch::Arc& arc)const{
     if(!arc.Valid())return false;
@@ -146,6 +191,7 @@ Curve World::travel(V target,double power)const{
     double surface=floor(target);
     if(surface<-14.||std::abs(surface-target.z)>.35)return path;
     target.z=surface;
+    if(!landingSafe(target))return path;
     auto selected=stretch::Choose(cm(s.pos),cm(target),1,power,g*100.,
         [&](const stretch::Arc& a){return ballisticSafe(a);});
     const auto& arc=selected.arc;if(!arc.Valid())return path;
@@ -191,7 +237,7 @@ void World::flight(){
     auto& m=s.pose;m.elapsed=std::min(m.duration,m.elapsed+tick);
     V next=arcPoint(m.elapsed);
     if(m.motion!=Motion::Giant&&(!wayClear(next)||(s.room()!=Room::Training&&!swingFree(next)))){
-        s.vel={};m.motion=Motion::Air;say("That way is blocked.");return;
+        s.vel={};m.start=s.pos;m.motion=Motion::Air;say("That way is blocked.");return;
     }
     s.pos=next;
     if(m.elapsed+1.e-8>=m.duration){

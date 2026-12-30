@@ -6,7 +6,7 @@ void World::boss(){
     auto next=[&](Boss::Phase phase){b.phase=phase;b.clock=0.;};
     Rig rig=b.stage?Rig::ClawR:Rig::ClawL;
     V arm=collectorArm(b.stage);
-    b.clock+=tick;
+    b.clock+=tick;s.clock.flashAge+=tick;
     switch(b.phase){
     case Boss::Seek:
         b.tip=arm+Z*(.21*std::sin(2.97*b.clock));
@@ -46,7 +46,7 @@ void World::boss(){
         }
         if(b.clock>=clawFinish){
             if(intoSocket){
-                next(Boss::Snag);b.tip=anchors(rig).a;
+                next(Boss::Snag);s.clock.flashAge=0.;b.tip=anchors(rig).a;
                 sound(Sound::Spark,b.tip);say("Stuck! Tie that wrist to the floor ring.",3.6);
             }else {s.clock.missedSockets=std::min(9,s.clock.missedSockets+1);next(Boss::Seek);}
         }
@@ -56,7 +56,7 @@ void World::boss(){
         if(tied(s.p,rig)){
             if(!s.mech(rig).stops&&s.mech(rig).attempt<=0.)lever(rig);
             if(s.mech(rig).stops){
-                next(Boss::Exposed);sound(Sound::Whirr,giantCable[b.stage]);changed();
+                next(Boss::Exposed);s.clock.flashAge=0.;sound(Sound::Whirr,giantCable[b.stage]);changed();
             }
         }else if(s.hand.rig==rig)b.clock=std::max(0.,b.clock-tick);
         else if(b.clock>snagSeconds){
@@ -171,8 +171,14 @@ bool World::homeAction(const Node& n){
     case K::Fire:h.fire=!h.fire;fx=h.fire?Sound::Ember:Sound::Splash;break;
     case K::Bed:
         if(!h.chest||!h.stash)return reject("Keep a piece of wood in your new chest first.");
-        h.rested=true;h.respawn=sleepHere;s.pos=sleepHere;s.vel={};
-        s.clock.wave=0;fx=Sound::Bell;say("Home at last. Rest up, little one.",4.5);break;
+        if(!idle(s)||s.pos.x<15.1||std::abs(s.pos.y+2.63)>1.39)
+            return reject("Walk into the tent to the rolled bedding.");
+        // The deed and respawn are committed first. The rest beat is never
+        // replayed on resume and cannot advance an inventory interaction.
+        h.rested=true;h.respawn=sleepHere;s.pos=sleepHere;s.vel={};s.yaw=pi;
+        s.clock.rest=sleepTime;s.clock.wave=0.;
+        sound(Sound::Rustle,s.pos,.81);say("Home at last. Rest up, little one.",4.5);
+        changed();return true;
     default:return false;
     }
     contact(n.p,fx);changed();return true;

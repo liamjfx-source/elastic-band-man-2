@@ -291,6 +291,14 @@ void Layout::overlay(const World& w,const Director& d,const Intro& status){
     const auto& ui=d.prompt;auto& s=w.state();
     bool touchMode=d.device==Device::Touch;
     double centre=width*.5,scale=w.options.textScale;
+    if(s.resting()){
+        box({centre-313.,height-117.,626.,79.},dark,.86,11.);
+        type({centre,height-103.},"Home at last",26*scale,579,honey,A::Middle,true);
+        type({centre,height-63.},"Your next adventure starts here.",18*scale,579,chalk,A::Middle);
+        pad({width-193.,87.,154.,54.},touchMode?"Wake up":glyph(d,B::Skip)+"  Wake up",B::Skip,dark,chalk);
+        if(touchMode)pad({width-101.,26.,73.,50.},"II",B::Menu,dark,chalk);
+        return;
+    }
     if(s.room()==Room::Crossing){
         // Keep the boat and the sight of the cove clear of the progress panel.
         if(s.clock.elapsed<3.72)

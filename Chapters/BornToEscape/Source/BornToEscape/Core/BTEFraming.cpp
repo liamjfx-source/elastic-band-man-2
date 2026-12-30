@@ -14,6 +14,14 @@ void Director::orbit(const World& w,double dt){
         auto eye=w.cameraSafe(pivot,wanted);
         lens={eye,pivot+gaze*2.,78.};return;
     }
+    if(s.resting()){
+        double time=sleepTime-s.clock.rest;
+        double lower=ramp(time,.08,1.29)*(1.-ramp(time,3.72,sleepTime));
+        V eye=sleepHere+V{-1.649,-1.421,1.727};
+        if(!w.options.lowerMotion)eye+=V{.26,.135,-.314}*lower;
+        lens=translateLens({eye,sleepHere+V{.176,0,1.21-.71*lower},64.},offset);
+        return;
+    }
     if(s.room()==Room::Crossing){
         double u=s.clock.travel;
         V centre=feet+Z*1.07;

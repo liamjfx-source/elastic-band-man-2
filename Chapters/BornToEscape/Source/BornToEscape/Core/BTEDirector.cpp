@@ -154,7 +154,7 @@ void Director::drive(World& w,Input in,double dt){
             handsOff=true;selected={};help=false;
         }
     }else if(!w.state().paused){
-        if(w.state().room()==Room::Crossing){
+        if(w.state().room()==Room::Crossing||w.state().resting()){
             if(in.hit(Button::Skip)){w.act({Action::Skip});handsOff=true;}
             in.move={};
         }else if(w.state().active())steer(w,in,dt);

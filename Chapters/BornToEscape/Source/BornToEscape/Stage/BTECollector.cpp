@@ -302,7 +302,7 @@ void sentinelEffects(Mill& m,const World& w){
         }
         for(int j=1;j<6;++j)web.ring(-Z*(.161*j),Z,extent*std::sqrt(1.-j*j*.027),.011,cream,19);
     }
-    if((b.phase==Boss::Snag||b.phase==Boss::Exposed)&&b.clock<.621&&!w.options.lowerMotion)
-        testhall::sparks(m,b.tip,b.clock,.748,18);
+    if((b.phase==Boss::Snag||b.phase==Boss::Exposed)&&s.clock.flashAge<.621&&!w.options.lowerMotion)
+        testhall::sparks(m,b.tip,s.clock.flashAge,.748,18);
 }
 }

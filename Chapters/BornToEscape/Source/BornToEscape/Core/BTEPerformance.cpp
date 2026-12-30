@@ -26,6 +26,19 @@ Blocking directCoil(const World& w,const Director& d){
         }else littleWave(a,s.pos,f.coil,handshake(s.movie,s.movie>30.?40.17:18.29));
         return a;
     }
+    if(s.resting()){
+        double t=sleepTime-s.clock.rest;
+        double down=ramp(t,.08,1.27)*(1.-ramp(t,3.72,sleepTime));
+        a.yaw=pi;
+        // Lie back with the trainers at the open end of the sleeping bag.
+        // The root pivot used by ABTECoil is 73 cm above the foot origin.
+        a.somersault=-.5*pi*down;
+        a.body+=Z*(.225-.425*down+.014*std::sin(3.37*t)*down);
+        a.lean=.194*std::sin(pi*down);a.rate=.421;
+        a.tilt=.14*down;a.nod=.071*down+.048*std::sin(4.*t);
+        a.height=1.-.048*down;
+        return a;
+    }
     double stride=s.vel.flat().len();
     double u=m.duration>0.?clamp(m.elapsed/m.duration):0.;
     double reach=ramp(.58-m.reach,0.,.103)*ramp(m.reach,0.,.226);
@@ -125,7 +138,17 @@ Blocking directCoil(const World& w,const Director& d){
         a.nod=clamp(slope(m.contact-s.pos-Z*1.25),-.36,.24)*reach;
         a.height=1.+clamp(distance(s.pos+Z*1.21,m.contact)-.74,0.,3.)*.039*reach;
     }
-    if(s.recover>0.){a.tilt=.23*s.recover;a.nod=-.23;a.height=.956;}
+    if(s.recover>0.){
+        a.tilt=.23*s.recover;a.nod=-.23;a.height=.956;
+        if(s.trouble==Cause::Pressed){
+            // A brief accordion squash and elastic spring, all within the rig.
+            double t=1.04-s.recover;
+            double kink=ramp(t,0.,.181)*(1.-ramp(t,.36,.879));
+            a.narrow=1.-.572*kink;a.height=1.+.191*kink;
+            a.tilt=.089*std::sin(t*27.8);a.turn=.18*kink;
+            a.body.z+=.289*std::max(0.,std::sin(pi*clamp((t-.33)/.71)));
+        }
+    }
     return a;
 }
 }

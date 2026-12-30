@@ -35,7 +35,8 @@ Tip World::lateTip()const{
         if(!s.safe(Rig::Burner))return bindTip(Rig::Burner,"Hold the burner control too.");
         return {"Take the left maintenance route.",K::BeltDoor,"Look for the striped side hatch."};
     case Room::Lift:
-        if(!c.hop)return {"Reach up to the first beam.",K::Hook,"Take a spare loop before leaving the lift."};
+        if(!p.spare&&!c.hop&&!c.falling)return {"Take a loop for the emergency catch.",K::Spool,"Use the striped reel."};
+        if(!c.hop&&s.pos.x<4.11)return {"Reach up to the first beam.",K::Hook,"There's a spare loop on the beam too."};
         if(!s.safe(Rig::Catch))return bindTip(Rig::Catch,"Use the frame to hold the emergency catch.");
         return {"Pull across to the landing.",{K::Hook,1},"Use the far beam above the cage."};
     case Room::Archive:

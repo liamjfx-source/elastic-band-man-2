@@ -121,12 +121,13 @@ void keypoints(){
             break;
         case Room::Island:
             if(!p.home.owned)at("cove",s.pos.x>4.121);
+            else if(s.resting())at("sleep",c.rest<3.08);
             else if(p.home.chest&&p.home.stash)at("camp",true);
             break;
         default:break;
         }
     };
-    r.lab(false,true);r.collector();r.skyline();r.bridge();r.home();
+    r.lab(false,true);r.collector();r.skyline();r.bridge();r.home();r.wait(3.15);
 }
 int main(int argc,char** argv){
     if(argc==2&&std::string(argv[1])=="route"){keypoints();return 0;}

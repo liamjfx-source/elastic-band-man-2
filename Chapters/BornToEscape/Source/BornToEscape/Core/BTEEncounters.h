@@ -7,6 +7,8 @@ inline constexpr V fanBridge{8.09,.04,4.19};
 inline constexpr V laserSwitch{3.06,1.57,1.12};
 inline constexpr V powerBars[]={{4.99,0,4.06},{9.33,0,4.06}};
 inline constexpr V furnaceEscape{9.62,-3.477,1.09};
+inline constexpr V rescueSpool{5.967,-1.193,3.443};
+inline constexpr double sleepTime=5.03;
 inline constexpr V liftBars[]={{5.89,0,5.3},{10.25,.3,5.12}};
 inline constexpr V archiveFile{7.28,-.31,1.018};
 // Dimensions and timings are shared by collision, the floor optics and HUD.

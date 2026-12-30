@@ -46,6 +46,11 @@ void World::step(Control input){
     s.pose.reach=std::max(0.,s.pose.reach-tick);
     s.pose.settle=std::max(0.,s.pose.settle-tick);
     s.pose.wave=std::max(0.,s.pose.wave-tick);
+    if(s.resting()){
+        c.rest=std::max(0.,c.rest-tick);
+        if(!s.resting()){s.pose={};sound(Sound::Chime,s.pos,.43);}
+        return;
+    }
     if(s.hand.mode==Work::Wound)s.hand.wound=clamp(s.hand.wound+tick/.43);
     if(s.hand.mode==Work::Drawing)s.hand.draw=clamp(s.hand.draw+tick/1.16);
     auto move=[](double& v,bool goal,double durationSec){v=clamp(v+(goal?1.:-1.)*tick/durationSec);};
@@ -166,6 +171,7 @@ bool World::resume(const Snapshot& record){
     misses=record.setbacks;
     s.clock.drawer=p.drawer?1.:0.;s.clock.cart=p.cart?1.:0.;s.clock.crowd=p.joined?1.:0.;
     s.clock.door=open()?1.:0.;
+    if(p.room==Room::Bridge&&p.offer)s.clock.wave=16.;
     if(p.room==Room::Crossing){s.pose.motion=Motion::Seat;s.pose.start=s.pos=firstStep;s.yaw=pi*.5;}
     if(p.room==Room::Collector&&(p.boss.phase==Boss::Snag||p.boss.phase==Boss::Exposed))
         s.p.boss.tip=anchors(p.boss.stage?Rig::ClawR:Rig::ClawL).a;
@@ -181,6 +187,10 @@ bool World::act(Action a){
     if(a.type==Action::Pause){s.paused=!s.paused;return true;}
     if(s.paused)return false;
     if(s.intro()){if(a.type!=Action::Skip)return false;begin();return true;}
+    if(s.resting()){
+        if(a.type!=Action::Skip)return false;
+        s.clock.rest=0.;s.pose={};s.messageAge=0;return true;
+    }
     if(!s.active())return false;
     if(s.room()==Room::Crossing){
         if(a.type!=Action::Skip)return false;
@@ -200,7 +210,7 @@ bool World::act(Action a){
     if(a.type==Action::Jump){
         if(s.pose.motion!=Motion::Ground||s.hand.mode!=Work::Free||(s.room()==Room::Chamber&&!s.p.free))
             return false;
-        s.vel.z=5.9;s.pose.motion=Motion::Air;sound(Sound::Whoosh,s.pos);return true;
+        s.pose.start=s.pos;s.vel.z=5.9;s.pose.motion=Motion::Air;sound(Sound::Whoosh,s.pos);return true;
     }
     if(a.type==Action::Select){
         if(s.hand.mode!=Work::Free)return reject("Finish this move or cancel first.");
@@ -215,6 +225,8 @@ bool World::act(Action a){
         s.angle=std::remainder(s.angle+pi*.5,2*pi);sound(Sound::Click,s.pos);return true;
     }
     if(a.type==Action::Skip||a.type==Action::Rotate)return false;
+    if(s.pose.motion!=Motion::Ground&&a.key.kind!=Kind::Ladder)
+        return reject("Land before using that.");
     const Node* target=get(a.key);
     if(!target)return reject("Look for a marked point.");
     if(!reachable(*target))return reject(visible(*target)?"A little closer.":"Something is in the way.");

@@ -163,6 +163,10 @@ void cage(Mill& m){
     for(auto at:liftBars)overhead(m,at);
     auto beam=m.offset(Y*.311);
     deck(beam,5.513,7.679,3.92,2.6);
+    V shelf=rescueSpool-Z*.128;
+    m.tube(V{shelf.x,shelf.y,2.594},shelf,.056,iron,12);
+    m.plate(shelf-Z*.028,{.364,.351,.056},teal,.013);
+    supply(m,shelf);label(m,shelf+V{-.192,0,-.039},"LOOPS",.056,cream);
     deck(m,10.83,15.92,9.65,0.);
     m.plate({6.37,0,-9.322},{16.432,9.839,.441},black);
     for(int i=0;i<16;++i){

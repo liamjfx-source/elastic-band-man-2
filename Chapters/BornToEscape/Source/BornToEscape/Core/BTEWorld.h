@@ -44,8 +44,9 @@ struct Play {
     enum Exit { Undecided, Ask, Stayed, Cleared };
     Exit doorway=Undecided;
     bool leaving()const{return room()==Room::Chamber&&doorway==Ask;}
+    bool resting()const{return room()==Room::Island&&clock.rest>0.;}
     bool intro()const{return movie<duration;}
-    bool active()const{return !intro()&&!paused&&!recover&&!lesson.direction;}
+    bool active()const{return !intro()&&!paused&&!recover&&!lesson.direction&&!resting();}
     Room room()const{return p.room;}
     const Mechanism& mech(Rig r)const{return p.mechanisms[index(r)];}
     bool safe(Rig r)const{return protectedBy(p,r);}
@@ -156,6 +157,8 @@ private:
     void release(Rig r);
     void machinery();
     void crossCheck();
+    bool landingSafe(V target)const;
+    bool passedGap(double before,double after)const;
     void motion(Control in);
     void flight();
     void advanceArc(V velocity,V end,double seconds,Motion motion,V hook={});

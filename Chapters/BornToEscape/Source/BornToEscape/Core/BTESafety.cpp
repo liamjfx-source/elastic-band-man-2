@@ -88,6 +88,7 @@ bool World::lateAction(const Node& n){
         p.offer=true;say("Aye! I'll wait for you by the boat.",4.);fx=Sound::Bell;break;
     case K::Boat:
         if(!p.offer)return false;
+        if(!idle(s))return reject("Ring the boarding bell from the deck.");
         enter(Room::Crossing);return true;
     default:return homeAction(n);
     }
@@ -135,6 +136,16 @@ bool World::swingFree(V at)const{
 void World::crossCheck(){
     auto& c=s.clock;V pos=s.pos;auto& p=s.p;
     auto foot=s.pose.motion==Motion::Ground;
+    if(foot){
+        const auto r=s.room();
+        const int level=r==Room::Fan?int(pos.x>8.):
+            r==Room::Current?int(pos.x>4.6)+int(pos.x>9.):
+            r==Room::Bridge?int(pos.x>6.17)+int(pos.x>10.89):
+            r==Room::Lift?int(pos.x>4.78)+int(pos.x>9.26):c.hop;
+        if(level!=c.hop&&!(r==Room::Bridge&&p.joined)){
+            fail(Cause::Shaft,"Use the overhead grips to cross. Your kit is safe.");return;
+        }
+    }
     auto stepOn=[&](bool occupied,Rig r){
         if(occupied&&!c.danger)lever(r,true);
         if(!occupied&&c.danger)release(r);

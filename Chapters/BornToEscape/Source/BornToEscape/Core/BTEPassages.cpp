@@ -40,6 +40,7 @@ double World::support(V q)const{
 void World::lateLayout(){
     auto r=s.room();auto& p=s.p;auto& c=s.clock;
     if(r>=Room::Press&&r<=Room::Collector){
+        if(r==Room::Lift)obstacle(rescueSpool-Z*.412,{.341,.357,.852},Mount::Furniture,true,true,false);
         obstacle({1.61,-3.71,.418},{.782,1.24,.836},Mount::Furniture);
         for(size_t i=0;i<rigs;++i){
             Rig g1=asRig(i);
@@ -120,7 +121,10 @@ void World::lateLayout(){
 }
 void World::lateScene(){
     using K=Kind;auto& p=s.p;auto& t=s.clock;Room r=p.room;
-    if(r>=Room::Press&&r<=Room::Collector)node(K::Spool,loadBay,"Refill loops",3.562);
+    if(r>=Room::Press&&r<=Room::Collector){
+        const bool onBeam=r==Room::Lift&&s.pos.x>=4.11&&s.pos.z>2.;
+        node(K::Spool,onBeam?rescueSpool:loadBay,"Refill loops",onBeam?2.76:3.562);
+    }
     if(r==Room::Flood||r==Room::Bridge){
         node(K::Drawer,supplyTable-X*(.45*ease(t.drawer))+Z*.728,p.drawer?"Close drawer":"Open ball drawer",3.44);
         if(p.drawer&&t.drawer>.91)node(K::Balls,supplyTable-X*.247+Z*.829,"Take practice balls",3.44);
@@ -159,7 +163,7 @@ void World::lateScene(){
         fittings(Rig::Belt);fittings(Rig::Burner);
         node(K::BeltDoor,furnaceEscape,"Open maintenance route");break;
     case Room::Lift:
-        node(K::Brake,{1.79,1.18,1.432},p.fuse?"Fit fuse for extra time":"Start the platform");
+        node(K::Brake,{1.79,1.18,1.432-t.lift},p.fuse?"Fit fuse for extra time":"Start the platform");
         node(K::Hook,liftBars[0],"Stretch onto the crossbeam",7.948);
         node({K::Hook,1},liftBars[1],"Pull across to the landing",5.522);
         fittings(Rig::Catch,2.612);break;
