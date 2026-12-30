@@ -32,7 +32,7 @@ check: all
 	  $(BUILD)/Recovery load "$$target/test"
 inspect: $(BUILD)/Inspector
 	$(BUILD)/Inspector
-$(BUILD)/Inspector $(BUILD)/Production $(BUILD)/Residency $(BUILD)/Blocking: $(BUILD)/%: $(OBJ) $(BUILD)/obj/Tests/%.o
+$(BUILD)/Inspector $(BUILD)/Record $(BUILD)/Production $(BUILD)/Residency $(BUILD)/Blocking: $(BUILD)/%: $(OBJ) $(BUILD)/obj/Tests/%.o
 	$(CXX) $(LDFLAGS) $^ -o $@
 $(BUILD)/%: $(filter $(BUILD)/obj/Source/BornToEscape/Core/%,$(OBJ)) $(BUILD)/obj/Tests/%.o
 	$(CXX) $(LDFLAGS) $^ -o $@

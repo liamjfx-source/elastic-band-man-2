@@ -10,6 +10,7 @@ struct Pilot:Player{
     Director d;
     Device device=Device::Xbox;
     double hz=30.;
+    Input controls{};
     int ticks=0,cycled=0,interactions=0,hitTests=0;
     ui::Glass tablet;
     ui::Layout surface;
@@ -57,7 +58,7 @@ struct Pilot:Player{
     }
     void frame(Input in={}){
         if(device==Device::Touch)in=touch(in);
-        in.device=device;d.drive(w,in,1./hz);++ticks;time=ticks/hz;
+        in.device=device;controls=in;d.drive(w,in,1./hz);++ticks;time=ticks/hz;
         check(s().pos.finite()&&d.lens.eye.finite()&&distance(d.lens.eye,d.lens.look)>.01,"visible camera");
         check(!s().recover,"unexpected checkpoint reset");
         events+=int(w.events().size());
