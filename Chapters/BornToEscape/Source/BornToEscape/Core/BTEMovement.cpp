@@ -86,7 +86,7 @@ void World::motion(Control in){
     if(mode==Motion::Seat)return;
     if(mode!=Motion::Ground&&mode!=Motion::Air){flight();return;}
     auto d=in.walk.flat();if(d.len2()>1.)d=d.unit();
-    if(loaded(h.mode))d={};
+    if(loaded(h.mode)||(s.room()==Room::Chamber&&!s.p.free))d={};
     double speed=in.run?5.45:3.28;
     if(h.mode==Work::Placing)speed=2.18;
     double desired=speed*(s.room()==Room::Flood&&s.clock.water>.48?.61:1.);

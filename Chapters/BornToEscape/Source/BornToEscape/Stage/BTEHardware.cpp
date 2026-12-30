@@ -1,4 +1,5 @@
 #include "BTEStage.h"
+#include "../Core/BTEPerformance.h"
 namespace bte::art {
 namespace {
 V travelAxis(Rig r){
@@ -110,7 +111,7 @@ void rubber(Mill& m,const World& w,Rig r){
     auto start=pair.a,end=pair.b;
     double size=r==Rig::Giant?.044:.009;
     bool drawing=loaded(h.mode)&&h.rig==r;
-    V palm=s.pos+aim(s.yaw)*.36+Y.spun(s.yaw)*.32+Z*1.153;
+    V palm=carryPalm(s);
     if(h.rig==r&&!placed)end=palm;
     if(placed&&h.mode==Work::Wound&&h.rig==r)
         end=blend(palm,end,ease(h.wound*2.));
@@ -138,7 +139,7 @@ void rubber(Mill& m,const World& w,Rig r){
 void animated(Mill& m,const World& w){
     const auto& s=w.state();
     for(size_t i=0;i<rigs;++i)if(rigRoom(asRig(i))==s.room())rubber(m,w,asRig(i));
-    if(s.hand.mode==Work::Selected)m.ring(s.pos+aim(s.yaw)*.37+Y.spun(s.yaw)*.29+Z*1.13,Y,.11,.011,lemon);
+    if(s.hand.mode==Work::Selected)m.ring(carryPalm(s),Y.spun(s.yaw),.11,.011,lemon);
     for(auto& b:s.balls)m.orb(b.p,ballR,azure,13);
     auto watchCone=w.scan();
     if(watchCone.active){

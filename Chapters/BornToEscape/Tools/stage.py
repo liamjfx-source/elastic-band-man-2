@@ -87,10 +87,14 @@ def stage(library, donor, out):
     shared = ROOT.parents[1] / "Source/ElasticBandManV2/StretchTargeting/EBMStretchTargetRules.h"
     require(receipt(shared)[1] == "5d78eb5f84324656bb4177ac8fe1fe13861d2cfa1703d45f632613e96ec924a9",
             "Use the pinned stretch rules from the chapter checkout")
+    pose = ROOT.parents[1] / "Source/ElasticBandManV2/CoilStretch/CoilStretchPose.h"
+    require(receipt(pose)[1] == "53d09cb8dfb554194a69f74c9aaed446159cac4ab239d40476ba8c50e6d75fb0",
+            "Use the pinned 47-bone Coil pose header from the chapter checkout")
     out.mkdir()
     include = out / "Source/BornToEscape/Core/Borrowed"
     include.mkdir(parents=True)
     shutil.copyfile(shared, include / shared.name)
+    shutil.copyfile(pose, include / pose.name)
     for p in files:
         require(clean(p).is_relative_to(ROOT), "Bad source path")
         dest = out / p.relative_to(ROOT)

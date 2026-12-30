@@ -9,7 +9,8 @@ void World::sound(Sound cue,V pos,double level){
 }
 void World::contact(V p,Sound cue){
     s.pose.contact=p;s.pose.reach=.58;sound(cue,p);
-    if(horizontal(s.pos,p)>.12)s.yaw=bearing(p-s.pos);
+    if(s.room()==Room::Chamber&&!s.p.free)s.yaw=0.;
+    else if(s.hand.mode!=Work::Selected&&horizontal(s.pos,p)>.12)s.yaw=bearing(p-s.pos);
 }
 void World::say(const char* text,double seconds){s.message=text;s.messageAge=seconds;}
 void World::begin(){
