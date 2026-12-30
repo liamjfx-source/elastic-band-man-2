@@ -165,6 +165,7 @@ private:
     void surveillance();
     void boss();
     void settlement();
+    bool homeAction(const Node& n);
     Contact trace(V a,V b)const;
     Curve shot(bool marks)const;
     void ballistics();

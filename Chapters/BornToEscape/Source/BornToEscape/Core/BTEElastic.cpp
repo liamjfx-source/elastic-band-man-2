@@ -85,7 +85,7 @@ void World::machinery(){
         Rig r=asRig(i);auto& m=s.p.mechanisms[i];
         if(rigRoom(r)!=s.room())continue;
         m.ring=std::max(0.,m.ring-tick);
-        if(m.attempt<=0){m.travel=m.held?.31:0.;continue;}
+        if(m.attempt<=0){m.travel=m.held?(s.safe(r)?.31:1.):0.;continue;}
         double was=.82-m.attempt;m.attempt=std::max(0.,m.attempt-tick);
         double time=.82-m.attempt;
         bool stopped=s.safe(r);

@@ -168,10 +168,18 @@ V World::arcPoint(double elapsed)const{
         V l=m.start-m.anchor,r=m.landing-m.anchor;
         V dir=blend(l.unit(),r.unit(),u).unit();
         V orbit=m.anchor+dir*(blend(l.len(),r.len(),u)+.09*std::sin(u*pi));
-        return blend(p,orbit,.62)+Z*(.32*std::sin(u*pi));
+        // Pull the elastic shorter over a roof lip, with the grip kept above the wrist.
+        double tuck=s.room()==Room::Pursuit?1.63:.32;
+        return blend(p,orbit,.62)+Z*(tuck*std::sin(u*pi));
     }
     if(m.motion==Motion::Roll||m.motion==Motion::Squeeze)return blend(m.start,m.landing,ease(u));
-    if(m.motion==Motion::Scramble||m.motion==Motion::Rise)
+    if(m.motion==Motion::Scramble){
+        // Rise on the street side before bringing either shoe across the coping.
+        V top=m.anchor-X*.464+Z*.241;
+        if(u<.59)return blend(m.start,top,ease(u/.59));
+        return blend(top,m.landing,ease((u-.59)/.41))+Z*(.283*peak(u-.59,.41));
+    }
+    if(m.motion==Motion::Rise)
         return blend(m.start,m.landing,ease(u))+Z*(1.22*std::sin(pi*u));
     return parabola(m.start,s.vel,elapsed);
 }
@@ -184,6 +192,11 @@ void World::flight(){
     s.pos=next;
     if(m.elapsed+1.e-8>=m.duration){
         if(m.motion==Motion::Giant){enter(Room::Pursuit);return;}
+        if(m.motion==Motion::Swing||m.motion==Motion::Rise){
+            if(s.room()==Room::Current||s.room()==Room::Bridge||s.room()==Room::Lift)
+                s.clock.hop=m.landing.x>9.5?2:1;
+            if(s.room()==Room::Fan)s.clock.hop=1;
+        }
         if(s.room()==Room::Training){
             if(m.motion==Motion::Swing)teach(Lesson::Swing);
             if(m.motion==Motion::Bounce)teach(Lesson::Rebound);

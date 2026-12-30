@@ -12,6 +12,7 @@ struct Player {
     int checks=0;
     int events=0;
     double time=0.;
+    bool continuous=false;
     std::function<void(Player&)> capture;
     const Play& s()const{return w.state();}
     void check(bool condition,const std::string& why){
@@ -68,7 +69,7 @@ struct Player {
         check(archive::decode(bytes,read,seq)&&seq==13,"decode "+label);
         World fresh;check(fresh.resume(read),"cold resume "+label);
         check(bytes==archive::encode(fresh.snapshot(),13),"stable checkpoint "+label);
-        w=std::move(fresh);
+        if(!continuous)w=std::move(fresh);
     }
     void opening(bool skip){
         if(skip)key(Action::Skip,0);
@@ -123,7 +124,10 @@ struct Player {
         }else go(at.x,at.y,true,.18);
         use({Kind::Pickup,0});
         check(s().p.ammo==ammoMax,"physical ammo recovery");
-        key(Action::Restart);go(2.06,0);
+        if(continuous&&at.x>4.9){
+            go(4.95,2.31,true);go(2.19,2.24,true);
+        }else key(Action::Restart);
+        go(2.06,0);
         use({Kind::Sling,Rig::Bench});key(Action::Draw,1.22);key(Action::Assist);
         auto curve=w.preview();
         check(curve.allowed&&curve.first.camera==Camera::Door,"aim assist predicts first hit");

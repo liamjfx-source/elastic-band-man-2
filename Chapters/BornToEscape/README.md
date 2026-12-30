@@ -30,13 +30,12 @@ cmp Assets/Broadcast.v1.json PortableBuild/Broadcast.json
 
 No existing campaign entry point changes. Rollback is to leave this optional recipient unopened and select the unchanged existing build. Never copy its Saved directory to another game. No deployment or promotion.
 
-## First interaction regression
+## Portable campaign regressions
 
 From this directory, after creating PortableBuild as above, use GCC or Clang with C++20.
 
 ~~~sh
-g++ -std=c++20 -Wall -Wextra -Werror -ISource/BornToEscape Source/BornToEscape/Core/*.cpp Tests/First.cpp Tests/FirstBoundary.cpp -o PortableBuild/First
-PortableBuild/First
+make -s -j4 check
 ~~~
 
 ## Instrument room and materials
@@ -44,8 +43,7 @@ PortableBuild/First
 The same indexed stage geometry is available without an editor. This inspection exports the tracked state of actual interactions. It intentionally omits the private hero, broadcast video feed and Unreal post-processing. It cannot certify in-game image quality.
 
 ~~~sh
-g++ -std=c++20 -O1 -Wall -Wextra -Werror -ISource/BornToEscape Source/BornToEscape/Core/*.cpp Source/BornToEscape/Stage/*.cpp Tests/FirstBoundary.cpp Tests/Inspector.cpp -o PortableBuild/Inspector
-PortableBuild/Inspector
+make -s -j4 inspect
 python Tools/inspect_scene.py
 python Tools/prepare.py --media-only PortableBuild/Generated
 ~~~
@@ -60,7 +58,4 @@ After private staging, run `python Tools/prepare.py --cache PATH_TO_GENERATED` i
 
 After freeing the cuff, stand on the marked lift to the left and use its control. Every station is optional. The rising lift and Pause return leave the escape kit untouched. A save or recovery outside a lesson always resumes at a safe story checkpoint. A separate practice board records 14 demonstrations, never currency or XP. Wood, scrap, the practice stool and target status cannot become campaign rewards. These actions are introduced again on the route.
 
-~~~sh
-g++ -std=c++20 -O1 -Wall -Wextra -Werror -ISource/BornToEscape Source/BornToEscape/Core/*.cpp Tests/Training.cpp Tests/FirstBoundary.cpp -o PortableBuild/Training
-PortableBuild/Training
-~~~
+The Training suite enters and leaves using the same actions as a player. The full route tests include continuous runs and a separate run with reloads. Recovery creates a fresh two-slot journal under PortableBuild and launches two fresh readers. No installed game or profile is required for these tests.

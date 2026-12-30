@@ -1,4 +1,5 @@
 #include "BTEArchive.h"
+#include "BTEEncounters.h"
 #include <cstring>
 namespace bte::archive {
 namespace {
@@ -86,6 +87,10 @@ bool valid(const Snapshot& d){
        (h.owned&&p.room!=Room::Island)||(h.packed&&h.chest)||((h.packed||h.chest)&&!h.owned)||
        (h.stash&&!h.chest)||(h.stored&&!h.chest)||(h.rested&&(!h.stored||!h.owned))||
        (h.expanded&&!h.chest))return false;
+    if(h.chest&&!spotForChest(h.at,h.expanded))return false;
+    int piles=0;
+    for(int k=0;k<8;++k)piles+=(h.harvest>>k)&1;
+    if(h.used+h.timber+h.stash!=piles*2||h.used!=3*(int(h.packed||h.chest)+int(h.expanded)))return false;
     V expected=p.room==Room::Bridge&&p.joined?V{14.25,0,0}:spawn(p.room);
     if(h.rested){
         expected={17.4,-2.05,0};
