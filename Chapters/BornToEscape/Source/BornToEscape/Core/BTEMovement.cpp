@@ -23,11 +23,16 @@ void World::layout(){
     }
     if(r==Room::Chamber){
         obstacle({2.035,0,.46},{.98,3.39,.92},Mount::Furniture);
+        for(double k:{-1.,1.}){
+            obstacle({8.25,3.83*k,1.59},{1.85,1.8,3.18},Mount::Furniture);
+            obstacle({11.95,3.63*k,.818},{.576,1.027,1.636},Mount::Furniture);
+        }
+        obstacle({3.07,1.92,.51},{.121,.121,1.02},Mount::Furniture,true,true,false);
         if(!s.p.free||s.clock.door<.9){
             // Slot is open at the height of the release lever and reel.
             for(double side:{-1.,1.})obstacle({-.13,side*1.38,1.6},{2.78,.08,3.24},Mount::View);
             obstacle({1.16,0,.348},{.08,2.76,.696},Mount::View);
-            obstacle({1.16,0,2.49},{.08,2.76,1.77},Mount::View);
+            obstacle({1.16,0,2.57},{.08,2.76,1.49},Mount::View);
             obstacle({1.16,0,1.12},{.05,2.76,.86},Mount::View,true,false,false);
         }
     }
@@ -35,7 +40,12 @@ void World::layout(){
         obstacle({3.83,0,.48},{1.42,3.54,.96},Mount::Furniture);
         if(s.clock.drawer>.04)obstacle({3.1-.225*ease(s.clock.drawer),-.53,.588},
             {.48*ease(s.clock.drawer),1.02,.18},Mount::Dynamic,true,true,false);
-        obstacle({4.14,-2.54+1.37*ease(s.clock.cart),.435},{1.07,.8,.87},Mount::Dynamic);
+        obstacle({4.14+1.69*ease(s.clock.cart),-2.54,.435},{1.07,.8,.87},Mount::Dynamic);
+        obstacle({8.35,3.91,1.17},{.56,1.5,2.35},Mount::Furniture);
+        obstacle({8.96,-3.695,.937},{.56,1.963,1.875},Mount::Furniture);
+        obstacle({4.98,-4.3,1.05},{3.125,.83,2.1},Mount::Furniture);
+        obstacle({4.197,1.197,1.14},{.427,.256,.34},Mount::Furniture);
+        obstacle({3.74,1.56,1.13},{.24,.343,.306},Mount::Furniture,true,true,false);
     }
     if(index(r)>=index(Room::Press))lateLayout();
     if(r!=Room::Pursuit&&r!=Room::Current&&r!=Room::Lift&&r!=Room::Fan&&r!=Room::Island)

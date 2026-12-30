@@ -1,0 +1,253 @@
+{
+  "format": 1,
+  "styles": [
+    "Steel",
+    "Brass",
+    "Paint",
+    "Lacquer",
+    "Rubber",
+    "Timber",
+    "Brick",
+    "Slate",
+    "Tile",
+    "Cloth",
+    "Skin",
+    "Paper",
+    "Foliage",
+    "Frost",
+    "Glass",
+    "Glow",
+    "Bulb",
+    "Beam",
+    "Foam",
+    "Water",
+    "TV",
+    "Snow"
+  ],
+  "files": {
+    "T_Steel_C.png": [
+      512,
+      "09c230966d8b9ef941a82bebc2b253c7de0182ae1dc2827e611a67dab3ff7874"
+    ],
+    "T_Steel_ORM.png": [
+      512,
+      "2ca43eb86f4a8d8dcb81488f9e4e839f176af87fab7002ef22331d198814d8da"
+    ],
+    "T_Steel_N.png": [
+      512,
+      "87deda9bde396181a20904ca51f70308942abfac5148b324373ebc5fa77552ad"
+    ],
+    "T_Brass_C.png": [
+      512,
+      "62660a068be697873e0e5211fad403c7763922dad43c59c44779c8ddec7d47ea"
+    ],
+    "T_Brass_ORM.png": [
+      512,
+      "8cbc9222ec714a0716ff3ad1a6e6854e2511be16c3af4d02c42f41b681840af8"
+    ],
+    "T_Brass_N.png": [
+      512,
+      "ccefb2424b71e58a4cd5322a63e4cbb40bf7a1dc10edb26c0c2c0ddd5b5b64fc"
+    ],
+    "T_Paint_C.png": [
+      512,
+      "172bac4680aa0a85cab51f2e2a1f5afdc985ad72e8a05fdfe5f32600a5fae57c"
+    ],
+    "T_Paint_ORM.png": [
+      512,
+      "2de816839494ad396cdcd764d07d7b077237b99846d0b33c631940f3861b879a"
+    ],
+    "T_Paint_N.png": [
+      512,
+      "00c616721ffb408202684693e632b19545bc30d308778e676a79fe1f3e146b14"
+    ],
+    "T_Lacquer_C.png": [
+      512,
+      "7140c2d132fbee9e266f594c5799abb095d1cf1a7c1211b8d0a691e2eddc161c"
+    ],
+    "T_Lacquer_ORM.png": [
+      512,
+      "a9862925c4f05b73188be1c7c578a1ec635b3b4c609b186796fbae8c0bdcbc7f"
+    ],
+    "T_Lacquer_N.png": [
+      512,
+      "6552608e1711b3029859458bd87417582be07f7716cb5df12916c82c69843d31"
+    ],
+    "T_Rubber_C.png": [
+      256,
+      "f84e4b5db206dbfb34cdda3aeb6979ac3ab62d87d462a9e550a35e539d57d44f"
+    ],
+    "T_Rubber_ORM.png": [
+      256,
+      "e78245545a61403b52be4e00afd97cd29e5d99bdf35d3ca05411a67bd3afc481"
+    ],
+    "T_Rubber_N.png": [
+      256,
+      "5384727e97103d24928cc86e662000e94ccd2089f5ad0b918e51b25dcc6d5b63"
+    ],
+    "T_Timber_C.png": [
+      1024,
+      "7e042d3090497113b1b708ed17ac8a629d8bdcd7339d9d91445e2b24c683150f"
+    ],
+    "T_Timber_ORM.png": [
+      1024,
+      "6ec62e683664be63daf4ac9487d1f79a705bffd7a8b0331e9447a2db5a3e15a6"
+    ],
+    "T_Timber_N.png": [
+      1024,
+      "641e00546512674f3c33b977dd49dd0c16e62b5fd40ccdff9c0dc451e9dfa5c9"
+    ],
+    "T_Brick_C.png": [
+      1024,
+      "0ba909538756e8074ecbf4e0123c50e963ec99159c58264d9621cf1545054074"
+    ],
+    "T_Brick_ORM.png": [
+      1024,
+      "136f8b09b28bed91255dfc82eb11e5183040fd41e13fddf4b05ba60c83fdf865"
+    ],
+    "T_Brick_N.png": [
+      1024,
+      "2a3182a0772e6764a9b94e0a27c0ff8902222747ece277a8113c7d63fb204cf0"
+    ],
+    "T_Slate_C.png": [
+      512,
+      "5e371c616f9b639625dbc00521cc53a54b337ef1291e790557ac60e7fe5c9239"
+    ],
+    "T_Slate_ORM.png": [
+      512,
+      "22ae8fede70dcd032a48a8c49f32afc8f3d7a6f5356cbe45f151b252e838a009"
+    ],
+    "T_Slate_N.png": [
+      512,
+      "d01dc23a81fc424eeb20a9284e6044469a2c0f7e44b5d6d4cb8432623d2dc83c"
+    ],
+    "T_Tile_C.png": [
+      512,
+      "0fae6cacc01fdac83deb35b72e348d83b2a0619bf99c295eec43790a13a868cc"
+    ],
+    "T_Tile_ORM.png": [
+      512,
+      "78ebb29e1734aea7ac34f6722ae5cbe7388286172565938cf0c435e837bb8d60"
+    ],
+    "T_Tile_N.png": [
+      512,
+      "bfd8059385b1bec14a9de83f98dce14ef2d74d9b8b5d07a425090fc805b97cae"
+    ],
+    "T_Cloth_C.png": [
+      256,
+      "8c5c067f2de1dda543a4ccc76fdce8778c0dc184e8993f0e9200c7894f28c5ad"
+    ],
+    "T_Cloth_ORM.png": [
+      256,
+      "d800211f70cac31a62938d3800a7fc34987a69b8a02b01cd3d1c7ae651a558b0"
+    ],
+    "T_Cloth_N.png": [
+      256,
+      "b2ef1b7f34ec408053e5c78de4bc8ec105fa99da2d917b2dc7e865f5bdbb6948"
+    ],
+    "T_Skin_C.png": [
+      256,
+      "856c5cdd4c1bd5ab6224a861f93649999fdd354e5e6cc6064ce8cb4d27f71688"
+    ],
+    "T_Skin_ORM.png": [
+      256,
+      "e5e6f37a4e0334c8538ae871e221f41b045fb268649eba010607e6f3ca636d7e"
+    ],
+    "T_Skin_N.png": [
+      256,
+      "f880145ea9f03e84d865f4dc1dabfd3a66720853d7307dd98c6ff4431215cadc"
+    ],
+    "T_Paper_C.png": [
+      256,
+      "7debdbf0c68e7e58270ee4f3dd1dde895f099559badfad6d93ef78116dfeb809"
+    ],
+    "T_Paper_ORM.png": [
+      256,
+      "a680e5cb52c0c5c070b4fdea3af4030b64f6b092463b1a546dfa28267dcfea05"
+    ],
+    "T_Paper_N.png": [
+      256,
+      "b9f4d6783ba77bed84ef132fdcd7225e21a7ca95a7dce959addb1074bda40561"
+    ],
+    "T_Foliage_C.png": [
+      256,
+      "2096b4dbb6ccd474ddccc03479a8792aa91d2fbcd1b6de8a2740810cafe56b67"
+    ],
+    "T_Foliage_ORM.png": [
+      256,
+      "0a421f5ee7356165acc90f2b94c4a3c3ec15e4961de49c1d8b854eb38c114220"
+    ],
+    "T_Foliage_N.png": [
+      256,
+      "9c040356ec10b682e15215dfc22aa0abbdced41981fa9c8fc55d6218f3922245"
+    ],
+    "T_Frost_C.png": [
+      512,
+      "3bb607dc830663aad73f1fdd7d6b897b556557d99265d42f4d51dd0df405c991"
+    ],
+    "T_Frost_ORM.png": [
+      512,
+      "c34afab5f2f1ee2c48cb58db86d83f100ac9e2785eb809383c98290fe037c4ee"
+    ],
+    "T_Frost_N.png": [
+      512,
+      "cee503226e131d6ffa2c46f5e8aa0170f774acb2ea08c31e0d670efe01dca5f1"
+    ],
+    "T_Glass_C.png": [
+      256,
+      "4ec1658745ed32fe54e2d8f54e58564bb3fe304ef5e7da58f0e1a6c4e7ff568d"
+    ],
+    "T_Glass_ORM.png": [
+      256,
+      "99c34c69b6a742c5924289b737683c4bcc788ce07687f3809451b6fac1ec06d8"
+    ],
+    "T_Glass_N.png": [
+      256,
+      "4d9380c949b8598d70eb043c3e1d530332bd5d1d37b232eb23c6a5075e04e11f"
+    ],
+    "T_Foam_C.png": [
+      256,
+      "2f290c6777ec287e9f2bb27313498c37df927a826c3c504aeea82f2a9faf9fe7"
+    ],
+    "T_Foam_ORM.png": [
+      256,
+      "4adaf03474970e692ad923a7a6b0c1ad1de5a1af0930f4b2c57070aeb67657d4"
+    ],
+    "T_Foam_N.png": [
+      256,
+      "d89115620361e56b4ee3a2ec2a51742e2cd166334852c952920403ed54bd9dc9"
+    ],
+    "T_Water_C.png": [
+      512,
+      "4c36e50e549e022c602bddf2929c0a3fe0e155ac8c16bb454d10fc8dffb73903"
+    ],
+    "T_Water_ORM.png": [
+      512,
+      "f8b4e32b7892faf073e190f151a96f9b12878b6f01c6be20d1fa429780787e1b"
+    ],
+    "T_Water_N.png": [
+      512,
+      "28f71212b2faa23606675f90a1f554d57af179ceaf30cd369a061af00e968f14"
+    ],
+    "T_Snow_C.png": [
+      256,
+      "7a46f40343e7b689c8f167e4478340da5469f5968d728d8ab47c3e5e4041285f"
+    ],
+    "T_Snow_ORM.png": [
+      256,
+      "e03a279395cf0224ec58843379b259a332ee77df2d724dc9e9b464d0f9b2e3a3"
+    ],
+    "T_Snow_N.png": [
+      256,
+      "6a225db72f224dee3880d51d2219104e71787d63df194a7467288775038d4414"
+    ]
+  },
+  "small": false,
+  "numpy": "2.3.5",
+  "pillow": "13.0.0",
+  "python": [
+    3,
+    12,
+    14
+  ]
+}

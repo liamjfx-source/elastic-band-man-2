@@ -28,7 +28,7 @@ void World::scene(){
         node(K::ToggleLamp,{3.45,1.23,1.14},s.p.lamp?"Switch lamp off":"Switch lamp on");
         node(K::Radio,{3.61,1.56,1.12},s.p.radio?"Quiet the radio":"Tune to Freedom Bridge");
         if(!s.p.fuse)node(K::Fuse,{3.03,.66,.73},"Take the fuse");
-        node(K::Trolley,{4.12,-2.54+1.37*ease(s.clock.cart),.93},"Roll the repair trolley");
+        node(K::Trolley,{3.65+1.69*ease(s.clock.cart),-2.54,.93},"Roll the repair trolley");
         fittings(Rig::Bench);
     }
 }

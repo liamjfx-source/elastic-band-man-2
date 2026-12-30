@@ -38,3 +38,20 @@ From this directory, after creating PortableBuild as above, use GCC or Clang wit
 g++ -std=c++20 -Wall -Wextra -Werror -ISource/BornToEscape Source/BornToEscape/Core/*.cpp Tests/First.cpp Tests/FirstBoundary.cpp -o PortableBuild/First
 PortableBuild/First
 ~~~
+
+## Instrument room and materials
+
+The same indexed stage geometry is available without an editor. This inspection exports the tracked state of actual interactions. It intentionally omits the private hero, broadcast video feed and Unreal post-processing. It cannot certify in-game image quality.
+
+~~~sh
+g++ -std=c++20 -O1 -Wall -Wextra -Werror -ISource/BornToEscape Source/BornToEscape/Core/*.cpp Source/BornToEscape/Stage/*.cpp Tests/FirstBoundary.cpp Tests/Inspector.cpp -o PortableBuild/Inspector
+PortableBuild/Inspector
+python Tools/inspect_scene.py
+python Tools/prepare.py --media-only PortableBuild/Generated
+~~~
+
+Use Python 3.12.14, NumPy 2.3.5 and Pillow 13.0.0 for the matching original media cache. The optional offscreen inspection also uses moderngl 5.13.0, glcontext 3.0.0 and EGL. Compare the generated media to Assets/Surfaces.v1.json and Assets/Foley.v1.json. The cache contains 54 material maps and 42 nonmusical effects or ambience files. Use a preverified detached cache for any host with different floating-point or PNG output. It contains no character artwork or owner recording.
+
+To inspect indirect light instead, put the cache's Surface01 directory under PortableBuild alongside the two .mesh files and run Blender 4.3.2 in a *new* empty background process, for example with `blender --background --factory-startup --python-exit-code 1 --python Tools/material_study.py -- bench station 960 64`. This is optional and the resulting file carries the renderer name. The source art and these review shots have separate purposes.
+
+After private staging, run `python Tools/prepare.py --cache PATH_TO_GENERATED` in the detached recipient. This verifies all source pins and the generated files, stages a 50 Hz speech envelope and copies the unaltered voice for a correctly named SoundWave import. The UE 5.9 Tools/author.py recipe builds the materials, media, empty test map and keyed camera once in the new project. Do not point an editor at this source checkout. Native integration instructions follow after the runtime is complete.

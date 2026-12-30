@@ -1,0 +1,152 @@
+"""UE 5.9 editor script. Fresh recipient only. Does not run the chapter or edit any donor package."""
+from pathlib import Path
+import sys
+import json
+import traceback
+import unreal as u
+
+ROOT=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+if not (ROOT/"BornToEscape.uproject").is_file() or Path(__file__).resolve().parents[1]!=ROOT:
+    raise RuntimeError("This author belongs to the detached BornToEscape recipient only")
+sys.path.insert(0,str(ROOT/"Tools"))
+import stage
+import sequence
+
+RAW=ROOT/"PrivateIntake"
+GAME="/Game/BornToEscape"
+MAP=GAME+"/Maps/FollowTheLights"
+LIB=u.EditorAssetLibrary
+TOOLS=u.AssetToolsHelpers.get_asset_tools()
+P=u.MaterialProperty
+EDIT=u.MaterialEditingLibrary
+
+
+def ingest(path,folder):
+    name=path.stem
+    package=f"{folder}/{name}"
+    if LIB.does_asset_exist(package):
+        raise RuntimeError("Refusing asset replacement "+package)
+    task=u.AssetImportTask()
+    for k,v in dict(filename=str(path),destination_path=folder,destination_name=name,automated=True,
+                    replace_existing=False,save=True,async_=False).items():
+        if k=="async_":
+            continue  # Synchronous is the engine default.
+        task.set_editor_property(k,v)
+    TOOLS.import_asset_tasks([task])
+    obj=LIB.load_asset(package)
+    if not obj:
+        raise RuntimeError("Import failed "+package)
+    return obj
+
+
+def material(style,textures):
+    mat=TOOLS.create_asset("M_"+style,GAME+"/Surfaces",u.Material,u.MaterialFactoryNew())
+    if not mat:
+        raise RuntimeError("Material already present "+style)
+    def node(node_cls,x,y,**props):
+        n=EDIT.create_material_expression(mat,node_cls,x,y)
+        for prop,val in props.items():n.set_editor_property(prop,val)
+        return n
+    def wire(a,b,pin,channel=""):
+        if not EDIT.connect_material_expressions(a,channel,b,pin):
+            raise RuntimeError(f"Node pin {style} {pin} {channel}")
+    def output(obj,prop,channel=""):
+        if not EDIT.connect_material_property(obj,channel,prop):
+            raise RuntimeError(f"Material property {style} {prop}")
+    def multiply(a,scale,y):
+        dst=node(u.MaterialExpressionMultiply,-214,y,const_b=float(scale))
+        wire(a,dst,"A")
+        return dst
+    def blend(a,b,y):
+        dst=node(u.MaterialExpressionMultiply,-448,y)
+        wire(a,dst,"A");wire(b,dst,"B")
+        return dst
+    vcol=node(u.MaterialExpressionVertexColor,-1180,-130)
+    mat.set_editor_property("two_sided",True)
+    if style in ("Glass","Beam"):
+        mat.set_editor_property("blend_mode",u.BlendMode.BLEND_TRANSLUCENT)
+        mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+        alpha=node(u.MaterialExpressionConstant,-245,100,r=.035 if style=="Beam" else .079)
+        output(alpha,P.MP_OPACITY)
+    if style=="TV":
+        mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+        signal=node(u.MaterialExpressionTextureSampleParameter2D,-604,-328,parameter_name="Broadcast",
+                    texture=textures["Frost_C"],sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        output(signal,P.MP_EMISSIVE_COLOR)
+    elif style in ("Glow","Bulb","Beam"):
+        mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+        output(multiply(vcol,{"Glow":2.8,"Bulb":6.8,"Beam":1.22}[style],-221),P.MP_EMISSIVE_COLOR)
+    else:
+        def fetch(name,kind,y):
+            return node(u.MaterialExpressionTextureSample,-942,y,texture=textures[style+"_"+name],sampler_type=kind)
+        tint=fetch("C",u.MaterialSamplerType.SAMPLERTYPE_COLOR,-356)
+        orm=fetch("ORM",u.MaterialSamplerType.SAMPLERTYPE_MASKS,80)
+        normal=fetch("N",u.MaterialSamplerType.SAMPLERTYPE_NORMAL,476)
+        if style in ("Water","Snow","Foam"):
+            uv=node(u.MaterialExpressionTextureCoordinate,-1614,125)
+            motion=node(u.MaterialExpressionPanner,-1300,70,speed_x=.13 if style=="Snow" else .022,
+                        speed_y=15.7 if style=="Snow" else -.047)
+            wire(uv,motion,"Coordinate")
+            for tex in [tint,orm,normal]:wire(motion,tex,"UVs")
+        surface=blend(tint,vcol,-203)
+        if style!="Glass":
+            output(surface,P.MP_BASE_COLOR)
+            output(normal,P.MP_NORMAL)
+            output(orm,P.MP_AMBIENT_OCCLUSION,"R")
+            output(orm,P.MP_ROUGHNESS,"G")
+            output(orm,P.MP_METALLIC,"B")
+        if style in ("Frost","Glass","Snow","Foam","Water"):
+            gain={"Frost":.76,"Glass":.84,"Snow":.58,"Foam":.19,"Water":.133}[style]
+            output(multiply(surface,gain,-466),P.MP_EMISSIVE_COLOR)
+    # The project can be authored under NullRHI. Material compilation belongs
+    # to the explicit renderer pass in the same detached project.
+    if not LIB.save_loaded_asset(mat,False):raise RuntimeError("Material save "+style)
+
+
+def author():
+    seal=json.loads((RAW/"stage.json").read_text(encoding="utf8"))
+    media=json.loads((RAW/"ready.json").read_text(encoding="utf8"))
+    stage.check(ROOT,seal);stage.check(ROOT,media)
+    if (RAW/"author.json").exists() or LIB.does_asset_exist(MAP) or LIB.list_assets(GAME,True,False):
+        raise RuntimeError("Chapter assets found. Never repair in place.")
+    if not u.SystemLibrary.get_engine_version().startswith("5.9."):
+        raise RuntimeError("This recipe requires UE 5.9")
+    catalog=json.loads((ROOT/"Assets/Surfaces.v1.json").read_text(encoding="utf8"))
+    sounds=json.loads((ROOT/"Assets/Foley.v1.json").read_text(encoding="utf8"))
+    textures={}
+    for filename in catalog["files"]:
+        path=RAW/"Generated/Surface01"/filename
+        obj=ingest(path,GAME+"/Textures")
+        key=path.stem[2:]
+        suffix=key.split("_")[-1]
+        obj.set_editor_property("srgb",suffix=="C")
+        obj.set_editor_property("compression_settings",{
+            "C":u.TextureCompressionSettings.TC_DEFAULT,
+            "N":u.TextureCompressionSettings.TC_NORMALMAP,
+            "ORM":u.TextureCompressionSettings.TC_MASKS}[suffix])
+        if not LIB.save_loaded_asset(obj,False):raise RuntimeError("Texture save "+key)
+        textures[key]=obj
+    for style in catalog["styles"]:material(style,textures)
+    for key in list(sounds)+["Reporter"]:
+        wav=RAW/"A_Reporter.wav" if key=="Reporter" else RAW/"Generated/Foley01"/f"A_{key}.wav"
+        clip=ingest(wav,GAME+"/Sound")
+        if not isinstance(clip,u.SoundWave):raise RuntimeError(key)
+        # The 7 s ambience stems are the only loops. Speech and one-shots never repeat.
+        clip.set_editor_property("looping",key in ("Rain","Crowd","Rotor","Factory","Surf","Engine","Pines"))
+        if not LIB.save_loaded_asset(clip,False):raise RuntimeError("Sound save "+key)
+    levels=u.get_editor_subsystem(u.LevelEditorSubsystem)
+    if not levels.new_level(MAP):raise RuntimeError("Cannot create independent test level")
+    sequence.create(ROOT,TOOLS)
+    if not levels.save_current_level():raise RuntimeError("Detached level save failed")
+    stage.check(ROOT,stage.INTAKE["private_hero"])
+    result={"level":MAP,"packages":sorted(LIB.list_assets(GAME,True,False)),
+            "engine":u.SystemLibrary.get_engine_version()}
+    (RAW/"author.json").write_text(json.dumps(result,indent=2),encoding="utf8")
+    u.log("BTE author pass. Import only. Game, render and reload pending.")
+
+
+try:
+    author()
+except Exception:
+    u.log_error(traceback.format_exc())
+    raise

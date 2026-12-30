@@ -94,7 +94,7 @@ struct Player {
         check(!w.use({Kind::First,Rig::Cuff}),"refuse loaded untying");
         wait(.58);use(Kind::Release,1.);
         check(s().mech(Rig::Cuff).stops==2&&s().mech(Rig::Cuff).fires==1,"repeated restraint");
-        go(.1,2.23);go(2.96,2.23);
+        go(.1,2.49);go(3.62,2.49);
         use({Kind::Catch,Rig::Cuff});use({Kind::Second,Rig::Cuff});
         check(s().p.spare==1&&!tied(s().p,Rig::Cuff),"far-side interlock");
         go(4,0);go(14.25,0,true);
