@@ -3,6 +3,7 @@
 #include "SkylarkFlight.h"
 #include "SkylarkControls.h"
 #include "SkylarkSite.h"
+#include "SkylarkCorridor.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -157,6 +158,7 @@ struct Trip {
 
 #include "ControlChecks.inl"
 #include "SiteChecks.inl"
+#include "CorridorChecks.inl"
 
 void boardingAndParking() {
     City city;
@@ -368,6 +370,7 @@ int main() {
         climbingAndObstacles();
         deviceChecks();
         siteChecks();
+        corridorChecks();
         for (double fps : {15.,24.,30.,60.,90.,120.,144.,240.}) twoHeights(1./fps);
         groundAndResource();
         invalidAndHitch();

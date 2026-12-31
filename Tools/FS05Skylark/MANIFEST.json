@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "V2-FS05 / Skylark01",
-  "version": 1,
+  "version": 2,
   "base": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
   "level": "/Game/Quays/Maps/FS05",
   "content_changes": [],
@@ -34,12 +34,21 @@
       "git_blobs": {
         "Art/Meridian/Fleet/Meridian.mtl": "68597c606bb96ff1770e413a7c2d88e53b4f761e",
         "Tools/Meridian/forms.py": "db9b41e0551ab549a147d9e6b7942a281bca6a7a",
+        "Tools/Meridian/fleet.py": "37b7e8f2a2c58e7da01089d36eb62c2da86716e2",
         "Tools/Meridian/materials_editor.py": "6c3e83d5c1a323d34856c33fd4ee2d9e4bed5f3b",
         "Tools/ClassicCoil/skin.py": "222a0d3e1aca53417944438e3e5013709592cae0",
         "Tools/ClassicCoil/motion.py": "a133dcf9b1bbda77e354a3e1038bd8714ab823a7"
       }
     }
   ],
+  "new_candidate_only": {
+    "rotor_path": "/Game/Generated/Skylark01/SM_Rotor.SM_Rotor",
+    "material_path": "/Game/Generated/SkyPilot/P01/M_Meridian_Metal.M_Meridian_Metal",
+    "rotor_half_size_cm": [34.0, 11.2, 34.0],
+    "rotor_vertices": 4496,
+    "rotor_triangles": 2308,
+    "pilot_samples": 61
+  },
   "native_inputs": [
     "The exact current private FS05 host and matching city survey from Dot",
     "Approved Skylark and rotor, P01 canopy, cabin, yoke, charge, brake and compatible pilot clip",

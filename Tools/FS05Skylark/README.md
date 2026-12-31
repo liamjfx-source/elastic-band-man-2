@@ -1,5 +1,7 @@
 # Meridian Spires • Skylark01
 
+See [native integration, dependencies and developer log](NATIVE.md) for the approved existing car sources, the guard around the pilot export, the rotor-only authoring tool and the native acceptance gates.
+
 **Isolated FS05 gameplay source.** Meant for the current private Four Shores host after review and native testing by Dot. Existing launches and saves stay unchanged. No release approval.
 
 The player can board a parked Skylark, drive along supported ground, rise above the street, choose their own direction, cross to a marked roof and get out where there is room. The flight controls use the same pawn and save anchor throughout the trip. Aircraft on scenic routes and paid taxis keep their existing roles.
@@ -33,7 +35,7 @@ Run from `Tools/FS05Skylark` in a C++20 shell. Set `OUT` to a writable scratch d
 ~~~sh
 g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow \
   -ISource/Skylark Source/Skylark/SkylarkFlight.cpp Source/Skylark/SkylarkControls.cpp \
-  Source/Skylark/SkylarkSite.cpp Tests/FlightChecks.cpp -o "$OUT/flight"
+  Source/Skylark/SkylarkSite.cpp Source/Skylark/SkylarkCorridor.cpp Tests/FlightChecks.cpp -o "$OUT/flight"
 "$OUT/flight"
 ~~~
 

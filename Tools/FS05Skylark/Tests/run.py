@@ -33,7 +33,7 @@ def main():
                 options += ["-no-pie"]
         else:
             options.append("-O2")
-        units = ["SkylarkFlight.cpp", "SkylarkControls.cpp", "SkylarkSite.cpp"]
+        units = ["SkylarkFlight.cpp", "SkylarkControls.cpp", "SkylarkSite.cpp", "SkylarkCorridor.cpp"]
         inputs = [str(source / f) for f in units] + [str(root / "Tests" / "FlightChecks.cpp")]
         subprocess.run([compiler, *options, *inputs, "-o", str(output)], check=True, cwd=tmp)
         subprocess.run([str(output)], check=True, cwd=tmp)
