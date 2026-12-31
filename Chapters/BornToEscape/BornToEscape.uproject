@@ -1,0 +1,14 @@
+{
+  "FileVersion": 3,
+  "Category": "Games",
+  "Description": "Born to Escape | isolated chapter laboratory | Unreal Engine 5.9",
+  "Modules": [{"Name":"BornToEscape","Type":"Runtime","LoadingPhase":"Default"}],
+  "Plugins": [
+    {"Name":"AndroidFileServer","Enabled":false},
+    {"Name":"ProceduralMeshComponent","Enabled":true},
+    {"Name":"ACLPlugin","Enabled":true},
+    {"Name":"EditorScriptingUtilities","Enabled":true,"TargetAllowList":["Editor"]},
+    {"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]},
+    {"Name":"SequencerScripting","Enabled":true,"TargetAllowList":["Editor"]}
+  ]
+}

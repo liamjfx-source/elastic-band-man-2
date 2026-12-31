@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "chapter": "BornToEscape",
+  "base": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
+  "engine": "5.9",
+  "units": "metres, X forward Y right Z up. Unreal centimetres at the boundary",
+  "library": {
+    "Astra-EB2-Opening.md": [
+      11809,
+      "651ec91e8d8591103f16bad9ed349409145996ed9b394b957144a0c02875b73f"
+    ],
+    "Born-to-Escape-Renders.zip": [
+      36354032,
+      "29695ca4a73f488c08869c05d8229694123d76a38988dcc52b2d8895d3720e52"
+    ],
+    "Born-to-Escape.pdf": [
+      9787273,
+      "023dc645c4434a2c86a5989ff842dd35fe3399e0758b4620ed2f1b13e2a4d6a4"
+    ],
+    "Freedom-Bridge.wav": [
+      8640044,
+      "a80fe460ed1f6818751a77ca689c7b5640f42d0ad12f375f491b1ff26b46adbc"
+    ]
+  },
+  "private_hero": {
+    "Content/Characters/ClassicCoil/AN_Coil_Climb.uasset": [
+      211964,
+      "cdff6fc3d39f77b9799abdbac518228e5a09cb2941ae408a6a4ac364903c9bc0"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Coaster.uasset": [
+      229302,
+      "b123fda48ef982545931e78e7c1604185196599ac98c3ee2248c00d968c3df95"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Fall.uasset": [
+      216431,
+      "5d1828d96e33955fc7d28c31885dfd51324ca8cf1d996d1faee277ca242f2add"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Grab.uasset": [
+      184236,
+      "0062b5e812da86bd82de43185290d65fe75676fa6c6c2a16ab2d566359b9621f"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Grapple.uasset": [
+      193014,
+      "ead3da0fee7c34ef6585d085230ddd4e8f3669b86ba4ec5c77a9f4c291e11cb0"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Hang.uasset": [
+      255855,
+      "6431e75fd5e438dbd131bdcdd9e47d0fff28d6fec9abb9b1d3ff4dc9374d9230"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Idle.uasset": [
+      447151,
+      "a79649a9d9333819ae7b215c8e2e04a8798e390259f590cd9149c5a1fd38a1e0"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Jump.uasset": [
+      189649,
+      "a93a08bb90384c389ed07168219d52748d1b52504b6eecbd41d94d34e25d5876"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Land.uasset": [
+      185009,
+      "53d30f9e7725b66c7641b2d1ee51e013738f1b150c86034d6d7ab01f8656dcea"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Lift.uasset": [
+      294930,
+      "fa82a93b79ab9196b405fc6603ed9d9b7e14ece6b1a2e9e795f3a4ec39b33497"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Release.uasset": [
+      185761,
+      "1f34373abeb8f169872ce7d4871f0828d1137953d9acfb4a8706c341e486a85c"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Run.uasset": [
+      203725,
+      "cb1a811e647e5ec7a8b3ee415beb561cee21c31ae16196b16d49b9b0e1177362"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Ski.uasset": [
+      257421,
+      "3801dcc90dd89e70b162ec908d9a616c41174f543e57f8b2e57ff4890d02b841"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Stretch.uasset": [
+      269153,
+      "aafce61ac79901a863c63630e768fbfbf09757441e85c53604dddccb4a1adb78"
+    ],
+    "Content/Characters/ClassicCoil/AN_Coil_Walk.uasset": [
+      213786,
+      "66b35383d0b3a10e7c34b1fb73fa229fa672d719d81b464285e9efe7e79e146b"
+    ],
+    "Content/Characters/ClassicCoil/M_Candy.uasset": [
+      8352,
+      "c71b31d615a7b53a1bff751f10de7cc505cc2c2e0da119a6571949d8dcb50d35"
+    ],
+    "Content/Characters/ClassicCoil/M_Classic.uasset": [
+      8366,
+      "d8daed5c4dc877acf4520bd981059969845bdecfefde1290cc4f4856d4641be1"
+    ],
+    "Content/Characters/ClassicCoil/M_Forest.uasset": [
+      8359,
+      "1c0a00400e56cbb2038f515b5f0777f1b472125a11845c0498ad0bf04d648f2d"
+    ],
+    "Content/Characters/ClassicCoil/M_Galaxy.uasset": [
+      8359,
+      "b966dfc2263423999bb55db53dafeb7bda5a6a5dbfe63a24d67d13f2fbbcd3e3"
+    ],
+    "Content/Characters/ClassicCoil/M_Ocean.uasset": [
+      8352,
+      "faa3360d3770ee6fa03911cad366121089913731ea054cdacbbc61efd041da8c"
+    ],
+    "Content/Characters/ClassicCoil/M_Sunset.uasset": [
+      8359,
+      "897ec9e24b4ccab364107f5dfd0a93a00957259671e494347c7745bdd68926ea"
+    ],
+    "Content/Characters/ClassicCoil/SK_Coil.uasset": [
+      52731828,
+      "46299eda8e278c524dd3cbe36efe47c1d3abeaff57c1c9cacfb6afb3834f6269"
+    ],
+    "Content/Characters/ClassicCoil/SK_Coil_Skeleton.uasset": [
+      13258,
+      "34e4f4571a555ab646af0d2bb7abf26cee6ae3593efb4b6e8f7b88ab705a847c"
+    ],
+    "Content/Characters/ClassicCoil/T_Candy.uasset": [
+      958415,
+      "f49b646bbd6888a3aa40d2bf2f20b851972b729ebc4885b7162db49af7ceecd7"
+    ],
+    "Content/Characters/ClassicCoil/T_Classic.uasset": [
+      921172,
+      "b473114bf1b7aa493315bf1b7b94c27a64a285078c58fd900bd134f7ffd357ef"
+    ],
+    "Content/Characters/ClassicCoil/T_Forest.uasset": [
+      948705,
+      "813df491a52d2f089b67754039533fe33ce3c633326227c975ac0bd9cc872af0"
+    ],
+    "Content/Characters/ClassicCoil/T_Galaxy.uasset": [
+      953290,
+      "62661ebcec222048f1a7bbda2bb8f2823645c86943bb575644f36c348328f1bd"
+    ],
+    "Content/Characters/ClassicCoil/T_Ocean.uasset": [
+      932298,
+      "4a07733aa0abbd2af857cc5329adbb09fc9d257bf7737c6ebfc0c6a819e171ea"
+    ],
+    "Content/Characters/ClassicCoil/T_Rubber_N.uasset": [
+      312196,
+      "5499d0f51b7e362e2912a97868a154cbcbd1ec576c9e9a81f438cf0ca3b9f76d"
+    ],
+    "Content/Characters/ClassicCoil/T_Rubber_R.uasset": [
+      214048,
+      "30a1742d8a631d04788a6edcaedb91ec66d28f6b267a0122bbd041ee34b2c78d"
+    ],
+    "Content/Characters/ClassicCoil/T_Sunset.uasset": [
+      943300,
+      "07345df6752bced1b5ccce7825a963a27155c311a63900c9f8323bc9116093bb"
+    ]
+  }
+}

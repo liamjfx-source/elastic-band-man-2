@@ -1,0 +1,45 @@
+#include "Player.h"
+using namespace run;
+int main(){
+    Player p;
+    auto drill=[&](Lesson x,double time=.24){p.use({Kind::Drill,index(x)},time);};
+    auto credited=[&](Lesson x){p.check((p.s().p.lessons&(1u<<index(x)))!=0,drillNames[index(x)]);};
+    p.key(Action::Skip);p.use(Kind::Vice);p.use(Kind::Spool);p.knot(Rig::Cuff);
+    p.use(Kind::Release,1.12);
+    p.go(.15,-2.49);p.go(5.33,-3.11);
+    auto saved=p.w.snapshot();
+    p.use(Kind::Training,2.66);
+    p.check(p.s().room()==Room::Training&&p.s().pos.z==0.,"descend");
+    drill(Lesson::Reach);credited(Lesson::Reach);
+    p.go(2.14,0);p.key(Action::Jump,.01);
+    p.wait(.86,{X});p.wait(.53);
+    credited(Lesson::Jump);
+    p.check(p.w.stretchTo(practicePad),"aimed stretch above foam");
+    p.wait(2.4);credited(Lesson::Stretch);
+    p.use(Kind::Hook,1.85);credited(Lesson::Swing);
+    p.go(19.67,.17);drill(Lesson::Rebound,1.63);credited(Lesson::Rebound);
+    drill(Lesson::Roll,.92);credited(Lesson::Roll);
+    p.go(14.,6.35);p.go(20.42,6.38);p.go(20.43,4.35);drill(Lesson::Squeeze,1.32);credited(Lesson::Squeeze);
+    p.go(23.,-6.18);p.go(5.61,-6.18);
+    drill(Lesson::Capacity);credited(Lesson::Capacity);
+    p.go(8.14,-6.16);drill(Lesson::Wood);
+    p.go(10.67,-6.17);drill(Lesson::Scrap);
+    p.go(13.16,-6.22);drill(Lesson::Make);
+    p.go(15.68,-6.31);drill(Lesson::Fit);credited(Lesson::Fit);
+    p.go(2.,-6.1);p.go(2.08,-4.09);
+    p.use(Kind::Test,1.1);
+    p.check(p.s().mech(Rig::Cushion).fires==1&&p.s().recover==0,"safe foam demo");
+    p.knot(Rig::Cushion);p.use(Kind::Test,1.14);credited(Lesson::Tie);
+    p.go(2.69,-3.88);p.go(2.69,.45);p.go(2.11,6.37);p.knot(Rig::Practice,true);
+    p.use({Kind::Sling,Rig::Practice});p.key(Action::Draw,1.29);p.key(Action::Assist);p.key(Action::Loose,1.);
+    credited(Lesson::Launch);
+    p.check(p.s().p.lessons==lessonMask,"all stations");
+    auto safe=p.w.snapshot();saved.progress.lessons=lessonMask;saved.revision=safe.revision;
+    p.check(archive::encode(saved,1)==archive::encode(safe,1),"only practice stamps may escape");
+    p.key(Action::LeaveTraining,2.81);
+    p.check(p.s().room()==Room::Chamber&&p.s().p.spare==0&&p.s().p.ammo==0,"return without supplies");
+    p.check(p.s().p.free&&p.s().mech(Rig::Cuff).tied,"actual escape kept");
+    p.reload("training log");
+    p.check(p.s().p.lessons==lessonMask,"stamp persistence");
+    std::cout<<"practice pass: 14/14 stations, "<<p.checks<<" checks, optional entry and save segregation\n";
+}

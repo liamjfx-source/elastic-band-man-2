@@ -1,0 +1,83 @@
+{
+  "format": 2,
+  "provenance": "Original game dialogue using distinct Sound catalogue voices. Preserve the supplied invitation. The technician speaks on the optional tape. Keep both source WAVs in the owner's private media archive.",
+  "files": {
+    "Arthur-Invitation-v1.wav": [
+      3360044,
+      "9b94581993e36fd3b4291384b7f0ead52b16d1752ba87f184e9419a7adfd17c6"
+    ],
+    "Night-Shift-v1.wav": [
+      2649678,
+      "524321dc1fc5793491a08238729b51c144681823e540ecd1d0ea05c1f976199b"
+    ]
+  },
+  "clock_hz": 48000,
+  "samples": 840000,
+  "lines": [
+    [
+      460,
+      2150,
+      "I saw you wave."
+    ],
+    [
+      2490,
+      5920,
+      "I thought, somebody ought to wave back."
+    ],
+    [
+      7080,
+      9580,
+      "I've got a bit of land on my island."
+    ],
+    [
+      10400,
+      12370,
+      "There's a tent up there already."
+    ],
+    [
+      12500,
+      15120,
+      "It's yours if you fancy it."
+    ]
+  ],
+  "tape": {
+    "samples": 662400,
+    "lines": [
+      [
+        290,
+        1520,
+        "I waved once."
+      ],
+      [
+        1860,
+        3020,
+        "He waved back."
+      ],
+      [
+        3350,
+        5510,
+        "Then I put my hand down,"
+      ],
+      [
+        5510,
+        8060,
+        "and he waited for me to do it again."
+      ],
+      [
+        8300,
+        10090,
+        "He remembers kindness."
+      ],
+      [
+        10310,
+        11980,
+        "If you can hear me,"
+      ],
+      [
+        11980,
+        13670,
+        "watch for three lights."
+      ]
+    ]
+  }
+}
