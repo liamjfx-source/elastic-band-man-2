@@ -1,7 +1,6 @@
 // Cross-check the independent reader with the published LocalV2 codec alone.
 // No World, Unreal, filesystem, player data or source modification.
-#include "Core/BTEArchive.h"
-#include "Core/BTEEncounters.h"
+#include "fixture.h"
 #include <iostream>
 #include <stdexcept>
 
@@ -42,21 +41,8 @@ size_t cuts(const Bytes& old, const Bytes& next, uint64_t number, const Bytes& c
 
 int main() {
     using namespace bte;
-    Snapshot snap{};
+    auto snap = syntheticIsland();
     auto& progress = snap.progress;
-    progress.room = Room::Island;
-    progress.visits = (1u << (index(Room::Island) + 1)) - 1;
-    progress.clamp = false;
-    progress.free = progress.found = progress.archive = true;
-    progress.joined = progress.met = progress.waved = progress.offer = true;
-    progress.boss.stage = 2;
-    progress.boss.phase = Boss::Down;
-    for (auto eye : {Camera::Door, Camera::Coolant, Camera::Tracker})
-        progress.eyes[index(eye)].dead = true;
-    for (size_t i = 0; i < rigs; ++i)
-        progress.mechanisms[i].caught = rigRoom(asRig(i)) < Room::Island;
-    snap.returnAt = spawn(Room::Island);
-    snap.revision = 100;
     uint64_t generation = 41;
     archive::Bytes previous;
     size_t trials = 0;

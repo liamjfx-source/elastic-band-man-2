@@ -3,9 +3,11 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import zlib
 
-from intake import require
+import cold
+from intake import ordinary_path, require
 from journal import compare, project
 
 
@@ -40,6 +42,17 @@ def check_reader(reader, buffers):
     print(f"Pair reader: {2*(len(lines)-1)} valid orders and {len(rejects)} rejection cases agree.")
 
 
+def check_journal(exe):
+    points = ("craft", "place-staged", "place-published", "place", "stow", "move-staged", "move", "retrieve")
+    scratch, _ = ordinary_path(tempfile.gettempdir())
+    with tempfile.TemporaryDirectory(prefix="bte-crate-", dir=scratch) as root:
+        for lit in (False, True):
+            for point in points:
+                with tempfile.TemporaryDirectory(prefix="cold-", dir=root) as folder:
+                    cold.case(exe, Path(folder), "synthetic", lit, point)
+    print(f"Writer and Journal agree in {2 * len(points)} synthetic exits and {4 * len(points)} fresh reads.")
+
+
 def check(stream, reader=None):
     records = []
     for line in stream:
@@ -61,8 +74,11 @@ def check(stream, reader=None):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--reader", type=Path, help="local executable built from tests/check_pair.cpp")
+    cli.add_argument("--journal", type=Path, help="local executable built from tests/journal_contract.cpp")
     args = cli.parse_args()
     try:
         check(sys.stdin, args.reader.resolve() if args.reader else None)
-    except (ValueError, OSError, subprocess.TimeoutExpired):
+        if args.journal:
+            check_journal(args.journal.resolve())
+    except (ValueError, OSError, subprocess.SubprocessError):
         raise SystemExit("HOLD - codec projection did not match the test sequence")

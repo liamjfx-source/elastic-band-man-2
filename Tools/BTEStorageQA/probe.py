@@ -10,6 +10,7 @@ import zipfile
 
 from intake import Hold, detached, ordinary_path, require, verify, ROOT, REVISION
 from journal import compare
+from cold import trials
 
 SUITES = Path(__file__).resolve().parent / "tests"
 SOURCE = "Source/BornToEscape/"
@@ -40,13 +41,13 @@ def materialize(files, folder, pair_only):
     return code, chapter / "Tests"
 
 
-def build(folder, compiler, code, tests, sanitize, pair_only):
+def build(folder, compiler, code, tests, sanitize, pair_only, cold=False):
     output = folder / ("probe.exe" if os.name == "nt" else "probe")
     if pair_only:
         sources = [code / "Core/BTEArchive.cpp", SUITES / "check_pair.cpp"]
     else:
         sources = [*sorted((code / "Core").glob("*.cpp")), *sorted((code / "Stage").glob("*.cpp")),
-                   SUITES / "storage_flow.cpp"]
+                   SUITES / ("storage_cold.cpp" if cold else "storage_flow.cpp")]
     if Path(compiler).name.lower() in ("cl.exe", "cl"):
         require(not sanitize, "use GCC or Clang for this sanitizer configuration")
         flags = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/permissive-", "/Zc:__cplusplus",
@@ -63,7 +64,8 @@ def build(folder, compiler, code, tests, sanitize, pair_only):
     return output
 
 
-def run(packet, guide, sanitize=False, copies=None):
+def run(packet, guide, sanitize=False, copies=None, cold=False):
+    require(not (cold and copies is not None), "never run interrupted trials with copies")
     contents = verify(packet, guide)
     pipe = None
     if copies is not None:
@@ -79,8 +81,11 @@ def run(packet, guide, sanitize=False, copies=None):
     with tempfile.TemporaryDirectory(prefix="bte-crate-", dir=scratch) as workspace:
         directory = Path(workspace)
         code, tests = materialize(contents, directory, copies is not None)
-        exe = build(directory, compiler, code, tests, sanitize, copies is not None)
-        subprocess.run([exe], input=pipe, cwd=directory, check=True, timeout=300)
+        exe = build(directory, compiler, code, tests, sanitize, copies is not None, cold)
+        if cold:
+            trials(exe, directory)
+        else:
+            subprocess.run([exe], input=pipe, cwd=directory, check=True, timeout=300)
 
 
 if __name__ == "__main__":
@@ -88,10 +93,12 @@ if __name__ == "__main__":
     cli.add_argument("packet", type=Path)
     cli.add_argument("guide", type=Path)
     cli.add_argument("--sanitize", action="store_true", help="GCC or Clang ASan and UBSan")
-    cli.add_argument("--copies", type=Path, help="only check the two detached v3 pages with the sealed codec")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--copies", type=Path, help="only check the two detached v3 pages with the sealed codec")
+    mode.add_argument("--cold", action="store_true", help="interrupt fresh disposable journeys and restart twice")
     args = cli.parse_args()
     try:
-        run(args.packet, args.guide, args.sanitize, args.copies)
+        run(args.packet, args.guide, args.sanitize, args.copies, args.cold)
     except Hold as exc:
         raise SystemExit(f"HOLD - {exc}")
     except subprocess.CalledProcessError as exc:

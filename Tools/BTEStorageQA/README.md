@@ -40,11 +40,26 @@ py -3.12 -B -S probe.py $Packet $Guide --copies "$Evidence\Pair"
 if ($LASTEXITCODE) { throw 'Hold pair review' }
 py -3.12 -B -S probe.py $Packet $Guide
 if ($LASTEXITCODE) { throw 'Hold portable review' }
+py -3.12 -B -S probe.py $Packet $Guide --cold
+if ($LASTEXITCODE) { throw 'Hold interrupted-write review' }
 ~~~
 
 * Pair mode passes the two detached records down a pipe to the compiled `archive::decode`, `encode` and `Journal::read`. It requires canonical island pages, adjacency and the exact newer record in the expected physical slot. It has no repair path. Adjacent generation numbers cannot independently establish a common slot or provenance.
 * Route mode runs the existing chapter test journey through the Collector, roof or canal, bridge, boat and camp. It exercises a paid kit, obstruction and cancellation, re-opening, held use across a hitch, the transition from preview to solid mesh, HUD, Coil pose, stow and retrieval, focus loss and cancellation during a loaded move, relocation, interrupted writes, rest and two in-memory resumes. It covers both paths, two detail levels, three logical interaction devices and four rotations. Even 48 passes would leave the native renderer, Direct click hit tests, physical inputs, audio, actual process restarts and deployment unverified.
+* Cold mode and pair mode are mutually exclusive. Cold mode earns the wood through both routes with the fire lit or out. It uses ordinary disposable files and the actual portable writer, lock and journal. Each of 48 writer processes deliberately exits without destructors at one named point. Two consecutive child processes must each reacquire the lock, resume, check both presentation tiers and walk back to the chest or bench. Each places any unspent kit without a second debit, cancels a loaded move, withdraws and redeposits the timber. These follow-up actions stay in memory. Both processes must leave every journal byte unchanged. No saved profile, arbitrary destination or command is accepted.
 * On GCC or Clang add `--sanitize` to request address and undefined-behaviour sanitizers. A changed API, failed compiler or missing proof is a hold. Keep raw diagnostics private. Never relax the pins to run a different source.
+
+### Expected results after interruption
+
+| Last action or stop | What the two new processes should find |
+|---|---|
+| Paid kit, place action before writing, placement scratch flushed | Kit already paid for, one timber left, no committed chest |
+| Placement published, committed, first submitted portable sample, or held input through 30 samples | One empty chest at the preview position, one timber in the bag |
+| Stow, moving preview or move scratch flushed | One timber in the chest at the original position |
+| Move committed | Full chest in the new position with the new rotation |
+| Retrieve committed | Empty moved chest and one timber in the bag |
+
+These checks simulate application termination at function boundaries. A pending file must remain unselected. A dropped process, arbitrary nonzero exit, wrong slot, altered pose, lost item or new fire state fails the check. The simulator cannot test hardware power loss, Windows-specific behaviour on another OS, Unreal rendering or playback of a sound event. The generation numbers belong only to these temporary test journeys.
 
 ## Tests
 
@@ -52,16 +67,19 @@ if ($LASTEXITCODE) { throw 'Hold portable review' }
 python3 -B -S -m unittest discover -s tests -v
 ~~~
 
-To check the reader against the published v3 codec, use only its headers, the pinned stretch header and `Core/BTEArchive.cpp` from AJ `4bcdf2a559b5a7624f37426b166967b026ab3b20`. Set `SRC` to `Chapters/BornToEscape/Source/BornToEscape` in that read-only reference and `OUT` to a fresh scratch directory. The fixture uses synthetic state. It neither constructs a World nor starts a game.
+To check the reader and writer against the published v3 codec, use only its headers, the pinned stretch header, `Core/BTEArchive.cpp` and `Core/BTEWriter.cpp` from AJ `4bcdf2a559b5a7624f37426b166967b026ab3b20`. Set `SRC` to `Chapters/BornToEscape/Source/BornToEscape` in that read-only reference and `OUT` to a fresh scratch directory. The fixture uses synthetic state. It neither constructs a World nor starts a game.
 
 ~~~sh
 g++ -std=c++20 -Wall -Wextra -Werror -I"$SRC" tests/format_contract.cpp "$SRC/Core/BTEArchive.cpp" -o "$OUT/codec"
 g++ -std=c++20 -Wall -Wextra -Werror -I"$SRC" tests/check_pair.cpp "$SRC/Core/BTEArchive.cpp" -o "$OUT/pair"
+g++ -std=c++20 -Wall -Wextra -Werror -I"$SRC" tests/journal_contract.cpp "$SRC/Core/BTEArchive.cpp" "$SRC/Core/BTEWriter.cpp" -o "$OUT/journal"
 set -o pipefail
-"$OUT/codec" | python3 -B -S check_format.py --reader "$OUT/pair"
+"$OUT/codec" | python3 -B -S check_format.py --reader "$OUT/pair" --journal "$OUT/journal"
 ~~~
 
 This checks 10 synthetic pages, 9 transitions and both physical slot orders at every prefix of the next record, including a clean retry. The pair executable also tests both orders of each complete pair and rejects missing, duplicated, non-adjacent, oversized, malformed or corrupted inputs and an impossible story with a valid CRC. This independent format check does not exercise gameplay.
+
+The optional `--journal` check uses 16 synthetic exits and 32 new reader processes. It exercises both slots on disk, process-level locking, pending files, publication and readback. The independent Python projection checks the expected contents and orientation. Only supply local executables compiled from these fixtures.
 
 ## Scope and rollback
 
