@@ -158,7 +158,11 @@ def movie(assets):
     ids=reel.get_bindings()
     body=only((b for b in ids if len(b.get_child_possessables())==1),"camera binding")
     glass=only(body.get_child_possessables(),"lens binding")
-    require(len(ids)==2 and section.get_camera_binding_id()==reel.get_binding_id(body),
+    # UE 5.9 can return distinct Python wrappers for the same binding value.
+    cut_id=section.get_camera_binding_id().export_text()
+    camera_id=reel.get_binding_id(body).export_text()
+    require(len(ids)==2 and cut_id==camera_id and
+            all(field in cut_id for field in ("Guid=","SequenceID=","ResolveParentIndex=")),
             "Wrong bound camera")
     world=u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
     require(only(reel.locate_bound_objects(body,world),"bound actor")==camera and
