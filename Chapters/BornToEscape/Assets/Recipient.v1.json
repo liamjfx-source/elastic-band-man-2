@@ -108,16 +108,16 @@
     "f07ea82c572c3f7048a4c1a587f649b3f93241d5a102ed2262714252b358c41f"
   ],
   "Source/BornToEscape/Core/BTEMovement.cpp": [
-    12984,
-    "845f072ec23aaef31a59f8288d098f723d21560e44e73a795fd943ac67d65da8"
+    13032,
+    "3955e69763bcc087d2aae66adc9806d9dd75f502d62946d72d918bd503cb3113"
   ],
   "Source/BornToEscape/Core/BTEPanel.cpp": [
     8315,
     "602d3404ff6241c0f4989599ebe42e7be2f189a287ff08a407560218c42e3631"
   ],
   "Source/BornToEscape/Core/BTEPassages.cpp": [
-    12405,
-    "831c3899de5aa3627739fd067face16b98028da2f035f981e0a423bc0dd9e82f"
+    12411,
+    "6f10955db587ea471f4e8ded29dd0f55817dcc90969692328637606ce59a3988"
   ],
   "Source/BornToEscape/Core/BTEPerformance.cpp": [
     7476,
@@ -152,8 +152,8 @@
     "6c09d16ead66b4d819a1552653d57abf3ca40d82eb87af525a1302e60c740dac"
   ],
   "Source/BornToEscape/Core/BTETypes.h": [
-    10252,
-    "fc12bb2875fb2fbe197fa02961291bed3505179c8b50824402ca93bde65c58f6"
+    10264,
+    "3465710f1481559f828136636b5fdb73e1320c02599ebcc1fa82eedc36e4ad18"
   ],
   "Source/BornToEscape/Core/BTEVector.h": [
     3979,
@@ -168,8 +168,8 @@
     "1c6efdbd691ebf9a142ae31d635e1e9055892a1fc69662229c86e51a56bdb407"
   ],
   "Source/BornToEscape/Core/BTEWorkshop.cpp": [
-    10432,
-    "1d4cd37beef8cb069e01690f43114051c6f9a5bca141650a5b4c6dd35feaaf9c"
+    10450,
+    "df35dce05954a8bb294741a3bb89bd91d71f44e4f975ef1f11a2f07913573067"
   ],
   "Source/BornToEscape/Core/BTEWorld.cpp": [
     14460,
@@ -344,8 +344,8 @@
     "95d64bc17bf0d19002f75574e07287a19db24f0808a88d41387ae96d72ee7a0f"
   ],
   "Source/BornToEscape/Stage/BTEMount.cpp": [
-    4723,
-    "9c9388316e180aef1a7909ed75e949963c989252dfcd2f66df9a302e10e48b25"
+    4751,
+    "3c9946b117b5b895993372b143109fb9975b15544e81a581a39a30ae40df428b"
   ],
   "Source/BornToEscape/Stage/BTEMount.h": [
     830,
@@ -356,12 +356,12 @@
     "5a4a3aa31a917f28f0c1a46a09acee8bf1cdba3061017175730aab3c358e5063"
   ],
   "Source/BornToEscape/Stage/BTEParade.cpp": [
-    10632,
-    "654423137882907e3a0f2e930f2ae5c490c5489ed81f53f237d685efab44bc60"
+    10657,
+    "f73f526118287ab7137a069959443c97995aaf5512d421b2c431fb9569d6812e"
   ],
   "Source/BornToEscape/Stage/BTEPistons.cpp": [
-    7036,
-    "5a250aa838fe02d1f41218349e08c2cd93f9a50ab4cd62d8921e9857896cbe84"
+    7048,
+    "090109e1bf54f2de69aa0ef8d3d7cc3d0a0a2df6f5c70428e0d15bdc36fc5da6"
   ],
   "Source/BornToEscape/Stage/BTEPowerStation.cpp": [
     8317,
@@ -396,8 +396,8 @@
     "05a024804db457fbcaa7331f3772f9bb6f6444e8f7c842c2a933e5149b64e317"
   ],
   "Source/BornToEscape/Stage/BTEWardrobe.cpp": [
-    9244,
-    "d99622df08120d2b0d046612c554b4c6947b6e14f97ebdd5e48acf31243efad0"
+    9250,
+    "a60b97a63e5713f342bf2af9a819d7a41be8c93d7daf07fb16fbce745d36fa8d"
   ],
   "Source/BornToEscapeEditor.Target.cs": [
     297,

@@ -61,7 +61,7 @@ void ensemble(Mill& m,int id,int lod,double gesture,bool police){
     Ink skin=complexions[id%8],coat=police?navy:wool[id%9],trim=plaid[(id/3)%5];
     double sign=(id%2?1.:-1.);
     if(!police&&id%13==1)coat={0x863930,Finish::Lacquer};
-    bool canopy=id%7==2&&!police,poster=id%9==3&&!canopy&&!police;
+    bool hasUmbrella=id%7==2&&!police,poster=id%9==3&&!hasUmbrella&&!police;
     auto limb=[&](V from,V via,V to,double r,Ink color){
         m.line({from,via,to},r,color,n);
     };
@@ -85,13 +85,13 @@ void ensemble(Mill& m,int id,int lod,double gesture,bool police){
     auto head=m.offset({-.033,0,1.637},spin(Z,sign*(.073+.152*noise(id+3))));
     crowdHead(head,skin,police?navy:id%3==1?trim:id%5?salt:umber,id,lod);
     for(int i:{-1,1}){
-        double h=(i==sign&&canopy)?.66:(i==sign&&poster)?.787:police?.132:gesture;
+        double h=(i==sign&&hasUmbrella)?.66:(i==sign&&poster)?.787:police?.132:gesture;
         V a{0,.211*i,1.377},b{-.112,.361*i,1.02+.511*h};
         V c{-.247,(.226+.267*h)*i,.923+1.034*h};
-        if(i==sign&&(canopy||poster))c={-.303,.295*i,1.61};
+        if(i==sign&&(hasUmbrella||poster))c={-.303,.295*i,1.61};
         limb(a,b,c,.079,coat);
         m.egg(c,{.061,.044,.091},skin,n,4);
-        if(canopy&&i==sign)umbrella(m,c,trim,lod);
+        if(hasUmbrella&&i==sign)umbrella(m,c,trim,lod);
         else if(poster&&i==sign)board(m,c,id/9);
         else if(i==sign&&gesture>.72&&id%3==0)signal(m,c,.21,true);
         if(lod>1){

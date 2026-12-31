@@ -32,7 +32,7 @@ enum class Cause : uint8_t { None, Caught, Sighting, Pressed, Beam, Draft, Bath,
 enum class Tension : uint8_t { Loose, Sound, Excess, Blocked };
 template <typename T> constexpr int index(T x){return static_cast<int>(x);}
 inline constexpr size_t rigs=size_t(Rig::Count), cameras=size_t(Camera::Count), rooms=size_t(Room::Count);
-inline constexpr double gate=13.6, radius=.285, height=1.69, eyeHeight=1.4, ballR=.081;
+inline constexpr double gate=13.6, playerRadius=.285, playerHeight=1.69, eyeHeight=1.4, ballR=.081;
 inline constexpr int capacity=6, ammoMax=6;
 inline constexpr V safeStart{.05,0,0};
 inline constexpr std::array<const char*,rooms> names{{

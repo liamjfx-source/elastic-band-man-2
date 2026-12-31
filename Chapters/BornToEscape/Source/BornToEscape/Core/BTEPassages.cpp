@@ -24,7 +24,7 @@ double World::support(V q)const{
         for(auto& o:solids)if(o.type==Mount::Solid&&o.box.low.z<=-9.99&&
                 o.box.high.z>=-2.44&&q.z>=o.box.high.z-.095){
             V nearest{clamp(q.x,o.box.low.x,o.box.high.x),clamp(q.y,o.box.low.y,o.box.high.y),0};
-            if(horizontal(q,nearest)<=radius)return o.box.high.z;
+            if(horizontal(q,nearest)<=playerRadius)return o.box.high.z;
         }
         if(footprint(q,canopy.x,canopy.y,3.944,5.32))return canopy.z;
         if(q.x>=37.86&&q.x<43.41&&std::abs(q.y)<3.02)

@@ -93,13 +93,13 @@ double World::floor(V at)const{
 bool World::wayClear(V at)const{
     if(!at.finite())return false;
     Limits a=area();
-    if(at.x<a.minX+radius||at.x>a.maxX-radius||at.y<a.minY+radius||at.y>a.maxY-radius)return false;
+    if(at.x<a.minX+playerRadius||at.x>a.maxX-playerRadius||at.y<a.minY+playerRadius||at.y>a.maxY-playerRadius)return false;
     for(const auto& item:solids){
         if(!item.body)continue;
         Box b=item.box;
-        if(at.z>=b.high.z-.01||at.z+height<=b.low.z+.01)continue;
+        if(at.z>=b.high.z-.01||at.z+playerHeight<=b.low.z+.01)continue;
         double x=at.x-clamp(at.x,b.low.x,b.high.x),y=at.y-clamp(at.y,b.low.y,b.high.y);
-        if(x*x+y*y<radius*radius)return false;
+        if(x*x+y*y<playerRadius*playerRadius)return false;
     }
     return true;
 }
@@ -190,7 +190,7 @@ bool World::landingSafe(V target)const{
     }
     // Reject a sharply dropping rim even when its centre point has support.
     for(V edge:{X,-X,Y,-Y}){
-        auto at=target+edge*(.84*radius);
+        auto at=target+edge*(.84*playerRadius);
         if(floor(at)<target.z-.307)return false;
     }
     return true;

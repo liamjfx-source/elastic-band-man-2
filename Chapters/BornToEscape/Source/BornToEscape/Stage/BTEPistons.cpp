@@ -38,7 +38,7 @@ void overhead(Mill& m,V at){
         for(int j=0;j<8;++j)m.ring(at+Y*d*(.387+.042*j),Y,.085,.013,lemon,16);
     }
 }
-void pedal(Mill& m,V p,Rig g,std::string_view name,bool floorStand){
+void pedal(Mill& m,V p,Rig mech,std::string_view name,bool floorStand){
     if(floorStand){
         m.plate({p.x+.221,p.y,p.z*.458},{.124,.18,p.z*.916},iron,.022);
         m.plate({p.x+.221,p.y,.044},{.37,.41,.088},bronze,.011);
@@ -47,8 +47,8 @@ void pedal(Mill& m,V p,Rig g,std::string_view name,bool floorStand){
     }
     brassFrame(m,p+X*.139,{.169,.444,.573},petrol);
     m.tube(p+X*.012,p+X*.061,.114,dark,20);
-    auto plunger=m.newPart("Local test plunger",[g](const Cue& c){
-        bool held=g==Rig::None?c.play.clock.falling:c.play.mech(g).attempt;
+    auto plunger=m.newPart("Local test plunger",[mech](const Cue& c){
+        bool held=mech==Rig::None?c.play.clock.falling:c.play.mech(mech).attempt;
         return Transform{X*(held?.026:0.)};
     });
     plunger.tube(p-X*.023,p+X*.014,.092,hazard,22);

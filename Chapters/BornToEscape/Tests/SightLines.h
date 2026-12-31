@@ -10,12 +10,12 @@ struct SightLines {
     struct Chunk {Box bounds;std::vector<Patch> surface;};
     std::vector<std::vector<Chunk>> patches;
     explicit SightLines(const SetPieces& set){
-        for(auto& g:set){
+        for(auto& group:set){
             patches.emplace_back();
             // A 2–6 mm raindrop crossing a sight line is weather. Keep
             // railings, nets, metalwork, bodies and all opaque set pieces.
-            if(g.name=="Rain")continue;
-            for(auto& [style,m]:g.sections){
+            if(group.name=="Rain")continue;
+            for(auto& [style,m]:group.sections){
                 if(style==Finish::Glass||style==Finish::Beam)continue;
                 auto point=[&](uint32_t id){return m.vertices[id].p;};
                 for(size_t i=0;i<m.indices.size();i+=3){

@@ -112,7 +112,7 @@ bool World::interact(const Node& n){
     case K::Trolley:
         if(s.room()!=Room::Workshop)return lateAction(n);
         if(tied(p,Rig::Bench))return reject("Untie the loop before you roll the trolley.");
-        if(std::abs(s.pos.y+2.54)<.4+radius&&s.pos.x>4.14-.535-radius&&s.pos.x<5.83+.535+radius)
+        if(std::abs(s.pos.y+2.54)<.4+playerRadius&&s.pos.x>4.14-.535-playerRadius&&s.pos.x<5.83+.535+playerRadius)
             return reject("Stand behind the handle or beside the rail.");
         p.cart=!p.cart;cue=Sound::Slide;break;
     default:return s.room()==Room::Training?lessonUse(n):lateAction(n);

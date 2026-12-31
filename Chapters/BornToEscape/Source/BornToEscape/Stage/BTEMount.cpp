@@ -4,16 +4,16 @@
 namespace bte::art {
 void placeAll(SetPieces& into,SetPieces&& local,V shift){
     into.reserve(into.size()+local.size());
-    for(auto& g:local){
-        if(g.animate){
-            g.animate=[move=std::move(g.animate),shift](const Cue& c){
+    for(auto& group:local){
+        if(group.animate){
+            group.animate=[move=std::move(group.animate),shift](const Cue& c){
                 auto xf=move(c);xf.at+=shift;return xf;
             };
         }else{
-            for(auto& [key,mesh]:g.sections)for(auto& v:mesh.vertices)v.p+=shift;
-            for(auto& light:g.lights)light.at+=shift;
+            for(auto& [key,mesh]:group.sections)for(auto& v:mesh.vertices)v.p+=shift;
+            for(auto& light:group.lights)light.at+=shift;
         }
-        into.push_back(std::move(g));
+        into.push_back(std::move(group));
     }
 }
 void compress(SetPieces& parts){

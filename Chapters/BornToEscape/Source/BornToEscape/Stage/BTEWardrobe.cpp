@@ -24,7 +24,7 @@ void cap(Mill& m,V top,Ink yarn){
     m.tube(base+V{0,-.127,.014},base+V{.001,-.14,.015},.021,bronze,10);
 }
 void swept(Mill& m,Look look){
-    const bool white=look.role==Role::Voss;
+    const bool isVoss=look.role==Role::Voss;
     V centre{.025,0,.039};
     m.egg(centre,{.102,.103,.103},look.hair,19,12);
     if(look.role==Role::Technician){
@@ -37,12 +37,12 @@ void swept(Mill& m,Look look){
     for(int i=0;i<count;++i){
         double u=double(i)/count,a=-1.79+3.58*u;
         double x=-std::cos(a),y=std::sin(a);
-        double crown=white?.076:.066;
+        double crown=isVoss?.076:.066;
         V start{.105*x,.099*y,crown+.011*std::sin(7.*a)-.087*std::pow(std::abs(y),6.)};
-        if(white)start.z+=.012;
-        V end{.116,.049*y,white?.09:.026};
-        V apex{.011+.074*x,.124*y+.047,(white?.286:.223)-.094*y*y};
-        m.bend(start,apex,end,(white?.013:.011)+noise(i+19)*.006,tone(look.hair,.76+.42*noise(i+55)),7);
+        if(isVoss)start.z+=.012;
+        V end{.116,.049*y,isVoss?.09:.026};
+        V apex{.011+.074*x,.124*y+.047,(isVoss?.286:.223)-.094*y*y};
+        m.bend(start,apex,end,(isVoss?.013:.011)+noise(i+19)*.006,tone(look.hair,.76+.42*noise(i+55)),7);
         if(i%4==0)m.bend(start-X*.01,apex+Z*.054,end+Z*.024,.002,tone(look.hair,1.19),7);
     }
     if(look.role==Role::Technician){
