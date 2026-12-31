@@ -10,13 +10,30 @@ The movement, lift reserve, steering, charge, swept hull and tyre contacts adapt
 
 For younger players, a short press rises 3.5 m into a hover. Holding Rise continues up. Lower over a marked pad also brakes the car. Touchdown requires the centre, all four wheel contacts and all four outer contacts to agree on one pad. If the centre overlaps the pad but a corner is outside, move towards the middle. The driver needs space at one door and a supported walkable landing for the full capsule. A blocked exit keeps control in the seat. A depleted car can still reverse, manoeuvre, land and recharge.
 
+## Controls
+
+| Action | Keyboard and mouse | Xbox | Touch |
+| --- | --- | --- | --- |
+| Get in | E or F | Y | Get in |
+| Drive and turn | WASD | Left stick | Go, Back, Left, Right |
+| Take off or climb | Space | RB | Rise |
+| Descend and land | Left Ctrl | LB | Lower |
+| Stop | Left Shift | A | Brake |
+| Look around | Left drag | Right stick | Drag clear space |
+| Centre camera | Home | Right stick click | Release to centre |
+| Zoom | Scroll wheel | Automatic | Automatic |
+| Get out on the ground | E or F | Y or B | Get out |
+
+Release the controls after boarding, resuming or changing orientation. Moving a finger across a button cannot trigger a different action. Two fingers can climb and drive together. The camera returns behind the car when released. The host reads the same layout that draws each button.
+
 ## Portable verification
 
 Run from `Tools/FS05Skylark` in a C++20 shell. Set `OUT` to a writable scratch directory outside any game.
 
 ~~~sh
 g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow \
-  -ISource/Skylark Source/Skylark/SkylarkFlight.cpp Tests/FlightChecks.cpp -o "$OUT/flight"
+  -ISource/Skylark Source/Skylark/SkylarkFlight.cpp Source/Skylark/SkylarkControls.cpp \
+  Tests/FlightChecks.cpp -o "$OUT/flight"
 "$OUT/flight"
 ~~~
 

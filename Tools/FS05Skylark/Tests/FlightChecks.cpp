@@ -1,6 +1,7 @@
 // Test doubles implement only the world probes made by the native adapter.
 // Positions here are deliberately synthetic and must never be used to site cars.
 #include "SkylarkFlight.h"
+#include "SkylarkControls.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -152,6 +153,8 @@ struct Trip {
         MUST(!car().airborne() && near(car().speed,0));
     }
 };
+
+#include "ControlChecks.inl"
 
 void boardingAndParking() {
     City city;
@@ -361,6 +364,7 @@ int main() {
         doorsAndFocus();
         rejectsAndRecovery();
         climbingAndObstacles();
+        deviceChecks();
         for (double fps : {15.,24.,30.,60.,90.,120.,144.,240.}) twoHeights(1./fps);
         groundAndResource();
         invalidAndHitch();
