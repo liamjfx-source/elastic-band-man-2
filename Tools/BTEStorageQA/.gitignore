@@ -1,0 +1,10 @@
+*.bte
+*.part
+*.log
+*.zip
+*.dmp
+*.runtime-xml
+*.pdb
+*.exe
+*.obj
+*.o
