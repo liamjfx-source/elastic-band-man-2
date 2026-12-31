@@ -1,0 +1,13 @@
+*.exe
+*.obj
+*.o
+*.out
+*.pdb
+*.log
+*.zip
+*.uasset
+*.umap
+__pycache__/
+Binaries/
+Intermediate/
+Saved/

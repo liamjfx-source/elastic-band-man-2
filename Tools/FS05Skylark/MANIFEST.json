@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "task": "V2-FS05 / Skylark01",
+  "version": 1,
+  "base": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
+  "level": "/Game/Quays/Maps/FS05",
+  "content_changes": [],
+  "source_dependencies": [
+    {
+      "pr": 101,
+      "commit": "4eee09c11f015ad7567f27c852de51e5b3eb7bcc",
+      "git_blobs": {
+        "Source/ElasticBandManV2/Meridian/EBMMeridianCar.h": "89f51efdcef437fa7ee768295a12192584a2b2d8",
+        "Source/ElasticBandManV2/Meridian/EBMMeridianCar.cpp": "d9eb326a512d595710c7e8549605eabee300e817",
+        "Art/Meridian/Fleet/Skylark.obj": "0ede18e0ef1d365963feec574009be148de05095",
+        "Art/Meridian/Fleet/Rotor.obj": "1431965826c7515c905ab6b4b238b3eb20a273e3"
+      }
+    },
+    {
+      "pr": 170,
+      "commit": "c47a1499bb81c2be4322b257b0705de97ea0f287",
+      "git_blobs": {
+        "Source/ElasticBandManV2/SkyPilot/EBMSkyPilot.h": "b231b1be7dbb810497bd60b6df80e1e1b2622bdc",
+        "Source/ElasticBandManV2/SkyPilot/EBMSkyPilot.cpp": "d34413f180d58c8d93599cc155d9a3a86e04bc56",
+        "Tools/SkyPilot/cockpit.py": "5d4864bdb3e2ec460cdffc0a178563002a7b408c",
+        "Tools/SkyPilot/import_editor.py": "8b7291eb10c499d0a43264edb2a07da5aa2e074e",
+        "Tools/SkyPilot/steering.py": "f746cceeb36d59cafaecc17469d536c92aee827a",
+        "Tools/SkyPilot/author_pilot.py": "c66dba594f1296be32af209676db600be11d09e6",
+        "Tools/SkyPilot/import_pilot.py": "a7ac64ab911dfdb0b07091944349102697ac2a3d"
+      }
+    },
+    {
+      "commit": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
+      "git_blobs": {
+        "Art/Meridian/Fleet/Meridian.mtl": "68597c606bb96ff1770e413a7c2d88e53b4f761e",
+        "Tools/Meridian/forms.py": "db9b41e0551ab549a147d9e6b7942a281bca6a7a",
+        "Tools/Meridian/materials_editor.py": "6c3e83d5c1a323d34856c33fd4ee2d9e4bed5f3b",
+        "Tools/ClassicCoil/skin.py": "222a0d3e1aca53417944438e3e5013709592cae0",
+        "Tools/ClassicCoil/motion.py": "a133dcf9b1bbda77e354a3e1038bd8714ab823a7"
+      }
+    }
+  ],
+  "native_inputs": [
+    "The exact current private FS05 host and matching city survey from Dot",
+    "Approved Skylark and rotor, P01 canopy, cabin, yoke, charge, brake and compatible pilot clip",
+    "Existing Classic Coil mesh, skeleton, materials, palette and named-slot safe anchor"
+  ],
+  "deliberately_excluded": [
+    "old Meridian map coordinates",
+    "passenger fare and dispatch",
+    "new save formats",
+    "personal data",
+    "private packages",
+    "Zermatt"
+  ]
+}
