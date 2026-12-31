@@ -31,13 +31,18 @@ def require(ok, reason):
         raise Hold(reason)
 
 
-def detached(path, maximum):
+def ordinary_path(path):
     path = Path(path).absolute()
     for part in (*reversed(path.parents), path):
         require(part.name.casefold().rstrip(" .") not in EXCLUDED, "use detached copies outside game folders")
         info = part.lstat()
         require(not stat.S_ISLNK(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 0x400,
                 "use regular copies without links or junctions")
+    return path, info
+
+
+def detached(path, maximum):
+    path, info = ordinary_path(path)
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "use a regular standalone file")
     require(0 < info.st_size <= maximum, "unexpected file length")
     with path.open("rb") as stream:
@@ -77,8 +82,9 @@ def verify(packet, guide):
         contents = {}
         for name, record in table.items():
             key = PurePosixPath(name)
-            require(not key.is_absolute() and key.as_posix() == name and ".." not in key.parts
-                    and "\\" not in name and ":" not in name, "unexpected member path")
+            require(key.parts and not key.is_absolute() and key.as_posix() == name and ".." not in key.parts
+                    and "\\" not in name and ":" not in name and all(p == p.rstrip(" .") for p in key.parts),
+                    "unexpected member path")
             data = bundle.read(name)
             require(record == [len(data), digest(data)], "source member mismatch")
             contents[name] = data

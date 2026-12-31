@@ -105,10 +105,13 @@ SLOT = "ABCDEF0123456789" * 2
 def log_for(page, resume=False):
     p = project(page)
     action = "read" if resume else "write"
-    return (f"BTE OBS begin {int(resume)}\n"
-            f"LogTemp: Display: BTE PAGE {action} {SLOT} {p.generation} 14 {p.crc} {p.marker}\n"
-            "BTE OBS room 14\n"
-            f"BTE OBS camp {p.camp}\nBTE OBS stash {p.stash}\nBTE OBS timber {p.timber}\n")
+    data = f"LogTemp: Display: BTE PAGE {action} {SLOT} {p.generation} 14 {p.crc} {p.marker}\n"
+    if resume:
+        data += "BTE OBS begin 1\nBTE OBS room 14\n"
+    else:
+        data += f"BTE SAVED {SLOT} generation {p.generation} room 14 rev {p.revision}\n"
+    data += f"BTE OBS camp {p.camp}\nBTE OBS stash {p.stash}\nBTE OBS timber {p.timber}\n"
+    return data + ("BTE START resume\n" if resume else "")
 
 
 class Evidence(unittest.TestCase):
@@ -142,18 +145,54 @@ class Evidence(unittest.TestCase):
             return {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.root.iterdir()}
         before = snapshot()
         out = self.report(self.cold + ["--event", "place", "--expect", "43"])
-        self.assertEqual(out["write"]["first_camp_after_write"], [4, 5])
-        self.assertEqual(out["cold_comparison"]["read_line"], 2)
+        self.assertEqual(out["write"]["first_camp_after_write"], [3, 5])
+        self.assertEqual(out["cold_comparison"]["read_line"], 1)
+        self.assertEqual(out["cold_comparison"]["start_line"], 7)
         self.assertEqual(snapshot(), before)
 
     def test_crash_between_save_and_observation(self):
-        self.log.write_text(log_for(self.page).split("BTE OBS room")[0] +
+        self.log.write_text(log_for(self.page).split("BTE OBS camp")[0] +
                             "Fatal error: Unhandled Exception: EXCEPTION_ACCESS_VIOLATION\n"
                             "ABTEPlayer::Frame() [D:/PrivateName/BTEGame.cpp:173]\n", encoding="utf-8")
         out = self.report(self.args)
         self.assertIsNone(out["write"]["first_camp_after_write"])
         self.assertIn("access_violation", out["write"]["fault_tags_after_write"])
         self.assertEqual(out["log"]["recognised_frames"][0]["location"], "BTEGame.cpp:173")
+
+    def test_crash_with_only_native_frames(self):
+        self.log.write_text("Fatal error: PrivateName\nABTEStudio::Present() [D:/PrivateName/BTEStudio.cpp:233]\n",
+                            encoding="utf-8")
+        self.assertFalse(self.report(["--log", str(self.log)])["log"]["has_slot_receipt"])
+        self.assertIn("no slot receipt", self.report(self.args, 2)["holds"][0])
+
+    def test_timeline_with_repeated_fault_and_frame_rollover(self):
+        page, saved, camp, *_ = log_for(self.page).splitlines()
+        self.log.write_text("Ensure condition failed: PrivateName\n"
+                            f"[2026.12.31-23.59.59:990][999]{page}\n"
+                            f"[2026.12.31-23.59.59:993][999]{saved}\n"
+                            f"[2027.01.01-00.00.00:008][  0]{camp}\n"
+                            "[2027.01.01-00.00.00:011][  0]Ensure condition failed: PersonalValue\n",
+                            encoding="utf-8")
+        out = self.report(self.args)
+        self.assertEqual(out["write"]["fault_tags_after_write"], ["ensure"])
+        sequence = out["write"]["log_order"]
+        self.assertEqual([p["tag"] for p in sequence], ["page", "saved", "camp", "first_fault"])
+        self.assertEqual([p["ms_from_page"] for p in sequence], [0, 3, 18, 21])
+        self.assertEqual([p["ue_frame_label"] for p in sequence], [999, 999, 0, 0])
+
+    def test_incomplete_last_write_vs_interior_gap(self):
+        prev = log_for(fake(42, 3))
+        last = log_for(self.page)
+        first_line = last.splitlines()[0] + "\n"
+        self.log.write_text(prev + first_line + "Fatal error:\n", encoding="utf-8")
+        out = self.report(self.args)
+        self.assertEqual([p["tag"] for p in out["write"]["log_order"]], ["page", "first_fault"])
+        for raw in (prev.splitlines()[0] + "\n" + last, prev + last.replace("generation 43", "generation 44"),
+                    prev + last.replace("room 14", "room 12"), prev + last.replace("rev 102", "rev 12"),
+                    last.replace("camp 5", "camp 3"), last.replace("camp 5", "camp 5 extra"),
+                    "\n".join(reversed(last.splitlines()))):
+            self.log.write_text(raw, encoding="utf-8")
+            self.assertTrue(self.report(self.args, 2)["holds"])
 
     def test_without_observer(self):
         self.log.write_text(f"BTE SAVED {SLOT} generation 43 room 14 rev 102\n", encoding="utf-8")
@@ -167,6 +206,18 @@ class Evidence(unittest.TestCase):
                     cold.replace("stash 0", "stash 1"), cold.replace("camp 5", "camp 3"),
                     cold.replace("begin 1", "begin 0"), cold.replace("timber 1", "timber 0"),
                     cold + "BTE SAVE HOLD\n", cold + "Fatal error:\n", log_for(self.page)):
+            self.resume.write_text(raw, encoding="utf-8")
+            self.assertTrue(self.report(self.cold, 2)["holds"])
+
+    def test_pre_read_or_stale_resume_markers(self):
+        cold = log_for(self.page, True)
+        page, begin, room, camp, stash, timber, start = cold.splitlines(True)
+        for raw in (begin + page + room + camp + stash + timber + start, cold + start,
+                    cold.replace(start, ""), cold.replace(start, "BTE START new film\n"),
+                    cold.replace(camp, camp + camp), cold.replace(camp, camp + "BTE OBS camp 3\n"),
+                    cold.replace(begin, ""), cold.replace(begin, "BTE OBS hand 1\n" + begin),
+                    cold.replace(stash, ""), cold.replace(timber, start).replace(start + start, start + timber),
+                    cold.replace(start, log_for(fake(44)) + start)):
             self.resume.write_text(raw, encoding="utf-8")
             self.assertTrue(self.report(self.cold, 2)["holds"])
 

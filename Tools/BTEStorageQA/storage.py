@@ -44,6 +44,8 @@ def inspect(args):
             result["log"] = original.report()
             if page:
                 result["write"] = collect("write", lambda: original.link(page))
+                if result["write"] and result["write"].get("camp_agrees") is False:
+                    result["holds"].append("write - post-write camp differs from the copied page")
                 if args.resume and result["write"]:
                     resumed = collect("resume", lambda: Log(args.resume))
                     if resumed:

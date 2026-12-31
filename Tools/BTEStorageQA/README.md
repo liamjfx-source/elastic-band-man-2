@@ -24,9 +24,27 @@ py -3.12 -B -S storage.py --copies "$Evidence\MovePair" --event move --log "$Evi
 
 * Exit 2 means evidence was missing or inconsistent. Preserve the inputs and read `holds`. Exit 0 means the requested comparison ran. A valid report can describe a fatal error.
 * `journal` shows the two projected island states, including stock, cost, harvest mask, centre in metres, quarter turns and return point. This is a limited v2/v3 storage check. Use the exact candidate’s `archive::decode` for whole-page validity, world geometry and safe recovery. Never use this report to select or repair a save.
-* `write` matches the latest island write by generation, room, CRC and milestone when available. A plain `BTE SAVED` line without `PAGE` is weaker evidence. In AJ, `PlayerTick` calls the save path before `Frame`. The first subsequent `camp` observation follows stage presentation, Coil and sound, before the HUD refresh. A missing observation can also mean no change, logging disabled or a truncated file. Verify ordering against R05. Log order alone cannot establish the cause of a crash.
-* `cold_comparison` needs the same slot and canonical v3 page, then matching room, camp, stash and timber before another save. Confirm separate process IDs, the actual transform, inputs, footage and clean exit independently. Run the original chapter’s full route receipts as well.
+* `write` matches the latest island write by generation, room, CRC and milestone when available. A plain `BTE SAVED` line without `PAGE` is weaker evidence. A partial log with only a recognised crash frame can be checked alone. Keep it separate from journal claims.
+* `log_order` lists the last PAGE write, SAVED line if present, first subsequent camp change and first subsequent recognised fault, in file order. UE frame labels can wrap. Relative time is available only with standard UE timestamp prefixes. In AJ, `PlayerTick` calls the save path before `Frame`. The first subsequent `camp` observation follows stage presentation, Coil and sound, before the HUD refresh. A missing observation can also mean no change, logging disabled or a truncated file. Verify ordering against R05. Log order alone cannot establish the cause of a crash.
+* `cold_comparison` needs the same slot and v3 PAGE read, a single begin, matching room, camp, stash and timber, then START resume before another save. Confirm separate processes, exact transform, inputs, footage and clean exit independently. Run the original chapter’s full route receipts as well.
 * The report uses fixed fault tags and known frame names. Compare the XML, raw log, build, times and symbolised stack locally. Missing tags never establish a clean run. Keep the report private, too.
+
+## Portable R05 checks
+
+Use a Visual Studio x64 Developer PowerShell or a GCC or Clang C++20 shell. Keep the working directory here. Use a neutral temporary directory with space for compiler output. Run the pair check locally where the closed evidence is held. For a normal route test omit `--copies` entirely. Each command checks the exact R05 packet and guide first, extracts only portable source dependencies into a new temporary directory and discards that directory on exit. No native import or launch.
+
+~~~powershell
+$Packet = "$Evidence\BornToEscape-Source-Remap01.zip"
+$Guide = "$Evidence\BornToEscape-Dot-Remap01.md"
+py -3.12 -B -S probe.py $Packet $Guide --copies "$Evidence\Pair"
+if ($LASTEXITCODE) { throw 'Hold pair review' }
+py -3.12 -B -S probe.py $Packet $Guide
+if ($LASTEXITCODE) { throw 'Hold portable review' }
+~~~
+
+* Pair mode passes the two detached records down a pipe to the compiled `archive::decode`, `encode` and `Journal::read`. It requires canonical island pages, adjacency and the exact newer record in the expected physical slot. It has no repair path. Adjacent generation numbers cannot independently establish a common slot or provenance.
+* Route mode runs the existing chapter test journey through the Collector, roof or canal, bridge, boat and camp. It exercises a paid kit, obstruction and cancellation, re-opening, held use across a hitch, the transition from preview to solid mesh, HUD, Coil pose, stow and retrieval, focus loss and cancellation during a loaded move, relocation, interrupted writes, rest and two in-memory resumes. It covers both paths, two detail levels, three logical interaction devices and four rotations. Even 48 passes would leave the native renderer, Direct click hit tests, physical inputs, audio, actual process restarts and deployment unverified.
+* On GCC or Clang add `--sanitize` to request address and undefined-behaviour sanitizers. A changed API, failed compiler or missing proof is a hold. Keep raw diagnostics private. Never relax the pins to run a different source.
 
 ## Tests
 
@@ -38,8 +56,12 @@ To check the reader against the published v3 codec, use only its headers, the pi
 
 ~~~sh
 g++ -std=c++20 -Wall -Wextra -Werror -I"$SRC" tests/format_contract.cpp "$SRC/Core/BTEArchive.cpp" -o "$OUT/codec"
-"$OUT/codec" | python3 -B -S check_format.py
+g++ -std=c++20 -Wall -Wextra -Werror -I"$SRC" tests/check_pair.cpp "$SRC/Core/BTEArchive.cpp" -o "$OUT/pair"
+set -o pipefail
+"$OUT/codec" | python3 -B -S check_format.py --reader "$OUT/pair"
 ~~~
+
+This checks 10 synthetic pages, 9 transitions and both physical slot orders at every prefix of the next record, including a clean retry. The pair executable also tests both orders of each complete pair and rejects missing, duplicated, non-adjacent, oversized, malformed or corrupted inputs and an impossible story with a valid CRC. This independent format check does not exercise gameplay.
 
 ## Scope and rollback
 
