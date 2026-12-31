@@ -32,4 +32,24 @@ struct Beacon {
 
 Beacon bearing(Pose here, Point floor);
 
+// Direct a child on foot to a parked car at their own walking height. The
+// marker is a direction, never a claim about door or route clearance.
+struct WalkGuide {
+    Beacon arrow{};
+    Point car{};
+    bool found = false;
+    void offer(Pose walker, const Motion& parked);
+};
+
+// Only a held approach command can change the pilot's input. The assistant
+// never sets a heading, supplies throttle or changes the vehicle position.
+struct Approach {
+    Intent command;
+    bool cue=false;
+    bool helping=false;
+    bool missed=false;
+};
+// A missed approach brakes to a hover only while both inputs remain held.
+Approach approachPad(const Motion& car, const Bay& destination, Intent command, bool missed=false);
+
 } // namespace fs05::skylark

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "V2-FS05 / Skylark01",
-  "version": 2,
+  "version": 3,
   "base": "d9c05423107ecd788f1c29ef9ad9746e66d75e17",
   "level": "/Game/Quays/Maps/FS05",
   "content_changes": [],

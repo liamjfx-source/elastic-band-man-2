@@ -57,7 +57,8 @@ bool Intent::neutral() const {
            std::abs(lift) <= .01 && !brake && !exit;
 }
 bool Intent::valid() const {
-    return std::isfinite(throttle) && std::isfinite(steer) && std::isfinite(lift);
+    return std::isfinite(throttle) && std::isfinite(steer) && std::isfinite(lift) &&
+           std::isfinite(approachLimit) && approachLimit>=0. && approachLimit<=MaxAir;
 }
 
 void Flight::say(Advice reason, double seconds) {
@@ -203,12 +204,14 @@ Event Flight::step(double dt, Intent input, const Space& world) {
     // Preserve the one-axis throttle, reserve power and road/air steering of
     // MeridianDrive::Step. Descending over a real pad also applies the brake.
     const bool descend = input.lift < -.1;
-    const bool approachPad = descend && car.underneath;
-    car.braking = input.brake || approachPad;
+    const bool overPad = descend && car.underneath;
+    car.braking = input.brake || overPad;
     const double cap = car.charge <= 0 ? (car.airborne() ? 1050. : 700.) :
                                           (car.airborne() ? MaxAir : MaxRoad);
-    const double wanted = car.braking ? 0 : input.throttle*(input.throttle<0 ? Reverse : cap);
-    const double rate = car.braking ? 2600. : (input.throttle*car.speed<0 ? 2000. :
+    const double wanted = car.braking ? 0 : input.throttle*(input.throttle<0 ? Reverse :
+                                     std::min(input.approachLimit,cap));
+    car.braking = car.braking || car.speed>input.approachLimit;
+    const double rate = car.braking ? Braking : (input.throttle*car.speed<0 ? 2000. :
                         (std::abs(input.throttle)<.01 ? 540. : 1040.));
     car.speed = approach(car.speed, wanted, rate*dt);
     const double roadYaw = std::clamp(car.speed/470., -1., 1.) *

@@ -75,6 +75,15 @@ static Input Poll(APlayerController& PC, const FFS05SkyFrame& Frame, bool bSeate
         In.touches[static_cast<std::size_t>(I)]={X,Y,bDown};
         bTouch|=bDown;
     }
+    if (!bTouch && Frame.bTouchUI && Frame.bPointerTest && Down(EKeys::LeftMouseButton))
+    {
+        float X=0.f, Y=0.f;
+        if (PC.GetMousePosition(X,Y))
+        {
+            In.touches[0]={X,Y,true};
+            bTouch=true;
+        }
+    }
     if (!bTouch && bSeated && Down(EKeys::LeftMouseButton))
     {
         float X=0.f, Y=0.f;
@@ -255,6 +264,7 @@ bool FFS05SkyFleet::FImpl::Board(int32 Index)
     Orbit={};
     Panel.Origin=int32(Slot.Drive.motion().underneath)-1;
     Panel.Destination=Panel.Prompt=INDEX_NONE;
+    Panel.bApproach=Panel.bPromptLower=Panel.bMissed=false;
     Panel.Refresh=0.;
     Panel.Free.Reset();
     Panel.Controls.release();
@@ -353,6 +363,7 @@ void FFS05SkyFleet::FImpl::Dispose()
 
 void FFS05SkyFleet::FImpl::Pause()
 {
+    Panel.bApproach=Panel.bPromptLower=Panel.bMissed=false;
     Panel.bSuspended=true;
     Panel.Prompt=INDEX_NONE;
     Panel.Controls.release();
@@ -392,17 +403,34 @@ bool FFS05SkyFleet::FImpl::Tick(double Seconds, const FFS05SkyFrame& Frame)
     }
     const auto Cmd=Panel.Controls.read(Poll(*PC,Frame,bWasRiding),Panel.Zones,Seconds);
     Panel.bShowTouch=Frame.bTouchUI || Cmd.device==Device::Touch;
+    Panel.bShowPad=!bWasRiding && Frame.bGamepad;
     Panel.Denied=FMath::Max(0.,Panel.Denied-Seconds);
 
     if (!bWasRiding)
     {
         Panel.Prompt=INDEX_NONE;
+        Panel.Walk={};
         if (bRelease)
         {
             bRelease=Cmd.held;
             return true;
         }
-        if (!Frame.bCanBoard || !OnFoot(*Hero,*PC)) return false;
+        if (!OnFoot(*Hero,*PC)) return false;
+        if (Frame.bGuideOnFoot)
+        {
+            FVector Eye;
+            FRotator Gaze;
+            PC->GetPlayerViewPoint(Eye,Gaze);
+            const Pose Foot{Position(Hero->GetActorLocation()),Gaze.Yaw};
+            for (const auto& Entry:Fleet)
+            {
+                const auto* Visible=Entry.Actor.Get();
+                if (Visible && !Visible->IsHidden() && Visible->GetActorEnableCollision() &&
+                    Visible->GetActorLocation().Equals(Vector(Entry.Drive.motion().pose.centre),.1))
+                    Panel.Walk.offer(Foot,Entry.Drive.motion());
+            }
+        }
+        if (!Frame.bCanBoard) return false;
         Panel.Prompt=Nearby(SizeOf(*Hero));
         if (Panel.Prompt==INDEX_NONE || !Cmd.board) return false;
         if (!Board(Panel.Prompt)) Panel.Denied=2.;
@@ -428,7 +456,14 @@ bool FFS05SkyFleet::FImpl::Tick(double Seconds, const FFS05SkyFrame& Frame)
     // returned zero while it was waiting for all the fingers to lift.
     if (Slot.Drive.wantsRelease() && Cmd.held) return true;
     FSpace Scene(Map,*World,*Hero,Car);
-    const auto Result=Slot.Drive.drive(Seconds,Cmd.drive,Scene);
+    Panel.Scan(Map,Scene,State,Seconds);
+    Approach Assist{Cmd.drive};
+    if (Map.Bays.IsValidIndex(Panel.Destination) && Panel.Free.Contains(Panel.Destination))
+        Assist=approachPad(State,Map.Bays[Panel.Destination],Cmd.drive,Panel.bMissed);
+    Panel.bMissed=Assist.missed;
+    Panel.bApproach=Assist.helping;
+    Panel.bPromptLower=Assist.cue;
+    const auto Result=Slot.Drive.drive(Seconds,Assist.command,Scene);
     if (Result.event==Event::ExitReady)
     {
         const FTransform Foot(FRotator(0.,State.pose.yaw,0.),Vector(Result.dismount));
@@ -443,7 +478,6 @@ bool FFS05SkyFleet::FImpl::Tick(double Seconds, const FFS05SkyFrame& Frame)
     }
     Orbit.update(Cmd,Seconds,State.airborne());
     if (!Sync(Slot,Orbit)) { Dispose(); return true; }
-    Panel.Scan(Map,Scene,State,Seconds);
     return true;
 }
 
@@ -492,6 +526,11 @@ void FFS05SkyFleet::Suspend()
 bool FFS05SkyFleet::Occupied() const
 {
     return Impl && Impl->Riding();
+}
+
+bool FFS05SkyFleet::Installed() const
+{
+    return Impl && !bShutdownRequested && !Impl->bInvalid;
 }
 
 bool FFS05SkyFleet::PilotLocation(FVector& At, double& Heading) const

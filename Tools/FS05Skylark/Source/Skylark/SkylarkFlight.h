@@ -38,6 +38,7 @@ inline constexpr double BoardReach = 395;
 inline constexpr double MaxLift = 1700;
 inline constexpr double MaxAir = 6250;
 inline constexpr double MaxRoad = 3250;
+inline constexpr double Braking = 2600;
 inline constexpr double Reverse = 820;
 inline constexpr double StepLimit = 1. / 90.;
 
@@ -85,6 +86,7 @@ enum class Event : std::uint8_t { None, Lifted, TouchedDown, ExitReady };
 struct Intent {
     double throttle = 0, steer = 0, lift = 0;
     bool brake = false, exit = false;
+    double approachLimit = MaxAir;
     bool neutral() const;
     bool valid() const;
 };

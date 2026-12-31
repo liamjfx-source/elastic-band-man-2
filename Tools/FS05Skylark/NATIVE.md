@@ -20,6 +20,10 @@ See [the control table](README.md#controls) for keys, Xbox and touch. The menu a
 
 ## Host connection
 
+Set `bGuideOnFoot` only during free walking. The locator uses the actual parked positions, same-deck height and camera heading. It cannot override the eligibility or line-of-sight checks. Reserve `bPointerTest` for a single-finger mouse simulation with `bTouchUI` on. A physical device still needs an actual multi-touch check. Read `Installed()` after each update and leave the feature closed if an actor or floor was lost.
+
+Test the assisted approach with a clear gold destination in front of the pilot. Rising, reversing, turning or releasing the combination cancels help. Forward plus Lower limits speed while aligned, holds off descent during braking and hands touchdown back to the ordinary surface checks. Starting too late invokes the brakes and a go-around prompt. It supplies no steering, teleport or new surface. Verify blocked pads and interrupted input again on the recipient.
+
 Copy only `Source/Skylark` under the verified private game module in a fresh build. Compile as C++20, including the UHT car class. Include Core, CoreUObject, Engine and InputCore dependencies. Never install into the historical public map. Build the matching Editor and Game targets serially under Dot's normal resource guard. Keep the first real compiler diagnostic.
 
 * Supply one `FFS05SkyFleet` per local pairing. Require a separate disposable profile, standalone exact world and the explicit non-shipping `-FS05SkylarkQA` switch. Do not infer slot safety from a name or the switch alone. Missing art, an incomplete survey or an occupied starting pad must prevent installation.

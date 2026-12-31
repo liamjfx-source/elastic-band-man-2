@@ -80,6 +80,9 @@ struct FFS05SkyFrame
     bool bSuspended = false;   // modal screen, pause, focus loss or input lock
     bool bUsePressed = false;  // a consumed one-shot from the existing Use lane
     bool bTouchUI = false;     // true before first touch on handheld devices
+    bool bGuideOnFoot = false; // only when the city and base HUD allow guidance
+    bool bPointerTest = false; // mouse as a single finger in explicit UI tests
+    bool bGamepad = false;     // last on-foot device, before an input event here
 };
 
 class FFS05SkyFleet final
@@ -98,6 +101,7 @@ public:
     // Run menu, streaming, clocks and normal safe-anchor saves independently.
     bool Update(double Seconds, const FFS05SkyFrame& Frame);
     void Draw(UCanvas& Canvas) const;
+    bool Installed() const;
     bool Occupied() const;
     // Supply this to FS05Atlas and the streamer instead of a stale foot point.
     // It is a display position only. Never use it as the save location.

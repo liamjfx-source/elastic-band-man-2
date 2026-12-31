@@ -124,14 +124,39 @@ void FPanel::Draw(UCanvas& Canvas, APlayerController& PC, const FSurvey& Map,
     using namespace PanelArt;
     const bool bSeated=Cars.IsValidIndex(Current);
     if (bSuspended || !Zones.valid || !GEngine || Zones.seated!=bSeated ||
-        (!bSeated && !Cars.IsValidIndex(Prompt))) return;
+        (!bSeated && !Cars.IsValidIndex(Prompt) && !Walk.found)) return;
     auto* Font=GEngine->GetMediumFont();
     const Rect S=Zones.safe;
     if (!Font || S.x+S.width>Canvas.SizeX+1. || S.y+S.height>Canvas.SizeY+1.) return;
     FPaint Paint{Canvas,Font,S};
     const double Unit=FMath::Clamp(FMath::Min(S.height/21.,S.width/28.),16.,44.);
-    const auto ActiveDevice=bShowTouch?Device::Touch:Controls.device();
+    const auto ActiveDevice=bShowTouch?Device::Touch:(bShowPad?Device::Xbox:Controls.device());
     const FString Keys=UTF8_TO_TCHAR(Reader::bindings(ActiveDevice,bSeated));
+    if (!bSeated && !Cars.IsValidIndex(Prompt))
+    {
+        // Never paint a tappable Get in control until the physical approach
+        // and host eligibility checks both succeed.
+        const FString Turn=UTF8_TO_TCHAR(Walk.arrow.direction());
+        const FString Label=FString::Printf(TEXT("Flying car    %s    %d m"),*Turn,
+            FMath::Max(1,FMath::RoundToInt(Walk.arrow.range*.01)));
+        const double Width=FMath::Min(S.width*.56,Unit*10.);
+        const Rect Area{S.x+(S.width-Width)*.5,S.y+Unit*.55,Width,Unit*1.28};
+        Paint.Tile(Area,Ink);
+        Paint.Print(Label,Area,Sea);
+        FVector2D At;
+        if (PC.ProjectWorldLocationToScreen(Vector(Walk.car)+FVector(0.,0.,160.),At,true) &&
+            At.X>S.x+Unit && At.X<S.x+S.width-Unit && At.Y>S.y+Unit*3. &&
+            At.Y<S.y+S.height-Unit*2.)
+        {
+            for (const double Side:{-1.,1.})
+            {
+                const auto End=At+FVector2D(Unit*.42*Side,-Unit*.39);
+                Canvas.K2_DrawLine(At,End,float(Unit*.29),Ink);
+                Canvas.K2_DrawLine(At,End,float(Unit*.16),Sea);
+            }
+        }
+        return;
+    }
     if (!bSeated)
     {
         const double W=FMath::Min(S.width*.84,Unit*15.);
@@ -164,7 +189,17 @@ void FPanel::Draw(UCanvas& Canvas, APlayerController& PC, const FSurvey& Map,
         const FString Summary=FString::Printf(TEXT("%s    %d km/h    %s %d%%"),
             M.airborne()?TEXT("FLY"):TEXT("DRIVE"),Speed,M.charge<1.?TEXT("Reserve"):TEXT("Power"),Power);
         Paint.Print(Summary,{X,Y,Width,Unit},M.charge<12.?Sun:Sea);
-        Paint.Print(AdviceLine(Drive.tip(),ActiveDevice,bShowTouch),{X,Y+Unit,Width,Unit*1.1},Snow);
+        FString Tip=AdviceLine(Drive.tip(),ActiveDevice,bShowTouch);
+        if (M.airborne() && bPromptLower &&
+            (Drive.tip()==Advice::Fly || Drive.tip()==Advice::Align || Drive.tip()==Advice::OverPad))
+        {
+            const TCHAR* Lower=bShowTouch ? TEXT("Lower") :
+                (ActiveDevice==Device::Xbox ? TEXT("LB") : TEXT("Ctrl"));
+            Tip=bApproach ? FString::Printf(TEXT("Slowing. Keep holding %s and forward."),Lower) :
+                            FString::Printf(TEXT("Hold %s and forward to slow and land."),Lower);
+        }
+        if (bMissed && M.airborne()) Tip=TEXT("Too fast. Let go, turn round and try again.");
+        Paint.Print(Tip,{X,Y+Unit,Width,Unit*1.1},Snow);
         FString Guide=TEXT("No clear pad in view");
         if (Map.Pads.IsValidIndex(Destination))
         {

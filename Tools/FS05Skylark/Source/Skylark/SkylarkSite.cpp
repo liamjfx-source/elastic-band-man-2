@@ -76,4 +76,57 @@ const char* Beacon::direction() const {
     return turn>0 ? "Right" : "Left";
 }
 
+void WalkGuide::offer(Pose walker, const Motion& parked) {
+    if (!walker.valid() || parked.occupied() || !parked.pose.valid()) return;
+    const auto at=parked.pose.centre;
+    if (std::abs(at.z-walker.centre.z)>260.) return;
+    const auto hint=bearing(walker,at-Point{0,0,Ride});
+    if (hint.range>45000. || (found && hint.range>=arrow.range)) return;
+    arrow=hint;
+    found=true;
+    car=at;
+}
+
+Approach approachPad(const Motion& car, const Bay& destination, Intent command, bool missed) {
+    Approach result{command};
+    if (!car.airborne() || !car.pose.valid() || !destination.parked().valid() ||
+        !std::isfinite(car.speed) || !command.valid() || car.speed<0. ||
+        command.throttle<=.1 || command.lift>.1 || std::abs(command.steer)>.12 ||
+        command.brake || command.exit) return result;
+    const auto delta=destination.parked().centre-car.pose.centre;
+    const double ahead=dot2(delta,car.pose.nose());
+    const double across=std::abs(dot2(delta,car.pose.right()));
+    const double safe=std::min(destination.halfLength,destination.halfWidth)-
+                      std::hypot(HalfLength,FanWidth);
+    // Far enough out to allow a second to read the cue, then stop under the
+    // real brake limit. Keep the final decision with the actual floor probes.
+    const double stop=car.speed*car.speed/(2.*Braking);
+    if (missed && command.lift<-.1) {
+        result.helping=result.missed=true;
+        result.command.lift=0.;
+        result.command.brake=true;
+        return result;
+    }
+    if (!std::isfinite(safe) || safe<85. || delta.z>0. || ahead<0. ||
+        across>std::min(safe*.42,108.) ||
+        ahead>std::max(2600.,stop+car.speed*1.25+1200.)) return result;
+    result.cue=ahead>safe*.5;
+    if (command.lift>=-.1) return result;
+    if (stop>ahead+safe*.62) {
+        result.helping=result.missed=true;
+        result.command.lift=0.;
+        result.command.brake=true;
+        return result;
+    }
+    if (!result.cue) return result;
+    result.helping=true;
+    // Do not dive into the side of a tower. Decelerate while level until
+    // the projected footprint is inside the deck. Never queue a command.
+    result.command.lift=0.;
+    const double runway=std::max(0.,ahead-std::min(60.,safe*.25));
+    result.command.approachLimit=std::min(command.approachLimit,
+        std::max(110.,std::sqrt(2.*Braking*.72*runway)));
+    return result;
+}
+
 } // namespace fs05::skylark

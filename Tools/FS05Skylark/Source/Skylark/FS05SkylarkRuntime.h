@@ -26,6 +26,7 @@ struct FPanel
 {
     Layout Zones;
     Reader Controls;
+    WalkGuide Walk;
     TArray<int32> Free;
     int32 Prompt = INDEX_NONE;
     int32 Destination = INDEX_NONE;
@@ -33,6 +34,10 @@ struct FPanel
     double Refresh = 0;
     double Denied = 0;
     bool bShowTouch = false;
+    bool bShowPad = false;
+    bool bApproach = false;
+    bool bPromptLower = false;
+    bool bMissed = false;
     bool bSuspended = true;
 
     void Scan(const FSurvey& Map, FSpace& Probe, const Motion& State, double Seconds);

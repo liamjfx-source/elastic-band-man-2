@@ -14,12 +14,15 @@ For younger players, a short press rises 3.5 m into a hover. Holding Rise contin
 
 ## Controls
 
+Follow the **Flying car** arrow on foot. It points to a parked car on your level. Walk close enough to get an entry prompt. After take-off, aim towards the gold ring and climb higher than the landing deck. When asked, **hold forward and Lower together**. The car slows while you line up. Keep holding until the fans fold. If you missed the turn, let go, point back towards the ring and try again. To make your own approach, turn or let go at any time.
+
 | Action | Keyboard and mouse | Xbox | Touch |
 | --- | --- | --- | --- |
 | Get in | E or F | Y | Get in |
 | Drive and turn | WASD | Left stick | Go, Back, Left, Right |
 | Take off or climb | Space | RB | Rise |
 | Descend and land | Left Ctrl | LB | Lower |
+| Slow down on approach | W + Left Ctrl | Forward + LB | Go + Lower |
 | Stop | Left Shift | A | Brake |
 | Look around | Left drag | Right stick | Drag clear space |
 | Centre camera | Home | Right stick click | Release to centre |
