@@ -33,7 +33,7 @@ Run from `Tools/FS05Skylark` in a C++20 shell. Set `OUT` to a writable scratch d
 ~~~sh
 g++ -std=c++20 -O2 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow \
   -ISource/Skylark Source/Skylark/SkylarkFlight.cpp Source/Skylark/SkylarkControls.cpp \
-  Tests/FlightChecks.cpp -o "$OUT/flight"
+  Source/Skylark/SkylarkSite.cpp Tests/FlightChecks.cpp -o "$OUT/flight"
 "$OUT/flight"
 ~~~
 

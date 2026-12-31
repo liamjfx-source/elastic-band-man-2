@@ -2,6 +2,7 @@
 // Positions here are deliberately synthetic and must never be used to site cars.
 #include "SkylarkFlight.h"
 #include "SkylarkControls.h"
+#include "SkylarkSite.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -155,6 +156,7 @@ struct Trip {
 };
 
 #include "ControlChecks.inl"
+#include "SiteChecks.inl"
 
 void boardingAndParking() {
     City city;
@@ -365,6 +367,7 @@ int main() {
         rejectsAndRecovery();
         climbingAndObstacles();
         deviceChecks();
+        siteChecks();
         for (double fps : {15.,24.,30.,60.,90.,120.,144.,240.}) twoHeights(1./fps);
         groundAndResource();
         invalidAndHitch();
